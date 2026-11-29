@@ -5133,7 +5133,10 @@
         try {
           r1 = await window.IeltsGrader.gradeWriting({
             mode: 'task1', essayType: pracState.part1.type, prompt: pracState.part1.prompt,
-            curriculumContext: (pracState.part1.overviewChecklist || []).join(' | '),
+            curriculumContext: [
+              pracState.part1.modelOverview ? `GROUND-TRUTH OVERVIEW: ${pracState.part1.modelOverview}` : '',
+              (pracState.part1.overviewChecklist || []).length ? `KEY FEATURES: ${(pracState.part1.overviewChecklist || []).join(' | ')}` : ''
+            ].filter(Boolean).join('\n'),
             curriculumKeywords: (pracState.part1.keyVocab || []).join(' '), text: essay1
           });
         } catch (_) {}
@@ -5226,7 +5229,12 @@
           mode: isTask1 ? 'task1' : 'essay',
           essayType: p.type || (isTask1 ? 'Task 1' : 'Task 2'),
           prompt: p.prompt || '',
-          curriculumContext: isTask1 ? (p.overviewChecklist || []).join(' | ') : (p.bodyGuide || []).join(' | '),
+          curriculumContext: isTask1
+            ? [
+                p.modelOverview ? `GROUND-TRUTH OVERVIEW: ${p.modelOverview}` : '',
+                (p.overviewChecklist || []).length ? `KEY FEATURES: ${(p.overviewChecklist || []).join(' | ')}` : ''
+              ].filter(Boolean).join('\n')
+            : (p.bodyGuide || []).join(' | '),
           curriculumKeywords: isTask1 ? (p.keyVocab || []).join(' ') : [...(p.bodyGuide || []), ...paras].join(' '),
           text: essay,
         });
@@ -5246,6 +5254,7 @@
         mode: activePracRef.mode,
         wordCount: wc,
         band: finalBand,
+        engine: report?.engine || 'local',
         essay,
         criteria: report ? {
           tr: report.criteria.tr.band,

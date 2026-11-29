@@ -3556,6 +3556,10 @@
           `).join('')}
         </div>
         <div class="prac-pop-divider" aria-hidden="true"></div>
+        <button type="button" class="ins-sel-act prac-pop-act" onclick="ReadingPracticeApp.copySelectionText()" title="Sao chép đoạn chọn (Ctrl+C)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span>Copy</span>
+        </button>
         <button type="button" class="ins-sel-act prac-pop-act" onclick="ReadingPracticeApp.addNoteFromSelection()" title="Tạo ghi chú">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
           <span>Ghi chú</span>
@@ -3565,6 +3569,10 @@
       </div>
     ` : `
       <div class="ins-sel-popover hidden" id="rp-hl-toolbar" onmousedown="event.stopPropagation()">
+        <button type="button" class="ins-sel-act" onclick="ReadingPracticeApp.copySelectionText()" title="Copy selection (Ctrl+C)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span>Copy</span>
+        </button>
         <button type="button" class="ins-sel-act" onclick="ReadingPracticeApp.addNoteFromSelection()">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
           <span>Note</span>
@@ -5131,6 +5139,35 @@
           this.hideHighlightToolbar();
           this.closePreSubmitModal();
           if (state.session?.optionsOpen) this.toggleOptionsOverlay(false);
+          return;
+        }
+        // Guarantee Ctrl+C / Cmd+C copies passage selection even after sel.removeAllRanges() suppressed Edge's Mini Menu
+        const k = (e.key || '').toLowerCase();
+        if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && k === 'c' && state.view === 'exam' && state.pendingSelection?.text) {
+          const ae = document.activeElement;
+          const hasInputSel = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA') && typeof ae.selectionStart === 'number' && ae.selectionStart !== ae.selectionEnd;
+          const nativeSel = window.getSelection?.()?.toString()?.trim();
+          if (!hasInputSel && !nativeSel) {
+            e.preventDefault();
+            this.copySelectionText();
+          }
+        }
+      });
+
+      document.addEventListener('copy', (e) => {
+        if (state.view !== 'exam' || !state.pendingSelection?.text) return;
+        const ae = document.activeElement;
+        const hasInputSel = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA') && typeof ae.selectionStart === 'number' && ae.selectionStart !== ae.selectionEnd;
+        const nativeSel = window.getSelection?.()?.toString()?.trim();
+        if (hasInputSel || nativeSel) return;
+        const txt = String(state.pendingSelection.text || '').trim();
+        if (!txt) return;
+        if (e.clipboardData) {
+          e.clipboardData.setData('text/plain', txt);
+          e.preventDefault();
+          const short = txt.length > 34 ? `${txt.slice(0, 34)}…` : txt;
+          toast(`Đã copy "${short}"`);
+          this.hideHighlightToolbar();
         }
       });
     },
@@ -6405,6 +6442,37 @@
       document.getElementById('rp-hl-toolbar')?.classList.add('hidden');
       state.pendingSelection = null;
       clearSelectionPreview();
+    },
+
+    copySelectionText() {
+      const txt = String(state.pendingSelection?.text || window.getSelection?.()?.toString() || '').trim();
+      if (!txt) return false;
+      const onCopied = () => {
+        const short = txt.length > 34 ? `${txt.slice(0, 34)}…` : txt;
+        toast(`Đã copy "${short}"`);
+        this.hideHighlightToolbar();
+      };
+      const fallbackCopy = () => {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = txt;
+          ta.setAttribute('readonly', '');
+          ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+          onCopied();
+        } catch (_) {
+          toast('Không thể sao chép tự động — hãy thử bôi đen lại nhé!');
+        }
+      };
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(txt).then(onCopied).catch(fallbackCopy);
+      } else {
+        fallbackCopy();
+      }
+      return true;
     },
 
     applyHighlight(color) {

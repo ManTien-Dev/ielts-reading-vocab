@@ -1162,6 +1162,7 @@
           wordCount: Number(h.wordCount || 0),
           wc1: h.wc1, wc2: h.wc2, b1: h.b1, b2: h.b2,
           band: Number(h.band || 0),
+          engine: h.engine || '',
           criteria: h.criteria || null,
           essay: h.essay ? String(h.essay).slice(0, 4500) : '',
           essay1: h.essay1 ? String(h.essay1).slice(0, 3000) : '',
@@ -1187,9 +1188,12 @@
       }
       const sHistRaw = JSON.parse(localStorage.getItem(`totoro_speaking_prac_hist_v1_${scoped}`) || '[]');
       if (Array.isArray(sHistRaw)) {
-        speakingPracticeHistory = sHistRaw.slice(0, 25).map((h) => ({
+        speakingPracticeHistory = sHistRaw.slice(0, 15).map((h) => ({
           cueId: h.cueId, cueTitle: h.cueTitle, part: h.part, band: h.band,
-          durationSec: h.durationSec, wpm: h.wpm, at: h.at || h.completedAt
+          criteria: h.criteria || null,
+          durationSec: h.durationSec, wpm: h.wpm,
+          transcript: h.transcript ? String(h.transcript).slice(0, 2000) : '',
+          at: h.at || h.completedAt
         }));
       }
 
