@@ -209,6 +209,7 @@
     }
 
     let pitchVarianceSemitones = 0;
+    let pitchRangeSemitones = 0;
     let medianF0Hz = 0;
     if (f0Vals.length >= 12) {
       const med = median(f0Vals);
@@ -216,19 +217,35 @@
       if (clean.length >= 8) {
         const cleanMed = median(clean);
         const semis = clean.map((f) => 12 * Math.log2(f / cleanMed));
+        const sortedSemis = [...semis].sort((a, b) => a - b);
         const avgS = semis.reduce((a, b) => a + b, 0) / semis.length;
         const variance = semis.reduce((a, b) => a + (b - avgS) * (b - avgS), 0) / semis.length;
         pitchVarianceSemitones = Number(Math.sqrt(variance).toFixed(2));
+        pitchRangeSemitones = Number((percentile(sortedSemis, 90) - percentile(sortedSemis, 10)).toFixed(2));
         medianF0Hz = Number(cleanMed.toFixed(1));
       }
     }
 
     let energyStressContrastDb = 0;
+    let rhythmContrastScore = 0;
     if (voicedRms.length >= 12) {
       const sv = [...voicedRms].sort((a, b) => a - b);
       const p50v = Math.max(1e-6, percentile(sv, 50));
       const p90v = Math.max(1e-6, percentile(sv, 90));
       energyStressContrastDb = Number((20 * Math.log10(p90v / p50v)).toFixed(2));
+      // nPVI-inspired envelope modulation across adjacent voiced frames (distinguishes stress-timed English vs flat syllable-timed speech)
+      let pviSum = 0;
+      let pviN = 0;
+      for (let i = 1; i < voicedRms.length; i++) {
+        const a = voicedRms[i - 1];
+        const b = voicedRms[i];
+        const avg = (a + b) / 2;
+        if (avg > 1e-5) {
+          pviSum += Math.abs(a - b) / avg;
+          pviN++;
+        }
+      }
+      rhythmContrastScore = pviN ? Number((pviSum / pviN).toFixed(3)) : 0;
     }
 
     return {
@@ -239,8 +256,10 @@
       acousticPausesPerMin,
       longestAcousticPauseSec,
       pitchVarianceSemitones,
+      pitchRangeSemitones,
       medianF0Hz,
       energyStressContrastDb,
+      rhythmContrastScore,
     };
   }
 

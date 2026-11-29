@@ -610,6 +610,7 @@
 
     return {
       mode: opts.mode === 'body' ? 'body' : (opts.mode === 'task1' ? 'task1' : 'essay'),
+      rawText: raw.slice(0, 5000),
       wordCount,
       paragraphCount,
       sentenceCount,
@@ -655,8 +656,16 @@
     // Whisper word-level acoustic pause & articulation analysis (ETS SpeechRater / Cambridge ALTA features)
     const wordStamps = Array.isArray(acoustic?.words) ? acoustic.words : [];
     const segments = Array.isArray(acoustic?.segments) ? acoustic.segments : [];
+    const FUNCTION_WORDS = new Set([
+      'the', 'a', 'an', 'to', 'of', 'in', 'on', 'at', 'for', 'with', 'from', 'by', 'about',
+      'is', 'am', 'are', 'was', 'were', 'be', 'been', 'have', 'has', 'had', 'do', 'does', 'did',
+      'will', 'would', 'can', 'could', 'should', 'must', 'may', 'might', 'that', 'which', 'who',
+      'because', 'although', 'if', 'when', 'while', 'very', 'really', 'more', 'most', 'my', 'our', 'their', 'his', 'her', 'and', 'but', 'or', 'so',
+    ]);
     let silentPausesOver1_2s = 0;
+    let shortHesitationPauses = 0;
     let midClausePauses = 0;
+    let functionWordPauses = 0;
     let longestPauseSec = 0;
     let totalPauseSec = 0;
     let runLengths = [];
@@ -675,14 +684,39 @@
         } else {
           curRunWords++;
         }
-        if (gap >= 1.2) {
+        const prevWordRaw = String(prev.w || '').trim();
+        const prevWordClean = prevWordRaw.replace(/[^a-z']/gi, '').toLowerCase();
+        if (gap >= 0.55 && gap < 1.2) {
+          shortHesitationPauses++;
+          if (FUNCTION_WORDS.has(prevWordClean) && !/[.!?]$/.test(prevWordRaw)) functionWordPauses++;
+        } else if (gap >= 1.2) {
           silentPausesOver1_2s++;
-          const prevWord = String(prev.w || '').trim();
-          // Pause not following terminal punctuation = likely mid-clause language-search hesitation
-          if (!/[.!?]$/.test(prevWord)) midClausePauses++;
+          if (!/[.!?]$/.test(prevWordRaw)) {
+            midClausePauses++;
+            if (FUNCTION_WORDS.has(prevWordClean)) functionWordPauses++;
+          }
         }
       }
       if (curRunWords > 0) runLengths.push(curRunWords);
+    }
+
+    let rateStabilityScore = null;
+    if (wordStamps.length >= 20) {
+      const startT = Number(wordStamps[0].s) || 0;
+      const endT = Number(wordStamps[wordStamps.length - 1].e) || durationSec;
+      if (endT - startT >= 24) {
+        const winWpms = [];
+        for (let t = startT; t + 12 <= endT; t += 12) {
+          const cnt = wordStamps.filter((w) => Number(w.s) >= t && Number(w.s) < t + 12).length;
+          winWpms.push((cnt / 12) * 60);
+        }
+        if (winWpms.length >= 2) {
+          const avgW = winWpms.reduce((a, b) => a + b, 0) / winWpms.length;
+          const stdW = Math.sqrt(winWpms.reduce((a, b) => a + (b - avgW) * (b - avgW), 0) / winWpms.length);
+          const cv = avgW > 5 ? stdW / avgW : 1;
+          rateStabilityScore = Math.max(0, Math.min(100, Math.round(100 * (1 - Math.min(1, cv)))));
+        }
+      }
     }
 
     // ETS SpeechRater / Cambridge ALTA gold-standard fluency metric: Mean Length of Run (words/run)
@@ -719,14 +753,19 @@
     }
 
     // Hesitation fillers (true filled pauses vs conversational markers)
-    const filledPauses = (raw.match(/\b(um+|uh+|er+|erm+|hmm+|ah+)\b/gi) || []).length;
+    const filledPauses = (raw.match(/\b(um+|uh+m*|er+m*|hmm+|ah+)\b/gi) || []).length;
     const softFillers = (raw.match(/\b(like|you know|actually|basically)\b/gi) || []).length;
     const fillerCount = filledPauses + softFillers;
     const filledPausePct = wordCount ? +((filledPauses / wordCount) * 100).toFixed(1) : 0;
     const totalFillerPct = wordCount ? +((fillerCount / wordCount) * 100).toFixed(1) : 0;
 
-    // Spoken repetition / stuttering detection ("I I", "the the", "and and")
+    // Spoken repetition / stuttering & self-correction false starts
     const stutterCount = (raw.match(/\b([a-z]{1,10})\s+\1\b/gi) || []).length;
+    const falseStartMatches = raw.match(/\b(i|we|they|he|she|it)\s+[a-z']+\s+\1\s+[a-z']+\b/gi) || [];
+    const falseStartCount = stutterCount + falseStartMatches.length;
+    const fluencyBreakdownIndex = wordCount >= 15
+      ? Number((((midClausePauses * 2 + functionWordPauses + filledPauses + falseStartCount * 1.5) / wordCount) * 100).toFixed(1))
+      : 0;
 
     const spokenMarkerHits = SPOKEN_NATURAL_MARKERS.filter((m) => low.includes(m));
     const uniqueWords = new Set(words).size;
@@ -801,6 +840,11 @@
       qaCount,
       answeredTurnsCount,
       avgWordsPerAnsweredTurn,
+      rawText: raw.slice(0, 5000),
+      wordStamps: wordStamps.slice(0, 450),
+      lowConfSegments: segments
+        .filter((s) => Number.isFinite(Number(s?.avgLogprob ?? s?.avg_logprob)) && Number(s?.avgLogprob ?? s?.avg_logprob) < -0.62)
+        .map((s) => ({ start: Number(s.start || 0), end: Number(s.end || 0) })),
       wordCount,
       durationSec,
       hasAudio,
@@ -808,13 +852,17 @@
       articulationRateWpm,
       meanLengthOfRun,
       silentPausesOver1_2s,
+      shortHesitationPauses,
       midClausePauses,
+      functionWordPauses,
       pausesPerMin,
+      rateStabilityScore,
       longestPauseSec: +longestPauseSec.toFixed(2),
       whisperAvgLogprob,
       lowConfSegmentRatio,
       whisperPronEstBand,
       pitchVarianceSemitones: acoustic?.dsp?.pitchVarianceSemitones ?? null,
+      pitchRangeSemitones: acoustic?.dsp?.pitchRangeSemitones ?? null,
       medianF0Hz: acoustic?.dsp?.medianF0Hz ?? null,
       acousticSpeechRatio: acoustic?.dsp?.acousticSpeechRatio ?? null,
       trueAcousticPausesOver0_4s: acoustic?.dsp?.trueAcousticPausesOver0_4s ?? null,
@@ -822,12 +870,15 @@
       acousticPausesPerMin: acoustic?.dsp?.acousticPausesPerMin ?? null,
       longestAcousticPauseSec: acoustic?.dsp?.longestAcousticPauseSec ?? null,
       energyStressContrastDb: acoustic?.dsp?.energyStressContrastDb ?? null,
+      rhythmContrastScore: acoustic?.dsp?.rhythmContrastScore ?? null,
       responseLatencySec: Number.isFinite(Number(acoustic?.responseLatencySec)) ? Number(acoustic.responseLatencySec) : null,
       filledPauses,
       fillerCount,
       filledPausePct,
       totalFillerPct,
       stutterCount,
+      falseStartCount,
+      fluencyBreakdownIndex,
       spokenMarkerCount: spokenMarkerHits.length,
       speakingClicheHits,
       personalPronounRatio,
@@ -1026,6 +1077,7 @@
       },
       capsApplied: caps,
       errors: mergedErrors,
+      upgrades: Array.isArray(grade.upgrades) ? grade.upgrades : [],
       topUpgradesVi: grade.topUpgradesVi || [],
       overallCommentVi: grade.overallCommentVi || '',
       calibrationCheck: grade.calibrationCheck || '',
@@ -1127,10 +1179,10 @@
         fc = capCrit(fc, 6, `FC ≤ 6.0: Nhịp nói liền mạch ở mức trung bình (MLR ${tel.meanLengthOfRun} từ/nhịp; Band 7+ cần ≥ 8–10 từ/nhịp).`);
       }
     }
-    if (tel.hasAudio && (tel.pausesPerMin > 6 || tel.midClausePauses >= 5)) {
-      fc = capCrit(fc, 5, `FC ≤ 5.0: Dừng ngập ngừng tìm từ giữa câu quá dày (${tel.midClausePauses} lần giữa mệnh đề / ${tel.silentPausesOver1_2s} lần > 1.2s).`);
-    } else if (tel.hasAudio && (tel.pausesPerMin > 3.5 || tel.midClausePauses >= 3)) {
-      fc = capCrit(fc, 6, `FC ≤ 6.0: Còn nhiều khoảng dừng tìm từ giữa câu (${tel.midClausePauses} lần > 1.2s).`);
+    if (tel.hasAudio && (tel.pausesPerMin > 6 || tel.midClausePauses >= 5 || tel.functionWordPauses >= 6)) {
+      fc = capCrit(fc, 5, `FC ≤ 5.0: Dừng ngập ngừng tìm từ giữa câu quá dày (${tel.midClausePauses} lần >1.2s, ${tel.functionWordPauses || 0} lần khựng sau từ chức năng).`);
+    } else if (tel.hasAudio && (tel.pausesPerMin > 3.5 || tel.midClausePauses >= 3 || tel.functionWordPauses >= 3)) {
+      fc = capCrit(fc, 6, `FC ≤ 6.0: Còn nhiều khoảng dừng tìm từ giữa câu (${tel.midClausePauses} lần >1.2s, ${tel.functionWordPauses || 0} lần khựng sau từ nối/giới từ).`);
     }
     if (ck.hesitationType === 'frequent_breakdown' || tel.filledPausePct > 8 || tel.totalFillerPct > 12 || ck.heavyHesitationOrRepetition === true) {
       fc = capCrit(fc, 5, `FC ≤ 5.0: Tần suất từ đệm/ngập ngừng tìm ngôn ngữ quá dày (${tel.fillerCount} lần).`);
@@ -1263,6 +1315,7 @@
       },
       capsApplied: caps,
       errors: mergedErrors,
+      upgrades: Array.isArray(grade.upgrades) ? grade.upgrades : [],
       nextBandBlockerVi,
       topUpgradesVi: grade.topUpgradesVi || [],
       overallCommentVi: grade.overallCommentVi || '',
@@ -1678,23 +1731,30 @@
             articulationRateWpm: tel.articulationRateWpm,
             meanLengthOfRun: tel.meanLengthOfRun,
             silentPausesOver1_2s: tel.silentPausesOver1_2s,
+            shortHesitationPauses: tel.shortHesitationPauses,
             midClausePauses: tel.midClausePauses,
+            functionWordPauses: tel.functionWordPauses,
             pausesPerMin: tel.pausesPerMin,
+            rateStabilityScore: tel.rateStabilityScore,
             longestPauseSec: tel.longestPauseSec,
             whisperAvgLogprob: tel.whisperAvgLogprob,
             lowConfSegmentRatio: tel.lowConfSegmentRatio,
             whisperPronEstBand: tel.whisperPronEstBand,
             pitchVarianceSemitones: tel.pitchVarianceSemitones,
+            pitchRangeSemitones: tel.pitchRangeSemitones,
             acousticSpeechRatio: tel.acousticSpeechRatio,
             trueAcousticPausesOver0_4s: tel.trueAcousticPausesOver0_4s,
             trueAcousticPausesOver1_2s: tel.trueAcousticPausesOver1_2s,
             acousticPausesPerMin: tel.acousticPausesPerMin,
             energyStressContrastDb: tel.energyStressContrastDb,
+            rhythmContrastScore: tel.rhythmContrastScore,
             responseLatencySec: tel.responseLatencySec,
             filledPauses: tel.filledPauses,
             fillerCount: tel.fillerCount,
             totalFillerPct: tel.totalFillerPct,
             stutterCount: tel.stutterCount,
+            falseStartCount: tel.falseStartCount,
+            fluencyBreakdownIndex: tel.fluencyBreakdownIndex,
             spokenMarkerCount: tel.spokenMarkerCount,
             speakingClicheHits: tel.speakingClicheHits,
             personalPronounRatio: tel.personalPronounRatio,
@@ -1769,6 +1829,24 @@
       .ig-loading{display:flex;align-items:center;gap:10px;padding:14px 16px;border-radius:14px;background:var(--surface-2,#f7f3eb);border:1px dashed var(--accent,#3d7a5a);font-size:13px;font-weight:700;color:var(--accent,#2f6b4b);}
       .ig-spin{width:16px;height:16px;border-radius:50%;border:2.4px solid rgba(61,122,90,.25);border-top-color:var(--accent,#3d7a5a);animation:igSpin .8s linear infinite;flex-shrink:0;}
       @keyframes igSpin{to{transform:rotate(360deg);}}
+      .ig-script-box{background:var(--surface-2,#faf7f1);border:1px solid var(--border,#e5dfd2);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:7px;}
+      .ig-script-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+      .ig-script-hint{font-size:11px;color:var(--ink-2,#737b76);}
+      .ig-script-body{font-size:13.8px;line-height:1.85;color:var(--ink,#222);word-break:break-word;}
+      .ig-pause{color:#a16207;font-weight:700;letter-spacing:.06em;margin:0 2px;cursor:help;opacity:.85;}
+      .ig-pause.is-long{color:#b91c1c;opacity:.92;}
+      .ig-filler{color:#9a6720;font-style:italic;cursor:help;}
+      .ig-stutter{color:#6d4c9f;text-decoration:underline dotted rgba(109,76,159,.55);text-underline-offset:3px;cursor:help;}
+      .ig-pron-err{border-bottom:1.8px dotted #c26a19;color:inherit;cursor:help;padding-bottom:1px;}
+      .ig-pron-low{border-bottom:1.2px dotted rgba(161,98,7,.45);cursor:help;}
+      .ig-inline-err{border-bottom:1.8px solid rgba(185,28,28,.6);padding-bottom:1px;cursor:help;}
+      .ig-inline-err.cat-LR{border-bottom-color:rgba(180,83,9,.6);}
+      .ig-inline-err.cat-CC{border-bottom-color:rgba(109,40,217,.5);}
+      .ig-inline-err.cat-TR{border-bottom-color:rgba(29,78,216,.5);}
+      .ig-upg-grid{display:flex;flex-direction:column;gap:6px;}
+      .ig-upg-item{background:rgba(47,133,104,.055);border:1px solid rgba(47,133,104,.2);border-radius:10px;padding:8px 11px;font-size:12.6px;line-height:1.5;}
+      .ig-upg-orig{color:#6b7280;}
+      .ig-upg-new{color:#1f6f4a;font-weight:700;}
     `;
     document.head.appendChild(style);
   }
@@ -1785,6 +1863,148 @@
     return `<div class="ig-loading"><span class="ig-spin" aria-hidden="true"></span><span>${esc(label || 'Giám khảo IELTS AI đang đối chiếu 4 tiêu chí & sửa lỗi từng câu...')}</span></div>`;
   }
 
+  function renderAnnotatedSpeakingScriptHtml(report) {
+    const tel = report?.telemetry || {};
+    const rawText = String(tel.rawText || '').trim();
+    const stamps = Array.isArray(tel.wordStamps) ? tel.wordStamps : [];
+    if (!rawText && !stamps.length) return '';
+
+    const HARD_FILLER_RE = /^(um+|uh+m*|er+m*|hmm+|ah+)$/i;
+    const FUNC_SET = new Set(['the','a','an','to','of','in','on','at','for','with','is','am','are','was','were','have','has','had','will','would','can','could','because','that','which','my','our','their','and','but','or','so']);
+
+    const pronMap = new Map();
+    (report?.deepPronunciation?.mispronouncedWords || []).forEach((item) => {
+      const k = String(item?.word || '').replace(/[^a-z']/gi, '').toLowerCase();
+      if (k && !pronMap.has(k)) pronMap.set(k, item);
+    });
+    const lowSegs = Array.isArray(tel.lowConfSegments) ? tel.lowConfSegments : [];
+    const inLowConf = (tSec) => lowSegs.some((seg) => tSec >= seg.start && tSec <= seg.end);
+
+    let bodyHtml = '';
+    if (stamps.length >= 3) {
+      const tokens = [];
+      for (let i = 0; i < stamps.length; i++) {
+        const curr = stamps[i];
+        const wRaw = String(curr.w || '').trim();
+        if (!wRaw) continue;
+        const wClean = wRaw.replace(/[^a-z']/gi, '').toLowerCase();
+
+        // Subtle natural ellipsis where speaker paused (hover shows exact duration & cause)
+        if (i > 0) {
+          const prev = stamps[i - 1];
+          const gap = Number(curr.s) - Number(prev.e);
+          const prevRaw = String(prev.w || '').trim();
+          const prevClean = prevRaw.replace(/[^a-z']/gi, '').toLowerCase();
+          const afterFunc = FUNC_SET.has(prevClean) && !/[.!?]$/.test(prevRaw);
+          if (gap >= 1.20) {
+            const tip = afterFunc
+              ? `Dừng ${gap.toFixed(1)}s sau "${prevRaw}" (khựng tìm từ/ngữ pháp)`
+              : `Dừng ngắt quãng ${gap.toFixed(1)}s`;
+            tokens.push(`<span class="ig-pause is-long" title="${esc(tip)}">...</span>`);
+          } else if (gap >= 0.65) {
+            const tip = afterFunc
+              ? `Ngắt nhịp ${gap.toFixed(1)}s sau "${prevRaw}"`
+              : `Ngắt nhịp ${gap.toFixed(1)}s`;
+            tokens.push(`<span class="ig-pause" title="${esc(tip)}">..</span>`);
+          }
+        }
+
+        const prevWordClean = i > 0 ? String(stamps[i - 1].w || '').replace(/[^a-z']/gi, '').toLowerCase() : '';
+        const isStutter = wClean && wClean === prevWordClean && wClean.length <= 10;
+        const pronHit = pronMap.get(wClean);
+
+        if (HARD_FILLER_RE.test(wClean)) {
+          tokens.push(`<span class="ig-filler" title="Từ đệm ngập ngừng (${esc(wRaw)})">${esc(wRaw)}</span>`);
+        } else if (isStutter) {
+          tokens.push(`<span class="ig-stutter" title="Lặp từ / nói vấp">${esc(wRaw)}</span>`);
+        } else if (pronHit) {
+          const phHint = pronHit.targetIpa || ((pronHit.weakPhonemes || []).map((p) => `/${p.phoneme}/`).join(' '));
+          const tip = `Phát âm: ${pronHit.issueVi || (pronHit.heardAs ? `nghe giống "${pronHit.heardAs}"` : pronHit.errorType || 'chưa rõ âm')}${phHint ? ` · Chuẩn: ${phHint}` : ''}`;
+          tokens.push(`<span class="ig-pron-err" title="${esc(tip)}">${esc(wRaw)}</span>`);
+        } else if (inLowConf(Number(curr.s || 0))) {
+          tokens.push(`<span class="ig-pron-low" title="Đoạn phát âm hơi mờ">${esc(wRaw)}</span>`);
+        } else {
+          tokens.push(esc(wRaw));
+        }
+      }
+      bodyHtml = tokens.join(' ');
+    } else {
+      const words = rawText.split(/\s+/);
+      const tokens = [];
+      for (let i = 0; i < words.length; i++) {
+        const wRaw = words[i];
+        const wClean = wRaw.replace(/[^a-z']/gi, '').toLowerCase();
+        const prevClean = i > 0 ? words[i - 1].replace(/[^a-z']/gi, '').toLowerCase() : '';
+        const pronHit = pronMap.get(wClean);
+        if (wRaw === '...' || wRaw === '..') {
+          tokens.push(`<span class="ig-pause" title="Ngắt quãng">${esc(wRaw)}</span>`);
+        } else if (HARD_FILLER_RE.test(wClean)) {
+          tokens.push(`<span class="ig-filler" title="Từ đệm ngập ngừng">${esc(wRaw)}</span>`);
+        } else if (wClean && wClean === prevClean && wClean.length <= 10) {
+          tokens.push(`<span class="ig-stutter" title="Lặp từ / nói vấp">${esc(wRaw)}</span>`);
+        } else if (pronHit) {
+          const phHint = pronHit.targetIpa || '';
+          const tip = `Phát âm: ${pronHit.issueVi || pronHit.errorType || 'chưa rõ âm'}${phHint ? ` · Chuẩn: ${phHint}` : ''}`;
+          tokens.push(`<span class="ig-pron-err" title="${esc(tip)}">${esc(wRaw)}</span>`);
+        } else {
+          tokens.push(esc(wRaw));
+        }
+      }
+      bodyHtml = tokens.join(' ');
+    }
+
+    return `
+      <div class="ig-script-box">
+        <div class="ig-script-head">
+          <div class="ig-sec-lbl" style="margin-bottom:0;">Bản ghi lời nói thực tế</div>
+          <span class="ig-script-hint">Di chuột vào <em>.. / ...</em> (ngắt nghỉ), <em>um/uh</em> hoặc từ gạch chấm để xem chi tiết</span>
+        </div>
+        <div class="ig-script-body">${bodyHtml}</div>
+      </div>
+    `;
+  }
+
+  function renderAnnotatedWritingEssayHtml(report) {
+    const rawText = String(report?.telemetry?.rawText || '').trim();
+    const errs = Array.isArray(report?.errors) ? report.errors : [];
+    if (!rawText || !errs.length) return '';
+
+    const lowText = rawText.toLowerCase();
+    const spans = [];
+    for (const e of errs) {
+      const needle = String(e?.original || '').trim();
+      if (needle.length < 3) continue;
+      const idx = lowText.indexOf(needle.toLowerCase());
+      if (idx < 0) continue;
+      const end = idx + needle.length;
+      const overlaps = spans.some((sp) => !(end <= sp.start || idx >= sp.end));
+      if (!overlaps) spans.push({ start: idx, end, err: e });
+    }
+    if (!spans.length) return '';
+    spans.sort((a, b) => a.start - b.start);
+
+    let out = '';
+    let cursor = 0;
+    for (const sp of spans) {
+      if (sp.start > cursor) out += esc(rawText.slice(cursor, sp.start)).replace(/\n/g, '<br>');
+      const cat = String(sp.err.category || 'GRA').toUpperCase();
+      const tip = `[${cat}] ${sp.err.issueVi || ''}${sp.err.fix ? ` → Sửa: ${sp.err.fix}` : ''}`;
+      out += `<span class="ig-inline-err cat-${esc(cat)}" title="${esc(tip)}">${esc(rawText.slice(sp.start, sp.end))}</span>`;
+      cursor = sp.end;
+    }
+    if (cursor < rawText.length) out += esc(rawText.slice(cursor)).replace(/\n/g, '<br>');
+
+    return `
+      <div class="ig-script-box">
+        <div class="ig-script-head">
+          <div class="ig-sec-lbl" style="margin-bottom:0;">Bài viết đã đánh dấu lỗi</div>
+          <span class="ig-script-hint">Di chuột vào cụm gạch chân để xem lỗi &amp; gợi ý sửa</span>
+        </div>
+        <div class="ig-script-body">${out}</div>
+      </div>
+    `;
+  }
+
   function renderExaminerReportHtml(report, opts = {}) {
     injectStyles();
     if (!report) return '';
@@ -1796,6 +2016,7 @@
     if (report.nativeAudio) modeTags.push('Native Audio');
     if (report.deepPronunciation?.provider === 'azure_pronunciation_f0') modeTags.push('Azure IPA');
     if (report.deepPronunciation?.provider === 'hf_wav2vec2_phoneme') modeTags.push('Wav2Vec2 IPA');
+    if (report.deepPronunciation?.provider === 'gemini_native_audio_ipa') modeTags.push('Audio IPA');
     const engineLabel = isAi
       ? `AI Examiner V2 · ${modeTags.length ? modeTags.join(' + ') : String(report.engine).split(':')[0].toUpperCase()}`
       : 'Chuẩn IELTS Cục Bộ (Cambridge Caps)';
@@ -1844,8 +2065,10 @@
             <span class="ig-tel-chip">Tốc độ: ${tel.wpm || 0} WPM</span>
             ${tel.meanLengthOfRun != null ? `<span class="ig-tel-chip">Chuỗi nói liền (MLR): ${tel.meanLengthOfRun} từ/nhịp</span>` : ''}
             ${tel.hasAudio ? `<span class="ig-tel-chip">Dừng giữa câu (>1.2s): ${tel.midClausePauses || 0}</span>` : ''}
-            ${tel.pitchVarianceSemitones ? `<span class="ig-tel-chip">Ngữ điệu (F0): ${tel.pitchVarianceSemitones} st</span>` : ''}
-            ${tel.acousticPausesPerMin != null ? `<span class="ig-tel-chip">Dừng âm học (>1.2s): ${tel.acousticPausesPerMin}/phút</span>` : ''}
+            ${tel.functionWordPauses ? `<span class="ig-tel-chip">Khựng tìm từ: ${tel.functionWordPauses}</span>` : ''}
+            ${tel.rateStabilityScore != null ? `<span class="ig-tel-chip">Độ đều nhịp: ${tel.rateStabilityScore}/100</span>` : ''}
+            ${tel.pitchVarianceSemitones ? `<span class="ig-tel-chip">Ngữ điệu: ${tel.pitchVarianceSemitones} st</span>` : ''}
+            ${tel.acousticPausesPerMin != null ? `<span class="ig-tel-chip">Dừng âm học: ${tel.acousticPausesPerMin}/phút</span>` : ''}
             ${report.deepPronunciation?.accuracyScore != null ? `<span class="ig-tel-chip">Phát âm IPA: ${report.deepPronunciation.accuracyScore}/100</span>` : ''}
             ${report.deepPronunciation?.prosodyScore != null ? `<span class="ig-tel-chip">Ngữ điệu Lab: ${report.deepPronunciation.prosodyScore}/100</span>` : ''}
             ${report.deepPronunciation?.finalConsonantScore != null ? `<span class="ig-tel-chip">Âm cuối (IPA): ${report.deepPronunciation.finalConsonantScore}/100</span>` : ''}
@@ -1866,12 +2089,16 @@
           </div>
         ` : ''}
 
+        ${report.skill === 'speaking' ? renderAnnotatedSpeakingScriptHtml(report) : renderAnnotatedWritingEssayHtml(report)}
+
         ${report.deepPronunciation?.mispronouncedWords?.length ? `
-          <div class="ig-overall" style="background:rgba(217,119,6,.08);border-left:3px solid #d97706;">
-            <strong>🎙 Từ cần luyện phát âm (Phoneme IPA Lab):</strong>
+          <div class="ig-overall" style="background:rgba(217,119,6,.06);border-left:3px solid #c26a19;">
+            <strong>Luyện phát âm &amp; âm cuối:</strong>
             ${report.deepPronunciation.mispronouncedWords.map((w) => {
-              const phs = (w.weakPhonemes || []).map((p) => `/${p.phoneme}/ ${p.accuracy}%`).join(', ');
-              return `<code>${esc(w.word)}</code> (${w.accuracy != null ? `${w.accuracy}%` : esc(w.errorType)}${phs ? ` · ${esc(phs)}` : ''})`;
+              const phs = (w.weakPhonemes || []).map((p) => `/${p.phoneme}/`).join(' ');
+              const ipa = w.targetIpa ? ` ${w.targetIpa}` : (phs ? ` ${phs}` : '');
+              const detail = w.issueVi || (w.heardAs ? `nghe giống "${w.heardAs}"` : (w.accuracy != null ? `${w.accuracy}%` : w.errorType));
+              return `<strong>${esc(w.word)}</strong>${esc(ipa)} (${esc(detail)})`;
             }).join(' · ')}
           </div>
         ` : ''}
@@ -1892,6 +2119,20 @@
                     ${e.fix ? ` → <span class="ig-err-fix">${esc(e.fix)}</span>` : ''}
                   </div>
                   ${e.issueVi ? `<div class="ig-err-why">${esc(e.issueVi)}</div>` : ''}
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+        ${report.upgrades?.length ? `
+          <div>
+            <div class="ig-sec-lbl">Nâng cấp diễn đạt lên Band 7.5–8.0+ (${report.upgrades.length})</div>
+            <div class="ig-upg-grid">
+              ${report.upgrades.map((u) => `
+                <div class="ig-upg-item">
+                  <div><span class="ig-upg-orig">"${esc(u.original)}"</span> → <span class="ig-upg-new">"${esc(u.upgraded)}"</span></div>
+                  ${u.noteVi ? `<div class="ig-err-why">${esc(u.noteVi)}</div>` : ''}
                 </div>
               `).join('')}
             </div>

@@ -219,6 +219,13 @@ Return ONLY valid JSON (no markdown fences) matching this exact schema:
       "fix": "<câu/cụm sửa lại tự nhiên chuẩn Band 7.5-8.0+>"
     }
   ],
+  "upgrades": [
+    {
+      "original": "<cụm từ hoặc câu còn cơ bản trong bài học sinh>",
+      "upgraded": "<cách diễn đạt học thuật tự nhiên Band 7.5–8.0+>",
+      "noteVi": "<lý do cụm mới giúp tăng điểm LR/GRA>"
+    }
+  ],
   "topUpgradesVi": [
     "<lời khuyên nâng band thực chiến số 1>",
     "<lời khuyên nâng band thực chiến số 2>",
@@ -232,8 +239,8 @@ const SPEAKING_SYSTEM_PROMPT = `You are a veteran Senior Cambridge IELTS Speakin
 STRICT MULTIMODAL AUDIO & SPOKEN-LANGUAGE RULES (MANDATORY):
 1. DIRECT AUDIO LISTENING (CRITICAL WHEN AUDIO IS ATTACHED):
    - When an audio recording is attached, LISTEN DIRECTLY to the candidate's voice instead of relying only on Whisper text!
-   - Audit actual Pronunciation (PR): final consonants (-s/-ed/-t/-k), vowel/consonant clarity, word stress, sentence stress, connected speech/chunking, and natural intonation. NEVER penalize L1 accent if intelligibility is high, and NEVER invent unheard phoneme errors if no audio is attached.
-   - Audit actual Fluency (FC): distinguish CONTENT-RELATED hesitation (normal even at Band 8) from LANGUAGE-SEARCH hesitation (searching for words/grammar -> Band 5-6).
+   - Audit actual Pronunciation (PR) STRICTLY from the attached audio: listen closely for dropped final consonants (-s/-z/-ed/-t/-d/-k/-p/-f, e.g. saying "work" for "worked" or "student" for "students"), misplaced word stress, flat/syllable-timed rhythm, and intonation. NEVER trust Whisper's auto-corrected text for endings — verify against the audio and list concrete dropped-ending/mispronounced words in \`pronunciationLab.mispronouncedWords\`. NEVER invent unheard errors if no audio is attached.
+   - Audit actual Fluency (FC) from BOTH the audio and telemetry: count real filled pauses (um/uh/er), pauses right after function words ("the...", "to...", "because..."), word repetitions/false starts, and distinguish CONTENT-RELATED thinking pauses from LANGUAGE-SEARCH breakdowns.
 2. OBJECTIVE WEB AUDIO DSP + WHISPER TELEMETRY:
    - Cross-check your auditory assessment with the provided telemetry (\`wpm\`, \`articulationRateWpm\`, \`meanLengthOfRun\`, \`acousticPausesPerMin\`, \`acousticSpeechRatio\`, \`pitchVarianceSemitones\`, \`responseLatencySec\`, \`filledPausePct\`).
    - Empirical calibration note: calm fluent Band 8 speakers naturally show \`pitchVarianceSemitones\` around 1.8-2.6 st; only \`< 1.35 st\` indicates severe robotic monotony.
@@ -284,6 +291,27 @@ Return ONLY valid JSON (no markdown fences) matching this exact schema:
       "category": "FC" | "LR" | "GRA" | "PR",
       "issueVi": "<giải thích ngắn gọn lỗi nói cần sửa theo chuẩn Cambridge>",
       "fix": "<cách diễn đạt văn nói tự nhiên chuẩn Band 7.5–8.0+>"
+    }
+  ],
+  "pronunciationLab": {
+    "accuracyScore": <integer 0-100 if audio attached else null>,
+    "finalConsonantScore": <integer 0-100 measuring -s/-ed/-t/-d/-k endings if audio attached else null>,
+    "prosodyScore": <integer 0-100 measuring stress & intonation if audio attached else null>,
+    "mispronouncedWords": [
+      {
+        "word": "<exact word from transcript that sounded mispronounced or dropped its ending in audio>",
+        "heardAs": "<what it sounded like, e.g. 'work' instead of 'worked'>",
+        "targetIpa": "<IPA e.g. /wɜːrkt/>",
+        "errorType": "FinalConsonantDrop" | "WordStress" | "VowelShift" | "Mispronunciation",
+        "issueVi": "<giải thích ngắn gọn lỗi phát âm nghe được từ audio>"
+      }
+    ]
+  },
+  "upgrades": [
+    {
+      "original": "<câu/cụm nói còn cơ bản trong transcript>",
+      "upgraded": "<cách nói tự nhiên chuẩn Band 7.5–8.0+>",
+      "noteVi": "<giải thích ngắn vì sao tự nhiên & ghi điểm hơn>"
     }
   ],
   "nextBandBlockerVi": "<1 câu ngắn chỉ đích danh rào cản #1 đang chặn thí sinh lên +0.5/+1.0 Band>",
@@ -459,6 +487,30 @@ export function sanitizeParsedGrade(parsed, skill, hasAudio, sentenceCount = 0, 
           fix: String(e?.fix || '').slice(0, 260),
         })).filter((e) => e.original && (e.issueVi || e.fix))
       : [],
+    upgrades: Array.isArray(parsed.upgrades)
+      ? parsed.upgrades.slice(0, 5).map((u) => ({
+          original: String(u?.original || '').slice(0, 220),
+          upgraded: String(u?.upgraded || '').slice(0, 260),
+          noteVi: String(u?.noteVi || '').slice(0, 220),
+        })).filter((u) => u.original && u.upgraded)
+      : [],
+    pronunciationLab: (skill === 'speaking' && hasNativeAudio && parsed.pronunciationLab && typeof parsed.pronunciationLab === 'object')
+      ? {
+          provider: 'gemini_native_audio_ipa',
+          accuracyScore: Number.isFinite(Number(parsed.pronunciationLab.accuracyScore)) ? Math.max(0, Math.min(100, Math.round(Number(parsed.pronunciationLab.accuracyScore)))) : null,
+          finalConsonantScore: Number.isFinite(Number(parsed.pronunciationLab.finalConsonantScore)) ? Math.max(0, Math.min(100, Math.round(Number(parsed.pronunciationLab.finalConsonantScore)))) : null,
+          prosodyScore: Number.isFinite(Number(parsed.pronunciationLab.prosodyScore)) ? Math.max(0, Math.min(100, Math.round(Number(parsed.pronunciationLab.prosodyScore)))) : null,
+          mispronouncedWords: Array.isArray(parsed.pronunciationLab.mispronouncedWords)
+            ? parsed.pronunciationLab.mispronouncedWords.slice(0, 8).map((w) => ({
+                word: String(w?.word || '').trim().slice(0, 48),
+                heardAs: String(w?.heardAs || '').trim().slice(0, 48),
+                targetIpa: String(w?.targetIpa || '').trim().slice(0, 48),
+                errorType: String(w?.errorType || 'Mispronunciation').slice(0, 32),
+                issueVi: String(w?.issueVi || '').trim().slice(0, 180),
+              })).filter((w) => w.word)
+            : [],
+        }
+      : null,
     topUpgradesVi: Array.isArray(parsed.topUpgradesVi)
       ? parsed.topUpgradesVi.slice(0, 4).map((x) => String(x || '').trim()).filter(Boolean)
       : [],
@@ -940,7 +992,7 @@ export async function onRequestPost({ request, env }) {
               nativeAudio: Boolean(inlineAudio?.data),
               vision: Boolean(inlineImage?.data),
               languageTool: languageToolAudit ? { totalIssues: languageToolAudit.totalIssues, grammarCount: languageToolAudit.grammarCount, spellingCount: languageToolAudit.spellingCount } : null,
-              deepPronunciation: deepPronunciationResult || null,
+              deepPronunciation: deepPronunciationResult || grade.pronunciationLab || null,
               keyPool,
               latencyMs: Date.now() - t0,
               grade,
