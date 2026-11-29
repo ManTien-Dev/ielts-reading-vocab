@@ -5133,6 +5133,7 @@
         try {
           r1 = await window.IeltsGrader.gradeWriting({
             mode: 'task1', essayType: pracState.part1.type, prompt: pracState.part1.prompt,
+            imageUrl: pracState.part1.imageUrl || '',
             curriculumContext: [
               pracState.part1.modelOverview ? `GROUND-TRUTH OVERVIEW: ${pracState.part1.modelOverview}` : '',
               (pracState.part1.overviewChecklist || []).length ? `KEY FEATURES: ${(pracState.part1.overviewChecklist || []).join(' | ')}` : ''
@@ -5229,6 +5230,7 @@
           mode: isTask1 ? 'task1' : 'essay',
           essayType: p.type || (isTask1 ? 'Task 1' : 'Task 2'),
           prompt: p.prompt || '',
+          imageUrl: isTask1 ? (p.imageUrl || '') : '',
           curriculumContext: isTask1
             ? [
                 p.modelOverview ? `GROUND-TRUTH OVERVIEW: ${p.modelOverview}` : '',

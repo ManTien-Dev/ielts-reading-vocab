@@ -709,11 +709,9 @@
         const lowSegs = validSegs.filter((s) => getLp(s) < -0.58).length;
         lowConfSegmentRatio = +(lowSegs / validSegs.length).toFixed(2);
         whisperAvgLogprob = +meanLp.toFixed(3);
-        // Conservative acoustic clarity mapping (never inflates to 9 purely from Whisper)
-        if (meanLp >= -0.22 && lowConfSegmentRatio <= 0.05) whisperPronEstBand = 8;
-        else if (meanLp >= -0.34 && lowConfSegmentRatio <= 0.15) whisperPronEstBand = 7;
-        else if (meanLp >= -0.50) whisperPronEstBand = 6;
-        else if (meanLp >= -0.72) whisperPronEstBand = 5;
+        // Conservative Whisper clarity floor (never inflates PR to 7-8 from Whisper alone without Native Audio/DSP!)
+        if (meanLp >= -0.36 && lowConfSegmentRatio <= 0.18) whisperPronEstBand = 6;
+        else if (meanLp >= -0.62) whisperPronEstBand = 5;
         else whisperPronEstBand = 4;
       }
     } else if (hasAudio) {
@@ -816,6 +814,15 @@
       whisperAvgLogprob,
       lowConfSegmentRatio,
       whisperPronEstBand,
+      pitchVarianceSemitones: acoustic?.dsp?.pitchVarianceSemitones ?? null,
+      medianF0Hz: acoustic?.dsp?.medianF0Hz ?? null,
+      acousticSpeechRatio: acoustic?.dsp?.acousticSpeechRatio ?? null,
+      trueAcousticPausesOver0_4s: acoustic?.dsp?.trueAcousticPausesOver0_4s ?? null,
+      trueAcousticPausesOver1_2s: acoustic?.dsp?.trueAcousticPausesOver1_2s ?? null,
+      acousticPausesPerMin: acoustic?.dsp?.acousticPausesPerMin ?? null,
+      longestAcousticPauseSec: acoustic?.dsp?.longestAcousticPauseSec ?? null,
+      energyStressContrastDb: acoustic?.dsp?.energyStressContrastDb ?? null,
+      responseLatencySec: Number.isFinite(Number(acoustic?.responseLatencySec)) ? Number(acoustic.responseLatencySec) : null,
       filledPauses,
       fillerCount,
       filledPausePct,
@@ -972,8 +979,11 @@
     const derivedEfFromErrs = tel.sentenceCount > 0
       ? Math.max(0, (tel.sentenceCount - Math.min(tel.sentenceCount, totalGraErrs)) / tel.sentenceCount)
       : 0;
-    const efRatio = Number.isFinite(Number(ck.errorFreeSentenceRatio))
-      ? Math.min(Number(ck.errorFreeSentenceRatio), derivedEfFromErrs + 0.08)
+    const serverAuditEfr = Number.isFinite(Number(ck.computedErrorFreeRatio))
+      ? Number(ck.computedErrorFreeRatio)
+      : (Number.isFinite(Number(ck.errorFreeSentenceRatio)) ? Number(ck.errorFreeSentenceRatio) : null);
+    const efRatio = serverAuditEfr !== null
+      ? Math.min(serverAuditEfr, derivedEfFromErrs + 0.08)
       : derivedEfFromErrs;
 
     if (efRatio < 0.35 || totalGraErrs >= 5 || totalAllErrs >= 7) {
@@ -1017,6 +1027,7 @@
       errors: mergedErrors,
       topUpgradesVi: grade.topUpgradesVi || [],
       overallCommentVi: grade.overallCommentVi || '',
+      calibrationCheck: grade.calibrationCheck || '',
       telemetry: tel,
       checklist: ck,
       evidence: grade.evidence || {},
@@ -1176,17 +1187,38 @@
       gra = capCrit(gra, 7, 'GRA ≤ 7.0: Còn lỗi ngữ pháp nhỏ khi nói nên chưa đạt tỷ lệ đa số câu sạch lỗi của Band 8.');
     }
 
-    // 7. Honest Pronunciation bounding against Whisper acoustic clarity & low-confidence segment ratio
-    if (tel.hasAudio && pr != null && tel.whisperPronEstBand != null) {
-      let maxAllowedPr = Math.min(8, tel.whisperPronEstBand + 1);
-      if (tel.lowConfSegmentRatio != null && tel.lowConfSegmentRatio > 0.35) maxAllowedPr = Math.min(maxAllowedPr, 5);
-      else if (tel.lowConfSegmentRatio != null && tel.lowConfSegmentRatio > 0.18) maxAllowedPr = Math.min(maxAllowedPr, 6);
-      const minAllowedPr = Math.max(4, tel.whisperPronEstBand - 1);
-      if (pr > maxAllowedPr) {
-        caps.push(`PR ≤ ${maxAllowedPr}.0: Độ rõ âm học Whisper (logprob ${tel.whisperAvgLogprob ?? 'N/A'}${tel.lowConfSegmentRatio != null ? `, ${Math.round(tel.lowConfSegmentRatio * 100)}% đoạn mờ` : ''}) chưa đạt mức cao hơn.`);
-        pr = maxAllowedPr;
-      } else if (pr < minAllowedPr) {
-        pr = minAllowedPr;
+    // 6b. Empirical Web Audio DSP gates (calibrated on 16 feedback-trimmed real IELTS Speaking WAV recordings)
+    if (tel.hasAudio && tel.acousticPausesPerMin != null && tel.acousticPausesPerMin >= 5.5) {
+      fc = capCrit(fc, 5, `FC ≤ 5.0: Sóng âm thực tế có quá nhiều khoảng lặng >1.2s (${tel.acousticPausesPerMin} lần/phút).`);
+    } else if (tel.hasAudio && tel.acousticSpeechRatio != null && tel.acousticSpeechRatio > 0 && tel.acousticSpeechRatio < 0.48) {
+      fc = capCrit(fc, 5, `FC ≤ 5.0: Tỷ lệ thời gian phát âm liên tục thấp (${Math.round(tel.acousticSpeechRatio * 100)}%).`);
+    }
+    if (tel.hasAudio && pr != null && tel.pitchVarianceSemitones != null && tel.pitchVarianceSemitones > 0 && tel.pitchVarianceSemitones < 1.35) {
+      pr = capCrit(pr, 6, `PR ≤ 6.0: Ngữ điệu đơn điệu/ngang (biến thiên cao độ ${tel.pitchVarianceSemitones} semitones < 1.35).`);
+    }
+
+    // 7. Honest Pronunciation bounding:
+    //    - When Gemini Native Audio listened directly: use Whisper ONLY as low-intelligibility floor (never pull down fluent Band 7-8!)
+    //    - When text-only Whisper (no Native Audio): cap conservatively so Whisper auto-correct never inflates PR to 8.
+    const nativeAudioEvaluated = Boolean(ck.nativeAudioEvaluated);
+    if (tel.hasAudio && pr != null) {
+      if (nativeAudioEvaluated) {
+        if (tel.lowConfSegmentRatio != null && tel.lowConfSegmentRatio > 0.35) {
+          pr = capCrit(pr, 5, `PR ≤ 5.0: Tỷ lệ đoạn phát âm mờ cao (${Math.round(tel.lowConfSegmentRatio * 100)}%).`);
+        } else if (tel.lowConfSegmentRatio != null && tel.lowConfSegmentRatio > 0.22) {
+          pr = capCrit(pr, 6, `PR ≤ 6.0: Còn nhiều đoạn phát âm chưa rõ (${Math.round(tel.lowConfSegmentRatio * 100)}%).`);
+        }
+      } else if (tel.whisperPronEstBand != null) {
+        let maxAllowedPr = Math.min(7, tel.whisperPronEstBand + 1);
+        if (tel.lowConfSegmentRatio != null && tel.lowConfSegmentRatio > 0.35) maxAllowedPr = Math.min(maxAllowedPr, 5);
+        else if (tel.lowConfSegmentRatio != null && tel.lowConfSegmentRatio > 0.18) maxAllowedPr = Math.min(maxAllowedPr, 6);
+        const minAllowedPr = Math.max(4, tel.whisperPronEstBand - 1);
+        if (pr > maxAllowedPr) {
+          caps.push(`PR ≤ ${maxAllowedPr}.0: Chưa gửi audio gốc trực tiếp; độ rõ âm học Whisper (logprob ${tel.whisperAvgLogprob ?? 'N/A'}) giới hạn trần PR.`);
+          pr = maxAllowedPr;
+        } else if (pr < minAllowedPr) {
+          pr = minAllowedPr;
+        }
       }
     }
 
@@ -1233,6 +1265,7 @@
       nextBandBlockerVi,
       topUpgradesVi: grade.topUpgradesVi || [],
       overallCommentVi: grade.overallCommentVi || '',
+      calibrationCheck: grade.calibrationCheck || '',
       telemetry: tel,
       checklist: ck,
       evidence: grade.evidence || {},
@@ -1481,7 +1514,8 @@
 
   function getActiveClassId() {
     try {
-      const cid = global.AccessPolicy?.getActivePolicy?.()?.classId
+      const cid = global.AccessPolicy?.getClassId?.()
+        || global.AccessPolicy?.getActivePolicy?.()?.classId
         || global.__VOCAB_BRIDGE__?.getCurrentUser?.()?.classId
         || document.documentElement?.getAttribute?.('data-class-id')
         || '';
@@ -1493,7 +1527,7 @@
 
   async function callServerGradeApi(body) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 22000);
+    const timer = setTimeout(() => controller.abort(), 34000);
     const enrichedBody = { ...(body || {}), classId: body?.classId || getActiveClassId() };
     try {
       const res = await fetch(getGradeApiUrl(), {
@@ -1534,6 +1568,9 @@
           essayType: payload.essayType || '',
           bodyFocusVi: payload.bodyFocusVi || '',
           prompt: payload.prompt || '',
+          imageUrl: payload.imageUrl || '',
+          imageBase64: payload.imageBase64 || '',
+          imageMime: payload.imageMime || '',
           curriculumContext: payload.curriculumContext || '',
           text: payload.text || '',
           telemetry: {
@@ -1554,6 +1591,10 @@
         });
         const finalReport = applyWritingExaminerCaps(apiRes.grade, tel, payload);
         finalReport.engine = apiRes.engine || 'ai-examiner';
+        finalReport.dualJudge = Boolean(apiRes.dualJudge);
+        finalReport.adjudicated = Boolean(apiRes.adjudicated);
+        finalReport.vision = Boolean(apiRes.vision);
+        finalReport.keyPool = apiRes.keyPool || '';
         finalReport.latencyMs = apiRes.latencyMs || 0;
         return finalReport;
       } catch (err) {
@@ -1566,9 +1607,29 @@
 
   async function gradeSpeaking(payload = {}) {
     const spPart = [1, 2, 3].includes(Number(payload.part)) ? Number(payload.part) : 2;
+    const audioSource = payload.audioBlob || payload.audioUrl || payload.acoustic?.audioUrl || null;
+    let dspMetrics = payload.acoustic?.dsp || null;
+    let encodedAudio = null;
+
+    if (audioSource && global.SpeakingProsodyDSP) {
+      const [dspRes, encRes] = await Promise.all([
+        dspMetrics ? Promise.resolve(dspMetrics) : global.SpeakingProsodyDSP.analyzeAudioProsody(audioSource),
+        !payload.offlineOnly ? global.SpeakingProsodyDSP.encodeAudioForGemini(audioSource) : Promise.resolve(null),
+      ]);
+      dspMetrics = dspRes || null;
+      encodedAudio = encRes || null;
+    }
+
+    const enrichedAcoustic = {
+      ...(payload.acoustic || {}),
+      hasAudio: Boolean(payload.acoustic?.hasAudio || audioSource),
+      dsp: dspMetrics,
+      responseLatencySec: payload.responseLatencySec ?? payload.acoustic?.responseLatencySec ?? null,
+    };
+
     const tel = analyzeSpeakingTelemetry(
       payload.text || '',
-      payload.acoustic || {},
+      enrichedAcoustic,
       {
         part: spPart,
         qaTurns: payload.qaTurns || [],
@@ -1592,6 +1653,9 @@
           cueBullets: payload.cueBullets || [],
           curriculumContext: payload.curriculumContext || '',
           text: payload.text || '',
+          audioBase64: encodedAudio?.audioBase64 || '',
+          audioMime: encodedAudio?.audioMime || '',
+          enableDeepPronunciation: Boolean(payload.enableDeepPronunciation),
           telemetry: {
             part: spPart,
             qaCount: tel.qaCount,
@@ -1610,6 +1674,13 @@
             whisperAvgLogprob: tel.whisperAvgLogprob,
             lowConfSegmentRatio: tel.lowConfSegmentRatio,
             whisperPronEstBand: tel.whisperPronEstBand,
+            pitchVarianceSemitones: tel.pitchVarianceSemitones,
+            acousticSpeechRatio: tel.acousticSpeechRatio,
+            trueAcousticPausesOver0_4s: tel.trueAcousticPausesOver0_4s,
+            trueAcousticPausesOver1_2s: tel.trueAcousticPausesOver1_2s,
+            acousticPausesPerMin: tel.acousticPausesPerMin,
+            energyStressContrastDb: tel.energyStressContrastDb,
+            responseLatencySec: tel.responseLatencySec,
             filledPauses: tel.filledPauses,
             fillerCount: tel.fillerCount,
             totalFillerPct: tel.totalFillerPct,
@@ -1626,6 +1697,8 @@
         });
         const finalReport = applySpeakingExaminerCaps(apiRes.grade, tel);
         finalReport.engine = apiRes.engine || 'ai-examiner';
+        finalReport.nativeAudio = Boolean(apiRes.nativeAudio);
+        finalReport.keyPool = apiRes.keyPool || '';
         finalReport.latencyMs = apiRes.latencyMs || 0;
         return finalReport;
       } catch (err) {
@@ -1705,8 +1778,12 @@
     injectStyles();
     if (!report) return '';
     const isAi = report.engine && !String(report.engine).startsWith('local');
+    const modeTags = [];
+    if (report.dualJudge) modeTags.push('Dual-Judge');
+    if (report.vision) modeTags.push('Vision');
+    if (report.nativeAudio) modeTags.push('Native Audio');
     const engineLabel = isAi
-      ? `AI Examiner · Chuẩn IELTS 05/2023 (${String(report.engine).split(':')[0].toUpperCase()})`
+      ? `AI Examiner V2 · ${modeTags.length ? modeTags.join(' + ') : String(report.engine).split(':')[0].toUpperCase()}`
       : 'Chuẩn IELTS Cục Bộ (Cambridge Caps)';
     const critOrder = report.skill === 'speaking' ? ['fc', 'lr', 'gra', 'pr'] : ['tr', 'cc', 'lr', 'gra'];
     const tel = report.telemetry || {};
@@ -1753,6 +1830,8 @@
             <span class="ig-tel-chip">Tốc độ: ${tel.wpm || 0} WPM</span>
             ${tel.meanLengthOfRun != null ? `<span class="ig-tel-chip">Chuỗi nói liền (MLR): ${tel.meanLengthOfRun} từ/nhịp</span>` : ''}
             ${tel.hasAudio ? `<span class="ig-tel-chip">Dừng giữa câu (>1.2s): ${tel.midClausePauses || 0}</span>` : ''}
+            ${tel.pitchVarianceSemitones ? `<span class="ig-tel-chip">Ngữ điệu (F0): ${tel.pitchVarianceSemitones} st</span>` : ''}
+            ${tel.acousticPausesPerMin != null ? `<span class="ig-tel-chip">Dừng âm học (>1.2s): ${tel.acousticPausesPerMin}/phút</span>` : ''}
             <span class="ig-tel-chip">Từ đệm: ${tel.fillerCount || 0} (${tel.totalFillerPct || 0}%)</span>
             <span class="ig-tel-chip">Đa dạng ngữ pháp: ${tel.distinctGrammarFamilies || 0}/6 nhóm</span>
             <span class="ig-tel-chip">Đa dạng từ (Guiraud): ${tel.guiraud || 0}</span>
@@ -1769,6 +1848,8 @@
             ${report.capsApplied.map((cap) => `<div>• ${esc(cap)}</div>`).join('')}
           </div>
         ` : ''}
+
+        ${report.calibrationCheck ? `<div class="ig-overall" style="background:rgba(52,130,110,.08);border-left:3px solid #2f8568;"><strong>📏 Đối chiếu bài mẫu Cambridge:</strong> ${esc(report.calibrationCheck)}</div>` : ''}
 
         ${report.overallCommentVi ? `<div class="ig-overall"><strong>Nhận xét Giám khảo:</strong> ${esc(report.overallCommentVi)}</div>` : ''}
 

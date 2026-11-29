@@ -1,7 +1,9 @@
 /**
- * Totoro IELTS Master — STT Health Check (Cloudflare Pages Function)
+ * Totoro IELTS Master — STT & Grading Engine V2 Health Check (Cloudflare Pages Function)
  * Endpoint: GET /api/health
  */
+
+import { getSpeakingAdapterStatus } from './_speaking_adapters.js';
 
 const ALLOWED_STATIC = [
   'https://totoro-ieltsmaster.pages.dev',
@@ -59,14 +61,34 @@ export async function onRequestGet({ request, env }) {
   const c2Groq = countKeys(env.GROQ_API_KEYS_CLASS2, env.GROQ_API_KEY_CLASS2);
   const c1Gem = countKeys(env.GEMINI_API_KEYS, env.GEMINI_API_KEY);
   const c2Gem = countKeys(env.GEMINI_API_KEYS_CLASS2, env.GEMINI_API_KEY_CLASS2);
+  const c2HasOptional = Boolean(
+    String(env.AZURE_SPEECH_KEY_CLASS2 || '').trim() ||
+    String(env.HF_TOKEN_CLASS2 || '').trim()
+  );
+  const c2Isolated = c2Groq > 0 || c2Gem > 0 || c2HasOptional || String(env.STRICT_CLASS2_KEYS || '') === '1';
+  const dualJudgeFlag = String(env.ENABLE_DUAL_JUDGE ?? '1').trim().toLowerCase();
+  const dualJudgeEnabled = dualJudgeFlag !== '0' && dualJudgeFlag !== 'false' && dualJudgeFlag !== 'off';
 
   return new Response(
     JSON.stringify({
       ok: true,
       service: 'totoro-ieltsmaster-stt',
+      gradingEngine: 'v2-unified',
+      dualJudgeEnabled,
       groqKeysConfigured: c1Groq,
-      class1: { groqKeys: c1Groq, geminiKeys: c1Gem },
-      class2: { groqKeys: c2Groq, geminiKeys: c2Gem, isolated: c2Groq > 0 || c2Gem > 0 || String(env.STRICT_CLASS2_KEYS || '') === '1' },
+      class1: {
+        groqKeys: c1Groq,
+        geminiKeys: c1Gem,
+        dualJudgeReady: dualJudgeEnabled && c1Groq > 0 && c1Gem > 0,
+        speakingAdapters: getSpeakingAdapterStatus(env, false, c2Isolated),
+      },
+      class2: {
+        groqKeys: c2Groq,
+        geminiKeys: c2Gem,
+        isolated: c2Isolated,
+        dualJudgeReady: dualJudgeEnabled && (c2Isolated ? (c2Groq > 0 && c2Gem > 0) : (c1Groq > 0 && c1Gem > 0)),
+        speakingAdapters: getSpeakingAdapterStatus(env, true, c2Isolated),
+      },
       cloudflareAiBound: Boolean(env.AI),
     }),
     {

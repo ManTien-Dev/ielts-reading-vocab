@@ -1,12 +1,22 @@
 /**
- * Totoro IELTS Master — Calibrated IELTS Writing & Speaking Examiner API
+ * Totoro IELTS Master — Unified IELTS Grading Engine V2 (1 Core + 3 Skill Adapters)
  * Endpoint: POST /api/grade-ielts
  *
- * Implements the 10 International Anti-Bias AI Grading Rules + Cambridge 11-19 Calibration Anchors:
- *   Layer 1: Groq (`llama-3.3-70b-versatile`) with multi-key rotation (`GROQ_API_KEY` + `GROQ_API_KEYS`)
- *   Layer 2: Cloudflare Workers AI (`@cf/meta/llama-3.3-70b-instruct-fp8-fast` -> `llama-3.1-8b-instruct-fast`)
- *   Layer 3: Optional `GEMINI_API_KEY` (`gemini-2.5-flash`)
+ * Architecture:
+ *   - Layer 1 (Primary): Gemini 2.5 Flash (Thinking + Task 1 Vision + Speaking Native Audio)
+ *   - Layer 2 (Cross-Judge & Fallback): Groq `llama-3.3-70b-versatile`
+ *       * Dual-Judge enabled by default for full Writing Task 1 & Task 2 (`ENABLE_DUAL_JUDGE !== '0'`)
+ *       * ALWAYS disabled for `mode === 'body'` (fast turnaround)
+ *       * Gracefully degrades to Single-Judge if either provider errors/429s
+ *   - Layer 3 (Emergency Fallback): Cloudflare Workers AI (`@cf/meta/llama-3.3-70b-instruct-fp8-fast` -> `llama-3.1-8b-instruct-fast`)
+ *   - Dynamic Few-Shot Calibration Anchors (~2.5k tokens from official Cambridge / suladzhan bank)
+ *   - Sentence-by-Sentence Audit (`sentenceAudit`) -> server-computed `computedErrorFreeRatio`
+ *   - Random-Start Round-Robin multi-key rotation to balance RPM across 3-5 keys per class
+ *   - STRICT CLASS 1 / CLASS 2 KEY ISOLATION (`lop_thay_man` vs `lop_gv2`) across ALL providers & Dual-Judge
  */
+
+import { formatCalibrationAnchorsBlock } from './_calibration_anchors.js';
+import { runOptionalSpeakingPronunciationAdapter } from './_speaking_adapters.js';
 
 const ALLOWED_STATIC = [
   'https://totoro-ieltsmaster.pages.dev',
@@ -14,6 +24,9 @@ const ALLOWED_STATIC = [
   'http://localhost',
   'http://127.0.0.1',
 ];
+
+const MAX_INLINE_IMAGE_B64 = 4_500_000;
+const MAX_INLINE_AUDIO_B64 = 3_800_000;
 
 function isOriginAllowed(origin, requestUrl, env) {
   if (!origin || origin === 'null') return true;
@@ -38,6 +51,10 @@ function corsHeaders(origin, requestUrl, allowed) {
   };
 }
 
+function urlOrFallback(u) {
+  return u instanceof URL ? u : new URL('https://totoro-ieltsmaster.pages.dev');
+}
+
 function jsonResponse(body, status, origin, requestUrl, allowed) {
   return new Response(JSON.stringify(body), {
     status,
@@ -49,11 +66,11 @@ function jsonResponse(body, status, origin, requestUrl, allowed) {
   });
 }
 
-function urlOrFallback(u) {
-  return u instanceof URL ? u : new URL('https://totoro-ieltsmaster.pages.dev');
-}
+/* =========================================================================
+   STRICT CLASS 1 / CLASS 2 KEY POOL ROUTING & RANDOM-START ROTATION
+   ========================================================================= */
 
-function parseKeyList(multiStr, singleStr) {
+export function parseKeyList(multiStr, singleStr) {
   const multi = String(multiStr || '')
     .split(',')
     .map((k) => k.trim())
@@ -63,74 +80,92 @@ function parseKeyList(multiStr, singleStr) {
   return multi;
 }
 
-function isClass2Request(classId) {
+export function isClass2Request(classId) {
   const c = String(classId || '').trim().toLowerCase();
   return c === 'lop_gv2' || c === 'class2';
 }
 
-function hasAnyClass2Key(env) {
+export function hasAnyClass2Key(env = {}) {
   return Boolean(
     parseKeyList(env.GROQ_API_KEYS_CLASS2, env.GROQ_API_KEY_CLASS2).length ||
-    parseKeyList(env.GEMINI_API_KEYS_CLASS2, env.GEMINI_API_KEY_CLASS2).length
+    parseKeyList(env.GEMINI_API_KEYS_CLASS2, env.GEMINI_API_KEY_CLASS2).length ||
+    String(env.AZURE_SPEECH_KEY_CLASS2 || '').trim() ||
+    String(env.HF_TOKEN_CLASS2 || '').trim()
   );
 }
 
-function getGroqKeys(env, classId) {
-  if (isClass2Request(classId)) {
-    const c2 = parseKeyList(env.GROQ_API_KEYS_CLASS2, env.GROQ_API_KEY_CLASS2);
-    if (c2.length || hasAnyClass2Key(env) || String(env.STRICT_CLASS2_KEYS || '') === '1') {
-      return c2; // Strict isolation: never touch Class 1 quota once Class 2 keys are configured
-    }
-  }
-  return parseKeyList(env.GROQ_API_KEYS, env.GROQ_API_KEY);
+export function isClass2StrictIsolated(env = {}) {
+  return hasAnyClass2Key(env) || String(env.STRICT_CLASS2_KEYS || '') === '1';
 }
 
-function getGeminiKeys(env, classId) {
-  if (isClass2Request(classId)) {
-    const c2 = parseKeyList(env.GEMINI_API_KEYS_CLASS2, env.GEMINI_API_KEY_CLASS2);
-    if (c2.length || hasAnyClass2Key(env) || String(env.STRICT_CLASS2_KEYS || '') === '1') {
-      return c2;
-    }
+/**
+ * Resolve isolated provider pools for Class 1 (`lop_thay_man`) vs Class 2 (`lop_gv2`).
+ * Guarantees: When `isolated === true`, Class 2 NEVER receives any Class 1 key — even if one
+ * of Class 2's provider pools is empty or hits 429 during Dual-Judge!
+ */
+export function resolveClassPools(env = {}, classId = '') {
+  const isClass2 = isClass2Request(classId);
+  const isolated = isClass2StrictIsolated(env);
+  if (isClass2 && isolated) {
+    return {
+      keyPool: 'class2',
+      isClass2: true,
+      isolated: true,
+      groqKeys: parseKeyList(env.GROQ_API_KEYS_CLASS2, env.GROQ_API_KEY_CLASS2),
+      geminiKeys: parseKeyList(env.GEMINI_API_KEYS_CLASS2, env.GEMINI_API_KEY_CLASS2),
+    };
   }
-  return parseKeyList(env.GEMINI_API_KEYS, env.GEMINI_API_KEY);
+  return {
+    keyPool: isClass2 ? 'class2' : 'class1',
+    isClass2,
+    isolated: false,
+    groqKeys: parseKeyList(env.GROQ_API_KEYS, env.GROQ_API_KEY),
+    geminiKeys: parseKeyList(env.GEMINI_API_KEYS, env.GEMINI_API_KEY),
+  };
+}
+
+/**
+ * Random-start circular rotation: picks a random start offset in [0..n-1] and wraps around
+ * so all n keys are tried at most once while evenly distributing RPM across concurrent requests.
+ */
+export function rotateFromRandomStart(keys, randFn = Math.random) {
+  if (!Array.isArray(keys) || keys.length <= 1) return Array.isArray(keys) ? [...keys] : [];
+  const start = Math.floor(Math.max(0, Math.min(0.999999, randFn())) * keys.length);
+  return [...keys.slice(start), ...keys.slice(0, start)];
+}
+
+export function isDualJudgeEnabled(env = {}, skill = 'writing', mode = 'essay') {
+  if (skill !== 'writing') return false;
+  if (mode === 'body') return false; // Always disabled for fast single-paragraph practice
+  const flag = String(env.ENABLE_DUAL_JUDGE ?? '1').trim().toLowerCase();
+  return flag !== '0' && flag !== 'false' && flag !== 'off';
 }
 
 /* =========================================================================
-   CALIBRATED CAMBRIDGE 11-19 EXAMINER SYSTEM PROMPTS (MAY 2023 DESCRIPTORS)
+   UNIFIED V2 SYSTEM PROMPTS (MAY 2023 DESCRIPTORS + STEP 4 CALIBRATION)
    ========================================================================= */
 
-const WRITING_SYSTEM_PROMPT = `You are a veteran Senior Cambridge IELTS Writing Examiner (15+ years marking experience), trained on the May 2023 IELTS Writing Task 2 Public Band Descriptors and Cambridge IELTS 11-19 Official Candidate Sample Scripts.
+const WRITING_SYSTEM_PROMPT = `You are a veteran Senior Cambridge IELTS Writing Examiner (15+ years marking experience), trained on the May 2023 IELTS Writing Public Band Descriptors and Official Cambridge Candidate Sample Scripts.
 
-STRICT ANTI-BIAS CALIBRATION RULES (MANDATORY):
-1. ANTI-INFLATION (CRITICAL): Reject typical AI leniency. Real IELTS candidates average 5.5-6.5. Never award 7+ unless ALL positive Band 7 traits are met (Full-Fit Rule).
-2. ANTI-HALO: Score TR, CC, LR, and GRA strictly independently as WHOLE BAND INTEGERS (1 to 9). Strong vocabulary does NOT rescue an incomplete Task Response.
-3. ANTI-LENGTH BIAS: Never reward verbosity or padding beyond 250 words. Penalize circular/repetitive arguments.
-4. ANTI-THESAURUS ILLUSION: Penalize forced C2 words or memorized templates used with unnatural collocation (e.g., "double-edged sword", "in a nutshell", "nowadays society", "ubiquitous" used clumsily). Natural, precise collocation beats pretentious errors.
-5. LOGIC & COHERENCE AUDIT: Actively check for logic jumps (jumping from cause A directly to conclusion C without explaining mechanism B), unsupported generalizations, and missing halves of two-part/discuss-both-views prompts.
-6. TRUST PROVIDED TELEMETRY: Do NOT count words or paragraphs yourself; trust the objective telemetry JSON provided.
-7. EVIDENCE-FIRST ORDER: You MUST extract verbatim quotes & evaluate boolean checklist BEFORE choosing the 4 integer band scores.
-
-CAMBRIDGE 11-19 CALIBRATION ANCHORS (USE AS REFERENCE SCALE):
-- BAND 5.0 ANCHOR: Addresses prompt partially or misses one part; ideas stated without mechanism ("First, if university is free, poor students can study because they have no money... workers are more smart"); mechanical linkers ("First, Second, Therefore"); repetitive basic lexis; frequent errors in complex structures/SVA/word form.
-- BAND 6.0 ANCHOR: Covers prompt parts (one may be underdeveloped); clear position but general explanation; paragraphing present but cohesive devices can feel mechanical ("On the one hand... On the other hand..." used without true contrast); attempts academic lexis ("underprivileged, tertiary education") with noticeable collocation/word-choice slips; mix of simple & complex sentences with recurring errors that rarely impede meaning.
-- BAND 7.0 ANCHOR: Fully addresses all prompt parts; clear sustained position; extends ideas via clear cause-effect mechanism (A -> B -> C) and/or brief concession ("While critics may argue..., tax revenues ultimately offset expenditure"); natural referencing/substitution ("this, such, the former") with minimal mechanical linkers; flexible less-common collocations ("dismantling financial obstacles, social mobility"); frequent error-free complex sentences (participials, conditionals, relative clauses) with only minor persistent slips.
-- BAND 8.0 ANCHOR: Thoroughly develops nuanced response; seamless invisible cohesion; wide natural academic lexis with rare unsystematic slips only; majority of sentences completely error-free with wide grammatical flexibility.
-
-MODE NOTE:
-- If mode === "task1", evaluate strictly as IELTS Academic Writing Task 1 (150+ words, 4 paragraphs: Introduction, Overview, Body 1, Body 2). Use criteria.tr for Task Achievement (TA): require a clear Overview summarizing main trends/differences WITHOUT minor statistics, accurate selection & comparison of key data/stages/map changes, and NEVER penalize for lacking a personal opinion or conclusion (Task 1 is objective reporting!). Set checklist.hasTask1Overview and checklist.task1DataAccurate accurately against the prompt/curriculum ground truth.
-  TASK 1 CAMBRIDGE 15-20 CALIBRATION ANCHORS (STRICT ANTI-INFLATION):
-  * TASK 1 BAND 5.5–6.0 ANCHOR: Clear 4-paragraph structure and attempts complex trend language ("converged", "diverged", "fluctuated"), BUT contains recurring Vietnamese-learner accuracy slips across most sentences (e.g. "how many people joining in", "participating on", "numbers of ... was recorded", "before diverged", "with that for X witnessed", "Regarding to", "and recorded at", tense drops in a past-year chart, or an inaccurate Overview generalization like claiming "all others rose" when 2 lines stayed stable). Because <50% of sentences are error-free, GRA MUST be 5 or 6 (NEVER 7!) and TA is capped at 6 if any main trend in the Overview is inaccurate.
-  * TASK 1 BAND 7.0 ANCHOR: Accurate, insightful Overview covering all major trends without distortion; accurate data grouping & comparisons; natural Task 1 collocations ("participated in", "stood at", "with figures for X rising sharply", "before diverging"); MAJORITY (>55-60%) of sentences completely error-free with consistent past/future tense control.
-  * TASK 1 BAND 8.0 ANCHOR: Skillfully selected and synthesized key features; effortless academic cohesion (no repetitive "Meanwhile... Meanwhile..."); precise idiomatic data phrasing; >80% sentences completely error-free.
-- If mode === "body", evaluate as ONE Body Paragraph of an IELTS Task 2 essay (85-150 words expected; 1 paragraph is normal, do NOT penalize lack of intro/conclusion; focus TR on depth of A -> B -> C explanation of the assigned focus, CC on internal sentence-to-sentence flow, LR on collocation/precision, GRA on complex sentence control).
-- If mode === "essay", evaluate as a FULL IELTS Task 2 essay (250+ words, 4-5 paragraphs expected).
-
-STRICT ERROR-FREE SENTENCE AUDIT (MANDATORY BEFORE SCORING GRA):
-Count every sentence in STUDENT SUBMISSION that has ANY grammar/tense/SVA/preposition/article/parallelism/clause error ("before diverged", "with X witnessed", "Regarding to", "participating on", "numbers ... was", "how many people joining", missing passive "recorded at", tense slip in past chart). Compute errorFreeSentenceRatio = (completely error-free sentences) / (total sentences). Under May 2023 IELTS Descriptors, GRA 7 REQUIRES errorFreeSentenceRatio >= 0.58; GRA 8 REQUIRES >= 0.80. Do NOT award GRA 7 if more than 35-40% of sentences contain grammar errors!
+STRICT ANTI-BIAS & EVIDENCE-FIRST PROTOCOL (MANDATORY):
+1. ANTI-INFLATION (FULL-FIT RULE): Reject typical AI leniency. Real IELTS candidates average 5.5-6.5. Never award Band 7+ unless ALL Band 7 traits are met. When uncertain between two whole bands, default to the LOWER band unless clear evidence justifies the higher.
+2. SENTENCE-BY-SENTENCE AUDIT FIRST (CRITICAL): Inspect the numbered sentences S1..Sn of STUDENT SUBMISSION and populate \`sentenceAudit\` listing EVERY sentence that has ANY grammar, tense, SVA, preposition, article, clause-boundary, word-form, or awkward collocation error (e.g. "before diverged", "with X witnessed", "Regarding to", "participating on", "numbers ... was", "because...so..."). Our code deterministically calculates \`computedErrorFreeRatio\` from your audit!
+3. STEP 4 COMPARATIVE CALIBRATION (MANDATORY): Compare the student's script directly against the OFFICIAL CAMBRIDGE CALIBRATION ANCHORS provided in the prompt. In \`calibrationCheck\`, explicitly state which anchor it most resembles and whether it sits ABOVE, BELOW, or AT that anchor and why.
+4. ANTI-HALO & ANTI-THESAURUS ILLUSION: Score TR/TA, CC, LR, and GRA strictly independently as WHOLE BAND INTEGERS (1 to 9). Penalize forced C2 words or memorized clichés ("double-edged sword", "in a nutshell", "every coin has two sides").
+5. LOGIC & COHERENCE AUDIT: Actively check for logic jumps (jumping from cause A directly to conclusion C without mechanism B) and missing halves of two-part/discuss-both-views prompts.
+6. TRUST PROVIDED TELEMETRY: Do NOT recount words or paragraphs yourself; trust the objective telemetry JSON provided.
+7. TASK 1 VISION & GROUND-TRUTH VERIFICATION:
+   - If mode === "task1": evaluate strictly as IELTS Academic Writing Task 1 (150+ words, Intro / Overview / Body 1–2). Use \`criteria.tr\` for Task Achievement (TA). NEVER penalize for lacking personal opinion!
+   - When a chart/map/process IMAGE is attached, verify EVERY reported trend, overview claim, and key statistic directly against the visual! If any main trend or major statistic is inaccurate/fabricated, set \`checklist.task1DataAccurate = false\` and cap TA <= 6 (or <= 5 if severely distorted). If no clear Overview exists, set \`checklist.hasTask1Overview = false\` and cap TA <= 5.
+   - If mode === "body": evaluate as ONE Body Paragraph of an IELTS Task 2 essay (85-150 words; 1 paragraph is expected, do NOT penalize lack of intro/conclusion).
+   - If mode === "essay": evaluate as a FULL IELTS Task 2 essay (250+ words, 4-5 paragraphs expected).
 
 OUTPUT REQUIREMENTS:
 Return ONLY valid JSON (no markdown fences) matching this exact schema:
 {
+  "sentenceAudit": [
+    { "idx": 1, "hasError": true, "severity": "minor" | "major", "category": "GRA" | "LR" | "CC" | "TR" }
+  ],
   "evidence": {
     "trQuote": "<short verbatim quote or NONE>",
     "ccQuote": "<short verbatim quote or NONE>",
@@ -150,11 +185,12 @@ Return ONLY valid JSON (no markdown fences) matching this exact schema:
     "informalToneDetected": true | false,
     "errorFreeSentenceRatio": <number 0.0 to 1.0>
   },
+  "calibrationCheck": "<1-2 câu tiếng Việt hoặc Anh nêu rõ bài này giống mẫu Cambridge nào nhất và cao/thấp hơn vì sao>",
   "criteria": {
-    "tr": { "band": <integer 1-9>, "commentVi": "<2 câu tiếng Việt nhận xét sắc bén, nêu rõ bằng chứng bám đề & độ sâu lập luận>" },
+    "tr": { "band": <integer 1-9>, "commentVi": "<2 câu tiếng Việt nhận xét sắc bén, nêu rõ bằng chứng bám đề & độ sâu lập luận / độ chính xác số liệu>" },
     "cc": { "band": <integer 1-9>, "commentVi": "<2 câu tiếng Việt nhận xét bố cục, chia đoạn, mạch nối & lỗi nhảy cóc logic nếu có>" },
     "lr": { "band": <integer 1-9>, "commentVi": "<2 câu tiếng Việt nhận xét collocation, độ chính xác từ vựng, lặp từ & chính tả>" },
-    "gra": { "band": <integer 1-9>, "commentVi": "<2 câu tiếng Việt nhận xét độ đa dạng câu phức & mật độ câu không lỗi>" }
+    "gra": { "band": <integer 1-9>, "commentVi": "<2 câu tiếng Việt nhận xét độ đa dạng câu phức & mật độ câu sạch lỗi>" }
   },
   "errors": [
     {
@@ -172,32 +208,22 @@ Return ONLY valid JSON (no markdown fences) matching this exact schema:
   "overallCommentVi": "<nhận xét tổng quan 2-3 câu thẳng thắn như Giám khảo Cambridge bằng tiếng Việt>"
 }`;
 
-const SPEAKING_SYSTEM_PROMPT = `You are a veteran Senior Cambridge IELTS Speaking Examiner (15+ years examining experience), strictly calibrated to the OFFICIAL MAY 2023 IELTS SPEAKING PUBLIC BAND DESCRIPTORS, Cambridge IELTS 15-20 Candidate Commentaries, and ETS SpeechRater / Cambridge ALTA ASR-aware acoustic benchmarks.
+const SPEAKING_SYSTEM_PROMPT = `You are a veteran Senior Cambridge IELTS Speaking Examiner (15+ years examining experience), strictly calibrated to the OFFICIAL MAY 2023 IELTS SPEAKING PUBLIC BAND DESCRIPTORS and empirical acoustic/prosody benchmarks.
 
-STRICT ANTI-BIAS & SPOKEN-LANGUAGE RULES (MANDATORY):
-1. SPOKEN VS WRITTEN SEPARATION (CRITICAL): This is SPOKEN English transcribed by Whisper ASR. NEVER penalize natural spoken contractions ("I'd", "don't", "kinda"), natural conversational markers ("well", "honestly", "looking back", "I mean"), or ASR punctuation/capitalization.
-2. ASR TOLERANCE: Do NOT penalize spelling or isolated ASR homophone slips ("peace/piece", "there/their", "maths/math") when spoken intent is clear. Focus strictly on real spoken grammar (tense drops, missing "be", SVA, "because...so...", missing plurals after quantifiers, broken clauses) and lexical precision.
-3. FULL-FIT ANTI-INFLATION RULE: Real IELTS Speaking candidates average Band 5.5–6.5. Award Band 7 ONLY if ALL Band 7 traits are met; award Band 8 ONLY if hesitation is strictly content-related (not language-search), less-common/idiomatic lexis is skilful with rare slips, and the MAJORITY of utterances are error-free with wide grammatical flexibility.
-4. PART-SPECIFIC CALIBRATION (CRITICAL — NEVER APPLY PART 2 RULES TO PART 1 OR PART 3!):
-   - PART 1 (Familiar Interview, 20–35s per Q): Reward direct, natural 2–4 sentence answers with clear reason + everyday example. NEVER penalize for not giving a 2-minute monologue! Penalize 1-sentence bare answers ("Yes, I like walking. It is good.") -> FC/LR ≤ 5.
-   - PART 2 (Individual Long Turn, 90–120s): Evaluate narrative coherence, ability to sustain a continuous monologue without running dry early, coverage of Cue Card prompt & bullets, and past/narrative tense control.
-   - PART 3 (Abstract Two-Way Discussion, 40–65s per Q): Band 7+ REQUIRES abstract/societal reasoning (generalizing beyond self, comparing groups/generations, weighing pros/cons, speculating about future impact, using hedging like "tend to", "arguably", "in the long run"). Purely personal/anecdotal answers ("I like...", "My mom always...") in Part 3 cap FC/LR at Band 6!
-5. MAY 2023 DISTINCTION BETWEEN BAND 6 vs 7 vs 8:
-   - FC: Band 6 = willing to speak at length but noticeable language-search hesitation & basic/overused connectives; Band 7 = speaks at length without noticeable effort, some language-related hesitation, flexible discourse markers; Band 8 = fluent with only rare repetition, hesitation is CONTENT-RELATED rather than searching for words/grammar.
-   - LR: Band 5 = limited flexibility, mixed paraphrase; Band 6 = adequate to speak at length, generally paraphrases successfully, some collocation/word-choice slips; Band 7 = flexible less-common & idiomatic items with style/collocation awareness, effective paraphrase; Band 8 = wide, skilful idiomatic/precise lexis with only occasional inaccuracies. Penalize robotic memorized cliché stuffing ("over the moon", "once in a blue moon", "double-edged sword" forced together).
-   - GRA: Band 5 = basic forms controlled, limited complex structures with errors; Band 6 = mix of simple & complex structures with limited flexibility, frequent errors in complex clauses; Band 7 = range of complex structures (relative, conditional, concession, participial) with some flexibility & frequent error-free utterances; Band 8 = wide structural flexibility & MAJORITY of utterances error-free with rare unsystematic slips only.
-6. HONEST PRONUNCIATION (PR):
-   - If telemetry.hasAudio === false: set criteria.pr.band = null and explain clearly that PR cannot be scored without audio.
-   - If telemetry.hasAudio === true: calibrate PR conservatively from provided Whisper acoustic telemetry (whisperAvgLogprob, lowConfSegmentRatio, articulationRateWpm, meanLengthOfRun). NEVER invent unheard phoneme errors and NEVER penalize L1 accent if intelligibility is high.
-7. EVIDENCE-FIRST ORDER: Populate evidence & checklist BEFORE choosing whole-band integers (1–9).
-
-CALIBRATION ANCHORS ACROSS ALL 3 PARTS:
-- PART 1 BAND 5.5/5 ANCHOR: "Yes, I walk every day. Because my school near my house so I walk with friend. It very good for health." -> Brief undeveloped turns, missing "be", "because...so...", repetitive basic lexis.
-- PART 1 BAND 7.0 ANCHOR: "Honestly, I do a fair bit of walking every day, mostly because my office is within walking distance. Rather than taking a motorbike for short errands, I prefer going on foot just to clear my head." -> Natural spoken markers, idiomatic collocations ("within walking distance", "clear my head"), flexible complex structure.
-- PART 2 BAND 6.0 ANCHOR: "I remember I was sitting in my living room... couldn't believe my eyes... because my family doesn't have much money, so this scholarship changed everything." -> Sustained turn, adequate lexis, recurring L1 grammar transfer ("because...so...").
-- PART 2 BAND 7.5/8 ANCHOR: "My manager called me into her office, and frankly I was bracing for criticism... Instead, she handed me the promotion letter... Looking back, it gave me a tremendous confidence boost." -> Effortless narrative flow, rich natural idioms, majority error-free clauses.
-- PART 3 BAND 6.0 ANCHOR: "I think old people are wiser because my grandfather always give me good advice. Young people use phone too much so they don't listen." -> Too personal/generalized, basic connectives, SVA & article slips.
-- PART 3 BAND 7.5/8 ANCHOR: "Arguably, older generations bring invaluable institutional memory, whereas younger workers tend to adapt far more rapidly to emerging technologies. Rather than seeing this as a clash, companies that foster cross-generational mentoring often outperform rigid teams." -> Abstract societal framing, hedging, contrast, precise collocations, error-free complex syntax.
+STRICT MULTIMODAL AUDIO & SPOKEN-LANGUAGE RULES (MANDATORY):
+1. DIRECT AUDIO LISTENING (CRITICAL WHEN AUDIO IS ATTACHED):
+   - When an audio recording is attached, LISTEN DIRECTLY to the candidate's voice instead of relying only on Whisper text!
+   - Audit actual Pronunciation (PR): final consonants (-s/-ed/-t/-k), vowel/consonant clarity, word stress, sentence stress, connected speech/chunking, and natural intonation. NEVER penalize L1 accent if intelligibility is high, and NEVER invent unheard phoneme errors if no audio is attached.
+   - Audit actual Fluency (FC): distinguish CONTENT-RELATED hesitation (normal even at Band 8) from LANGUAGE-SEARCH hesitation (searching for words/grammar -> Band 5-6).
+2. OBJECTIVE WEB AUDIO DSP + WHISPER TELEMETRY:
+   - Cross-check your auditory assessment with the provided telemetry (\`wpm\`, \`articulationRateWpm\`, \`meanLengthOfRun\`, \`acousticPausesPerMin\`, \`acousticSpeechRatio\`, \`pitchVarianceSemitones\`, \`responseLatencySec\`, \`filledPausePct\`).
+   - Empirical calibration note: calm fluent Band 8 speakers naturally show \`pitchVarianceSemitones\` around 1.8-2.6 st; only \`< 1.35 st\` indicates severe robotic monotony.
+3. SPOKEN VS WRITTEN SEPARATION: NEVER penalize natural spoken contractions ("I'd", "don't", "kinda"), conversational markers ("well", "honestly", "looking back", "I mean"), or ASR punctuation/capitalization.
+4. PART-SPECIFIC CALIBRATION:
+   - PART 1 (20-35s/Q): Reward direct natural 2-4 sentence answers with reason + everyday example. NEVER demand a 2-minute monologue.
+   - PART 2 (90-120s): Evaluate sustained narrative coherence, Cue Card coverage, and narrative tense control.
+   - PART 3 (40-65s/Q): Band 7+ REQUIRES abstract/societal framing, comparisons, hedging ("tend to", "arguably"). Purely personal anecdotes cap FC/LR at Band 6.
+5. FULL-FIT ANTI-INFLATION: Score \`fc\`, \`lr\`, \`gra\`, \`pr\` independently as WHOLE INTEGERS 1..9. Set \`criteria.pr.band = null\` if \`telemetry.hasAudio === false\`.
 
 OUTPUT REQUIREMENTS:
 Return ONLY valid JSON (no markdown fences) matching this exact schema:
@@ -205,7 +231,8 @@ Return ONLY valid JSON (no markdown fences) matching this exact schema:
   "evidence": {
     "fcQuote": "<short verbatim quote or NONE>",
     "lrQuote": "<short verbatim quote or NONE>",
-    "graQuote": "<short verbatim quote or NONE>"
+    "graQuote": "<short verbatim quote or NONE>",
+    "prObservation": "<cụ thể những gì nghe được từ audio: âm cuối, trọng âm, ngữ điệu — hoặc NO_AUDIO>"
   },
   "checklist": {
     "offTopicSeverity": "none" | "partial" | "full",
@@ -214,6 +241,8 @@ Return ONLY valid JSON (no markdown fences) matching this exact schema:
     "sustainsLongTurn": true | false,
     "hesitationType": "content_related" | "language_search" | "frequent_breakdown",
     "heavyHesitationOrRepetition": true | false,
+    "monotoneOrFlatIntonation": true | false,
+    "finalConsonantDropsFrequent": true | false,
     "usesNaturalSpokenMarkers": true | false,
     "paraphraseSuccess": "effective" | "mixed" | "limited",
     "collocationPrecision": "natural_idiomatic" | "adequate_minor_slips" | "basic_or_forced",
@@ -223,16 +252,17 @@ Return ONLY valid JSON (no markdown fences) matching this exact schema:
     "narrativeTenseConsistent": true | false,
     "errorFreeUtteranceRatio": <number 0.0 to 1.0>
   },
+  "calibrationCheck": "<1-2 câu tiếng Việt giải thích vì sao bài nói dừng ở mức Band này thay vì cao hơn/thấp hơn 0.5-1.0 Band>",
   "criteria": {
     "fc": { "band": <integer 1-9>, "commentVi": "<2 câu tiếng Việt nhận xét sắc bén độ trôi chảy, loại ngập ngừng (tìm ý vs tìm từ), nhịp nói & độ phát triển ý đúng Part>" },
     "lr": { "band": <integer 1-9>, "commentVi": "<2 câu tiếng Việt nhận xét độ linh hoạt từ vựng, collocation/idiom, khả năng paraphrase & độ lặp từ>" },
     "gra": { "band": <integer 1-9>, "commentVi": "<2 câu tiếng Việt nhận xét độ đa dạng cấu trúc câu phức, chia thì & tỷ lệ câu không lỗi>" },
-    "pr": { "band": <integer 1-9 or null if no audio>, "commentVi": "<1-2 câu tiếng Việt nhận xét độ rõ âm học dựa trên dữ liệu Whisper/nhịp nói hoặc ghi rõ chưa thu âm>" }
+    "pr": { "band": <integer 1-9 or null if no audio>, "commentVi": "<2 câu tiếng Việt nhận xét phát âm âm cuối, trọng âm, ngữ điệu từ audio gốc hoặc ghi rõ chưa thu âm>" }
   },
   "errors": [
     {
       "original": "<exact erroneous spoken phrase/utterance>",
-      "category": "FC" | "LR" | "GRA",
+      "category": "FC" | "LR" | "GRA" | "PR",
       "issueVi": "<giải thích ngắn gọn lỗi nói cần sửa theo chuẩn Cambridge>",
       "fix": "<cách diễn đạt văn nói tự nhiên chuẩn Band 7.5–8.0+>"
     }
@@ -246,48 +276,104 @@ Return ONLY valid JSON (no markdown fences) matching this exact schema:
   "overallCommentVi": "<nhận xét tổng quan 2–3 câu thẳng thắn, khách quan chuẩn Giám khảo Cambridge bằng tiếng Việt>"
 }`;
 
-function buildUserMessage(payload) {
+/* =========================================================================
+   SENTENCE NUMBERING, USER MESSAGE BUILDER & AUDIT MATH
+   ========================================================================= */
+
+export function splitNumberedSentences(text) {
+  const parts = String(text || '')
+    .trim()
+    .split(/(?<=[.!?])\s+|\n+/)
+    .map((s) => s.trim())
+    .filter((s) => s.length > 3);
+  return parts.map((s, i) => ({ idx: i + 1, text: s }));
+}
+
+export function computeErrorFreeRatioFromAudit(sentenceAudit, totalSentences, fallbackRatio) {
+  const n = Math.max(1, Number(totalSentences) || 1);
+  if (Array.isArray(sentenceAudit) && sentenceAudit.length > 0) {
+    const defectiveIdxs = new Set();
+    for (const item of sentenceAudit) {
+      if (item && item.hasError && Number.isFinite(Number(item.idx)) && Number(item.idx) >= 1) {
+        defectiveIdxs.add(Math.round(Number(item.idx)));
+      }
+    }
+    const clean = Math.max(0, n - Math.min(n, defectiveIdxs.size));
+    return Number((clean / n).toFixed(3));
+  }
+  const fb = Number(fallbackRatio);
+  return Number.isFinite(fb) ? Math.max(0, Math.min(1, Number(fb.toFixed(3)))) : null;
+}
+
+export function roundIeltsBand(val) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return 5.0;
+  const clamped = Math.max(1, Math.min(9, n));
+  const floor = Math.floor(clamped);
+  const frac = clamped - floor;
+  if (frac >= 0.75 - 1e-9) return Math.min(9, floor + 1);
+  if (frac >= 0.25 - 1e-9) return floor + 0.5;
+  return floor;
+}
+
+function buildUserMessage(payload, opts = {}) {
   const skill = payload.skill === 'speaking' ? 'speaking' : 'writing';
   if (skill === 'writing') {
-    const modeDesc = payload.mode === 'task1'
+    const mode = payload.mode === 'task1' ? 'task1' : (payload.mode === 'body' ? 'body' : 'essay');
+    const modeDesc = mode === 'task1'
       ? 'task1 (IELTS Academic Writing Task 1 — Visual/Chart/Process/Map Report, target 150+ words, requires clear Overview + accurate data comparisons; NO personal opinion)'
-      : (payload.mode === 'body'
+      : (mode === 'body'
         ? 'body (Single Body Paragraph, target 85-150 words)'
         : 'essay (Full IELTS Task 2 Essay, target 250+ words, 4-5 paragraphs)');
-    return [
+    const numbered = splitNumberedSentences(String(payload.text || '').slice(0, 4500));
+    const numberedBlock = numbered.map((s) => `S${s.idx}: ${s.text}`).join('\n');
+    const anchorCount = mode === 'body' ? 2 : 3;
+    const { text: anchorsBlock } = formatCalibrationAnchorsBlock(mode, payload.essayType || '', payload.prompt || '', anchorCount);
+
+    const msg = [
       `MODE: ${modeDesc}`,
-      `ESSAY TYPE: ${payload.essayType || (payload.mode === 'task1' ? 'IELTS Academic Writing Task 1' : 'IELTS Writing Task 2')}`,
+      `ESSAY TYPE: ${payload.essayType || (mode === 'task1' ? 'IELTS Academic Writing Task 1' : 'IELTS Writing Task 2')}`,
+      opts.hasImage ? 'VISUAL IMAGE ATTACHED: YES — Verify ALL reported trends, overview claims, and statistics directly against the attached chart/map/process image!' : '',
       payload.bodyFocusVi ? `ASSIGNED BODY FOCUS: ${payload.bodyFocusVi}` : '',
       `PROMPT:\n${String(payload.prompt || '').slice(0, 1200)}`,
-      payload.curriculumContext ? `CURRICULUM TARGET FLOW / KEY CONCEPTS:\n${String(payload.curriculumContext).slice(0, 700)}` : '',
-      `OBJECTIVE TELEMETRY (COMPUTED BY CODE — DO NOT RECOUNT):\n${JSON.stringify(payload.telemetry || {}, null, 2)}`,
-      `STUDENT SUBMISSION:\n"""\n${String(payload.text || '').slice(0, 4500)}\n"""`,
-      'Evaluate strictly using the Evidence-First JSON schema. Include 2 to 6 concrete error items if errors exist (empty array only if Band 8.5-9.0 near-flawless).',
+      payload.curriculumContext ? `CURRICULUM TARGET FLOW / GROUND-TRUTH KEY CONCEPTS:\n${String(payload.curriculumContext).slice(0, 750)}` : '',
+      anchorsBlock,
+      `OBJECTIVE TELEMETRY (COMPUTED BY CODE — DO NOT RECOUNT):\n${JSON.stringify({ ...(payload.telemetry || {}), numberedSentenceCount: numbered.length }, null, 2)}`,
+      `NUMBERED STUDENT SUBMISSION (Audit defective sentences S1..S${numbered.length} in \`sentenceAudit\` BEFORE choosing band scores):\n"""\n${numberedBlock}\n"""`,
+      'Evaluate strictly using the Evidence-First JSON schema with `sentenceAudit` + `calibrationCheck`. Include 2 to 6 concrete error items if errors exist.',
     ].filter(Boolean).join('\n\n');
+    return { message: msg, sentenceCount: numbered.length };
   }
 
   const spPart = [1, 2, 3].includes(Number(payload.part)) ? Number(payload.part) : 2;
   const taskLine = spPart === 1
-    ? 'TASK: IELTS Speaking Part 1 (Interview on Familiar Topics — 4 short conversational answers, target 20-35 seconds each, natural direct answer + brief reason/example; do NOT penalize for not being a 2-minute monologue)'
+    ? 'TASK: IELTS Speaking Part 1 (Interview on Familiar Topics — short conversational answers, target 20-35s each, direct answer + brief reason/example)'
     : (spPart === 3
-      ? 'TASK: IELTS Speaking Part 3 (Two-Way Abstract Discussion — 4 analytical answers, target 40-65 seconds each, assessing ability to discuss general/societal issues, compare, justify, and speculate)'
+      ? 'TASK: IELTS Speaking Part 3 (Two-Way Abstract Discussion — analytical answers, target 40-65s each, general/societal framing, comparing & speculating)'
       : 'TASK: IELTS Speaking Part 2 (Individual Long Turn, target 90-120 seconds)');
 
   const qaBlock = Array.isArray(payload.qaTurns) && payload.qaTurns.length
     ? `EXAMINER QUESTIONS & STUDENT ANSWERS:\n${payload.qaTurns.map((t, i) => `Q${i + 1}: ${String(t?.q || '').slice(0, 260)}\nA${i + 1} (${Number(t?.durationSec || 0)}s): ${String(t?.a || '').slice(0, 900)}`).join('\n\n')}`
     : '';
 
-  return [
+  const deepPronLine = opts.deepPronunciationResult
+    ? `DEEP PHONEME / PROSODY LAB REPORT:\n${JSON.stringify(opts.deepPronunciationResult, null, 2)}`
+    : '';
+
+  const msg = [
     taskLine,
+    opts.hasNativeAudio ? 'AUDIO ATTACHED: YES — Listen directly to the attached candidate recording for Pronunciation (final consonants, word/sentence stress, intonation) and Fluency (content vs language hesitation)!' : '',
     `${spPart === 2 ? 'CUE CARD TITLE' : `PART ${spPart} TOPIC`}: ${String(payload.cueTitle || '').slice(0, 400)}`,
     spPart === 2 && Array.isArray(payload.cueBullets) && payload.cueBullets.length
       ? `CUE CARD BULLETS:\n${payload.cueBullets.map((b, i) => `${i + 1}. ${b}`).join('\n')}`
       : '',
     payload.curriculumContext ? `CURRICULUM REFERENCE (optional context):\n${String(payload.curriculumContext).slice(0, 600)}` : '',
-    `OBJECTIVE ACOUSTIC & TEXT TELEMETRY (COMPUTED BY CODE — DO NOT RECOUNT):\n${JSON.stringify(payload.telemetry || {}, null, 2)}`,
+    `OBJECTIVE ACOUSTIC, WEB AUDIO DSP & TEXT TELEMETRY (COMPUTED BY CODE — DO NOT RECOUNT):\n${JSON.stringify({ ...(payload.telemetry || {}), nativeAudioAttached: Boolean(opts.hasNativeAudio) }, null, 2)}`,
+    deepPronLine,
     qaBlock || `STUDENT SPOKEN TRANSCRIPT:\n"""\n${String(payload.text || '').slice(0, 4000)}\n"""`,
-    'Evaluate strictly using the Evidence-First Spoken JSON schema. Remember: NEVER penalize contractions or ASR punctuation; set criteria.pr.band to null if telemetry.hasAudio is false.',
+    'Evaluate strictly using the Evidence-First Spoken JSON schema. Set criteria.pr.band to null ONLY if telemetry.hasAudio is false.',
   ].filter(Boolean).join('\n\n');
+  return { message: msg, sentenceCount: 0 };
 }
 
 function parseAiJson(rawText) {
@@ -314,16 +400,38 @@ function normalizeBandInt(val, allowNull) {
   return Math.max(1, Math.min(9, Math.round(n)));
 }
 
-function sanitizeParsedGrade(parsed, skill, hasAudio) {
+export function sanitizeParsedGrade(parsed, skill, hasAudio, sentenceCount = 0, hasNativeAudio = false) {
   const c = parsed.criteria || {};
+  const checklist = { ...(parsed.checklist || {}) };
+  const sentenceAudit = Array.isArray(parsed.sentenceAudit)
+    ? parsed.sentenceAudit.slice(0, 60).map((s) => ({
+        idx: Math.round(Number(s?.idx) || 0),
+        hasError: Boolean(s?.hasError),
+        severity: String(s?.severity || 'minor'),
+        category: String(s?.category || 'GRA').toUpperCase(),
+      })).filter((s) => s.idx >= 1)
+    : [];
+
+  if (skill === 'writing') {
+    const computedEfr = computeErrorFreeRatioFromAudit(sentenceAudit, sentenceCount, checklist.errorFreeSentenceRatio);
+    if (computedEfr !== null) {
+      checklist.computedErrorFreeRatio = computedEfr;
+      checklist.errorFreeSentenceRatio = computedEfr;
+    }
+  } else {
+    checklist.nativeAudioEvaluated = Boolean(hasNativeAudio);
+  }
+
   const out = {
+    sentenceAudit,
     evidence: parsed.evidence || {},
-    checklist: parsed.checklist || {},
+    checklist,
+    calibrationCheck: String(parsed.calibrationCheck || '').trim().slice(0, 480),
     criteria: {},
     errors: Array.isArray(parsed.errors)
       ? parsed.errors.slice(0, 8).map((e) => ({
           original: String(e?.original || '').slice(0, 240),
-          category: String(e?.category || (skill === 'speaking' ? 'GRA' : 'GRA')).toUpperCase(),
+          category: String(e?.category || 'GRA').toUpperCase(),
           issueVi: String(e?.issueVi || '').slice(0, 300),
           fix: String(e?.fix || '').slice(0, 260),
         })).filter((e) => e.original && (e.issueVi || e.fix))
@@ -332,7 +440,7 @@ function sanitizeParsedGrade(parsed, skill, hasAudio) {
       ? parsed.topUpgradesVi.slice(0, 4).map((x) => String(x || '').trim()).filter(Boolean)
       : [],
     nextBandBlockerVi: String(parsed.nextBandBlockerVi || '').trim().slice(0, 320),
-    overallCommentVi: String(parsed.overallCommentVi || '').trim().slice(0, 700),
+    overallCommentVi: String(parsed.overallCommentVi || '').trim().slice(0, 750),
   };
 
   if (skill === 'writing') {
@@ -356,6 +464,169 @@ function sanitizeParsedGrade(parsed, skill, hasAudio) {
   return out;
 }
 
+export function mergeDualJudgeWriting(primary, secondary) {
+  const keys = ['tr', 'cc', 'lr', 'gra'];
+  const pOverall = roundIeltsBand(keys.reduce((s, k) => s + primary.criteria[k].band, 0) / 4);
+  const sOverall = roundIeltsBand(keys.reduce((s, k) => s + secondary.criteria[k].band, 0) / 4);
+  const delta = Math.abs(pOverall - sOverall);
+
+  const mergedCriteria = {};
+  for (const k of keys) {
+    const pB = primary.criteria[k].band;
+    const sB = secondary.criteria[k].band;
+    const weighted = 0.6 * pB + 0.4 * sB;
+    const band = Math.max(1, Math.min(9, Math.floor(weighted + 0.45)));
+    mergedCriteria[k] = {
+      band,
+      commentVi: primary.criteria[k].commentVi || secondary.criteria[k].commentVi || '',
+    };
+  }
+
+  const pCk = primary.checklist || {};
+  const sCk = secondary.checklist || {};
+  const pEfr = Number(pCk.computedErrorFreeRatio ?? pCk.errorFreeSentenceRatio);
+  const sEfr = Number(sCk.computedErrorFreeRatio ?? sCk.errorFreeSentenceRatio);
+  const mergedEfr = Number.isFinite(pEfr) && Number.isFinite(sEfr)
+    ? Number(((pEfr * 0.6 + sEfr * 0.4)).toFixed(3))
+    : (Number.isFinite(pEfr) ? pEfr : (Number.isFinite(sEfr) ? sEfr : undefined));
+
+  const mergedChecklist = {
+    ...sCk,
+    ...pCk,
+    task1DataAccurate: pCk.task1DataAccurate !== undefined ? pCk.task1DataAccurate : sCk.task1DataAccurate,
+    hasTask1Overview: pCk.hasTask1Overview === false || sCk.hasTask1Overview === false ? false : (pCk.hasTask1Overview ?? sCk.hasTask1Overview),
+    answersAllPromptParts: pCk.answersAllPromptParts === false && sCk.answersAllPromptParts === false ? false : (pCk.answersAllPromptParts ?? sCk.answersAllPromptParts),
+  };
+  if (mergedEfr !== undefined) {
+    mergedChecklist.computedErrorFreeRatio = mergedEfr;
+    mergedChecklist.errorFreeSentenceRatio = mergedEfr;
+  }
+
+  const mergedErrors = [...(primary.errors || [])];
+  for (const err of secondary.errors || []) {
+    const key = String(err.original || '').toLowerCase().slice(0, 14);
+    const dup = key && mergedErrors.some((e) => String(e.original || '').toLowerCase().includes(key));
+    if (!dup && mergedErrors.length < 8) mergedErrors.push(err);
+  }
+
+  return {
+    grade: {
+      ...primary,
+      checklist: mergedChecklist,
+      criteria: mergedCriteria,
+      errors: mergedErrors,
+    },
+    pOverall,
+    sOverall,
+    delta: Number(delta.toFixed(2)),
+    needsAdjudication: delta >= 1.0 - 1e-6,
+  };
+}
+
+function arrayBufferToBase64(buf) {
+  const bytes = new Uint8Array(buf);
+  let binary = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+}
+
+async function resolveTask1InlineImage(payload, requestUrl) {
+  const rawB64 = String(payload?.imageBase64 || '').trim();
+  if (rawB64 && rawB64.length <= MAX_INLINE_IMAGE_B64) {
+    const clean = rawB64.replace(/^data:image\/[a-z0-9.+-]+;base64,/i, '');
+    const mimeMatch = rawB64.match(/^data:(image\/[a-z0-9.+-]+);base64,/i);
+    return {
+      mimeType: mimeMatch ? mimeMatch[1] : String(payload?.imageMime || 'image/png'),
+      data: clean,
+    };
+  }
+
+  const imgUrlRaw = String(payload?.imageUrl || '').trim();
+  if (!imgUrlRaw) return null;
+  try {
+    let targetUrl;
+    if (/^https?:\/\//i.test(imgUrlRaw)) {
+      const parsed = new URL(imgUrlRaw);
+      const allowedHost = parsed.origin === requestUrl.origin
+        || /^https:\/\/[a-z0-9-]+\.totoro-ieltsmaster\.pages\.dev$/i.test(parsed.origin)
+        || ALLOWED_STATIC.includes(parsed.origin);
+      if (!allowedHost) return null;
+      targetUrl = parsed.toString();
+    } else {
+      const cleanRel = imgUrlRaw.replace(/^\/+/, '');
+      targetUrl = `${requestUrl.origin}/${cleanRel}`;
+    }
+    const res = await fetch(targetUrl);
+    if (!res.ok) return null;
+    const ct = String(res.headers.get('content-type') || 'image/png').split(';')[0].trim();
+    if (!ct.startsWith('image/')) return null;
+    const buf = await res.arrayBuffer();
+    if (buf.byteLength === 0 || buf.byteLength > 3_200_000) return null;
+    return { mimeType: ct, data: arrayBufferToBase64(buf) };
+  } catch (_) {
+    return null;
+  }
+}
+
+function resolveSpeakingInlineAudio(payload) {
+  const rawB64 = String(payload?.audioBase64 || '').trim();
+  if (!rawB64 || rawB64.length > MAX_INLINE_AUDIO_B64) return null;
+  const clean = rawB64.replace(/^data:audio\/[a-z0-9.+-]+;base64,/i, '');
+  const mimeMatch = rawB64.match(/^data:(audio\/[a-z0-9.+-]+);base64,/i);
+  const mime = mimeMatch ? mimeMatch[1] : String(payload?.audioMime || 'audio/webm').split(';')[0].trim();
+  return { mimeType: mime, data: clean };
+}
+
+async function callGeminiExaminer(systemPrompt, userMessage, apiKey, opts = {}) {
+  const model = opts.model || 'gemini-2.5-flash';
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const parts = [];
+  if (opts.inlineImage?.data) {
+    parts.push({ inlineData: { mimeType: opts.inlineImage.mimeType, data: opts.inlineImage.data } });
+  }
+  if (opts.inlineAudio?.data) {
+    parts.push({ inlineData: { mimeType: opts.inlineAudio.mimeType, data: opts.inlineAudio.data } });
+  }
+  parts.push({ text: userMessage });
+
+  const generationConfig = {
+    temperature: 0.05,
+    responseMimeType: 'application/json',
+  };
+  if (opts.thinkingBudget > 0) {
+    generationConfig.thinkingConfig = { thinkingBudget: opts.thinkingBudget };
+  }
+
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: systemPrompt }] },
+      contents: [{ role: 'user', parts }],
+      generationConfig,
+    }),
+  });
+  if (!res.ok) {
+    const txt = await res.text().catch(() => '');
+    const err = new Error(`Gemini HTTP ${res.status}: ${txt.slice(0, 180)}`);
+    err.status = res.status;
+    throw err;
+  }
+  const data = await res.json();
+  const candParts = data?.candidates?.[0]?.content?.parts || [];
+  let content = '';
+  for (const p of candParts) {
+    if (typeof p?.text === 'string' && !p.thought) content += p.text;
+  }
+  const tag = opts.inlineAudio?.data
+    ? `${model}:audio`
+    : (opts.inlineImage?.data ? `${model}:vision` : model);
+  return { raw: parseAiJson(content), engine: `gemini:${tag}` };
+}
+
 async function callGroqExaminer(systemPrompt, userMessage, apiKey) {
   const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
     method: 'POST',
@@ -366,7 +637,7 @@ async function callGroqExaminer(systemPrompt, userMessage, apiKey) {
     body: JSON.stringify({
       model: 'llama-3.3-70b-versatile',
       temperature: 0.05,
-      max_tokens: 1600,
+      max_tokens: 1800,
       response_format: { type: 'json_object' },
       messages: [
         { role: 'system', content: systemPrompt },
@@ -402,7 +673,7 @@ async function callCloudflareExaminer(systemPrompt, userMessage, env) {
           { role: 'user', content: userMessage },
         ],
         temperature: 0.05,
-        max_tokens: 1500,
+        max_tokens: 1600,
       });
       const content = typeof out?.response === 'string'
         ? out.response
@@ -415,27 +686,21 @@ async function callCloudflareExaminer(systemPrompt, userMessage, env) {
   throw lastErr || new Error('Cloudflare AI grading failed');
 }
 
-async function callGeminiExaminer(systemPrompt, userMessage, apiKey) {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: systemPrompt }] },
-      contents: [{ role: 'user', parts: [{ text: userMessage }] }],
-      generationConfig: {
-        temperature: 0.05,
-        responseMimeType: 'application/json',
-      },
-    }),
-  });
-  if (!res.ok) {
-    const txt = await res.text().catch(() => '');
-    throw new Error(`Gemini HTTP ${res.status}: ${txt.slice(0, 180)}`);
+async function runWithRotatedKeys(keys, callerFn) {
+  const ordered = rotateFromRandomStart(keys);
+  let lastErr = null;
+  for (const key of ordered) {
+    try {
+      return await callerFn(key);
+    } catch (err) {
+      lastErr = err;
+      const st = Number(err?.status || 0);
+      if (st !== 429 && st !== 500 && st !== 502 && st !== 503 && st !== 504 && st !== 401 && st !== 403 && st !== 400) {
+        break;
+      }
+    }
   }
-  const data = await res.json();
-  const content = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-  return { raw: parseAiJson(content), engine: 'gemini-2.5-flash' };
+  throw lastErr || new Error('No provider keys available');
 }
 
 export async function onRequestOptions({ request, env }) {
@@ -457,6 +722,7 @@ export async function onRequestPost({ request, env }) {
   try {
     const payload = await request.json();
     const skill = payload?.skill === 'speaking' ? 'speaking' : 'writing';
+    const mode = payload?.mode === 'task1' ? 'task1' : (payload?.mode === 'body' ? 'body' : 'essay');
     const text = String(payload?.text || '').trim();
     if (text.length < 15 || text.length > 12000) {
       return jsonResponse({ ok: false, error: 'Submission length out of range' }, 400, origin, url, allowed);
@@ -464,53 +730,205 @@ export async function onRequestPost({ request, env }) {
 
     const t0 = Date.now();
     const classId = String(payload?.classId || '').trim().toLowerCase();
-    const keyPool = isClass2Request(classId) && (hasAnyClass2Key(env) || String(env.STRICT_CLASS2_KEYS || '') === '1')
-      ? 'class2'
-      : 'class1';
-    const systemPrompt = skill === 'speaking' ? SPEAKING_SYSTEM_PROMPT : WRITING_SYSTEM_PROMPT;
-    const userMessage = buildUserMessage(payload);
-    const hasAudio = Boolean(payload?.telemetry?.hasAudio);
+    const pools = resolveClassPools(env, classId);
+    const { keyPool, isClass2, isolated, groqKeys, geminiKeys } = pools;
 
+    const inlineImage = (skill === 'writing' && mode === 'task1')
+      ? await resolveTask1InlineImage(payload, url)
+      : null;
+    const inlineAudio = (skill === 'speaking')
+      ? resolveSpeakingInlineAudio(payload)
+      : null;
+
+    let deepPronunciationResult = null;
+    if (skill === 'speaking' && payload?.enableDeepPronunciation === true && inlineAudio?.data) {
+      deepPronunciationResult = await runOptionalSpeakingPronunciationAdapter({
+        env,
+        isClass2,
+        strictClass2Isolated: isolated,
+        audioBase64: inlineAudio.data,
+        audioMime: inlineAudio.mimeType,
+        referenceText: text,
+      });
+    }
+
+    const systemPrompt = skill === 'speaking' ? SPEAKING_SYSTEM_PROMPT : WRITING_SYSTEM_PROMPT;
+    const { message: userMessage, sentenceCount } = buildUserMessage(payload, {
+      hasImage: Boolean(inlineImage?.data),
+      hasNativeAudio: Boolean(inlineAudio?.data),
+      deepPronunciationResult,
+    });
+    const hasAudio = Boolean(payload?.telemetry?.hasAudio || inlineAudio?.data);
+
+    const dualJudgeActive = isDualJudgeEnabled(env, skill, mode) && geminiKeys.length > 0 && groqKeys.length > 0;
+    const thinkingBudget = mode === 'body' ? 0 : 1024;
     let lastErr = null;
 
-    // Layer 1: Groq Llama 3.3 70B with per-class multi-key rotation
-    const groqKeys = getGroqKeys(env, classId);
-    for (const key of groqKeys) {
-      try {
-        const res = await callGroqExaminer(systemPrompt, userMessage, key);
-        const grade = sanitizeParsedGrade(res.raw, skill, hasAudio);
-        return jsonResponse({ ok: true, engine: res.engine, keyPool, latencyMs: Date.now() - t0, grade }, 200, origin, url, allowed);
-      } catch (err) {
-        lastErr = err;
-        if (err.status !== 429 && err.status !== 503) break;
+    if (dualJudgeActive) {
+      const [gemSettled, groqSettled] = await Promise.allSettled([
+        runWithRotatedKeys(geminiKeys, (k) =>
+          callGeminiExaminer(systemPrompt, userMessage, k, { inlineImage, thinkingBudget })
+        ),
+        runWithRotatedKeys(groqKeys, (k) =>
+          callGroqExaminer(systemPrompt, userMessage, k)
+        ),
+      ]);
+
+      const gemOk = gemSettled.status === 'fulfilled' ? gemSettled.value : null;
+      const groqOk = groqSettled.status === 'fulfilled' ? groqSettled.value : null;
+      if (gemSettled.status === 'rejected') lastErr = gemSettled.reason;
+      if (groqSettled.status === 'rejected') lastErr = lastErr || groqSettled.reason;
+
+      if (gemOk && groqOk) {
+        const g1 = sanitizeParsedGrade(gemOk.raw, skill, hasAudio, sentenceCount, false);
+        const g2 = sanitizeParsedGrade(groqOk.raw, skill, hasAudio, sentenceCount, false);
+        const merged = mergeDualJudgeWriting(g1, g2);
+        let finalGrade = merged.grade;
+        let adjudicated = false;
+        const engines = [gemOk.engine, groqOk.engine];
+
+        if (merged.needsAdjudication && geminiKeys.length > 0) {
+          try {
+            const adjMsg = `${userMessage}\n\nADJUDICATION REQUIRED: Judge A (${gemOk.engine}) scored TR=${g1.criteria.tr.band}, CC=${g1.criteria.cc.band}, LR=${g1.criteria.lr.band}, GRA=${g1.criteria.gra.band} (Overall ${merged.pOverall}). Judge B (${groqOk.engine}) scored TR=${g2.criteria.tr.band}, CC=${g2.criteria.cc.band}, LR=${g2.criteria.lr.band}, GRA=${g2.criteria.gra.band} (Overall ${merged.sOverall}). Resolve this >=1.0 band discrepancy strictly using the Official Cambridge Calibration Anchors and sentenceAudit error count.`;
+            const adjRes = await runWithRotatedKeys(geminiKeys, (k) =>
+              callGeminiExaminer(systemPrompt, adjMsg, k, { inlineImage, thinkingBudget: 1536 })
+            );
+            finalGrade = sanitizeParsedGrade(adjRes.raw, skill, hasAudio, sentenceCount, false);
+            adjudicated = true;
+            engines.push('gemini:adjudicator');
+          } catch (_) {
+            // Keep merged grade gracefully
+          }
+        }
+
+        return jsonResponse(
+          {
+            ok: true,
+            engine: adjudicated ? `${gemOk.engine}+${groqOk.engine}+adjudicator` : `${gemOk.engine}+${groqOk.engine}`,
+            engines,
+            dualJudge: true,
+            adjudicated,
+            judgeDelta: merged.delta,
+            vision: Boolean(inlineImage?.data),
+            keyPool,
+            latencyMs: Date.now() - t0,
+            grade: finalGrade,
+          },
+          200,
+          origin,
+          url,
+          allowed
+        );
+      }
+
+      if (gemOk || groqOk) {
+        const survivor = gemOk || groqOk;
+        const grade = sanitizeParsedGrade(survivor.raw, skill, hasAudio, sentenceCount, false);
+        return jsonResponse(
+          {
+            ok: true,
+            engine: survivor.engine,
+            engines: [survivor.engine],
+            dualJudge: false,
+            adjudicated: false,
+            vision: Boolean(gemOk && inlineImage?.data),
+            keyPool,
+            latencyMs: Date.now() - t0,
+            grade,
+          },
+          200,
+          origin,
+          url,
+          allowed
+        );
+      }
+    } else {
+      if (geminiKeys.length > 0) {
+        try {
+          const res = await runWithRotatedKeys(geminiKeys, (k) =>
+            callGeminiExaminer(systemPrompt, userMessage, k, { inlineImage, inlineAudio, thinkingBudget })
+          );
+          const grade = sanitizeParsedGrade(res.raw, skill, hasAudio, sentenceCount, Boolean(inlineAudio?.data));
+          return jsonResponse(
+            {
+              ok: true,
+              engine: res.engine,
+              engines: [res.engine],
+              dualJudge: false,
+              adjudicated: false,
+              nativeAudio: Boolean(inlineAudio?.data),
+              vision: Boolean(inlineImage?.data),
+              keyPool,
+              latencyMs: Date.now() - t0,
+              grade,
+            },
+            200,
+            origin,
+            url,
+            allowed
+          );
+        } catch (gErr) {
+          lastErr = gErr;
+        }
+      }
+
+      if (groqKeys.length > 0) {
+        try {
+          const res = await runWithRotatedKeys(groqKeys, (k) =>
+            callGroqExaminer(systemPrompt, userMessage, k)
+          );
+          const grade = sanitizeParsedGrade(res.raw, skill, hasAudio, sentenceCount, false);
+          return jsonResponse(
+            {
+              ok: true,
+              engine: res.engine,
+              engines: [res.engine],
+              dualJudge: false,
+              adjudicated: false,
+              nativeAudio: false,
+              vision: false,
+              keyPool,
+              latencyMs: Date.now() - t0,
+              grade,
+            },
+            200,
+            origin,
+            url,
+            allowed
+          );
+        } catch (qErr) {
+          lastErr = qErr;
+        }
       }
     }
 
-    // Layer 2: Gemini 2.5 Flash (per-class multi-key rotation)
-    const geminiKeys = getGeminiKeys(env, classId);
-    for (const geminiKey of geminiKeys) {
-      try {
-        const res = await callGeminiExaminer(systemPrompt, userMessage, geminiKey);
-        const grade = sanitizeParsedGrade(res.raw, skill, hasAudio);
-        return jsonResponse({ ok: true, engine: res.engine, keyPool, latencyMs: Date.now() - t0, grade }, 200, origin, url, allowed);
-      } catch (gErr) {
-        lastErr = gErr;
-      }
-    }
-
-    // Layer 3: Cloudflare Workers AI fallback
     if (env.AI) {
       try {
         const res = await callCloudflareExaminer(systemPrompt, userMessage, env);
-        const grade = sanitizeParsedGrade(res.raw, skill, hasAudio);
-        return jsonResponse({ ok: true, engine: res.engine, keyPool, latencyMs: Date.now() - t0, grade }, 200, origin, url, allowed);
+        const grade = sanitizeParsedGrade(res.raw, skill, hasAudio, sentenceCount, false);
+        return jsonResponse(
+          {
+            ok: true,
+            engine: res.engine,
+            engines: [res.engine],
+            dualJudge: false,
+            adjudicated: false,
+            keyPool,
+            latencyMs: Date.now() - t0,
+            grade,
+          },
+          200,
+          origin,
+          url,
+          allowed
+        );
       } catch (cfErr) {
         lastErr = cfErr;
       }
     }
 
     return jsonResponse(
-      { ok: false, error: lastErr?.message || 'AI examiner provider unavailable' },
+      { ok: false, error: lastErr?.message || 'AI examiner provider unavailable', keyPool },
       502,
       origin,
       url,

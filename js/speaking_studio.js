@@ -3079,6 +3079,7 @@
           curriculumContext: (examState.story?.fullSpeech?.en || []).join(' '),
           curriculumKeywords: (examState.story?.spokenChunks || []).map((c) => c.en).join(' '),
           text,
+          audioUrl: audioUrl || acoustic?.audioUrl || '',
           acoustic: acoustic || { hasAudio: Boolean(audioUrl), audioUrl, durationSec },
         });
       } catch (err) {
@@ -5655,6 +5656,7 @@
           curriculumContext: isCam ? (activeRoomRef.cue?.modelEn || '') : (story?.fullSpeech?.en || []).join(' '),
           curriculumKeywords: isCam ? (activeRoomRef.cue?.chunks || []).join(' ') : (story?.spokenChunks || []).map((c) => c.en).join(' '),
           text,
+          audioUrl: audioUrl || acoustic?.audioUrl || '',
           acoustic: acoustic || { hasAudio: Boolean(audioUrl), audioUrl, durationSec },
         });
       } catch (err) {
@@ -6570,6 +6572,10 @@
     let report = null;
     if (window.IeltsGrader?.gradeSpeaking) {
       try {
+        const longestAudioTurn = [...answered]
+          .filter((t) => t.audioUrl || t.acoustic?.audioUrl)
+          .sort((a, b) => (Number(b.durationSec) || 0) - (Number(a.durationSec) || 0))[0];
+        const primaryAudioUrl = longestAudioTurn?.audioUrl || longestAudioTurn?.acoustic?.audioUrl || '';
         report = await window.IeltsGrader.gradeSpeaking({
           part: topic.part,
           cueTitle: `${topic.title}${topic.titleVi ? ` (${topic.titleVi})` : ''}`,
@@ -6578,8 +6584,10 @@
           curriculumContext: (topic.questions || []).map((q) => q.modelEn).join(' '),
           curriculumKeywords: allTopicChunks.join(' '),
           text: combinedText,
+          audioUrl: primaryAudioUrl,
           acoustic: {
             hasAudio: hasAnyAudio,
+            audioUrl: primaryAudioUrl,
             durationSec: totalDur,
             words: mergedWords,
             segments: mergedSegments
