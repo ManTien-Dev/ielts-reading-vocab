@@ -1595,6 +1595,7 @@
         finalReport.dualJudge = Boolean(apiRes.dualJudge);
         finalReport.adjudicated = Boolean(apiRes.adjudicated);
         finalReport.vision = Boolean(apiRes.vision);
+        finalReport.languageTool = apiRes.languageTool || null;
         finalReport.keyPool = apiRes.keyPool || '';
         finalReport.latencyMs = apiRes.latencyMs || 0;
         return finalReport;
@@ -1613,12 +1614,20 @@
     let encodedAudio = null;
 
     if (audioSource && global.SpeakingProsodyDSP) {
-      const [dspRes, encRes] = await Promise.all([
-        dspMetrics ? Promise.resolve(dspMetrics) : global.SpeakingProsodyDSP.analyzeAudioProsody(audioSource),
-        !payload.offlineOnly ? global.SpeakingProsodyDSP.encodeAudioForGemini(audioSource) : Promise.resolve(null),
-      ]);
-      dspMetrics = dspRes || null;
-      encodedAudio = encRes || null;
+      if (typeof global.SpeakingProsodyDSP.analyzeAndEncodeForExaminer === 'function') {
+        const res = await global.SpeakingProsodyDSP.analyzeAndEncodeForExaminer(audioSource, {
+          encodeAudio: !payload.offlineOnly,
+        });
+        dspMetrics = dspMetrics || res.dsp || null;
+        encodedAudio = res.encoded || null;
+      } else {
+        const [dspRes, encRes] = await Promise.all([
+          dspMetrics ? Promise.resolve(dspMetrics) : global.SpeakingProsodyDSP.analyzeAudioProsody(audioSource),
+          !payload.offlineOnly ? global.SpeakingProsodyDSP.encodeAudioForGemini(audioSource) : Promise.resolve(null),
+        ]);
+        dspMetrics = dspRes || null;
+        encodedAudio = encRes || null;
+      }
     }
 
     const enrichedAcoustic = {
@@ -1699,6 +1708,7 @@
         const finalReport = applySpeakingExaminerCaps(apiRes.grade, tel);
         finalReport.engine = apiRes.engine || 'ai-examiner';
         finalReport.nativeAudio = Boolean(apiRes.nativeAudio);
+        finalReport.deepPronunciation = apiRes.deepPronunciation || null;
         finalReport.keyPool = apiRes.keyPool || '';
         finalReport.latencyMs = apiRes.latencyMs || 0;
         return finalReport;
@@ -1782,7 +1792,9 @@
     const modeTags = [];
     if (report.dualJudge) modeTags.push('Dual-Judge');
     if (report.vision) modeTags.push('Vision');
+    if (report.languageTool) modeTags.push('LanguageTool');
     if (report.nativeAudio) modeTags.push('Native Audio');
+    if (report.deepPronunciation?.provider === 'azure_pronunciation_f0') modeTags.push('Azure IPA');
     const engineLabel = isAi
       ? `AI Examiner V2 · ${modeTags.length ? modeTags.join(' + ') : String(report.engine).split(':')[0].toUpperCase()}`
       : 'Chuẩn IELTS Cục Bộ (Cambridge Caps)';
@@ -1833,6 +1845,8 @@
             ${tel.hasAudio ? `<span class="ig-tel-chip">Dừng giữa câu (>1.2s): ${tel.midClausePauses || 0}</span>` : ''}
             ${tel.pitchVarianceSemitones ? `<span class="ig-tel-chip">Ngữ điệu (F0): ${tel.pitchVarianceSemitones} st</span>` : ''}
             ${tel.acousticPausesPerMin != null ? `<span class="ig-tel-chip">Dừng âm học (>1.2s): ${tel.acousticPausesPerMin}/phút</span>` : ''}
+            ${report.deepPronunciation?.accuracyScore != null ? `<span class="ig-tel-chip">Phát âm IPA: ${report.deepPronunciation.accuracyScore}/100</span>` : ''}
+            ${report.deepPronunciation?.prosodyScore != null ? `<span class="ig-tel-chip">Ngữ điệu Lab: ${report.deepPronunciation.prosodyScore}/100</span>` : ''}
             <span class="ig-tel-chip">Từ đệm: ${tel.fillerCount || 0} (${tel.totalFillerPct || 0}%)</span>
             <span class="ig-tel-chip">Đa dạng ngữ pháp: ${tel.distinctGrammarFamilies || 0}/6 nhóm</span>
             <span class="ig-tel-chip">Đa dạng từ (Guiraud): ${tel.guiraud || 0}</span>
@@ -1847,6 +1861,16 @@
           <div class="ig-caps-box">
             <div class="ig-caps-title">⚠ Quy tắc khóa trần Giám khảo đã kích hoạt (${report.capsApplied.length})</div>
             ${report.capsApplied.map((cap) => `<div>• ${esc(cap)}</div>`).join('')}
+          </div>
+        ` : ''}
+
+        ${report.deepPronunciation?.mispronouncedWords?.length ? `
+          <div class="ig-overall" style="background:rgba(217,119,6,.08);border-left:3px solid #d97706;">
+            <strong>🎙 Từ cần luyện phát âm (Phoneme IPA Lab):</strong>
+            ${report.deepPronunciation.mispronouncedWords.map((w) => {
+              const phs = (w.weakPhonemes || []).map((p) => `/${p.phoneme}/ ${p.accuracy}%`).join(', ');
+              return `<code>${esc(w.word)}</code> (${w.accuracy != null ? `${w.accuracy}%` : esc(w.errorType)}${phs ? ` · ${esc(phs)}` : ''})`;
+            }).join(' · ')}
           </div>
         ` : ''}
 

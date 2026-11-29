@@ -1,5 +1,5 @@
 /**
- * Totoro IELTS Master — Browser Web Audio Prosody & Acoustic Pause DSP (100% Free, 0 API Cost)
+ * Totoro IELTS Master — Browser Web Audio Prosody DSP & 16kHz PCM WAV Encoder (100% Free, 0 API Cost)
  *
  * Empirically calibrated against 16 feedback-trimmed real IELTS Speaking mock tests
  * (`IELTS_GRADING_SYSTEM/data/golden/speaking_dsp_thresholds.json`):
@@ -7,12 +7,15 @@
  *   - trueAcousticPausesOver0_4s, trueAcousticPausesOver1_2s, acousticPausesPerMin
  *   - acousticSpeechRatio, longestAcousticPauseSec
  *   - energyStressContrastDb (p90/p50 voiced RMS contrast)
- *   - encodeAudioForGemini(): compact base64 encoder (<= 2.2 MB) for Gemini 2.5 Flash Native Audio
+ *   - encodePcm16WavBase64(): converts decoded 16kHz mono PCM -> compact WAV (<= 65s, ~2.1 MB)
+ *     natively accepted by BOTH Gemini Native Audio AND Azure Speech Pronunciation Assessment F0!
  */
 (function (global) {
   'use strict';
 
   const MAX_GEMINI_AUDIO_BYTES = 2_200_000;
+  const TARGET_WAV_SR = 16000;
+  const MAX_WAV_SEC = 65; // 65s * 16000 * 2 bytes = ~2.08 MB WAV (fits comfortably in Cloudflare payload!)
 
   function percentile(sortedArr, p) {
     if (!sortedArr.length) return 0;
@@ -29,7 +32,16 @@
     return percentile(s, 50);
   }
 
-  function downsampleMono(audioBuffer, targetSr = 16000) {
+  function bytesToBase64(bytes) {
+    let binary = '';
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+    }
+    return btoa(binary);
+  }
+
+  function downsampleMono(audioBuffer, targetSr = TARGET_WAV_SR) {
     const channels = audioBuffer.numberOfChannels || 1;
     const len = audioBuffer.length;
     const mono = new Float32Array(len);
@@ -52,7 +64,49 @@
     return { pcm: out, sr: targetSr };
   }
 
-  function analyzePcmProsody(pcm, sr = 16000) {
+  /**
+   * Encode mono Float32Array PCM to standard 16-bit PCM RIFF WAV base64 (16kHz mono).
+   * Compatible with BOTH Gemini Native Audio AND Azure AI Speech Pronunciation Assessment!
+   */
+  function encodePcm16WavBase64(pcm, sr = TARGET_WAV_SR, maxSec = MAX_WAV_SEC) {
+    if (!pcm || pcm.length < 400) return null;
+    const maxSamples = Math.min(pcm.length, Math.floor(sr * maxSec));
+    const dataBytes = maxSamples * 2;
+    const buf = new ArrayBuffer(44 + dataBytes);
+    const view = new DataView(buf);
+
+    const writeStr = (off, s) => {
+      for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i));
+    };
+    writeStr(0, 'RIFF');
+    view.setUint32(4, 36 + dataBytes, true);
+    writeStr(8, 'WAVE');
+    writeStr(12, 'fmt ');
+    view.setUint32(16, 16, true); // PCM chunk size
+    view.setUint16(20, 1, true);  // PCM format
+    view.setUint16(22, 1, true);  // Mono
+    view.setUint32(24, sr, true); // 16kHz
+    view.setUint32(28, sr * 2, true); // ByteRate
+    view.setUint16(32, 2, true);  // BlockAlign
+    view.setUint16(34, 16, true); // BitsPerSample
+    writeStr(36, 'data');
+    view.setUint32(40, dataBytes, true);
+
+    let offset = 44;
+    for (let i = 0; i < maxSamples; i++) {
+      const s = Math.max(-1, Math.min(1, pcm[i]));
+      view.setInt16(offset, s < 0 ? Math.round(s * 32768) : Math.round(s * 32767), true);
+      offset += 2;
+    }
+
+    return {
+      audioBase64: bytesToBase64(new Uint8Array(buf)),
+      audioMime: 'audio/wav',
+      byteSize: 44 + dataBytes,
+    };
+  }
+
+  function analyzePcmProsody(pcm, sr = TARGET_WAV_SR) {
     const frameLen = Math.round(0.040 * sr);
     const hop = Math.round(0.020 * sr);
     if (!pcm || pcm.length < frameLen * 5) return null;
@@ -115,7 +169,6 @@
     const acousticPausesPerMin = Number(((trueAcousticPausesOver1_2s / totalActiveSec) * 60).toFixed(2));
     const longestAcousticPauseSec = pauses.length ? Number(Math.max(...pauses).toFixed(2)) : 0;
 
-    // Autocorrelation F0 in [75..340 Hz]
     const minLag = Math.floor(sr / 340);
     const maxLag = Math.min(frameLen - 2, Math.ceil(sr / 75));
     const f0Vals = [];
@@ -202,41 +255,14 @@
     return null;
   }
 
-  async function analyzeAudioProsody(audioBlobOrUrl) {
-    try {
-      const blob = await resolveToBlob(audioBlobOrUrl);
-      if (!blob || blob.size < 1000) return null;
-      const AudioCtx = global.AudioContext || global.webkitAudioContext;
-      if (!AudioCtx) return null;
-      const ctx = new AudioCtx();
-      try {
-        const arrBuf = await blob.arrayBuffer();
-        const audioBuf = await ctx.decodeAudioData(arrBuf.slice(0));
-        const { pcm, sr } = downsampleMono(audioBuf, 16000);
-        return analyzePcmProsody(pcm, sr);
-      } finally {
-        ctx.close?.().catch?.(() => {});
-      }
-    } catch (err) {
-      console.warn('[SpeakingProsodyDSP] analyzeAudioProsody skipped:', err?.message || err);
-      return null;
-    }
-  }
-
   async function encodeAudioForGemini(audioBlobOrUrl, maxBytes = MAX_GEMINI_AUDIO_BYTES) {
     try {
       const blob = await resolveToBlob(audioBlobOrUrl);
       if (!blob || blob.size < 1000 || blob.size > maxBytes) return null;
       const buf = await blob.arrayBuffer();
-      const bytes = new Uint8Array(buf);
-      let binary = '';
-      const chunk = 0x8000;
-      for (let i = 0; i < bytes.length; i += chunk) {
-        binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
-      }
       const mime = String(blob.type || 'audio/webm').split(';')[0].trim() || 'audio/webm';
       return {
-        audioBase64: btoa(binary),
+        audioBase64: bytesToBase64(new Uint8Array(buf)),
         audioMime: mime,
         byteSize: blob.size,
       };
@@ -246,9 +272,50 @@
     }
   }
 
+  /**
+   * Single-pass decode: computes Web Audio DSP prosody metrics AND builds a clean 16kHz mono PCM16 WAV
+   * base64 payload (universally supported by both Gemini Native Audio & Azure Pronunciation Assessment F0!).
+   */
+  async function analyzeAndEncodeForExaminer(audioBlobOrUrl, opts = {}) {
+    try {
+      const blob = await resolveToBlob(audioBlobOrUrl);
+      if (!blob || blob.size < 1000) return { dsp: null, encoded: null };
+      const AudioCtx = global.AudioContext || global.webkitAudioContext;
+      if (!AudioCtx) {
+        const encoded = opts.encodeAudio === false ? null : await encodeAudioForGemini(blob);
+        return { dsp: null, encoded };
+      }
+      const ctx = new AudioCtx();
+      try {
+        const arrBuf = await blob.arrayBuffer();
+        const audioBuf = await ctx.decodeAudioData(arrBuf.slice(0));
+        const { pcm, sr } = downsampleMono(audioBuf, TARGET_WAV_SR);
+        const dsp = analyzePcmProsody(pcm, sr);
+        let encoded = null;
+        if (opts.encodeAudio !== false) {
+          encoded = encodePcm16WavBase64(pcm, sr, MAX_WAV_SEC) || await encodeAudioForGemini(blob);
+        }
+        return { dsp, encoded };
+      } finally {
+        ctx.close?.().catch?.(() => {});
+      }
+    } catch (err) {
+      console.warn('[SpeakingProsodyDSP] analyzeAndEncodeForExaminer fallback:', err?.message || err);
+      const encoded = opts.encodeAudio === false ? null : await encodeAudioForGemini(audioBlobOrUrl);
+      return { dsp: null, encoded };
+    }
+  }
+
+  async function analyzeAudioProsody(audioBlobOrUrl) {
+    const res = await analyzeAndEncodeForExaminer(audioBlobOrUrl, { encodeAudio: false });
+    return res.dsp;
+  }
+
   global.SpeakingProsodyDSP = {
     analyzeAudioProsody,
+    analyzeAndEncodeForExaminer,
     analyzePcmProsody,
+    encodePcm16WavBase64,
     encodeAudioForGemini,
     MAX_GEMINI_AUDIO_BYTES,
   };

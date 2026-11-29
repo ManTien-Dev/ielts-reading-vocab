@@ -17,6 +17,7 @@
 
 import { formatCalibrationAnchorsBlock } from './_calibration_anchors.js';
 import { runOptionalSpeakingPronunciationAdapter } from './_speaking_adapters.js';
+import { runLanguageToolPreAudit } from './_languagetool.js';
 
 const ALLOWED_STATIC = [
   'https://totoro-ieltsmaster.pages.dev',
@@ -357,6 +358,9 @@ function buildUserMessage(payload, opts = {}) {
       payload.curriculumContext ? `CURRICULUM TARGET FLOW / GROUND-TRUTH KEY CONCEPTS:\n${String(payload.curriculumContext).slice(0, 750)}` : '',
       anchorsBlock,
       `OBJECTIVE TELEMETRY (COMPUTED BY CODE — DO NOT RECOUNT):\n${JSON.stringify({ ...(payload.telemetry || {}), numberedSentenceCount: numbered.length }, null, 2)}`,
+      opts.languageToolAudit && opts.languageToolAudit.totalIssues > 0
+        ? `LANGUAGETOOL OBJECTIVE GRAMMAR & SPELLING PRE-AUDIT (6,000+ rules — verify & include real errors in sentenceAudit/errors; never penalize valid UK/US variants):\n${JSON.stringify(opts.languageToolAudit, null, 2)}`
+        : '',
       `NUMBERED STUDENT SUBMISSION (Audit defective sentences S1..S${numbered.length} in \`sentenceAudit\` BEFORE choosing band scores):\n"""\n${numberedBlock}\n"""`,
       'Evaluate strictly using the Evidence-First JSON schema with `sentenceAudit` + `calibrationCheck`. Include 2 to 6 concrete error items if errors exist.',
     ].filter(Boolean).join('\n\n');
@@ -799,15 +803,23 @@ export async function onRequestPost({ request, env }) {
     const pools = resolveClassPools(env, classId);
     const { keyPool, isClass2, isolated, groqKeys, geminiKeys } = pools;
 
-    const inlineImage = (skill === 'writing' && mode === 'task1')
-      ? await resolveTask1InlineImage(payload, url)
-      : null;
+    // Run Writing pre-checks (Task 1 image fetch + Free LanguageTool 6,000-rule pre-audit) in parallel
+    const ltEnabled = String(env.ENABLE_LANGUAGETOOL ?? '1').trim().toLowerCase() !== '0';
+    const [inlineImage, languageToolAudit] = skill === 'writing'
+      ? await Promise.all([
+          mode === 'task1' ? resolveTask1InlineImage(payload, url) : Promise.resolve(null),
+          ltEnabled ? runLanguageToolPreAudit(text) : Promise.resolve(null),
+        ])
+      : [null, null];
+
     const inlineAudio = (skill === 'speaking')
       ? resolveSpeakingInlineAudio(payload)
       : null;
 
+    // Auto-run Speaking Pronunciation Lab (Azure Speech F0 / HF Wav2Vec2-Phoneme) whenever
+    // the active class's strictly isolated pool has Azure/HF keys configured (0ms overhead when absent!)
     let deepPronunciationResult = null;
-    if (skill === 'speaking' && payload?.enableDeepPronunciation === true && inlineAudio?.data) {
+    if (skill === 'speaking' && inlineAudio?.data && payload?.disableDeepPronunciation !== true) {
       deepPronunciationResult = await runOptionalSpeakingPronunciationAdapter({
         env,
         isClass2,
@@ -823,6 +835,7 @@ export async function onRequestPost({ request, env }) {
       hasImage: Boolean(inlineImage?.data),
       hasNativeAudio: Boolean(inlineAudio?.data),
       deepPronunciationResult,
+      languageToolAudit,
     });
     const hasAudio = Boolean(payload?.telemetry?.hasAudio || inlineAudio?.data);
 
@@ -876,6 +889,7 @@ export async function onRequestPost({ request, env }) {
             adjudicated,
             judgeDelta: merged.delta,
             vision: Boolean(inlineImage?.data),
+            languageTool: languageToolAudit ? { totalIssues: languageToolAudit.totalIssues, grammarCount: languageToolAudit.grammarCount, spellingCount: languageToolAudit.spellingCount } : null,
             keyPool,
             latencyMs: Date.now() - t0,
             grade: finalGrade,
@@ -924,6 +938,8 @@ export async function onRequestPost({ request, env }) {
               adjudicated: false,
               nativeAudio: Boolean(inlineAudio?.data),
               vision: Boolean(inlineImage?.data),
+              languageTool: languageToolAudit ? { totalIssues: languageToolAudit.totalIssues, grammarCount: languageToolAudit.grammarCount, spellingCount: languageToolAudit.spellingCount } : null,
+              deepPronunciation: deepPronunciationResult || null,
               keyPool,
               latencyMs: Date.now() - t0,
               grade,
@@ -953,6 +969,8 @@ export async function onRequestPost({ request, env }) {
               adjudicated: false,
               nativeAudio: false,
               vision: false,
+              languageTool: languageToolAudit ? { totalIssues: languageToolAudit.totalIssues, grammarCount: languageToolAudit.grammarCount, spellingCount: languageToolAudit.spellingCount } : null,
+              deepPronunciation: deepPronunciationResult || null,
               keyPool,
               latencyMs: Date.now() - t0,
               grade,
