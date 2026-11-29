@@ -104,7 +104,8 @@ export function hasAnyClass2Key(env = {}) {
     parseKeyList(env.GROQ_API_KEYS_CLASS2, env.GROQ_API_KEY_CLASS2).length ||
     parseKeyList(env.GEMINI_API_KEYS_CLASS2, env.GEMINI_API_KEY_CLASS2).length ||
     String(env.AZURE_SPEECH_KEY_CLASS2 || '').trim() ||
-    String(env.HF_TOKEN_CLASS2 || '').trim()
+    String(env.HF_TOKEN_CLASS2 || '').trim() ||
+    String(env.HF_PHONEME_ENDPOINT_CLASS2 || '').trim()
   );
 }
 

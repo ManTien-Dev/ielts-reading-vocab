@@ -1795,6 +1795,7 @@
     if (report.languageTool) modeTags.push('LanguageTool');
     if (report.nativeAudio) modeTags.push('Native Audio');
     if (report.deepPronunciation?.provider === 'azure_pronunciation_f0') modeTags.push('Azure IPA');
+    if (report.deepPronunciation?.provider === 'hf_wav2vec2_phoneme') modeTags.push('Wav2Vec2 IPA');
     const engineLabel = isAi
       ? `AI Examiner V2 · ${modeTags.length ? modeTags.join(' + ') : String(report.engine).split(':')[0].toUpperCase()}`
       : 'Chuẩn IELTS Cục Bộ (Cambridge Caps)';
@@ -1847,6 +1848,7 @@
             ${tel.acousticPausesPerMin != null ? `<span class="ig-tel-chip">Dừng âm học (>1.2s): ${tel.acousticPausesPerMin}/phút</span>` : ''}
             ${report.deepPronunciation?.accuracyScore != null ? `<span class="ig-tel-chip">Phát âm IPA: ${report.deepPronunciation.accuracyScore}/100</span>` : ''}
             ${report.deepPronunciation?.prosodyScore != null ? `<span class="ig-tel-chip">Ngữ điệu Lab: ${report.deepPronunciation.prosodyScore}/100</span>` : ''}
+            ${report.deepPronunciation?.finalConsonantScore != null ? `<span class="ig-tel-chip">Âm cuối (IPA): ${report.deepPronunciation.finalConsonantScore}/100</span>` : ''}
             <span class="ig-tel-chip">Từ đệm: ${tel.fillerCount || 0} (${tel.totalFillerPct || 0}%)</span>
             <span class="ig-tel-chip">Đa dạng ngữ pháp: ${tel.distinctGrammarFamilies || 0}/6 nhóm</span>
             <span class="ig-tel-chip">Đa dạng từ (Guiraud): ${tel.guiraud || 0}</span>

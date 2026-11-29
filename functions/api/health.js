@@ -63,7 +63,8 @@ export async function onRequestGet({ request, env }) {
   const c2Gem = countKeys(env.GEMINI_API_KEYS_CLASS2, env.GEMINI_API_KEY_CLASS2);
   const c2HasOptional = Boolean(
     String(env.AZURE_SPEECH_KEY_CLASS2 || '').trim() ||
-    String(env.HF_TOKEN_CLASS2 || '').trim()
+    String(env.HF_TOKEN_CLASS2 || '').trim() ||
+    String(env.HF_PHONEME_ENDPOINT_CLASS2 || '').trim()
   );
   const c2Isolated = c2Groq > 0 || c2Gem > 0 || c2HasOptional || String(env.STRICT_CLASS2_KEYS || '') === '1';
   const dualJudgeFlag = String(env.ENABLE_DUAL_JUDGE ?? '1').trim().toLowerCase();

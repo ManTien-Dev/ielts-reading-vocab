@@ -25,7 +25,7 @@ export function resolveSpeakingAdapterKeys(env = {}, isClass2 = false, strictCla
         azureKey: c2AzureKey,
         azureRegion: c2AzureKey ? c2AzureRegion : '',
         hfToken: c2HfToken,
-        hfEndpoint: c2HfToken ? c2HfEndpoint : '',
+        hfEndpoint: c2HfEndpoint,
       };
     }
     return {
@@ -47,7 +47,7 @@ export function getSpeakingAdapterStatus(env = {}, isClass2 = false, strictClass
   const keys = resolveSpeakingAdapterKeys(env, isClass2, strictClass2Isolated);
   return {
     azurePronunciationReady: Boolean(keys.azureKey && keys.azureRegion),
-    hfWav2VecPhonemeReady: Boolean(keys.hfToken),
+    hfWav2VecPhonemeReady: Boolean(keys.hfEndpoint || keys.hfToken),
   };
 }
 
@@ -149,35 +149,42 @@ export async function runOptionalSpeakingPronunciationAdapter({
     }
   }
 
-  // 2. HuggingFace Wav2Vec2-Phoneme endpoint (raw IPA phonemes without Whisper auto-correct)
-  if (keys.hfToken) {
+  // 2. Free HuggingFace Space / Inference Wav2Vec2-Phoneme IPA Lab (no credit card required!)
+  if (keys.hfEndpoint || keys.hfToken) {
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const timer = controller ? setTimeout(() => controller.abort(), 7000) : null;
+    const timer = controller ? setTimeout(() => controller.abort(), 11000) : null;
     try {
       const endpoint = keys.hfEndpoint || 'https://router.huggingface.co/hf-inference/models/facebook/wav2vec2-lv-60-espeak-cv-ft';
       const binStr = atob(audioBase64);
       const bytes = new Uint8Array(binStr.length);
       for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+      const asciiRef = String(referenceText || '').replace(/[^\x20-\x7E]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 1200);
+      const headers = {
+        'Content-Type': audioMime || 'audio/wav',
+        'X-Reference-Text': asciiRef,
+      };
+      if (keys.hfToken) headers.Authorization = `Bearer ${keys.hfToken}`;
+
       const res = await fetch(endpoint, {
         method: 'POST',
-        headers: {
-          Authorization: `Bearer ${keys.hfToken}`,
-          'Content-Type': audioMime || 'audio/wav',
-        },
+        headers,
         body: bytes,
         signal: controller ? controller.signal : undefined,
       });
       if (res.ok) {
         const data = await res.json();
-        if (data?.text) {
+        if (data?.text || data?.ipaPhonemes || data?.accuracyScore != null) {
           return {
             provider: 'hf_wav2vec2_phoneme',
-            ipaPhonemes: String(data.text).slice(0, 1200),
+            ipaPhonemes: String(data.ipaPhonemes || data.text || '').slice(0, 1200),
+            accuracyScore: data.accuracyScore != null ? Math.round(Number(data.accuracyScore)) : null,
+            finalConsonantScore: data.finalConsonantScore != null ? Math.round(Number(data.finalConsonantScore)) : null,
+            mispronouncedWords: Array.isArray(data.mispronouncedWords) ? data.mispronouncedWords.slice(0, 8) : [],
           };
         }
       }
     } catch (_) {
-      // Graceful silent fallback
+      // Graceful silent fallback to core Gemini Native Audio
     } finally {
       if (timer) clearTimeout(timer);
     }
