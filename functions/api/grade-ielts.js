@@ -28,6 +28,19 @@ const ALLOWED_STATIC = [
 const MAX_INLINE_IMAGE_B64 = 4_500_000;
 const MAX_INLINE_AUDIO_B64 = 3_800_000;
 
+// Verified live late-2026 free-tier model cascades (replaces retired gemini-2.5-flash & llama-3.3-70b-versatile)
+export const GEMINI_MODELS_LIVE = [
+  'gemini-3-flash-preview',
+  'gemini-3.5-flash',
+  'gemini-3.8-flash',
+  'gemini-flash-latest',
+  'gemini-3.5-flash-lite',
+];
+export const GROQ_MODELS_LIVE = [
+  'openai/gpt-oss-120b',
+  'openai/gpt-oss-20b',
+];
+
 function isOriginAllowed(origin, requestUrl, env) {
   if (!origin || origin === 'null') return true;
   if (origin === requestUrl.origin) return true;
@@ -147,11 +160,15 @@ export function isDualJudgeEnabled(env = {}, skill = 'writing', mode = 'essay') 
 
 const WRITING_SYSTEM_PROMPT = `You are a veteran Senior Cambridge IELTS Writing Examiner (15+ years marking experience), trained on the May 2023 IELTS Writing Public Band Descriptors and Official Cambridge Candidate Sample Scripts.
 
-STRICT ANTI-BIAS & EVIDENCE-FIRST PROTOCOL (MANDATORY):
-1. ANTI-INFLATION (FULL-FIT RULE): Reject typical AI leniency. Real IELTS candidates average 5.5-6.5. Never award Band 7+ unless ALL Band 7 traits are met. When uncertain between two whole bands, default to the LOWER band unless clear evidence justifies the higher.
-2. SENTENCE-BY-SENTENCE AUDIT FIRST (CRITICAL): Inspect the numbered sentences S1..Sn of STUDENT SUBMISSION and populate \`sentenceAudit\` listing EVERY sentence that has ANY grammar, tense, SVA, preposition, article, clause-boundary, word-form, or awkward collocation error (e.g. "before diverged", "with X witnessed", "Regarding to", "participating on", "numbers ... was", "because...so..."). Our code deterministically calculates \`computedErrorFreeRatio\` from your audit!
-3. STEP 4 COMPARATIVE CALIBRATION (MANDATORY): Compare the student's script directly against the OFFICIAL CAMBRIDGE CALIBRATION ANCHORS provided in the prompt. In \`calibrationCheck\`, explicitly state which anchor it most resembles and whether it sits ABOVE, BELOW, or AT that anchor and why.
-4. ANTI-HALO & ANTI-THESAURUS ILLUSION: Score TR/TA, CC, LR, and GRA strictly independently as WHOLE BAND INTEGERS (1 to 9). Penalize forced C2 words or memorized clichés ("double-edged sword", "in a nutshell", "every coin has two sides").
+CALIBRATED CAMBRIDGE EXAMINER PROTOCOL (NEITHER INFLATED NOR OVERLY PUNITIVE):
+1. REAL CAMBRIDGE CALIBRATION (CRITICAL): Match the EXACT leniency/strictness of real Official Cambridge IELTS candidate scripts (May 2023 Descriptors):
+   - Band 6.0 scripts often have recurring grammar/spelling errors or weak paragraphing yet still earn 6.0 when ideas are relevant and clear.
+   - Band 6.5 scripts STILL contain noticeable spelling/preposition/verb-form errors (LR=6, GRA=6) while earning TA/TR=7 and CC=7 for clear overview/organization!
+   - Band 7.0–7.5 scripts are NOT native-speaker perfection: in a timed 40-minute exam, genuine Cambridge Band 7.5 scripts STILL contain 4–6 minor slips (occasional contraction, minor typo, preposition slip) yet earn 7–8 because they present a clear sustained position, address an alternative view, use natural hedging ("tend to", "appears to be", "might disagree"), and produce frequent error-free sentences (>65–70%). NEVER crush a strong well-developed essay down to 6.0 because of a few timed-exam slips!
+   - ANTI-COMPRESSION RULE: Do NOT cluster strong essays at flat 6/6/6/6! If >=70% of sentences are grammar-error-free with complex structures, GRA MUST be >=7. Reward distinct strengths (e.g., TA=7, CC=7, LR=6, GRA=6 -> 6.5 or 7/7/7/8 -> 7.5).
+2. GRAMMAR-ONLY SENTENCE AUDIT FIRST (CRITICAL): Inspect numbered sentences S1..Sn and populate \`sentenceAudit\` listing ONLY sentences with a clear GRAMMATICAL error (\`category: "GRA"\` — broken clause, SVA, wrong verb tense/form, serious preposition/article breakdown, e.g. "before diverged", "with X witnessed", "numbers ... was", "because...so..."). Do NOT count purely stylistic or lexical word-choice preferences as GRA errors.
+3. STEP 4 COMPARATIVE CALIBRATION (MANDATORY): Directly compare the student's script against the OFFICIAL CAMBRIDGE CALIBRATION ANCHORS provided. If clearly stronger than a Band 6.0–6.5 anchor, score >=7.0! State in \`calibrationCheck\` which anchor it resembles and whether it sits ABOVE, BELOW, or AT that anchor and why.
+4. ANTI-HALO & ANTI-THESAURUS ILLUSION: Score TR/TA, CC, LR, and GRA strictly independently as WHOLE BAND INTEGERS (1 to 9). Penalize forced C2 clichés ("double-edged sword", "in a nutshell", "every coin has two sides").
 5. LOGIC & COHERENCE AUDIT: Actively check for logic jumps (jumping from cause A directly to conclusion C without mechanism B) and missing halves of two-part/discuss-both-views prompts.
 6. TRUST PROVIDED TELEMETRY: Do NOT recount words or paragraphs yourself; trust the objective telemetry JSON provided.
 7. TASK 1 VISION & GROUND-TRUTH VERIFICATION:
@@ -223,7 +240,7 @@ STRICT MULTIMODAL AUDIO & SPOKEN-LANGUAGE RULES (MANDATORY):
    - PART 1 (20-35s/Q): Reward direct natural 2-4 sentence answers with reason + everyday example. NEVER demand a 2-minute monologue.
    - PART 2 (90-120s): Evaluate sustained narrative coherence, Cue Card coverage, and narrative tense control.
    - PART 3 (40-65s/Q): Band 7+ REQUIRES abstract/societal framing, comparisons, hedging ("tend to", "arguably"). Purely personal anecdotes cap FC/LR at Band 6.
-5. FULL-FIT ANTI-INFLATION: Score \`fc\`, \`lr\`, \`gra\`, \`pr\` independently as WHOLE INTEGERS 1..9. Set \`criteria.pr.band = null\` if \`telemetry.hasAudio === false\`.
+5. CALIBRATED SCORING & ANTI-COMPRESSION: Score \`fc\`, \`lr\`, \`gra\`, \`pr\` independently as WHOLE INTEGERS 1..9 (set \`criteria.pr.band = null\` ONLY if \`telemetry.hasAudio === false\`). Do NOT artificially compress fluent Band 7.5–8.5 speakers down to flat 6/6/6/6: if speech rate is natural (~125–175 WPM), pauses >1.2s are rare (<1.5/min), lexis is flexible/idiomatic, and pronunciation is clear with natural stress/intonation, accurately award Band 7–8+.
 
 OUTPUT REQUIREMENTS:
 Return ONLY valid JSON (no markdown fences) matching this exact schema:
@@ -294,7 +311,8 @@ export function computeErrorFreeRatioFromAudit(sentenceAudit, totalSentences, fa
   if (Array.isArray(sentenceAudit) && sentenceAudit.length > 0) {
     const defectiveIdxs = new Set();
     for (const item of sentenceAudit) {
-      if (item && item.hasError && Number.isFinite(Number(item.idx)) && Number(item.idx) >= 1) {
+      const cat = String(item?.category || 'GRA').toUpperCase();
+      if (item && item.hasError && cat === 'GRA' && Number.isFinite(Number(item.idx)) && Number(item.idx) >= 1) {
         defectiveIdxs.add(Math.round(Number(item.idx)));
       }
     }
@@ -444,11 +462,20 @@ export function sanitizeParsedGrade(parsed, skill, hasAudio, sentenceCount = 0, 
   };
 
   if (skill === 'writing') {
+    let graBand = normalizeBandInt(c.gra?.band, false);
+    const trBand = normalizeBandInt(c.tr?.band, false);
+    const ccBand = normalizeBandInt(c.cc?.band, false);
+    const lrBand = normalizeBandInt(c.lr?.band, false);
+    // V2.1 Anti-Deflation consistency: >=78% grammar-error-free sentences on a developed Band 6+ essay warrants >= GRA 7
+    const efrVal = Number(checklist.computedErrorFreeRatio);
+    if (Number.isFinite(efrVal) && efrVal >= 0.78 && graBand === 6 && trBand >= 6 && ccBand >= 6 && sentenceCount >= 8) {
+      graBand = 7;
+    }
     out.criteria = {
-      tr: { band: normalizeBandInt(c.tr?.band, false), commentVi: String(c.tr?.commentVi || '').trim() },
-      cc: { band: normalizeBandInt(c.cc?.band, false), commentVi: String(c.cc?.commentVi || '').trim() },
-      lr: { band: normalizeBandInt(c.lr?.band, false), commentVi: String(c.lr?.commentVi || '').trim() },
-      gra: { band: normalizeBandInt(c.gra?.band, false), commentVi: String(c.gra?.commentVi || '').trim() },
+      tr: { band: trBand, commentVi: String(c.tr?.commentVi || '').trim() },
+      cc: { band: ccBand, commentVi: String(c.cc?.commentVi || '').trim() },
+      lr: { band: lrBand, commentVi: String(c.lr?.commentVi || '').trim() },
+      gra: { band: graBand, commentVi: String(c.gra?.commentVi || '').trim() },
     };
   } else {
     out.criteria = {
@@ -474,8 +501,8 @@ export function mergeDualJudgeWriting(primary, secondary) {
   for (const k of keys) {
     const pB = primary.criteria[k].band;
     const sB = secondary.criteria[k].band;
-    const weighted = 0.6 * pB + 0.4 * sB;
-    const band = Math.max(1, Math.min(9, Math.floor(weighted + 0.45)));
+    const weighted = 0.55 * pB + 0.45 * sB;
+    const band = Math.max(1, Math.min(9, Math.floor(weighted + 0.5)));
     mergedCriteria[k] = {
       band,
       commentVi: primary.criteria[k].commentVi || secondary.criteria[k].commentVi || '',
@@ -581,8 +608,9 @@ function resolveSpeakingInlineAudio(payload) {
 }
 
 async function callGeminiExaminer(systemPrompt, userMessage, apiKey, opts = {}) {
-  const model = opts.model || 'gemini-2.5-flash';
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const candidates = opts.model
+    ? [opts.model, ...GEMINI_MODELS_LIVE.filter((m) => m !== opts.model)]
+    : GEMINI_MODELS_LIVE;
   const parts = [];
   if (opts.inlineImage?.data) {
     parts.push({ inlineData: { mimeType: opts.inlineImage.mimeType, data: opts.inlineImage.data } });
@@ -592,68 +620,106 @@ async function callGeminiExaminer(systemPrompt, userMessage, apiKey, opts = {}) 
   }
   parts.push({ text: userMessage });
 
-  const generationConfig = {
-    temperature: 0.05,
-    responseMimeType: 'application/json',
-  };
-  if (opts.thinkingBudget > 0) {
-    generationConfig.thinkingConfig = { thinkingBudget: opts.thinkingBudget };
-  }
+  let lastErr = null;
+  for (const model of candidates) {
+    const isLite = model.includes('lite');
+    let tb = isLite ? 0 : (Number(opts.thinkingBudget) || 0);
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const generationConfig = {
+        temperature: 0.05,
+        responseMimeType: 'application/json',
+      };
+      if (tb > 0) {
+        generationConfig.thinkingConfig = { thinkingBudget: tb };
+      }
 
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: systemPrompt }] },
-      contents: [{ role: 'user', parts }],
-      generationConfig,
-    }),
-  });
-  if (!res.ok) {
-    const txt = await res.text().catch(() => '');
-    const err = new Error(`Gemini HTTP ${res.status}: ${txt.slice(0, 180)}`);
-    err.status = res.status;
-    throw err;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'User-Agent': 'TotoroIeltsGrader/2.1',
+        },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents: [{ role: 'user', parts }],
+          generationConfig,
+        }),
+      });
+      if (!res.ok) {
+        const txt = await res.text().catch(() => '');
+        const err = new Error(`Gemini ${model} HTTP ${res.status}: ${txt.slice(0, 180)}`);
+        err.status = res.status;
+        lastErr = err;
+        // On 400 thinking mismatch, retry same model without thinkingConfig
+        if (res.status === 400 && tb > 0) {
+          tb = 0;
+          continue;
+        }
+        // On 429/401/403 (key-level quota/auth), bubble immediately so caller rotates to next key in SAME class pool!
+        if (res.status === 429 || res.status === 401 || res.status === 403) {
+          throw err;
+        }
+        // On 404/503/500 (model retired or overloaded), cascade immediately to next live Gemini model!
+        break;
+      }
+      const data = await res.json();
+      const candParts = data?.candidates?.[0]?.content?.parts || [];
+      let content = '';
+      for (const p of candParts) {
+        if (typeof p?.text === 'string' && !p.thought) content += p.text;
+      }
+      const tag = opts.inlineAudio?.data
+        ? `${model}:audio`
+        : (opts.inlineImage?.data ? `${model}:vision` : model);
+      return { raw: parseAiJson(content), engine: `gemini:${tag}` };
+    }
   }
-  const data = await res.json();
-  const candParts = data?.candidates?.[0]?.content?.parts || [];
-  let content = '';
-  for (const p of candParts) {
-    if (typeof p?.text === 'string' && !p.thought) content += p.text;
-  }
-  const tag = opts.inlineAudio?.data
-    ? `${model}:audio`
-    : (opts.inlineImage?.data ? `${model}:vision` : model);
-  return { raw: parseAiJson(content), engine: `gemini:${tag}` };
+  throw lastErr || new Error('Gemini grading failed');
 }
 
 async function callGroqExaminer(systemPrompt, userMessage, apiKey) {
-  const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      model: 'llama-3.3-70b-versatile',
+  let lastErr = null;
+  for (const model of GROQ_MODELS_LIVE) {
+    const bodyObj = {
+      model,
       temperature: 0.05,
-      max_tokens: 1800,
+      max_tokens: 2000,
       response_format: { type: 'json_object' },
       messages: [
         { role: 'system', content: systemPrompt },
         { role: 'user', content: userMessage },
       ],
-    }),
-  });
-  if (!res.ok) {
-    const txt = await res.text().catch(() => '');
-    const err = new Error(`Groq HTTP ${res.status}: ${txt.slice(0, 180)}`);
-    err.status = res.status;
-    throw err;
+    };
+    if (model.includes('gpt-oss')) {
+      bodyObj.reasoning_effort = 'low';
+    }
+    const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+        'User-Agent': 'TotoroIeltsGrader/2.1',
+      },
+      body: JSON.stringify(bodyObj),
+    });
+    if (!res.ok) {
+      const txt = await res.text().catch(() => '');
+      const err = new Error(`Groq ${model} HTTP ${res.status}: ${txt.slice(0, 180)}`);
+      err.status = res.status;
+      lastErr = err;
+      // On 429/401/403 (key-level quota/auth), bubble immediately so caller rotates to next key in SAME class pool!
+      if (res.status === 429 || res.status === 401 || res.status === 403) {
+        throw err;
+      }
+      // On 404/503/400, cascade to next live Groq model
+      continue;
+    }
+    const data = await res.json();
+    const content = data?.choices?.[0]?.message?.content || '';
+    return { raw: parseAiJson(content), engine: `groq:${model}` };
   }
-  const data = await res.json();
-  const content = data?.choices?.[0]?.message?.content || '';
-  return { raw: parseAiJson(content), engine: 'groq:llama-3.3-70b-versatile' };
+  throw lastErr || new Error('Groq grading failed');
 }
 
 async function callCloudflareExaminer(systemPrompt, userMessage, env) {

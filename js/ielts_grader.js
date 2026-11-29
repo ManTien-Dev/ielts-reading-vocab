@@ -986,11 +986,12 @@
       ? Math.min(serverAuditEfr, derivedEfFromErrs + 0.08)
       : derivedEfFromErrs;
 
-    if (efRatio < 0.35 || totalGraErrs >= 5 || totalAllErrs >= 7) {
-      gra = capCrit('GRA', gra, 5, `GRA ≤ 5.0: Mật độ lỗi ngữ pháp dày (${totalGraErrs} lỗi GRA / ${tel.sentenceCount} câu — dưới 35% câu sạch lỗi).`);
-    } else if (efRatio < 0.58 || totalGraErrs >= 3 || totalAllErrs >= 4) {
+    // V2.1 Cambridge-calibrated GRA ceilings (aligned with benchmarked real Cambridge Band 6.5-7.5 scripts)
+    if (efRatio < 0.25 || totalGraErrs >= 6 || totalAllErrs >= 9) {
+      gra = capCrit('GRA', gra, 5, `GRA ≤ 5.0: Mật độ lỗi ngữ pháp dày (${totalGraErrs} lỗi GRA / ${tel.sentenceCount} câu — dưới 25% câu sạch lỗi).`);
+    } else if (efRatio < 0.40 || totalGraErrs >= 4) {
       gra = capCrit('GRA', gra, 6, `GRA ≤ 6.0: Tỷ lệ câu sạch lỗi chưa đạt chuẩn Band 7 (${totalGraErrs} lỗi GRA / ${tel.sentenceCount} câu).`);
-    } else if (efRatio < 0.78 || totalGraErrs >= 1) {
+    } else if (efRatio < 0.65 || totalGraErrs >= 2) {
       gra = capCrit('GRA', gra, 7, 'GRA ≤ 7.0: Còn lỗi ngữ pháp tồn đọng nên chưa lên được Band 8.');
     }
     if (aiLrErrs >= 3 || (tel.grammarIssues || []).filter((i) => i.category === 'LR').length >= 3) {
