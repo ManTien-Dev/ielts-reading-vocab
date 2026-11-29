@@ -1,6 +1,6 @@
 # Totoro IELTS Master — Live Multi-Chat Handoff Board (`AGENT_SYNC.md`)
 
-> **Last updated:** 2026-11-30 00:26 (+07) | **Current `origin/main` HEAD:** `ea3a868`
+> **Last updated:** 2026-11-30 00:44 (+07) | **Current `origin/main` HEAD:** `15ee70c`
 > Keep this file short & up to date (2–3 lines per push). Always check `git status -s` alongside this board.
 
 ---
@@ -12,7 +12,7 @@
 | **Track A** (Reading / Live / GAS) | `06a27512-53c3-4162-8a04-dae4f79889f7` | `8842dbe` (Live Reading draw/laser), `74b7a91` (Passage Copy) | `sync/google_apps_script.gs` (auto-sync 2 Google Sheet training data tabs for all students) | Do NOT revert `js/reading_practice.js` (already cleanly at `8842dbe`). |
 | **Track B** (Speaking 3D / Live Audio) | `be863234-3eed-4381-9e64-9577a43f4891` | `07477d4` (3D Pro Studio V3, VAD, DSP), `0e4e450` (Gemini Live WS) | None (clean) | Uses `/api/examiner-turn` & `/api/gemini-live-token` with `classId` routing. |
 | **Track C** (RBAC / History / Key Isolation) | `db6cdfbf-a44c-4cac-9061-e8431da8dc8b` | `ab599a5` (Per-class key isolation), `85ed9a4` (4-skill history), `b43543e` (AccessPolicy) | `AGENTS.md`, `AGENT_SYNC.md` (being pushed now) | Strict Class 1 vs Class 2 key isolation verified on both `ab599a5` & Track D's V2 code. |
-| **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `ea3a868` (V2.1 Live Models & Cambridge Calibration) | None (clean in app repo; lab calibrated in `H:\Drive của tôi\IELTS_GRADING_SYSTEM`) | Fixed retired 404 models -> live cascades (`gemini-3-flash-preview`/`3.5-flash`/`3.8-flash` + Groq `openai/gpt-oss-120b` `reasoning_effort=low`); calibrated Writing QWK `0.427->0.769+`, Vision `100%` (6/6), 10/10 strict Class 1/2 isolation tests pass. |
+| **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `15ee70c` (V2.2 LanguageTool + Azure IPA Speaking Lab) | None (clean in app repo) | Added zero-key LanguageTool 6,000-rule Writing pre-audit (`_languagetool.js`, UK/US fair, `ENABLE_LANGUAGETOOL`), browser 16kHz PCM16 WAV encoder (`speaking_prosody_dsp.js`) & auto-active Azure IPA / HF Wav2Vec2 Speaking Pronunciation Lab (`_speaking_adapters.js`); 12/12 strict Class 1/2 isolation tests pass. |
 
 ---
 
@@ -27,6 +27,7 @@
 
 ## 3. Handoff Log (Newest First — Keep Last ~15 Entries)
 
+- **2026-11-30 00:44 — Track D (`a046d3d7`):** Pushed `15ee70c` — **V2.2 LanguageTool Free Pre-Audit + Speaking Pronunciation IPA Lab** (`functions/api/{_languagetool,_speaking_adapters,grade-ielts}.js`, `js/{speaking_prosody_dsp,ielts_grader}.js`, `index.html`). Writing now runs zero-key LanguageTool Public API in parallel (filters valid UK/US variants, 2.6s timeout, graceful fallback); Speaking browser DSP now encodes 16kHz mono PCM16 WAV natively for BOTH Gemini Native Audio & auto-active Azure Speech F0 Pronunciation Assessment (word-level & IPA phoneme accuracy UI); 12/12 strict Class 1/2 isolation tests pass.
 - **2026-11-30 00:26 — Track D (`a046d3d7`):** Pushed `ea3a868` — **Critical live-model fix + V2.1 Cambridge Calibration** (`functions/api/grade-ielts.js`, `js/ielts_grader.js`, `index.html`). Replaced retired `gemini-2.5-flash` & `llama-3.3-70b-versatile` (HTTP 404 on new keys) with live cascades (`gemini-3-flash-preview` -> `gemini-3.5-flash` -> `gemini-3.8-flash` -> `gemini-flash-latest` -> `gemini-3.5-flash-lite`; Groq `openai/gpt-oss-120b` with `reasoning_effort:'low'` -> `openai/gpt-oss-20b`), GRA-only `sentenceAudit`, symmetric Dual-Judge merge, and anti-deflation GRA floor (live Cambridge benchmark: Writing `16.7% -> 83.3%–91.7%` within ±0.5 band, `QWK 0.427 -> 0.769+`; Vision `100%` 6/6; 10/10 isolation unit tests pass).
 - **2026-11-29 22:27 — Track D (`a046d3d7`):** Pushed `4ec9cb4` — Unified Grading Engine V2 (`functions/api/{grade-ielts,health,_calibration_anchors,_speaking_adapters}.js`, `js/{speaking_prosody_dsp,ielts_grader,writing_studio,speaking_studio}.js`, `index.html`). Promoted Gemini 2.5 Flash to L1 (Thinking + Task 1 Vision + Speaking Native Audio), enabled Dual-Judge (Gemini+Groq) by default for full T1/T2 (`ENABLE_DUAL_JUDGE`, always off for `body`), added random-start key rotation, Web Audio DSP, Phase 4 Azure/HF adapter hooks, and verified 9/9 strict Class 1/2 key isolation tests.
 - **2026-11-29 22:01 — Track C (`db6cdfbf`):** Created `AGENTS.md` + `AGENT_SYNC.md` to coordinate all 4 tracks; audited Track D's uncommitted Grading V2 code (passed syntax + Class 1/2 isolation tests); restored `js/reading_practice.js` to `HEAD` (`8842dbe`) after a stale Google Drive overwrite.
