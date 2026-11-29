@@ -88,6 +88,8 @@
         createdAt: meta.createdAt || Date.now()
       },
       highlights: {},
+      drawings: {},
+      laser: null,
       notes: [],
       answers: {},
       focus: null,
@@ -107,6 +109,16 @@
           const v = raw.highlights[pid];
           base.highlights[pid] = Array.isArray(v) ? v.filter(Boolean) : (v && typeof v === 'object' ? Object.values(v).filter(Boolean) : []);
         });
+      }
+      if (raw.drawings && typeof raw.drawings === 'object') {
+        base.drawings = {};
+        Object.keys(raw.drawings).forEach((pid) => {
+          const v = raw.drawings[pid];
+          base.drawings[pid] = Array.isArray(v) ? v.filter(Boolean) : (v && typeof v === 'object' ? Object.values(v).filter(Boolean) : []);
+        });
+      }
+      if (raw.laser && typeof raw.laser === 'object') {
+        base.laser = { ...raw.laser };
       }
       if (Array.isArray(raw.notes)) {
         base.notes = raw.notes.filter(Boolean);
@@ -158,10 +170,14 @@
     } else {
       cur[last] = data;
     }
-    // Keep highlights & notes normalized as arrays
+    // Keep highlights, drawings & notes normalized as arrays
     if (parts[0] === 'highlights' && parts[1]) {
       const v = rootObj.highlights[parts[1]];
       rootObj.highlights[parts[1]] = Array.isArray(v) ? v.filter(Boolean) : (v && typeof v === 'object' ? Object.values(v).filter(Boolean) : []);
+    }
+    if (parts[0] === 'drawings' && parts[1]) {
+      const v = rootObj.drawings[parts[1]];
+      rootObj.drawings[parts[1]] = Array.isArray(v) ? v.filter(Boolean) : (v && typeof v === 'object' ? Object.values(v).filter(Boolean) : []);
     }
     if (parts[0] === 'notes') {
       const v = rootObj.notes;
@@ -580,6 +596,21 @@
     pushHighlights(passageId, hlArray) {
       if (!active || !passageId || !canLocalUserEdit()) return;
       return writeRemote(`highlights/${encodeURIComponent(passageId)}`, Array.isArray(hlArray) ? hlArray : [], 'PUT');
+    },
+    pushDrawings(passageId, strokesArray) {
+      if (!active || !passageId || !canLocalUserEdit()) return;
+      return writeRemote(`drawings/${encodeURIComponent(passageId)}`, Array.isArray(strokesArray) ? strokesArray : [], 'PUT');
+    },
+    pushLaser(laserPayload) {
+      if (!active || !laserPayload || !canLocalUserEdit()) return;
+      return writeRemote('laser', {
+        ...laserPayload,
+        by: active.user.name,
+        byId: active.user.uid,
+        byRole: active.user.role,
+        byClientId: clientId,
+        ts: Date.now()
+      }, 'PUT');
     },
     pushNotes(notesArray) {
       if (!active || !canLocalUserEdit()) return;

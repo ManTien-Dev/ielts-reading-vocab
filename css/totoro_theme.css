@@ -16537,6 +16537,232 @@ html[data-skill="listening"] #screen-tasks-hub .tot-task-card:active {
   cursor: default;
   background: #eef3ed;
 }
+.rp-live-chip.is-draw-on {
+  background: #eff6ff;
+  border-color: rgba(37, 99, 235, 0.42);
+  color: #1d4ed8;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+}
+
+/* =========================================================================
+   LIVE READING PRESENTATION DRAWING TOOLBAR, SVG CANVAS & LASER POINTER
+   Mirrors mindmap.html (.draw-toolbar) — Scroll-Locked to Passage & Questions
+   ========================================================================= */
+#rp-split-body {
+  position: relative;
+}
+#rp-passage-pane .ins-passage-inner,
+#rp-questions-pane .ins-questions-inner {
+  position: relative;
+}
+
+.rp-draw-svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 18;
+  transition: opacity 160ms ease;
+}
+.rp-draw-svg.is-hidden {
+  opacity: 0;
+}
+
+.rp-draw-capture {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  pointer-events: none;
+  touch-action: none;
+}
+.rp-draw-capture.active {
+  pointer-events: auto;
+  cursor: crosshair;
+}
+.rp-draw-capture.active.tool-eraser {
+  cursor: cell;
+}
+.rp-draw-capture.active.tool-laser {
+  cursor: none;
+}
+
+.rp-laser-dot {
+  position: fixed;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #ef4444;
+  box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.28), 0 0 14px 4px rgba(239, 68, 68, 0.65);
+  pointer-events: none;
+  z-index: 10050;
+  transform: translate(-50%, -50%);
+  display: none;
+}
+
+.rp-draw-toolbar {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%) translateY(8px) scale(0.96);
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid #d5e2d2;
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(20, 38, 26, 0.16), 0 2px 6px rgba(20, 38, 26, 0.08);
+  padding: 5px 8px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  max-width: calc(100% - 24px);
+  overflow-x: auto;
+  z-index: 48;
+  user-select: none;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms ease, transform 150ms ease;
+}
+.rp-draw-toolbar.open {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0) scale(1);
+  pointer-events: auto;
+}
+
+.rp-dt-btn {
+  height: 28px;
+  min-width: 28px;
+  padding: 0 7px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: #36473d;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 120ms ease, color 120ms ease, transform 110ms ease;
+}
+.rp-dt-btn svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+.rp-dt-btn:hover {
+  background: #edf3ec;
+  color: #16241b;
+}
+.rp-dt-btn.active {
+  background: #1d2f24;
+  color: #ffffff;
+}
+.rp-dt-btn.active-laser {
+  background: #dc2626;
+  color: #ffffff;
+}
+.rp-dt-btn.is-danger:hover {
+  background: #fff1f2;
+  color: #be123c;
+}
+.rp-dt-btn:active {
+  transform: scale(0.95);
+}
+
+.rp-dt-sep {
+  width: 1px;
+  height: 18px;
+  background: #dbe5d9;
+  margin: 0 3px;
+  flex-shrink: 0;
+}
+
+.rp-dt-color {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  flex-shrink: 0;
+  transition: transform 110ms ease;
+}
+.rp-dt-color::after {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--dc);
+}
+.rp-dt-color.active::after {
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 3.5px var(--dc);
+}
+.rp-dt-color:hover {
+  transform: scale(1.14);
+}
+
+.rp-dt-size {
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.rp-dt-size:hover {
+  background: #edf3ec;
+}
+.rp-dt-size.active {
+  background: #edf3ec;
+  box-shadow: inset 0 0 0 1.5px #1d2f24;
+}
+.rp-dt-size span {
+  border-radius: 50%;
+  background: #1d2f24;
+  display: block;
+}
+
+/* Dark theme adjustments for Live Reading Drawing Toolbar */
+[data-theme="dark"] .rp-draw-toolbar,
+[data-color-scheme="dark"] .rp-draw-toolbar {
+  background: rgba(24, 32, 28, 0.94);
+  border-color: rgba(159, 208, 174, 0.22);
+}
+[data-theme="dark"] .rp-dt-btn,
+[data-color-scheme="dark"] .rp-dt-btn {
+  color: #d7e4db;
+}
+[data-theme="dark"] .rp-dt-btn:hover,
+[data-color-scheme="dark"] .rp-dt-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+[data-theme="dark"] .rp-dt-btn.active,
+[data-color-scheme="dark"] .rp-dt-btn.active {
+  background: #4a7c59;
+  color: #ffffff;
+}
+[data-theme="dark"] .rp-dt-sep,
+[data-color-scheme="dark"] .rp-dt-sep {
+  background: rgba(255, 255, 255, 0.14);
+}
+[data-theme="dark"] .rp-dt-size span,
+[data-color-scheme="dark"] .rp-dt-size span {
+  background: #e5efe8;
+}
 
 .rp-hl-mark.is-teacher-hl {
   box-shadow: inset 0 -2px 0 rgba(46, 111, 64, 0.55);

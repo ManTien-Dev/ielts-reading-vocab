@@ -2838,12 +2838,23 @@
           <span class="rp-live-chip is-static">${isCollab ? '✏️ Cùng làm chung' : '👁 Chỉ xem Thầy chữa'}</span>
         `}
         ${window.LiveReadingRoom.canLocalUserEdit() ? `
+          <button type="button" class="rp-live-chip ${window.LiveReadingDraw?.isDrawMode?.() ? 'is-draw-on' : ''}" id="rp-live-draw-btn"
+            onclick="window.LiveReadingDraw?.toggleDrawMode()"
+            title="Bật/Tắt bảng vẽ thuyết trình &amp; Tia Laser đồng bộ sang học sinh (Phím D)">
+            ✏️ <span class="rp-draw-btn-lbl">${window.LiveReadingDraw?.isDrawMode?.() ? 'Đang vẽ' : 'Vẽ'}</span>
+          </button>
           <button type="button" class="rp-live-chip" id="rp-live-pull-btn"
             onclick="ReadingPracticeApp.broadcastLiveFocus()"
             title="Kéo màn hình cả lớp tới đúng câu hỏi / đoạn văn bạn đang chọn">
             📍 Kéo lớp tới đây
           </button>
-        ` : ''}
+        ` : `
+          <button type="button" class="rp-live-chip ${window.LiveReadingDraw?.isHidden?.() ? 'is-on' : ''}" id="rp-live-drawhide-btn"
+            onclick="window.LiveReadingDraw?.toggleHidden()"
+            title="Ẩn/Hiện các nét vẽ thuyết trình của Giáo viên">
+            ${window.LiveReadingDraw?.isHidden?.() ? '👁 Đang ẩn nét vẽ' : '👁 Nét vẽ Thầy'}
+          </button>
+        `}
         <button type="button" class="rp-live-chip ${hlFilter !== 'all' ? 'is-on' : ''}" id="rp-live-hlfilter-btn"
           onclick="ReadingPracticeApp.cycleLiveHighlightFilter()"
           title="Lọc hiển thị highlight trong phòng">
@@ -3032,6 +3043,8 @@
           showLiveFocusToast(`📍 ${foc.by || 'Giáo viên'} đang chỉ đoạn ${Number(foc.paraIdx) + 1}`);
         }
       }
+
+      window.LiveReadingDraw?.applyRemoteState?.(roomData);
 
       if (needsFullRerender) {
         renderExamWorkspace();
@@ -3789,6 +3802,7 @@
       if (pEl) pEl.scrollTop = prevPassageScroll;
       if (qEl) qEl.scrollTop = prevQuestScroll;
     }
+    window.LiveReadingDraw?.mount?.(curPassage.id, Boolean(s.liveRoomId));
   }
 
   /* ---------- INTERACTIVE BILINGUAL TRANSLATION STUDIO (Right Pane) ---------- */
@@ -6927,6 +6941,7 @@
 
     leaveLiveRoom() {
       const s = state.session;
+      window.LiveReadingDraw?.reset?.();
       window.LiveReadingRoom?.leaveRoom?.(true);
       this.closeLiveShareModal();
       if (s) {
