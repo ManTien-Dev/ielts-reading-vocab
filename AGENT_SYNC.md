@@ -1,6 +1,6 @@
 # Totoro IELTS Master — Live Multi-Chat Handoff Board (`AGENT_SYNC.md`)
 
-> **Last updated:** 2026-11-30 00:49 (+07) | **Current `origin/main` HEAD:** `45e091c`
+> **Last updated:** 2026-11-30 01:22 (+07) | **Current `origin/main` HEAD:** `659f33b`
 > Keep this file short & up to date (2–3 lines per push). Always check `git status -s` alongside this board.
 
 ---
@@ -12,7 +12,7 @@
 | **Track A** (Reading / Live / GAS) | `06a27512-53c3-4162-8a04-dae4f79889f7` | `8842dbe` (Live Reading draw/laser), `74b7a91` (Passage Copy) | `sync/google_apps_script.gs` (auto-sync 2 Google Sheet training data tabs for all students) | Do NOT revert `js/reading_practice.js` (already cleanly at `8842dbe`). |
 | **Track B** (Speaking 3D / Live Audio) | `be863234-3eed-4381-9e64-9577a43f4891` | `07477d4` (3D Pro Studio V3, VAD, DSP), `0e4e450` (Gemini Live WS) | None (clean) | Uses `/api/examiner-turn` & `/api/gemini-live-token` with `classId` routing. |
 | **Track C** (RBAC / History / Key Isolation) | `db6cdfbf-a44c-4cac-9061-e8431da8dc8b` | `ab599a5` (Per-class key isolation), `85ed9a4` (4-skill history), `b43543e` (AccessPolicy) | `AGENTS.md`, `AGENT_SYNC.md` (being pushed now) | Strict Class 1 vs Class 2 key isolation verified on both `ab599a5` & Track D's V2 code. |
-| **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `45e091c` (V2.3 Free HF Space Wav2Vec2 IPA Lab) | None (clean in app repo; deployable HF Space in `H:\Drive của tôi\IELTS_GRADING_SYSTEM\hf_phoneme_space`) | Full free no-card Speaking IPA Pronunciation Lab (`HF_PHONEME_ENDPOINT` / `HF_PHONEME_ENDPOINT_CLASS2`, word accuracy, final-consonant score, mispronounced IPA phonemes); 13/13 strict Class 1/2 isolation tests pass. |
+| **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `659f33b` (V2.4 FC/PR Algorithms + Gemini Native Audio IPA Lab + Minimalist Annotated Script) | None (clean) | Upgraded Speaking FC/PR DSP (`pitchRangeSemitones`, `rhythmContrastScore`, `functionWordPauses`, `rateStabilityScore`, `falseStartCount`) + zero-server Gemini Native Audio IPA Lab (`pronunciationLab` -> `deepPronunciation`, catching dropped `-s/-ed/-t/-k` endings) + subtle minimalist Totoro annotated Speaking/Writing script & Band 7.5–8.0+ `upgrades`; 14/14 strict Class 1/2 isolation tests pass. |
 
 ---
 
@@ -27,6 +27,7 @@
 
 ## 3. Handoff Log (Newest First — Keep Last ~15 Entries)
 
+- **2026-11-30 01:22 — Track D (`a046d3d7`):** Pushed `659f33b` — **V2.4 Speaking FC/PR Algorithms + Zero-Server Gemini Native Audio IPA Lab + Minimalist Editorial Script & Band 7.5+ Upgrades** (`functions/api/grade-ielts.js`, `js/{speaking_prosody_dsp,ielts_grader}.js`, `index.html`). Added `pitchRangeSemitones`, `rhythmContrastScore` (nPVI), `shortHesitationPauses`, `functionWordPauses`, `falseStartCount`, `rateStabilityScore`, and Gemini Native Audio `pronunciationLab` (`finalConsonantScore`, `mispronouncedWords` with IPA) + clean minimalist Speaking (`..`/`...`, italic `um/uh`, thin dotted underlines with hover tooltips) & Writing annotated script + Band 7.5–8.0+ `upgrades` (14/14 unit tests pass).
 - **2026-11-30 00:49 — Track D (`a046d3d7`):** Pushed `45e091c` — **Free HuggingFace Space Wav2Vec2-Phoneme IPA Lab** (`functions/api/{_speaking_adapters,grade-ielts,health}.js`, `js/ielts_grader.js` + deployable Space in `IELTS_GRADING_SYSTEM/hf_phoneme_space/`). Supports `HF_PHONEME_ENDPOINT` / `HF_PHONEME_ENDPOINT_CLASS2` (zero credit card, unlimited CPU Space) with `X-Reference-Text`, word-level IPA accuracy, `finalConsonantScore`, and strict Class 1/2 isolation (13/13 unit tests pass).
 - **2026-11-30 00:44 — Track D (`a046d3d7`):** Pushed `15ee70c` — **V2.2 LanguageTool Free Pre-Audit + Speaking Pronunciation IPA Lab** (`functions/api/{_languagetool,_speaking_adapters,grade-ielts}.js`, `js/{speaking_prosody_dsp,ielts_grader}.js`, `index.html`). Writing now runs zero-key LanguageTool Public API in parallel (filters valid UK/US variants, 2.6s timeout, graceful fallback); Speaking browser DSP now encodes 16kHz mono PCM16 WAV natively for BOTH Gemini Native Audio & auto-active Azure Speech F0 Pronunciation Assessment (word-level & IPA phoneme accuracy UI); 12/12 strict Class 1/2 isolation tests pass.
 - **2026-11-30 00:26 — Track D (`a046d3d7`):** Pushed `ea3a868` — **Critical live-model fix + V2.1 Cambridge Calibration** (`functions/api/grade-ielts.js`, `js/ielts_grader.js`, `index.html`). Replaced retired `gemini-2.5-flash` & `llama-3.3-70b-versatile` (HTTP 404 on new keys) with live cascades (`gemini-3-flash-preview` -> `gemini-3.5-flash` -> `gemini-3.8-flash` -> `gemini-flash-latest` -> `gemini-3.5-flash-lite`; Groq `openai/gpt-oss-120b` with `reasoning_effort:'low'` -> `openai/gpt-oss-20b`), GRA-only `sentenceAudit`, symmetric Dual-Judge merge, and anti-deflation GRA floor (live Cambridge benchmark: Writing `16.7% -> 83.3%–91.7%` within ±0.5 band, `QWK 0.427 -> 0.769+`; Vision `100%` 6/6; 10/10 isolation unit tests pass).
