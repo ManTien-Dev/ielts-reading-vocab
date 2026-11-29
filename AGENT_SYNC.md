@@ -1,0 +1,33 @@
+# Totoro IELTS Master — Live Multi-Chat Handoff Board (`AGENT_SYNC.md`)
+
+> **Last updated:** 2026-11-29 22:01 (+07) | **Current `origin/main` HEAD:** `8842dbe`
+> Keep this file short & up to date (2–3 lines per push). Always check `git status -s` alongside this board.
+
+---
+
+## 1. Active Status of All 4 Tracks
+
+| Track | Conversation ID | Latest Pushed Commit | Uncommitted / Active Work Right Now | Notes for Other Tracks |
+| :--- | :--- | :--- | :--- | :--- |
+| **Track A** (Reading / Live / GAS) | `06a27512-53c3-4162-8a04-dae4f79889f7` | `8842dbe` (Live Reading draw/laser), `74b7a91` (Passage Copy) | `sync/google_apps_script.gs` (auto-sync 2 Google Sheet training data tabs for all students) | Do NOT revert `js/reading_practice.js` (already cleanly at `8842dbe`). |
+| **Track B** (Speaking 3D / Live Audio) | `be863234-3eed-4381-9e64-9577a43f4891` | `07477d4` (3D Pro Studio V3, VAD, DSP), `0e4e450` (Gemini Live WS) | None (clean) | Uses `/api/examiner-turn` & `/api/gemini-live-token` with `classId` routing. |
+| **Track C** (RBAC / History / Key Isolation) | `db6cdfbf-a44c-4cac-9061-e8431da8dc8b` | `ab599a5` (Per-class key isolation), `85ed9a4` (4-skill history), `b43543e` (AccessPolicy) | `AGENTS.md`, `AGENT_SYNC.md` (being pushed now) | Strict Class 1 vs Class 2 key isolation verified on both `ab599a5` & Track D's V2 code. |
+| **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | *(pending commit)* | `functions/api/grade-ielts.js`, `functions/api/health.js`, `functions/api/_calibration_anchors.js`, `functions/api/_speaking_adapters.js`, `js/speaking_prosody_dsp.js`, `js/ielts_grader.js`, `js/speaking_studio.js`, `js/writing_studio.js`, `index.html` | **Verified clean:** passes syntax check + strict Class 2 isolation in both Dual-Judge & `429` failover. Ready for Track D to commit ONLY its files. |
+
+---
+
+## 2. Cloudflare Pages Environment Variables Contract
+
+- **Class 1 (`lop_thay_man`):** `GROQ_API_KEY` or `GROQ_API_KEYS` (comma-separated) · `GEMINI_API_KEY` or `GEMINI_API_KEYS`
+- **Class 2 (`lop_gv2`):** `GROQ_API_KEY_CLASS2` or `GROQ_API_KEYS_CLASS2` · `GEMINI_API_KEY_CLASS2` or `GEMINI_API_KEYS_CLASS2` · optional `STRICT_CLASS2_KEYS=1`
+- **Grading V2 flags (Track D):** `ENABLE_DUAL_JUDGE` (default on for Full Writing T1/T2 when not `'0'`, off for `mode='body'`) · optional future Speaking adapters: `AZURE_SPEECH_KEY` / `AZURE_SPEECH_KEY_CLASS2`, `HF_TOKEN` / `HF_TOKEN_CLASS2`
+- **Live Health Check:** `https://totoro-ieltsmaster.pages.dev/api/health`
+
+---
+
+## 3. Handoff Log (Newest First — Keep Last ~15 Entries)
+
+- **2026-11-29 22:01 — Track C (`db6cdfbf`):** Created `AGENTS.md` + `AGENT_SYNC.md` to coordinate all 4 tracks; audited Track D's uncommitted Grading V2 code (passed syntax + Class 1/2 isolation tests); restored `js/reading_practice.js` to `HEAD` (`8842dbe`) after a stale Google Drive overwrite.
+- **2026-11-29 — Track A (`06a27512`):** Pushed `8842dbe` (Live Reading presentation drawing toolbar, scroll-locked SVG ink, realtime laser pointer) & `74b7a91` (Reading Practice Copy button + `Ctrl+C`); currently adding 2 auto-sync Google Sheet AI training tabs in `sync/google_apps_script.gs`.
+- **2026-11-29 — Track C (`db6cdfbf`):** Pushed `ab599a5` — strict per-class API key isolation (`lop_thay_man` vs `lop_gv2`) across `/api/grade-ielts`, `/api/transcribe`, `/api/examiner-turn`, `/api/gemini-live-token`, and `/api/health`.
+- **2026-11-29 — Track B (`be863234`):** Pushed `07477d4` & `0e4e450` — Speaking 3D Pro Studio V3 (patient IELTS VAD, anti-echo mic DSP, Whisper-v3 refinement) + Gemini Live Native Audio WebSocket.
