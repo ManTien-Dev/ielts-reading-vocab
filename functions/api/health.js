@@ -33,12 +33,12 @@ function corsHeaders(origin, requestUrl, allowed) {
   };
 }
 
-function countGroqKeys(env) {
-  const multi = String(env.GROQ_API_KEYS || '')
+function countKeys(multiStr, singleStr) {
+  const multi = String(multiStr || '')
     .split(',')
     .map((k) => k.trim())
     .filter(Boolean);
-  const single = String(env.GROQ_API_KEY || '').trim();
+  const single = String(singleStr || '').trim();
   if (single && !multi.includes(single)) multi.unshift(single);
   return multi.length;
 }
@@ -55,11 +55,18 @@ export async function onRequestGet({ request, env }) {
   const origin = request.headers.get('Origin') || '';
   const allowed = isOriginAllowed(origin, url, env);
 
+  const c1Groq = countKeys(env.GROQ_API_KEYS, env.GROQ_API_KEY);
+  const c2Groq = countKeys(env.GROQ_API_KEYS_CLASS2, env.GROQ_API_KEY_CLASS2);
+  const c1Gem = countKeys(env.GEMINI_API_KEYS, env.GEMINI_API_KEY);
+  const c2Gem = countKeys(env.GEMINI_API_KEYS_CLASS2, env.GEMINI_API_KEY_CLASS2);
+
   return new Response(
     JSON.stringify({
       ok: true,
       service: 'totoro-ieltsmaster-stt',
-      groqKeysConfigured: countGroqKeys(env),
+      groqKeysConfigured: c1Groq,
+      class1: { groqKeys: c1Groq, geminiKeys: c1Gem },
+      class2: { groqKeys: c2Groq, geminiKeys: c2Gem, isolated: c2Groq > 0 || c2Gem > 0 || String(env.STRICT_CLASS2_KEYS || '') === '1' },
       cloudflareAiBound: Boolean(env.AI),
     }),
     {

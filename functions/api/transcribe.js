@@ -59,14 +59,30 @@ function jsonResponse(body, status, origin, requestUrl, allowed) {
   });
 }
 
-function getGroqKeys(env) {
-  const multi = String(env.GROQ_API_KEYS || '')
+function parseKeyList(multiStr, singleStr) {
+  const multi = String(multiStr || '')
     .split(',')
     .map((k) => k.trim())
     .filter(Boolean);
-  const single = String(env.GROQ_API_KEY || '').trim();
+  const single = String(singleStr || '').trim();
   if (single && !multi.includes(single)) multi.unshift(single);
   return multi;
+}
+
+function isClass2Request(classId) {
+  const c = String(classId || '').trim().toLowerCase();
+  return c === 'lop_gv2' || c === 'class2';
+}
+
+function getGroqKeys(env, classId) {
+  if (isClass2Request(classId)) {
+    const c2 = parseKeyList(env.GROQ_API_KEYS_CLASS2, env.GROQ_API_KEY_CLASS2);
+    const hasC2Gemini = parseKeyList(env.GEMINI_API_KEYS_CLASS2, env.GEMINI_API_KEY_CLASS2).length > 0;
+    if (c2.length || hasC2Gemini || String(env.STRICT_CLASS2_KEYS || '') === '1') {
+      return c2;
+    }
+  }
+  return parseKeyList(env.GROQ_API_KEYS, env.GROQ_API_KEY);
 }
 
 async function callGroq(audioBlob, filename, model, useVerbose, prompt, apiKey) {
@@ -194,6 +210,7 @@ export async function onRequestPost({ request, env }) {
     const t0 = Date.now();
     const mode = String(form.get('mode') || 'word').toLowerCase();
     const enginePref = String(form.get('engine') || 'auto').toLowerCase();
+    const classId = String(form.get('classId') || '').trim().toLowerCase();
     const isSpeaking = mode === 'speaking';
     const isAlign = mode === 'align';
     const useVerbose = isSpeaking || isAlign;
@@ -224,8 +241,8 @@ export async function onRequestPost({ request, env }) {
       return jsonResponse(cfResult, 200, origin, url, allowed);
     }
 
-    // Layer 1: Groq Whisper with automatic multi-key rotation on 429/503
-    const keys = getGroqKeys(env);
+    // Layer 1: Groq Whisper with per-class multi-key rotation on 429/503
+    const keys = getGroqKeys(env, classId);
     let lastErr = null;
     for (const key of keys) {
       try {

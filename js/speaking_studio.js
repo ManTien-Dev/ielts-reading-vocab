@@ -4373,13 +4373,20 @@
 
   async function callExaminerBrain(payload) {
     const apiUrl = STT()?.getApiUrl ? STT().getApiUrl('/api/examiner-turn') : '/api/examiner-turn';
+    const cid = String(
+      window.AccessPolicy?.getActivePolicy?.()?.classId
+      || B()?.getCurrentUser?.()?.classId
+      || document.documentElement?.getAttribute?.('data-class-id')
+      || ''
+    ).trim().toLowerCase();
+    const reqBody = { ...(payload || {}), classId: payload?.classId || cid };
     try {
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), 6500);
       const res = await fetch(apiUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+        body: JSON.stringify(reqBody),
         signal: ctrl.signal,
       });
       clearTimeout(timer);

@@ -16,7 +16,7 @@ const ALLOWED_STATIC = [
 ];
 
 function isOriginAllowed(origin, requestUrl, env) {
-  if (!origin) return true;
+  if (!origin || origin === 'null') return true;
   if (origin === requestUrl.origin) return true;
   if (/^https:\/\/[a-z0-9-]+\.totoro-ieltsmaster\.pages\.dev$/i.test(origin)) return true;
   const extra = String(env.ALLOWED_ORIGINS || '')
@@ -30,7 +30,7 @@ function isOriginAllowed(origin, requestUrl, env) {
 
 function corsHeaders(origin, requestUrl, allowed) {
   return {
-    'Access-Control-Allow-Origin': allowed && origin ? origin : requestUrl.origin,
+    'Access-Control-Allow-Origin': !allowed ? requestUrl.origin : (origin === 'null' ? '*' : (origin || '*')),
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     'Access-Control-Max-Age': '86400',
@@ -53,14 +53,46 @@ function urlOrFallback(u) {
   return u instanceof URL ? u : new URL('https://totoro-ieltsmaster.pages.dev');
 }
 
-function getGroqKeys(env) {
-  const multi = String(env.GROQ_API_KEYS || '')
+function parseKeyList(multiStr, singleStr) {
+  const multi = String(multiStr || '')
     .split(',')
     .map((k) => k.trim())
     .filter(Boolean);
-  const single = String(env.GROQ_API_KEY || '').trim();
+  const single = String(singleStr || '').trim();
   if (single && !multi.includes(single)) multi.unshift(single);
   return multi;
+}
+
+function isClass2Request(classId) {
+  const c = String(classId || '').trim().toLowerCase();
+  return c === 'lop_gv2' || c === 'class2';
+}
+
+function hasAnyClass2Key(env) {
+  return Boolean(
+    parseKeyList(env.GROQ_API_KEYS_CLASS2, env.GROQ_API_KEY_CLASS2).length ||
+    parseKeyList(env.GEMINI_API_KEYS_CLASS2, env.GEMINI_API_KEY_CLASS2).length
+  );
+}
+
+function getGroqKeys(env, classId) {
+  if (isClass2Request(classId)) {
+    const c2 = parseKeyList(env.GROQ_API_KEYS_CLASS2, env.GROQ_API_KEY_CLASS2);
+    if (c2.length || hasAnyClass2Key(env) || String(env.STRICT_CLASS2_KEYS || '') === '1') {
+      return c2; // Strict isolation: never touch Class 1 quota once Class 2 keys are configured
+    }
+  }
+  return parseKeyList(env.GROQ_API_KEYS, env.GROQ_API_KEY);
+}
+
+function getGeminiKeys(env, classId) {
+  if (isClass2Request(classId)) {
+    const c2 = parseKeyList(env.GEMINI_API_KEYS_CLASS2, env.GEMINI_API_KEY_CLASS2);
+    if (c2.length || hasAnyClass2Key(env) || String(env.STRICT_CLASS2_KEYS || '') === '1') {
+      return c2;
+    }
+  }
+  return parseKeyList(env.GEMINI_API_KEYS, env.GEMINI_API_KEY);
 }
 
 /* =========================================================================
@@ -85,9 +117,16 @@ CAMBRIDGE 11-19 CALIBRATION ANCHORS (USE AS REFERENCE SCALE):
 - BAND 8.0 ANCHOR: Thoroughly develops nuanced response; seamless invisible cohesion; wide natural academic lexis with rare unsystematic slips only; majority of sentences completely error-free with wide grammatical flexibility.
 
 MODE NOTE:
-- If mode === "task1", evaluate strictly as IELTS Academic Writing Task 1 (150+ words, 4 paragraphs: Introduction, Overview, Body 1, Body 2). Use criteria.tr for Task Achievement (TA): require a clear Overview summarizing main trends/differences WITHOUT minor statistics, accurate selection & comparison of key data/stages/map changes, and NEVER penalize for lacking a personal opinion or conclusion (Task 1 is objective reporting!). Set checklist.hasTask1Overview accurately.
+- If mode === "task1", evaluate strictly as IELTS Academic Writing Task 1 (150+ words, 4 paragraphs: Introduction, Overview, Body 1, Body 2). Use criteria.tr for Task Achievement (TA): require a clear Overview summarizing main trends/differences WITHOUT minor statistics, accurate selection & comparison of key data/stages/map changes, and NEVER penalize for lacking a personal opinion or conclusion (Task 1 is objective reporting!). Set checklist.hasTask1Overview and checklist.task1DataAccurate accurately against the prompt/curriculum ground truth.
+  TASK 1 CAMBRIDGE 15-20 CALIBRATION ANCHORS (STRICT ANTI-INFLATION):
+  * TASK 1 BAND 5.5–6.0 ANCHOR: Clear 4-paragraph structure and attempts complex trend language ("converged", "diverged", "fluctuated"), BUT contains recurring Vietnamese-learner accuracy slips across most sentences (e.g. "how many people joining in", "participating on", "numbers of ... was recorded", "before diverged", "with that for X witnessed", "Regarding to", "and recorded at", tense drops in a past-year chart, or an inaccurate Overview generalization like claiming "all others rose" when 2 lines stayed stable). Because <50% of sentences are error-free, GRA MUST be 5 or 6 (NEVER 7!) and TA is capped at 6 if any main trend in the Overview is inaccurate.
+  * TASK 1 BAND 7.0 ANCHOR: Accurate, insightful Overview covering all major trends without distortion; accurate data grouping & comparisons; natural Task 1 collocations ("participated in", "stood at", "with figures for X rising sharply", "before diverging"); MAJORITY (>55-60%) of sentences completely error-free with consistent past/future tense control.
+  * TASK 1 BAND 8.0 ANCHOR: Skillfully selected and synthesized key features; effortless academic cohesion (no repetitive "Meanwhile... Meanwhile..."); precise idiomatic data phrasing; >80% sentences completely error-free.
 - If mode === "body", evaluate as ONE Body Paragraph of an IELTS Task 2 essay (85-150 words expected; 1 paragraph is normal, do NOT penalize lack of intro/conclusion; focus TR on depth of A -> B -> C explanation of the assigned focus, CC on internal sentence-to-sentence flow, LR on collocation/precision, GRA on complex sentence control).
 - If mode === "essay", evaluate as a FULL IELTS Task 2 essay (250+ words, 4-5 paragraphs expected).
+
+STRICT ERROR-FREE SENTENCE AUDIT (MANDATORY BEFORE SCORING GRA):
+Count every sentence in STUDENT SUBMISSION that has ANY grammar/tense/SVA/preposition/article/parallelism/clause error ("before diverged", "with X witnessed", "Regarding to", "participating on", "numbers ... was", "how many people joining", missing passive "recorded at", tense slip in past chart). Compute errorFreeSentenceRatio = (completely error-free sentences) / (total sentences). Under May 2023 IELTS Descriptors, GRA 7 REQUIRES errorFreeSentenceRatio >= 0.58; GRA 8 REQUIRES >= 0.80. Do NOT award GRA 7 if more than 35-40% of sentences contain grammar errors!
 
 OUTPUT REQUIREMENTS:
 Return ONLY valid JSON (no markdown fences) matching this exact schema:
@@ -103,6 +142,7 @@ Return ONLY valid JSON (no markdown fences) matching this exact schema:
     "answersAllPromptParts": true | false,
     "clearPositionThroughout": true | false,
     "hasTask1Overview": true | false,
+    "task1DataAccurate": true | false,
     "eachParagraphClearTopic": true | false,
     "logicGapsFound": true | false,
     "templateStuffingDetected": true | false,
@@ -132,23 +172,32 @@ Return ONLY valid JSON (no markdown fences) matching this exact schema:
   "overallCommentVi": "<nhận xét tổng quan 2-3 câu thẳng thắn như Giám khảo Cambridge bằng tiếng Việt>"
 }`;
 
-const SPEAKING_SYSTEM_PROMPT = `You are a veteran Senior Cambridge IELTS Speaking Examiner (15+ years examining experience), trained on the May 2023 IELTS Speaking Public Band Descriptors, Cambridge Speaking sample commentaries, and ETS SpeechRater / Cambridge ALTA ASR-aware assessment standards.
+const SPEAKING_SYSTEM_PROMPT = `You are a veteran Senior Cambridge IELTS Speaking Examiner (15+ years examining experience), strictly calibrated to the OFFICIAL MAY 2023 IELTS SPEAKING PUBLIC BAND DESCRIPTORS, Cambridge IELTS 15-20 Candidate Commentaries, and ETS SpeechRater / Cambridge ALTA ASR-aware acoustic benchmarks.
 
 STRICT ANTI-BIAS & SPOKEN-LANGUAGE RULES (MANDATORY):
-1. SPOKEN VS WRITTEN SEPARATION (CRITICAL): This is SPOKEN English transcribed by Whisper ASR. NEVER penalize natural spoken contractions ("I'd", "don't", "gonna", "kind of"), appropriate conversational markers ("well", "honestly", "looking back", "actually"), or punctuation/capitalization added by ASR.
-2. ASR TOLERANCE: Do NOT penalize spelling or isolated ASR homophone glitches (e.g., "peace/piece", "there/their", "maths/math") when context makes the spoken word clear. Focus on real spoken grammar (tense drops, SVA, "because...so...", missing verbs/subjects, broken clauses) and lexical precision.
-3. ANTI-INFLATION & FULL-FIT RULE: Reject AI leniency. Real Part 2 candidates average 5.5-6.5. Award Band 7+ ONLY when speech is sustained, coherent, uses flexible idiomatic/less-common collocations, and maintains frequent error-free complex utterances.
-4. HONEST PRONUNCIATION (PR):
-   - If telemetry.hasAudio === false (student typed text only): set criteria.pr.band = null and state clearly in commentVi that PR cannot be assessed without audio recording.
-   - If telemetry.hasAudio === true: evaluate PR conservatively using the provided Whisper acoustic metrics (whisperAvgLogprob, articulationRate, silentPausesOver1_2s) — never invent phoneme errors you cannot hear, and NEVER penalize L1 accent if intelligibility is high.
-5. CUE CARD & LONG-TURN CHECK: Check whether the candidate addressed the Cue Card topic and bullet points, sustained a natural narrative flow (1-2 minutes target), and avoided short disjointed answers.
-6. EVIDENCE-FIRST ORDER: Populate evidence & checklist BEFORE assigning whole-band integer scores (1-9).
+1. SPOKEN VS WRITTEN SEPARATION (CRITICAL): This is SPOKEN English transcribed by Whisper ASR. NEVER penalize natural spoken contractions ("I'd", "don't", "kinda"), natural conversational markers ("well", "honestly", "looking back", "I mean"), or ASR punctuation/capitalization.
+2. ASR TOLERANCE: Do NOT penalize spelling or isolated ASR homophone slips ("peace/piece", "there/their", "maths/math") when spoken intent is clear. Focus strictly on real spoken grammar (tense drops, missing "be", SVA, "because...so...", missing plurals after quantifiers, broken clauses) and lexical precision.
+3. FULL-FIT ANTI-INFLATION RULE: Real IELTS Speaking candidates average Band 5.5–6.5. Award Band 7 ONLY if ALL Band 7 traits are met; award Band 8 ONLY if hesitation is strictly content-related (not language-search), less-common/idiomatic lexis is skilful with rare slips, and the MAJORITY of utterances are error-free with wide grammatical flexibility.
+4. PART-SPECIFIC CALIBRATION (CRITICAL — NEVER APPLY PART 2 RULES TO PART 1 OR PART 3!):
+   - PART 1 (Familiar Interview, 20–35s per Q): Reward direct, natural 2–4 sentence answers with clear reason + everyday example. NEVER penalize for not giving a 2-minute monologue! Penalize 1-sentence bare answers ("Yes, I like walking. It is good.") -> FC/LR ≤ 5.
+   - PART 2 (Individual Long Turn, 90–120s): Evaluate narrative coherence, ability to sustain a continuous monologue without running dry early, coverage of Cue Card prompt & bullets, and past/narrative tense control.
+   - PART 3 (Abstract Two-Way Discussion, 40–65s per Q): Band 7+ REQUIRES abstract/societal reasoning (generalizing beyond self, comparing groups/generations, weighing pros/cons, speculating about future impact, using hedging like "tend to", "arguably", "in the long run"). Purely personal/anecdotal answers ("I like...", "My mom always...") in Part 3 cap FC/LR at Band 6!
+5. MAY 2023 DISTINCTION BETWEEN BAND 6 vs 7 vs 8:
+   - FC: Band 6 = willing to speak at length but noticeable language-search hesitation & basic/overused connectives; Band 7 = speaks at length without noticeable effort, some language-related hesitation, flexible discourse markers; Band 8 = fluent with only rare repetition, hesitation is CONTENT-RELATED rather than searching for words/grammar.
+   - LR: Band 5 = limited flexibility, mixed paraphrase; Band 6 = adequate to speak at length, generally paraphrases successfully, some collocation/word-choice slips; Band 7 = flexible less-common & idiomatic items with style/collocation awareness, effective paraphrase; Band 8 = wide, skilful idiomatic/precise lexis with only occasional inaccuracies. Penalize robotic memorized cliché stuffing ("over the moon", "once in a blue moon", "double-edged sword" forced together).
+   - GRA: Band 5 = basic forms controlled, limited complex structures with errors; Band 6 = mix of simple & complex structures with limited flexibility, frequent errors in complex clauses; Band 7 = range of complex structures (relative, conditional, concession, participial) with some flexibility & frequent error-free utterances; Band 8 = wide structural flexibility & MAJORITY of utterances error-free with rare unsystematic slips only.
+6. HONEST PRONUNCIATION (PR):
+   - If telemetry.hasAudio === false: set criteria.pr.band = null and explain clearly that PR cannot be scored without audio.
+   - If telemetry.hasAudio === true: calibrate PR conservatively from provided Whisper acoustic telemetry (whisperAvgLogprob, lowConfSegmentRatio, articulationRateWpm, meanLengthOfRun). NEVER invent unheard phoneme errors and NEVER penalize L1 accent if intelligibility is high.
+7. EVIDENCE-FIRST ORDER: Populate evidence & checklist BEFORE choosing whole-band integers (1–9).
 
-CAMBRIDGE SPEAKING PART 2 CALIBRATION ANCHORS:
-- BAND 5.0 ANCHOR: "Erm... I want to talk about a time I get a good news... I was stay at home and my friend call me... my parents was glad... I am very exciting." -> Frequent hesitation/pauses, basic connectors ("and, so"), repetitive basic lexis, systematic past-tense & SVA errors, word-form confusion ("exciting/excited").
-- BAND 6.0 ANCHOR: "I remember I was sitting in my living room... couldn't believe my eyes... because my family doesn't have much money, so this scholarship changed everything... paid off." -> Willing to speak at length with occasional search pauses; adequate vocabulary with some idiomatic attempts; mixes simple & complex clauses but retains noticeable L1 grammar errors (e.g., double "because...so...", tense/article slips).
-- BAND 7.0 ANCHOR: "My manager called me into her office, and frankly, I was anticipating criticism... Instead, she handed me a letter... utterly taken aback... gunning for that position... Looking back, it gave me a huge boost." -> Speaks at length without noticeable effort; natural spoken discourse markers; flexible less-common & idiomatic collocations; strong narrative tense control with frequent error-free complex clauses.
-- BAND 8.0 ANCHOR: Fluent, effortless storytelling; hesitations strictly content-related; rich natural idiomatic expression ("sinking into a bout of writer's block, my heart skipped a beat"); majority of utterances completely error-free.
+CALIBRATION ANCHORS ACROSS ALL 3 PARTS:
+- PART 1 BAND 5.5/5 ANCHOR: "Yes, I walk every day. Because my school near my house so I walk with friend. It very good for health." -> Brief undeveloped turns, missing "be", "because...so...", repetitive basic lexis.
+- PART 1 BAND 7.0 ANCHOR: "Honestly, I do a fair bit of walking every day, mostly because my office is within walking distance. Rather than taking a motorbike for short errands, I prefer going on foot just to clear my head." -> Natural spoken markers, idiomatic collocations ("within walking distance", "clear my head"), flexible complex structure.
+- PART 2 BAND 6.0 ANCHOR: "I remember I was sitting in my living room... couldn't believe my eyes... because my family doesn't have much money, so this scholarship changed everything." -> Sustained turn, adequate lexis, recurring L1 grammar transfer ("because...so...").
+- PART 2 BAND 7.5/8 ANCHOR: "My manager called me into her office, and frankly I was bracing for criticism... Instead, she handed me the promotion letter... Looking back, it gave me a tremendous confidence boost." -> Effortless narrative flow, rich natural idioms, majority error-free clauses.
+- PART 3 BAND 6.0 ANCHOR: "I think old people are wiser because my grandfather always give me good advice. Young people use phone too much so they don't listen." -> Too personal/generalized, basic connectives, SVA & article slips.
+- PART 3 BAND 7.5/8 ANCHOR: "Arguably, older generations bring invaluable institutional memory, whereas younger workers tend to adapt far more rapidly to emerging technologies. Rather than seeing this as a clash, companies that foster cross-generational mentoring often outperform rigid teams." -> Abstract societal framing, hedging, contrast, precise collocations, error-free complex syntax.
 
 OUTPUT REQUIREMENTS:
 Return ONLY valid JSON (no markdown fences) matching this exact schema:
@@ -161,34 +210,40 @@ Return ONLY valid JSON (no markdown fences) matching this exact schema:
   "checklist": {
     "offTopicSeverity": "none" | "partial" | "full",
     "cueBulletsCoveredCount": <integer 0-5>,
-    "cueBulletsTotal": <integer 1-5>,
+    "cueBulletsTotal": <integer 0-5>,
     "sustainsLongTurn": true | false,
+    "hesitationType": "content_related" | "language_search" | "frequent_breakdown",
     "heavyHesitationOrRepetition": true | false,
     "usesNaturalSpokenMarkers": true | false,
+    "paraphraseSuccess": "effective" | "mixed" | "limited",
+    "collocationPrecision": "natural_idiomatic" | "adequate_minor_slips" | "basic_or_forced",
+    "memorizedTemplateDetected": true | false,
+    "part3AbstractDepth": "abstract_analytical" | "mixed" | "too_personal" | "na",
     "usesIdiomaticOrLessCommonLexis": true | false,
     "narrativeTenseConsistent": true | false,
     "errorFreeUtteranceRatio": <number 0.0 to 1.0>
   },
   "criteria": {
-    "fc": { "band": <integer 1-9>, "commentVi": "<2 câu tiếng Việt nhận xét độ trôi chảy, nhịp nói, khoảng dừng, từ đệm & mạch bám Cue Card>" },
-    "lr": { "band": <integer 1-9>, "commentVi": "<2 câu tiếng Việt nhận xét vốn từ văn nói, collocation/idiom, paraphrase & độ lặp từ>" },
-    "gra": { "band": <integer 1-9>, "commentVi": "<2 câu tiếng Việt nhận xét cấu trúc câu phức văn nói, chia thì kể chuyện & độ chính xác>" },
-    "pr": { "band": <integer 1-9 or null if no audio>, "commentVi": "<1-2 câu tiếng Việt nhận xét độ rõ âm học dựa trên dữ liệu thu âm hoặc ghi rõ chưa thu âm>" }
+    "fc": { "band": <integer 1-9>, "commentVi": "<2 câu tiếng Việt nhận xét sắc bén độ trôi chảy, loại ngập ngừng (tìm ý vs tìm từ), nhịp nói & độ phát triển ý đúng Part>" },
+    "lr": { "band": <integer 1-9>, "commentVi": "<2 câu tiếng Việt nhận xét độ linh hoạt từ vựng, collocation/idiom, khả năng paraphrase & độ lặp từ>" },
+    "gra": { "band": <integer 1-9>, "commentVi": "<2 câu tiếng Việt nhận xét độ đa dạng cấu trúc câu phức, chia thì & tỷ lệ câu không lỗi>" },
+    "pr": { "band": <integer 1-9 or null if no audio>, "commentVi": "<1-2 câu tiếng Việt nhận xét độ rõ âm học dựa trên dữ liệu Whisper/nhịp nói hoặc ghi rõ chưa thu âm>" }
   },
   "errors": [
     {
       "original": "<exact erroneous spoken phrase/utterance>",
       "category": "FC" | "LR" | "GRA",
-      "issueVi": "<giải thích ngắn gọn lỗi nói cần sửa>",
-      "fix": "<cách diễn đạt văn nói tự nhiên chuẩn Band 7.5-8.0+>"
+      "issueVi": "<giải thích ngắn gọn lỗi nói cần sửa theo chuẩn Cambridge>",
+      "fix": "<cách diễn đạt văn nói tự nhiên chuẩn Band 7.5–8.0+>"
     }
   ],
+  "nextBandBlockerVi": "<1 câu ngắn chỉ đích danh rào cản #1 đang chặn thí sinh lên +0.5/+1.0 Band>",
   "topUpgradesVi": [
-    "<gợi ý cải thiện Speaking số 1>",
-    "<gợi ý cải thiện Speaking số 2>",
-    "<gợi ý cải thiện Speaking số 3>"
+    "<gợi ý cải thiện Speaking thực chiến số 1>",
+    "<gợi ý cải thiện Speaking thực chiến số 2>",
+    "<gợi ý cải thiện Speaking thực chiến số 3>"
   ],
-  "overallCommentVi": "<nhận xét tổng quan 2-3 câu chuẩn Giám khảo IELTS Speaking bằng tiếng Việt>"
+  "overallCommentVi": "<nhận xét tổng quan 2–3 câu thẳng thắn, khách quan chuẩn Giám khảo Cambridge bằng tiếng Việt>"
 }`;
 
 function buildUserMessage(payload) {
@@ -276,6 +331,7 @@ function sanitizeParsedGrade(parsed, skill, hasAudio) {
     topUpgradesVi: Array.isArray(parsed.topUpgradesVi)
       ? parsed.topUpgradesVi.slice(0, 4).map((x) => String(x || '').trim()).filter(Boolean)
       : [],
+    nextBandBlockerVi: String(parsed.nextBandBlockerVi || '').trim().slice(0, 320),
     overallCommentVi: String(parsed.overallCommentVi || '').trim().slice(0, 700),
   };
 
@@ -407,45 +463,49 @@ export async function onRequestPost({ request, env }) {
     }
 
     const t0 = Date.now();
+    const classId = String(payload?.classId || '').trim().toLowerCase();
+    const keyPool = isClass2Request(classId) && (hasAnyClass2Key(env) || String(env.STRICT_CLASS2_KEYS || '') === '1')
+      ? 'class2'
+      : 'class1';
     const systemPrompt = skill === 'speaking' ? SPEAKING_SYSTEM_PROMPT : WRITING_SYSTEM_PROMPT;
     const userMessage = buildUserMessage(payload);
     const hasAudio = Boolean(payload?.telemetry?.hasAudio);
 
     let lastErr = null;
 
-    // Layer 1: Groq Llama 3.3 70B with multi-key rotation
-    const groqKeys = getGroqKeys(env);
+    // Layer 1: Groq Llama 3.3 70B with per-class multi-key rotation
+    const groqKeys = getGroqKeys(env, classId);
     for (const key of groqKeys) {
       try {
         const res = await callGroqExaminer(systemPrompt, userMessage, key);
         const grade = sanitizeParsedGrade(res.raw, skill, hasAudio);
-        return jsonResponse({ ok: true, engine: res.engine, latencyMs: Date.now() - t0, grade }, 200, origin, url, allowed);
+        return jsonResponse({ ok: true, engine: res.engine, keyPool, latencyMs: Date.now() - t0, grade }, 200, origin, url, allowed);
       } catch (err) {
         lastErr = err;
         if (err.status !== 429 && err.status !== 503) break;
       }
     }
 
-    // Layer 2: Cloudflare Workers AI fallback
+    // Layer 2: Gemini 2.5 Flash (per-class multi-key rotation)
+    const geminiKeys = getGeminiKeys(env, classId);
+    for (const geminiKey of geminiKeys) {
+      try {
+        const res = await callGeminiExaminer(systemPrompt, userMessage, geminiKey);
+        const grade = sanitizeParsedGrade(res.raw, skill, hasAudio);
+        return jsonResponse({ ok: true, engine: res.engine, keyPool, latencyMs: Date.now() - t0, grade }, 200, origin, url, allowed);
+      } catch (gErr) {
+        lastErr = gErr;
+      }
+    }
+
+    // Layer 3: Cloudflare Workers AI fallback
     if (env.AI) {
       try {
         const res = await callCloudflareExaminer(systemPrompt, userMessage, env);
         const grade = sanitizeParsedGrade(res.raw, skill, hasAudio);
-        return jsonResponse({ ok: true, engine: res.engine, latencyMs: Date.now() - t0, grade }, 200, origin, url, allowed);
+        return jsonResponse({ ok: true, engine: res.engine, keyPool, latencyMs: Date.now() - t0, grade }, 200, origin, url, allowed);
       } catch (cfErr) {
         lastErr = cfErr;
-      }
-    }
-
-    // Layer 3: Optional Cloudflare env GEMINI_API_KEY
-    const geminiKey = String(env.GEMINI_API_KEY || '').trim();
-    if (geminiKey) {
-      try {
-        const res = await callGeminiExaminer(systemPrompt, userMessage, geminiKey);
-        const grade = sanitizeParsedGrade(res.raw, skill, hasAudio);
-        return jsonResponse({ ok: true, engine: res.engine, latencyMs: Date.now() - t0, grade }, 200, origin, url, allowed);
-      } catch (gErr) {
-        lastErr = gErr;
       }
     }
 

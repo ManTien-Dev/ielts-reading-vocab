@@ -193,6 +193,139 @@
       issueVi: 'Sai kết hợp từ (collocation): không dùng "very" trước tính từ cực hạn (extreme adjectives).',
       tip: 'Bỏ "very" hoặc thay bằng "truly / utterly / genuinely".',
     },
+    {
+      re: /\b(?:i|it|this|that|he|she|we|they|my\s+(?:city|hometown|school|job|family|house))\s+(?:very|really|so|quite)\s+(?:good|bad|happy|busy|crowded|convenient|important|useful|expensive|cheap|interesting|difficult|easy|popular|nice|tired)\b/gi,
+      cat: 'GRA',
+      issueVi: 'Thiếu động từ "to be" trước tính từ (ảnh hưởng tiếng Việt "nó rất tiện" → "it is very convenient").',
+      tip: 'Thêm động từ "is / am / are / was / were" ngay trước tính từ.',
+    },
+    {
+      re: /\b(?:go|went|come|came|return|returned|get|got)\s+to\s+home\b/gi,
+      cat: 'LR',
+      issueVi: 'Dư giới từ "to" trước "home" — dùng trực tiếp "go home / get home / come home".',
+      tip: 'Bỏ "to" trước "home".',
+    },
+    {
+      re: /\blisten(?:ing|ed)?\s+(?:music|radio|podcasts?|songs?|english)\b/gi,
+      cat: 'LR',
+      issueVi: 'Thiếu giới từ "to" sau động từ "listen" ("listen to music / podcasts").',
+      tip: 'Thêm "to" ngay sau "listen".',
+    },
+    {
+      re: /\bmarried\s+with\s+(?:a|an|my|his|her|someone)\b/gi,
+      cat: 'LR',
+      issueVi: 'Sai giới từ: dùng "married to someone" (không dùng "married with").',
+      tip: 'Đổi "married with" thành "married to".',
+    },
+    {
+      re: /\bin\s+my\s+opinion,\s*i\s+think\b/gi,
+      cat: 'LR',
+      issueVi: 'Lặp nghĩa "In my opinion, I think..." — chỉ dùng 1 trong 2 cụm mở đầu quan điểm.',
+      tip: 'Chọn 1 cụm tự nhiên: "Personally, I think..." hoặc "From my perspective, ...".',
+    },
+    {
+      re: /\bone\s+of\s+the\s+(?:most\s+\w+\s+|best\s+|biggest\s+|main\s+|greatest\s+)?(?:person|place|thing|reason|problem|way|friend|book|movie|city|country|student|job|skill|factor|benefit|advantage|issue)\b/gi,
+      cat: 'GRA',
+      issueVi: 'Sau cấu trúc "one of the + (so sánh nhất) + N" danh từ bắt buộc ở dạng SỐ NHIỀU.',
+      tip: 'Thêm đuôi số nhiều (-s/-es) cho danh từ (ví dụ: "one of the best places").',
+    },
+    {
+      re: /\b(?:many|several|numerous|a\s+lot\s+of|two|three|four|five)\s+(?:friend|book|year|day|hour|student|teacher|problem|reason|way|place|city|country|job|skill|benefit|advantage|company|opportunity)\b/gi,
+      cat: 'GRA',
+      issueVi: 'Thiếu đuôi số nhiều (-s/-es) sau từ chỉ số lượng nhiều (many / several / a lot of / two...).',
+      tip: 'Chuyển danh từ sang dạng số nhiều (friends, years, reasons...).',
+    },
+    {
+      re: /\bin\s+my\s+(?:city|country|hometown|school|company)\s+have\b/gi,
+      cat: 'GRA',
+      issueVi: 'Lỗi dịch thẳng tiếng Việt "ở thành phố tôi có..." ("In my city have...") — phải dùng "In my city, there are..." hoặc "My city has...".',
+      tip: 'Đổi thành "In my city, there are..." hoặc "My city has...".',
+    },
+    {
+      re: /\b(?:yesterday|last\s+(?:year|month|week|summer)|when\s+i\s+was\s+(?:young|a\s+child|little))\s*,?\s*i\s+(?:go|visit|meet|buy|eat|see|take|make|do|have|get|live|study|work)\b/gi,
+      cat: 'GRA',
+      issueVi: 'Rơi thì hiện tại trong bối cảnh quá khứ rõ ràng (yesterday / last year / when I was young → cần chia Past Simple).',
+      tip: 'Chia động từ chính về thì quá khứ đơn (went, visited, lived, met...).',
+    },
+    // Real Vietnamese-learner IELTS Writing Task 1 & Academic patterns (calibrated from live student scripts)
+    {
+      re: /\bregarding\s+to\b/gi,
+      cat: 'LR',
+      issueVi: 'Sai giới từ "regarding to" — "regarding" không đi kèm "to" (chỉ dùng "Regarding X" hoặc "With regard to X").',
+      tip: 'Đổi thành "Regarding ..." hoặc "With regard to ...".',
+    },
+    {
+      re: /\bparticipat(?:e|es|ed|ing)\s+on\b/gi,
+      cat: 'LR',
+      issueVi: 'Sai giới từ "participate on" — động từ "participate" luôn đi với giới từ "in" ("participate in").',
+      tip: 'Đổi "participate on" thành "participate in".',
+    },
+    {
+      re: /\b(?:before|after)\s+(?:diverged|converged|increased|decreased|rose|fell|dropped|declined|grew|reached|peaked|plummeted|surged|remained|stayed|climbed|fluctuated|exceeded|surpassed)\b/gi,
+      cat: 'GRA',
+      issueVi: 'Sau giới từ "before / after" (khi không có chủ ngữ mới) phải dùng V-ing (ví dụ "before diverging"), không dùng trực tiếp V-ed.',
+      tip: 'Chuyển động từ sau "before / after" sang dạng V-ing hoặc thêm chủ ngữ ("before it diverged").',
+    },
+    {
+      re: /\bwith\s+(?:that|those|the\s+(?:figure|number|rate|proportion|percentage|share|amount)s?)\s+(?:for\s+[\w\s-]{2,28})?(?:witnessed|experienced|saw|showed|reached|rose|fell|dropped|increased|decreased|grew|declined|peaked)\b/gi,
+      cat: 'GRA',
+      issueVi: 'Lỗi mệnh đề "with + N + V-ed" (động từ chia thì sai bên trong cụm giới từ "with") — phải dùng V-ing ("with X witnessing...") hoặc tách bằng "while X witnessed...".',
+      tip: 'Đổi sang "with ... witnessing/rising..." hoặc ", while ... witnessed...".',
+    },
+    {
+      re: /\b(?:numbers|figures|rates|percentages|proportions|amounts)\s+of\s+[^.!?;,]{2,65}\s+(?:was|is|has)\b/gi,
+      cat: 'GRA',
+      issueVi: 'Sai hòa hợp chủ ngữ số nhiều – động từ số ít ("numbers/figures/rates of ... was/is" → phải dùng "were/are/have").',
+      tip: 'Chia động từ ở dạng số nhiều (were / are / have) khớp với danh từ chính số nhiều.',
+    },
+    {
+      re: /\b(?:how\s+many|how\s+much)\s+[a-z]+(?:\s+[a-z]+){0,2}\s+[a-z]{3,}ing\b/gi,
+      cat: 'GRA',
+      issueVi: 'Mệnh đề danh ngữ sau "how many / how much" thiếu động từ chia thì (ví dụ "how many people joining" → "how many people joined").',
+      tip: 'Thay V-ing bằng động từ chia thì phù hợp (joined / participated / spent...).',
+    },
+    {
+      re: /\band\s+(?:recorded|registered|measured|estimated|reported)\s+at\b/gi,
+      cat: 'GRA',
+      issueVi: 'Thiếu trợ động từ bị động trước "recorded at" (chủ ngữ là số liệu phải dùng "were/was recorded at" hoặc chủ động "stood at").',
+      tip: 'Đổi thành "and were recorded at ..." hoặc "and stood at ...".',
+    },
+    {
+      re: /\b(?:remained|stayed|was|were)\s+(?:unchanged|stable|constant|steady|flat)[^.!?;]{0,45}\band\s+(?:[a-z]+ly\s+)?(?:rising|falling|increasing|decreasing|growing|declining|dropping|climbing)\b/gi,
+      cat: 'GRA',
+      issueVi: 'Lỗi mất song song động từ ("remained unchanged ... and rising" — V-ed nối với V-ing bằng "and").',
+      tip: 'Chia đồng dạng quá khứ đơn ("and rose modestly") hoặc đổi "and" thành "before rising modestly".',
+    },
+    {
+      re: /\bjoin(?:s|ed|ing)?\s+in\s+(?:different\s+|various\s+|several\s+)?(?:activities|clubs|sports|classes|events|courses)\b/gi,
+      cat: 'LR',
+      issueVi: 'Cách diễn đạt "join in activities" kém học thuật — trong IELTS Task 1 nên dùng "participate in / take part in / attend".',
+      tip: 'Đổi thành "participate in" hoặc "take part in".',
+    },
+  ];
+
+  const SPEAKING_CLICHES = [
+    'every coin has two sides',
+    'two sides of the same coin',
+    'double-edged sword',
+    'over the moon',
+    'once in a blue moon',
+    'raining cats and dogs',
+    'cup of tea',
+    'it goes without saying',
+    'in this day and age',
+    'since the dawn of time',
+    'hotly debated topic',
+    'at the end of the day',
+  ];
+
+  const GRAMMAR_FAMILY_DETECTORS = [
+    { key: 'subordination', label: 'Mệnh đề phụ (although/while/because)', re: /\b(although|though|even though|whereas|while|unless|provided that|whenever|since|because|so that)\s+[a-z]+\s+[a-z]+/i },
+    { key: 'relative', label: 'Mệnh đề quan hệ (which/who/where)', re: /\b(which|who|whom|whose|whereby|in which|that\s+(?:is|are|was|were|can|could|will|would|may|might|has|have|had|helps?|makes?|allows?|leads?|means?|gives?))\b/i },
+    { key: 'conditional', label: 'Câu điều kiện / Giả định (if/would)', re: /\b(if\s+[^,.!?]{3,65}(?:would|could|might|will|can)|would\s+(?:rather|probably|definitely|love\s+to|be\s+able\s+to))\b/i },
+    { key: 'participial', label: 'Cụm phân từ / Danh động từ', re: /(?:,\s*(?:thereby\s+)?[a-z]{4,}ing\b|\b(?:rather\s+than|instead\s+of|without|by|after|before)\s+[a-z]{4,}ing\b)/i },
+    { key: 'passive_modal', label: 'Bị động / Khuyết thiếu nâng cao', re: /\b(?:is|are|was|were|be|been|being|get|gets|got)\s+[a-z]{3,}(?:ed|en|wn|ht|lt)\b|\b(?:should|could|might|must|would)\s+have\s+[a-z]+/i },
+    { key: 'hedging_compare', label: 'So sánh / Rào đón học thuật (tend to/arguably)', re: /\b(tend\s+to|arguably|far\s+more|much\s+(?:more|less|better|easier|harder)|compared\s+(?:to|with)|as\s+[a-z]+\s+as|not\s+only\b.+\bbut\s+also)\b/i },
   ];
 
   const COMPLEX_MARKERS = [
@@ -526,6 +659,8 @@
     let midClausePauses = 0;
     let longestPauseSec = 0;
     let totalPauseSec = 0;
+    let runLengths = [];
+    let curRunWords = wordStamps.length > 0 ? 1 : 0;
 
     if (wordStamps.length >= 2) {
       for (let i = 1; i < wordStamps.length; i++) {
@@ -534,36 +669,54 @@
         const gap = Number(curr.s) - Number(prev.e);
         if (gap > 0.35) totalPauseSec += gap;
         if (gap > longestPauseSec) longestPauseSec = gap;
+        if (gap >= 0.5) {
+          if (curRunWords > 0) runLengths.push(curRunWords);
+          curRunWords = 1;
+        } else {
+          curRunWords++;
+        }
         if (gap >= 1.2) {
           silentPausesOver1_2s++;
           const prevWord = String(prev.w || '').trim();
-          // Pause not following terminal punctuation = likely mid-clause hesitation
+          // Pause not following terminal punctuation = likely mid-clause language-search hesitation
           if (!/[.!?]$/.test(prevWord)) midClausePauses++;
         }
       }
+      if (curRunWords > 0) runLengths.push(curRunWords);
     }
+
+    // ETS SpeechRater / Cambridge ALTA gold-standard fluency metric: Mean Length of Run (words/run)
+    const meanLengthOfRun = runLengths.length > 0
+      ? +(runLengths.reduce((a, b) => a + b, 0) / runLengths.length).toFixed(1)
+      : null;
 
     const phonationSec = Math.max(1, durationSec - totalPauseSec);
     const articulationRateWpm = wordStamps.length >= 2 ? Math.round((wordCount / phonationSec) * 60) : wpm;
     const pausesPerMin = +((silentPausesOver1_2s / Math.max(15, durationSec)) * 60).toFixed(1);
 
-    // Whisper segment acoustic confidence (`avgLogprob`: closer to 0 is clearer; -0.15..-0.35 very clear, <-0.75 unclear/mumbled)
+    // Whisper segment acoustic confidence (`avgLogprob` / `avg_logprob` + low-confidence segment ratio)
     let whisperAvgLogprob = null;
     let whisperPronEstBand = null;
+    let lowConfSegmentRatio = null;
     if (segments.length > 0) {
-      const validSegs = segments.filter((s) => Number.isFinite(Number(s.avgLogprob)) && Number(s.avgLogprob) < 0);
+      const getLp = (s) => {
+        const v = s?.avgLogprob != null ? s.avgLogprob : s?.avg_logprob;
+        return Number.isFinite(Number(v)) ? Number(v) : NaN;
+      };
+      const validSegs = segments.filter((s) => Number.isFinite(getLp(s)) && getLp(s) < 0);
       if (validSegs.length > 0) {
-        const meanLp = validSegs.reduce((acc, s) => acc + Number(s.avgLogprob), 0) / validSegs.length;
+        const meanLp = validSegs.reduce((acc, s) => acc + getLp(s), 0) / validSegs.length;
+        const lowSegs = validSegs.filter((s) => getLp(s) < -0.58).length;
+        lowConfSegmentRatio = +(lowSegs / validSegs.length).toFixed(2);
         whisperAvgLogprob = +meanLp.toFixed(3);
         // Conservative acoustic clarity mapping (never inflates to 9 purely from Whisper)
-        if (meanLp >= -0.22) whisperPronEstBand = 8;
-        else if (meanLp >= -0.34) whisperPronEstBand = 7;
+        if (meanLp >= -0.22 && lowConfSegmentRatio <= 0.05) whisperPronEstBand = 8;
+        else if (meanLp >= -0.34 && lowConfSegmentRatio <= 0.15) whisperPronEstBand = 7;
         else if (meanLp >= -0.50) whisperPronEstBand = 6;
         else if (meanLp >= -0.72) whisperPronEstBand = 5;
         else whisperPronEstBand = 4;
       }
     } else if (hasAudio) {
-      // Audio exists (e.g., CF AI fallback without avgLogprob): conservative baseline from rate & completeness
       whisperPronEstBand = wpm >= 105 && wpm <= 185 ? 6 : 5;
     }
 
@@ -589,13 +742,28 @@
       if (COMPLEX_MARKERS.some((re) => re.test(s))) complexClauseCount++;
     });
 
+    // Count DISTINCT complex grammar structure families (May 2023 GRA range requirement!)
+    const matchedFamilies = GRAMMAR_FAMILY_DETECTORS.filter((f) => f.re.test(raw));
+    const distinctGrammarFamilies = matchedFamilies.length;
+    const grammarFamilyLabels = matchedFamilies.map((f) => f.label);
+
+    // Detect memorized spoken clichés & overly personal Part 3 framing
+    const speakingClicheHits = SPEAKING_CLICHES.filter((c) => low.includes(c));
+    const personalPronouns = (raw.match(/\b(i|me|my|mine|myself)\b/gi) || []).length;
+    const personalPronounRatio = wordCount ? +(personalPronouns / wordCount).toFixed(3) : 0;
+
     // Spoken-appropriate grammar check ONLY (no spelling/punctuation/contraction penalty)
     const grammarIssues = detectGrammarAndTypos(raw, true);
 
-    // Cue Card topic + bullet coverage
+    // Cue Card / Part 1 & 3 question topic + bullet coverage
+    const spPart = [1, 2, 3].includes(Number(cueCard?.part)) ? Number(cueCard.part) : 2;
+    const qaList = Array.isArray(cueCard?.qaTurns)
+      ? cueCard.qaTurns
+      : (Array.isArray(cueCard?.qaPairs) ? cueCard.qaPairs : []);
+    const qaQuestionsText = qaList.map((t) => String(t?.q || t?.question || '')).join(' ');
     const bullets = Array.isArray(cueCard?.bullets) ? cueCard.bullets : [];
     const studentContent = new Set(extractContentTokens(raw));
-    const cueAllContent = new Set(extractContentTokens(`${cueCard?.title || ''} ${bullets.join(' ')} ${cueCard?.curriculumKeywords || ''}`));
+    const cueAllContent = new Set(extractContentTokens(`${cueCard?.title || ''} ${bullets.join(' ')} ${qaQuestionsText} ${cueCard?.curriculumKeywords || ''}`));
     let topicHits = 0;
     cueAllContent.forEach((tok) => {
       const stem = tok.slice(0, Math.max(4, tok.length - 2));
@@ -626,22 +794,27 @@
     });
 
     const spam = detectSpamOrGibberish(raw);
-    const spPart = [1, 2, 3].includes(Number(cueCard?.part)) ? Number(cueCard.part) : 2;
-    const qaCount = Array.isArray(cueCard?.qaTurns) ? cueCard.qaTurns.length : 0;
+    const qaCount = qaList.length;
+    const answeredTurnsCount = qaList.filter((t) => tokenizeWords(t?.a || t?.answer || t?.text || '').length >= 4).length;
+    const avgWordsPerAnsweredTurn = answeredTurnsCount > 0 ? Math.round(wordCount / answeredTurnsCount) : wordCount;
 
     return {
       part: spPart,
       qaCount,
+      answeredTurnsCount,
+      avgWordsPerAnsweredTurn,
       wordCount,
       durationSec,
       hasAudio,
       wpm,
       articulationRateWpm,
+      meanLengthOfRun,
       silentPausesOver1_2s,
       midClausePauses,
       pausesPerMin,
       longestPauseSec: +longestPauseSec.toFixed(2),
       whisperAvgLogprob,
+      lowConfSegmentRatio,
       whisperPronEstBand,
       filledPauses,
       fillerCount,
@@ -649,11 +822,15 @@
       totalFillerPct,
       stutterCount,
       spokenMarkerCount: spokenMarkerHits.length,
+      speakingClicheHits,
+      personalPronounRatio,
       uniqueWords,
       ttr,
       guiraud,
       sentenceCount,
       complexClauseCount,
+      distinctGrammarFamilies,
+      grammarFamilyLabels,
       detectedIssueCount: grammarIssues.length,
       grammarIssues,
       topicHits,
@@ -735,10 +912,10 @@
         cc = Math.min(cc, 4); lr = Math.min(lr, 4); gra = Math.min(gra, 4);
       } else if (tel.wordCount < 105) {
         tr = capCrit('TA', tr, 4, `TA ≤ 4.0: Thiếu độ dài nghiêm trọng (${tel.wordCount}/150 từ).`, true);
-        lr = Math.min(lr, 5); gra = Math.min(gra, 5);
+        cc = Math.min(cc, 5); lr = Math.min(lr, 5); gra = Math.min(gra, 5);
       } else if (tel.wordCount < 135) {
         tr = capCrit('TA', tr, 5, `TA ≤ 5.0: Chưa đạt mốc 150 từ Task 1 (${tel.wordCount} từ).`, true);
-        lr = Math.min(lr, 6); gra = Math.min(gra, 6);
+        cc = Math.min(cc, 6); lr = Math.min(lr, 6); gra = Math.min(gra, 6);
       } else if (tel.wordCount < 148) {
         tr = capCrit('TA', tr, 6, `TA ≤ 6.0: Hơi thiếu ngưỡng 150 từ (${tel.wordCount} từ).`, true);
       }
@@ -748,10 +925,10 @@
         cc = Math.min(cc, 4); lr = Math.min(lr, 4); gra = Math.min(gra, 4);
       } else if (tel.wordCount < 150) {
         tr = capCrit('TR', tr, 4, `TR ≤ 4.0: Thiếu độ dài nghiêm trọng (${tel.wordCount}/250 từ).`, true);
-        lr = Math.min(lr, 5); gra = Math.min(gra, 5);
+        cc = Math.min(cc, 5); lr = Math.min(lr, 5); gra = Math.min(gra, 5);
       } else if (tel.wordCount < 215) {
         tr = capCrit('TR', tr, 5, `TR ≤ 5.0: Chưa đạt 250 từ (${tel.wordCount} từ) — giới hạn khả năng phát triển ý.`, true);
-        lr = Math.min(lr, 6); gra = Math.min(gra, 6);
+        cc = Math.min(cc, 6); lr = Math.min(lr, 6); gra = Math.min(gra, 6);
       } else if (tel.wordCount < 245) {
         tr = capCrit('TR', tr, 6, `TR ≤ 6.0: Hơi thiếu ngưỡng 250 từ (${tel.wordCount} từ).`, true);
       }
@@ -782,25 +959,45 @@
       lr = capCrit('LR', lr, 7, `LR ≤ 7.0: Còn lỗi chính tả (${tel.spellingTypos.join(', ')}).`);
     }
 
-    // 6. Grammatical Range & Accuracy ratio ceilings
+    // 6. Grammatical Range & Accuracy ratio ceilings (combines BOTH code-detected AND AI-detected errors!)
+    const aiGraErrs = Array.isArray(grade.errors)
+      ? grade.errors.filter((e) => String(e?.category || '').toUpperCase() === 'GRA').length
+      : 0;
+    const aiLrErrs = Array.isArray(grade.errors)
+      ? grade.errors.filter((e) => String(e?.category || '').toUpperCase() === 'LR').length
+      : 0;
+    const codeGraErrs = (tel.grammarIssues || []).filter((i) => i.category === 'GRA').length;
+    const totalGraErrs = Math.max(codeGraErrs, aiGraErrs);
+    const totalAllErrs = Math.max(tel.detectedIssueCount, Array.isArray(grade.errors) ? grade.errors.length : 0);
+    const derivedEfFromErrs = tel.sentenceCount > 0
+      ? Math.max(0, (tel.sentenceCount - Math.min(tel.sentenceCount, totalGraErrs)) / tel.sentenceCount)
+      : 0;
     const efRatio = Number.isFinite(Number(ck.errorFreeSentenceRatio))
-      ? Math.min(Number(ck.errorFreeSentenceRatio), tel.estimatedErrorFreeRatio + 0.15)
-      : tel.estimatedErrorFreeRatio;
-    if (efRatio < 0.35 || tel.detectedIssueCount >= 6) {
-      gra = capCrit('GRA', gra, 5, 'GRA ≤ 5.0: Mật độ lỗi ngữ pháp dày (dưới 35% câu không lỗi).');
-    } else if (efRatio < 0.58 || tel.detectedIssueCount >= 3) {
-      gra = capCrit('GRA', gra, 6, 'GRA ≤ 6.0: Tỷ lệ câu không lỗi chưa đạt ngưỡng Band 7.');
-    } else if (efRatio < 0.78 || tel.detectedIssueCount >= 1) {
+      ? Math.min(Number(ck.errorFreeSentenceRatio), derivedEfFromErrs + 0.08)
+      : derivedEfFromErrs;
+
+    if (efRatio < 0.35 || totalGraErrs >= 5 || totalAllErrs >= 7) {
+      gra = capCrit('GRA', gra, 5, `GRA ≤ 5.0: Mật độ lỗi ngữ pháp dày (${totalGraErrs} lỗi GRA / ${tel.sentenceCount} câu — dưới 35% câu sạch lỗi).`);
+    } else if (efRatio < 0.58 || totalGraErrs >= 3 || totalAllErrs >= 4) {
+      gra = capCrit('GRA', gra, 6, `GRA ≤ 6.0: Tỷ lệ câu sạch lỗi chưa đạt chuẩn Band 7 (${totalGraErrs} lỗi GRA / ${tel.sentenceCount} câu).`);
+    } else if (efRatio < 0.78 || totalGraErrs >= 1) {
       gra = capCrit('GRA', gra, 7, 'GRA ≤ 7.0: Còn lỗi ngữ pháp tồn đọng nên chưa lên được Band 8.');
+    }
+    if (aiLrErrs >= 3 || (tel.grammarIssues || []).filter((i) => i.category === 'LR').length >= 3) {
+      lr = capCrit('LR', lr, 6, 'LR ≤ 6.0: Còn nhiều lỗi chọn từ / giới từ / collocation (≥ 3 lỗi LR).');
     }
     if (tel.complexSentenceCount === 0 && tel.sentenceCount >= 3) {
       gra = capCrit('GRA', gra, 5, 'GRA ≤ 5.0: Toàn bộ là câu đơn, thiếu cấu trúc câu phức.');
+    }
+    if (isTask1 && ck.task1DataAccurate === false) {
+      tr = capCrit('TA', tr, 6, 'TA ≤ 6.0: Có chi tiết mô tả xu hướng / số liệu chưa hoàn toàn chính xác so với biểu đồ.', true);
     }
 
     // Merge code-detected high-confidence errors that AI might have missed
     const mergedErrors = [...(grade.errors || [])];
     (tel.grammarIssues || []).forEach((gi) => {
-      const dup = mergedErrors.some((e) => e.original.toLowerCase().includes(gi.original.toLowerCase().slice(0, 12)));
+      const giKey = String(gi?.original || '').toLowerCase().slice(0, 12);
+      const dup = giKey && mergedErrors.some((e) => String(e?.original || e?.quote || '').toLowerCase().includes(giKey));
       if (!dup && mergedErrors.length < 8) mergedErrors.push(gi);
     });
 
@@ -852,27 +1049,37 @@
       caps.push(`Khóa trần ≤ 2.0: ${tel.spamReason}`);
     }
 
-    // 2. Duration & word-count ceilings calibrated per Speaking Part (Part 1 / Part 2 / Part 3)
+    // 2. Part-specific development & per-question depth ceilings (May 2023 Full-Fit rules)
     const spPart = [1, 2, 3].includes(Number(tel.part)) ? Number(tel.part) : 2;
+    const avgPerTurn = Number(tel.avgWordsPerAnsweredTurn || tel.wordCount || 0);
     if (spPart === 1) {
-      if (tel.wordCount < 35 || (tel.hasAudio && tel.durationSec < 20)) {
-        fc = capCrit(fc, 4, `FC ≤ 4.0: Câu trả lời Part 1 quá ngắn (${tel.wordCount} từ / ${tel.durationSec}s — cần mở rộng 2–3 câu mỗi câu hỏi).`);
+      if (avgPerTurn < 12 || tel.wordCount < 28 || (tel.hasAudio && tel.durationSec < 16)) {
+        fc = capCrit(fc, 4, `FC ≤ 4.0: Câu trả lời Part 1 quá ngắn (TB ${avgPerTurn} từ/câu — cần mở rộng 2–3 câu theo khung A.R.E.).`);
         lr = Math.min(lr, 5); gra = Math.min(gra, 5);
-      } else if (tel.wordCount < 65 || (tel.hasAudio && tel.durationSec < 40)) {
-        fc = capCrit(fc, 5, `FC ≤ 5.0: Câu trả lời Part 1 còn hơi ngắn (${tel.wordCount} từ / ${tel.durationSec}s — mục tiêu 20–35s/câu theo khung A.R.E.).`);
+      } else if (avgPerTurn < 20 || tel.wordCount < 55) {
+        fc = capCrit(fc, 5, `FC ≤ 5.0: Câu trả lời Part 1 còn hơi cụt (TB ${avgPerTurn} từ/câu — mục tiêu 25–45 từ/câu).`);
         lr = Math.min(lr, 6); gra = Math.min(gra, 6);
-      } else if (tel.wordCount < 95) {
-        fc = capCrit(fc, 6, `FC ≤ 6.0: Độ phát triển ý Part 1 ở mức vừa (${tel.wordCount} từ — hãy thêm lý do hoặc ví dụ ngắn).`);
+      } else if (avgPerTurn < 28) {
+        fc = capCrit(fc, 6, `FC ≤ 6.0: Độ mở rộng ý Part 1 ở mức vừa (TB ${avgPerTurn} từ/câu — thêm lý do/ví dụ ngắn để đạt Band 7+).`);
+      }
+      if (tel.qaCount >= 3 && tel.answeredTurnsCount > 0 && tel.answeredTurnsCount < Math.ceil(tel.qaCount * 0.5)) {
+        fc = capCrit(fc, 6, `FC ≤ 6.0: Mới trả lời ${tel.answeredTurnsCount}/${tel.qaCount} câu hỏi — chưa đủ dữ liệu đánh giá Band 7+.`);
       }
     } else if (spPart === 3) {
-      if (tel.wordCount < 60 || (tel.hasAudio && tel.durationSec < 35)) {
-        fc = capCrit(fc, 4, `FC ≤ 4.0: Bài thảo luận Part 3 quá ngắn (${tel.wordCount} từ / ${tel.durationSec}s — cần phân tích sâu 40–65s/câu).`);
+      if (avgPerTurn < 18 || tel.wordCount < 55 || (tel.hasAudio && tel.durationSec < 30)) {
+        fc = capCrit(fc, 4, `FC ≤ 4.0: Bài thảo luận Part 3 quá ngắn (TB ${avgPerTurn} từ/câu — cần phân tích sâu 45–80 từ/câu).`);
         lr = Math.min(lr, 5); gra = Math.min(gra, 5);
-      } else if (tel.wordCount < 110 || (tel.hasAudio && tel.durationSec < 65)) {
-        fc = capCrit(fc, 5, `FC ≤ 5.0: Bài nói Part 3 chưa đủ chiều sâu phân tích (${tel.wordCount} từ / ${tel.durationSec}s — hãy dùng khung P.E.E.C.).`);
+      } else if (avgPerTurn < 32 || tel.wordCount < 100) {
+        fc = capCrit(fc, 5, `FC ≤ 5.0: Bài nói Part 3 chưa đủ chiều sâu phân tích (TB ${avgPerTurn} từ/câu — hãy dùng khung P.E.E.C.).`);
         lr = Math.min(lr, 6); gra = Math.min(gra, 6);
-      } else if (tel.wordCount < 160 || (tel.hasAudio && tel.durationSec < 95)) {
-        fc = capCrit(fc, 6, `FC ≤ 6.0: Part 3 cần mở rộng thêm ví dụ xã hội & góc nhìn tương phản (${tel.wordCount} từ / ${tel.durationSec}s).`);
+      } else if (avgPerTurn < 48 || (tel.hasAudio && tel.durationSec < 85)) {
+        fc = capCrit(fc, 6, `FC ≤ 6.0: Part 3 cần mở rộng thêm ví dụ xã hội & góc nhìn tương phản (TB ${avgPerTurn} từ/câu).`);
+      }
+      // Part 3 official Cambridge rule: purely personal anecdotes instead of abstract societal discussion cap at Band 6
+      if (ck.part3AbstractDepth === 'too_personal' || (tel.personalPronounRatio > 0.115 && tel.wordCount >= 60)) {
+        const p3Reason = 'FC ≤ 6.0: Part 3 còn thiên về kể chuyện cá nhân ("I/my...") — chuẩn Band 7+ cần phân tích khái quát góc nhìn xã hội.';
+        if (fc > 6) fc = capCrit(fc, 6, p3Reason);
+        else caps.push(p3Reason);
       }
     } else {
       if (tel.wordCount < 55 || (tel.hasAudio && tel.durationSec < 32)) {
@@ -900,37 +1107,83 @@
       fc = capCrit(fc, 5, `FC ≤ 5.0: Bỏ sót ${bulletsTotal - bulletsCov}/${bulletsTotal} gạch đầu dòng trên Cue Card.`);
     }
 
-    // 4. Acoustic hesitation / pause / filler ceilings
-    if (tel.hasAudio && tel.pausesPerMin > 6) {
-      fc = capCrit(fc, 5, `FC ≤ 5.0: Dừng ngập ngừng lâu (>1.2s) quá dày (${tel.silentPausesOver1_2s} lần, ~${tel.pausesPerMin} lần/phút).`);
-    } else if (tel.hasAudio && tel.pausesPerMin > 3.5) {
-      fc = capCrit(fc, 6, `FC ≤ 6.0: Còn nhiều khoảng ngập ngừng dài (${tel.silentPausesOver1_2s} lần > 1.2s).`);
+    // 4. ETS SpeechRater & May 2023 Fluency Ceilings (MLR + Mid-clause language-search vs content hesitation)
+    if (tel.hasAudio && tel.meanLengthOfRun != null) {
+      if (tel.meanLengthOfRun < 5.0) {
+        fc = capCrit(fc, 5, `FC ≤ 5.0: Chuỗi nói liền mạch ngắn (MLR ${tel.meanLengthOfRun} từ/nhịp) — ngắt quãng thường xuyên.`);
+      } else if (tel.meanLengthOfRun < 7.8) {
+        fc = capCrit(fc, 6, `FC ≤ 6.0: Nhịp nói liền mạch ở mức trung bình (MLR ${tel.meanLengthOfRun} từ/nhịp; Band 7+ cần ≥ 8–10 từ/nhịp).`);
+      }
     }
-    if (tel.filledPausePct > 8 || tel.totalFillerPct > 12 || ck.heavyHesitationOrRepetition === true) {
-      fc = capCrit(fc, 5, `FC ≤ 5.0: Tần suất từ đệm/ngập ngừng quá dày (${tel.fillerCount} lần).`);
+    if (tel.hasAudio && (tel.pausesPerMin > 6 || tel.midClausePauses >= 5)) {
+      fc = capCrit(fc, 5, `FC ≤ 5.0: Dừng ngập ngừng tìm từ giữa câu quá dày (${tel.midClausePauses} lần giữa mệnh đề / ${tel.silentPausesOver1_2s} lần > 1.2s).`);
+    } else if (tel.hasAudio && (tel.pausesPerMin > 3.5 || tel.midClausePauses >= 3)) {
+      fc = capCrit(fc, 6, `FC ≤ 6.0: Còn nhiều khoảng dừng tìm từ giữa câu (${tel.midClausePauses} lần > 1.2s).`);
+    }
+    if (ck.hesitationType === 'frequent_breakdown' || tel.filledPausePct > 8 || tel.totalFillerPct > 12 || ck.heavyHesitationOrRepetition === true) {
+      fc = capCrit(fc, 5, `FC ≤ 5.0: Tần suất từ đệm/ngập ngừng tìm ngôn ngữ quá dày (${tel.fillerCount} lần).`);
+    } else if (ck.hesitationType === 'language_search') {
+      fc = capCrit(fc, 7, 'FC ≤ 7.0: Còn ngập ngừng tìm từ/ngữ pháp (Band 8+ chỉ cho phép dừng tìm ý tưởng).');
     }
     if (tel.hasAudio && (tel.wpm < 80 || tel.wpm > 210)) {
       fc = capCrit(fc, 6, `FC ≤ 6.0: Tốc độ nói chưa tự nhiên (${tel.wpm} WPM; chuẩn tự nhiên ~115–165 WPM).`);
     }
 
-    // 5. Spoken grammar ceilings
+    // 5. NEW — May 2023 Lexical Resource (LR) Deterministic Ceilings (Paraphrase + Collocation + Diversity + Anti-Cliché)
+    if (tel.wordCount >= 35 && tel.guiraud < 5.3) {
+      lr = capCrit(lr, 5, `LR ≤ 5.0: Vốn từ lặp cao và cơ bản (chỉ số đa dạng Guiraud ${tel.guiraud} < 5.3).`);
+    } else if (tel.wordCount >= 50 && tel.guiraud < 6.4) {
+      lr = capCrit(lr, 6, `LR ≤ 6.0: Độ đa dạng từ vựng ở mức đủ dùng (Guiraud ${tel.guiraud}; Band 7+ cần từ vựng ít phổ biến & paraphrase linh hoạt).`);
+    }
+    if (ck.paraphraseSuccess === 'limited') {
+      lr = capCrit(lr, 5, 'LR ≤ 5.0: Khả năng diễn đạt lại (paraphrase) còn hạn chế theo tiêu chí Band 5.');
+    } else if (ck.paraphraseSuccess === 'mixed') {
+      lr = capCrit(lr, 6, 'LR ≤ 6.0: Khả năng paraphrase chưa thật mượt ở mọi ý (chuẩn Band 6).');
+    }
+    if (ck.collocationPrecision === 'basic_or_forced') {
+      lr = capCrit(lr, 6, 'LR ≤ 6.0: Từ vựng còn cơ bản hoặc dùng cụm collocation gượng ép.');
+    } else if (ck.collocationPrecision === 'adequate_minor_slips') {
+      lr = capCrit(lr, 7, 'LR ≤ 7.0: Có dùng từ ít phổ biến nhưng vẫn còn lỗi chọn từ/collocation nhỏ (chưa đạt Band 8).');
+    }
+    if (ck.memorizedTemplateDetected === true || (tel.speakingClicheHits && tel.speakingClicheHits.length >= 2)) {
+      const clicheLrReason = `LR ≤ 6.0: Nhồi nhét thành ngữ/khuôn mẫu học thuộc thiếu tự nhiên${tel.speakingClicheHits?.length ? ` (${tel.speakingClicheHits.slice(0, 3).join(', ')})` : ''}.`;
+      const clicheFcReason = 'FC ≤ 6.0: Có dấu hiệu học thuộc lòng khuôn mẫu.';
+      if (lr > 6) lr = capCrit(lr, 6, clicheLrReason);
+      else caps.push(clicheLrReason);
+      if (fc > 6) fc = capCrit(fc, 6, clicheFcReason);
+      else caps.push(clicheFcReason);
+    }
+
+    // 6. May 2023 Spoken Grammar Range & Accuracy (GRA) Ceilings (Distinct Families + Calibrated Error Ratio)
+    const famCount = Number(tel.distinctGrammarFamilies || 0);
+    if (tel.wordCount >= 40 && famCount === 0) {
+      gra = capCrit(gra, 5, 'GRA ≤ 5.0: Hầu hết là câu đơn cơ bản, chưa có cấu trúc câu phức nào.');
+    } else if (tel.wordCount >= 60 && famCount === 1) {
+      gra = capCrit(gra, 6, `GRA ≤ 6.0: Độ đa dạng cấu trúc câu phức còn hẹp (chỉ 1 nhóm cấu trúc; Band 7+ cần ≥ 2–3 nhóm linh hoạt).`);
+    } else if (tel.wordCount >= 80 && famCount < 3) {
+      gra = capCrit(gra, 7, `GRA ≤ 7.0: Mới dùng ${famCount} nhóm cấu trúc phức (Band 8+ cần độ linh hoạt cấu trúc rộng hơn).`);
+    }
+
     const efRatio = Number.isFinite(Number(ck.errorFreeUtteranceRatio))
       ? Number(ck.errorFreeUtteranceRatio)
       : Math.max(0.2, 1 - tel.detectedIssueCount / Math.max(3, tel.sentenceCount));
+    const allowSingleMinorSlipForBand8 = tel.wordCount >= 140 && tel.detectedIssueCount <= 1 && efRatio >= 0.82 && famCount >= 3;
     if (efRatio < 0.35 || tel.detectedIssueCount >= 5) {
-      gra = capCrit(gra, 5, 'GRA ≤ 5.0: Nhiều lỗi ngữ pháp văn nói (chia thì / S-V / cấu trúc câu).');
+      gra = capCrit(gra, 5, 'GRA ≤ 5.0: Nhiều lỗi ngữ pháp văn nói (chia thì / S-V / thiếu "to be" / thiếu số nhiều).');
     } else if (efRatio < 0.58 || tel.detectedIssueCount >= 3 || ck.narrativeTenseConsistent === false) {
-      gra = capCrit(gra, 6, 'GRA ≤ 6.0: Còn lỗi chia thì kể chuyện hoặc cấu trúc câu phức chưa chắc.');
-    } else if (efRatio < 0.78 || tel.detectedIssueCount >= 1) {
-      gra = capCrit(gra, 7, 'GRA ≤ 7.0: Còn sót lỗi ngữ pháp nhỏ khi nói.');
+      gra = capCrit(gra, 6, 'GRA ≤ 6.0: Còn lỗi chia thì hoặc cấu trúc câu phức chưa chắc chắn.');
+    } else if (!allowSingleMinorSlipForBand8 && (efRatio < 0.78 || tel.detectedIssueCount >= 1)) {
+      gra = capCrit(gra, 7, 'GRA ≤ 7.0: Còn lỗi ngữ pháp nhỏ khi nói nên chưa đạt tỷ lệ đa số câu sạch lỗi của Band 8.');
     }
 
-    // 6. Honest Pronunciation bounding against Whisper acoustic clarity
+    // 7. Honest Pronunciation bounding against Whisper acoustic clarity & low-confidence segment ratio
     if (tel.hasAudio && pr != null && tel.whisperPronEstBand != null) {
-      const maxAllowedPr = Math.min(8, tel.whisperPronEstBand + 1);
+      let maxAllowedPr = Math.min(8, tel.whisperPronEstBand + 1);
+      if (tel.lowConfSegmentRatio != null && tel.lowConfSegmentRatio > 0.35) maxAllowedPr = Math.min(maxAllowedPr, 5);
+      else if (tel.lowConfSegmentRatio != null && tel.lowConfSegmentRatio > 0.18) maxAllowedPr = Math.min(maxAllowedPr, 6);
       const minAllowedPr = Math.max(4, tel.whisperPronEstBand - 1);
       if (pr > maxAllowedPr) {
-        caps.push(`PR ≤ ${maxAllowedPr}.0: Độ rõ âm học Whisper (avgLogprob ${tel.whisperAvgLogprob ?? 'N/A'}) chưa đạt mức cao hơn.`);
+        caps.push(`PR ≤ ${maxAllowedPr}.0: Độ rõ âm học Whisper (logprob ${tel.whisperAvgLogprob ?? 'N/A'}${tel.lowConfSegmentRatio != null ? `, ${Math.round(tel.lowConfSegmentRatio * 100)}% đoạn mờ` : ''}) chưa đạt mức cao hơn.`);
         pr = maxAllowedPr;
       } else if (pr < minAllowedPr) {
         pr = minAllowedPr;
@@ -946,6 +1199,19 @@
     const scoredVals = pr != null ? [fc, lr, gra, pr] : [fc, lr, gra];
     const overall = roundIeltsBand(scoredVals.reduce((a, b) => a + b, 0) / scoredVals.length);
 
+    // Build razor-sharp #1 blocker to next Band if AI didn't supply one
+    let nextBandBlockerVi = String(grade.nextBandBlockerVi || '').trim();
+    if (!nextBandBlockerVi) {
+      const pairs = [
+        { k: 'FC', v: fc, msg: 'Mở rộng câu trả lời sâu hơn, giảm dừng tìm từ giữa câu và dùng cụm chuyển ý văn nói tự nhiên.' },
+        { k: 'LR', v: lr, msg: 'Tăng cường collocation tự nhiên & kỹ năng paraphrase thay vì lặp lại từ phổ thông.' },
+        { k: 'GRA', v: gra, msg: 'Đa dạng hóa câu phức (mệnh đề quan hệ, câu điều kiện, nhượng bộ) và sửa dứt điểm lỗi chia thì/số nhiều.' },
+      ];
+      if (pr != null) pairs.push({ k: 'PR', v: pr, msg: 'Luyện phát âm rõ phụ âm cuối, nối âm và giữ nhịp nói đều 120–155 WPM.' });
+      pairs.sort((a, b) => a.v - b.v);
+      nextBandBlockerVi = `Tiêu chí kéo điểm nhất là ${pairs[0].k} (${pairs[0].v}.0): ${pairs[0].msg}`;
+    }
+
     return {
       skill: 'speaking',
       overall,
@@ -954,7 +1220,7 @@
         lr: { label: 'Lexical Resource', short: 'LR', band: lr, commentVi: c.lr?.commentVi || '' },
         gra: { label: 'Grammar Range & Accuracy', short: 'GRA', band: gra, commentVi: c.gra?.commentVi || '' },
         pr: {
-          label: tel.hasAudio ? 'Pronunciation (STT Acoustic)' : 'Pronunciation (Chưa ghi âm)',
+          label: tel.hasAudio ? 'Pronunciation (Acoustic)' : 'Pronunciation (Chưa ghi âm)',
           short: 'PR',
           band: pr,
           commentVi: c.pr?.commentVi || (tel.hasAudio
@@ -964,6 +1230,7 @@
       },
       capsApplied: caps,
       errors: mergedErrors,
+      nextBandBlockerVi,
       topUpgradesVi: grade.topUpgradesVi || [],
       overallCommentVi: grade.overallCommentVi || '',
       telemetry: tel,
@@ -1055,7 +1322,7 @@
       criteria: {
         tr: {
           band: tr,
-          commentVi: `Bài viết đạt ${tel.wordCount} từ, độ bám từ khóa chủ đề ${Math.round(tel.topicOverlapRatio * 100)}%. ${tel.wordCount < (isBody ? 85 : 250) ? 'Độ dài chưa đủ để mở rộng lập luận sâu theo chuẩn Band 7.' : 'Có triển khai nội dung bám đề; hãy đào sâu thêm cơ chế nguyên nhân – hệ quả để bứt Band.'}`,
+          commentVi: `Bài viết đạt ${tel.wordCount} từ, độ bám từ khóa chủ đề ${Math.round(tel.topicOverlapRatio * 100)}%. ${tel.wordCount < (isBody ? 85 : (isTask1 ? 150 : 250)) ? `Độ dài chưa đạt mốc chuẩn (${isBody ? '85' : (isTask1 ? '150' : '250')} từ) để mở rộng ý theo chuẩn Band 7.` : (isTask1 ? 'Đạt chuẩn độ dài 150+ từ và có bố cục báo cáo; cần đảm bảo Overview & số liệu chính xác tuyệt đối với biểu đồ.' : 'Có triển khai nội dung bám đề; hãy đào sâu thêm cơ chế nguyên nhân – hệ quả để bứt Band.')}`,
         },
         cc: {
           band: cc,
@@ -1084,74 +1351,102 @@
 
   function gradeSpeakingLocal(payload, tel) {
     const spPart = [1, 2, 3].includes(Number(tel.part)) ? Number(tel.part) : 2;
+    const avgPerTurn = Number(tel.avgWordsPerAnsweredTurn || tel.wordCount || 0);
+    const famCount = Number(tel.distinctGrammarFamilies || 0);
+
     let fc = 6;
     if (tel.isSpam) fc = 2;
     else if (spPart === 1) {
-      if (tel.wordCount >= 115 && tel.pausesPerMin <= 2.5 && tel.totalFillerPct <= 6 && tel.spokenMarkerCount >= 2) fc = 7;
-      else if (tel.wordCount >= 75 && tel.totalFillerPct <= 9) fc = 6;
-      else if (tel.wordCount >= 45) fc = 5;
+      if (avgPerTurn >= 42 && tel.wordCount >= 145 && tel.pausesPerMin <= 1.5 && tel.totalFillerPct <= 4 && tel.spokenMarkerCount >= 3 && (!tel.hasAudio || tel.meanLengthOfRun == null || tel.meanLengthOfRun >= 9.5)) fc = 8;
+      else if (avgPerTurn >= 28 && tel.wordCount >= 105 && tel.pausesPerMin <= 2.5 && tel.totalFillerPct <= 6 && tel.spokenMarkerCount >= 2) fc = 7;
+      else if (avgPerTurn >= 20 && tel.wordCount >= 65 && tel.totalFillerPct <= 9) fc = 6;
+      else if (tel.wordCount >= 35) fc = 5;
       else fc = 4;
     } else if (spPart === 3) {
-      if (tel.wordCount >= 185 && tel.pausesPerMin <= 2.5 && tel.totalFillerPct <= 6 && tel.spokenMarkerCount >= 2 && tel.complexClauseCount >= 4) fc = 7;
-      else if (tel.wordCount >= 120 && tel.totalFillerPct <= 9) fc = 6;
-      else if (tel.wordCount >= 70) fc = 5;
+      if (avgPerTurn >= 68 && tel.wordCount >= 220 && tel.pausesPerMin <= 1.5 && tel.totalFillerPct <= 4 && tel.spokenMarkerCount >= 3 && famCount >= 3 && tel.personalPronounRatio <= 0.11) fc = 8;
+      else if (avgPerTurn >= 48 && tel.wordCount >= 170 && tel.pausesPerMin <= 2.5 && tel.totalFillerPct <= 6 && tel.spokenMarkerCount >= 2 && famCount >= 2) fc = 7;
+      else if (avgPerTurn >= 32 && tel.wordCount >= 105 && tel.totalFillerPct <= 9) fc = 6;
+      else if (tel.wordCount >= 60) fc = 5;
       else fc = 4;
     } else {
-      if (tel.wordCount >= 165 && tel.durationSec >= 85 && tel.pausesPerMin <= 2.5 && tel.totalFillerPct <= 6 && tel.spokenMarkerCount >= 2) fc = 7;
-      else if (tel.wordCount >= 120 && tel.durationSec >= 65 && tel.totalFillerPct <= 9) fc = 6;
-      else if (tel.wordCount >= 70) fc = 5;
+      if (tel.wordCount >= 210 && (!tel.hasAudio || tel.durationSec >= 95) && tel.pausesPerMin <= 1.5 && tel.totalFillerPct <= 4 && tel.spokenMarkerCount >= 3 && (!tel.hasAudio || tel.meanLengthOfRun == null || tel.meanLengthOfRun >= 10)) fc = 8;
+      else if (tel.wordCount >= 155 && (!tel.hasAudio || tel.durationSec >= 80) && tel.pausesPerMin <= 2.5 && tel.totalFillerPct <= 6 && tel.spokenMarkerCount >= 2) fc = 7;
+      else if (tel.wordCount >= 105 && (!tel.hasAudio || tel.durationSec >= 60) && tel.totalFillerPct <= 9) fc = 6;
+      else if (tel.wordCount >= 60) fc = 5;
       else fc = 4;
     }
 
     let lr = 6;
     if (tel.isSpam) lr = 2;
-    else if (tel.guiraud >= (spPart === 1 ? 7.6 : 8.2) && tel.spokenMarkerCount >= 2 && tel.detectedIssueCount <= 1) lr = 7;
-    else if (tel.guiraud >= 6.2) lr = 6;
+    else if (tel.guiraud >= (spPart === 1 ? 8.3 : 8.8) && tel.spokenMarkerCount >= 3 && (tel.speakingClicheHits || []).length === 0 && tel.detectedIssueCount <= 1) lr = 8;
+    else if (tel.guiraud >= (spPart === 1 ? 7.2 : 7.6) && tel.spokenMarkerCount >= 2 && (tel.speakingClicheHits || []).length <= 1) lr = 7;
+    else if (tel.guiraud >= 5.8) lr = 6;
     else lr = 5;
 
     let gra = 6;
     if (tel.isSpam) gra = 2;
-    else if (tel.complexClauseCount >= (spPart === 1 ? 3 : 4) && tel.detectedIssueCount === 0) gra = 7;
-    else if (tel.complexClauseCount >= 2 && tel.detectedIssueCount <= 2) gra = 6;
+    else if (famCount >= 3 && tel.complexClauseCount >= (spPart === 1 ? 4 : 5) && (tel.detectedIssueCount === 0 || (tel.wordCount >= 140 && tel.detectedIssueCount === 1))) gra = 8;
+    else if (famCount >= 2 && tel.complexClauseCount >= (spPart === 1 ? 3 : 4) && tel.detectedIssueCount <= 1) gra = 7;
+    else if (famCount >= 1 && tel.detectedIssueCount <= 3) gra = 6;
     else gra = 5;
 
     const pr = tel.hasAudio ? (tel.whisperPronEstBand || 6) : null;
 
     const upgrades = [];
-    if (spPart === 1 && tel.wordCount < 105) upgrades.push(`Mở rộng mỗi câu Part 1 lên 2–3 câu tự nhiên (20–35s/câu) theo khung A.R.E.: Trả lời trực tiếp → Lý do → Ví dụ ngắn (hiện tổng ${tel.wordCount} từ).`);
-    if (spPart === 3 && tel.wordCount < 175) upgrades.push(`Phát triển câu trả lời Part 3 sâu hơn (40–65s/câu) theo khung P.E.E.C.: Luận điểm → Giải thích → Ví dụ xã hội → Góc nhìn tương phản (hiện tổng ${tel.wordCount} từ).`);
+    if (spPart === 1 && avgPerTurn < 28) upgrades.push(`Mở rộng mỗi câu Part 1 lên 2–3 câu tự nhiên (20–35s/câu) theo khung A.R.E.: Trả lời trực tiếp → Lý do → Ví dụ ngắn (hiện TB ${avgPerTurn} từ/câu).`);
+    if (spPart === 3 && avgPerTurn < 48) upgrades.push(`Phát triển câu trả lời Part 3 sâu hơn (40–65s/câu) theo khung P.E.E.C.: Luận điểm → Giải thích → Ví dụ xã hội → Góc nhìn tương phản (hiện TB ${avgPerTurn} từ/câu).`);
+    if (spPart === 3 && tel.personalPronounRatio > 0.115) upgrades.push('Giảm góc nhìn cá nhân ("I / my") trong Part 3 — chuyển sang thảo luận khái quát xã hội ("many young professionals", "from a broader perspective").');
     if (spPart === 2 && (tel.wordCount < 140 || tel.durationSec < 85)) upgrades.push(`Kéo dài bài nói Part 2 lên 1 phút 30 – 2 phút (~160–240 từ) bằng cách kể rõ diễn biến & cảm xúc (hiện tại ${tel.wordCount} từ / ${tel.durationSec}s).`);
     if (spPart === 2 && tel.missedBullets.length > 0) upgrades.push(`Chú ý trả lời đủ các ý trên Cue Card còn thiếu: "${tel.missedBullets[0]}".`);
     if (tel.silentPausesOver1_2s >= 3 || tel.fillerCount >= 5) upgrades.push('Giảm ngập ngừng/từ đệm bằng cách dùng cụm chuyển ý văn nói tự nhiên (To be honest, Having said that, What stands out is...).');
-    if (tel.detectedIssueCount > 0) upgrades.push(spPart === 3 ? 'Tăng cường câu điều kiện, câu nhượng bộ (While / Whereas) và kiểm tra hòa hợp chủ-vị khi phân tích.' : 'Chú ý chia thì nhất quán và tránh lỗi kép "because ... so ...".');
-    if (!tel.hasAudio) upgrades.push('Lần sau hãy dùng Micro ghi âm thật để hệ thống đo khoảng dừng, tốc độ nói (WPM) và chấm đủ tiêu chí Pronunciation.');
+    if ((tel.speakingClicheHits || []).length >= 2) upgrades.push('Tránh lạm dụng thành ngữ học thuộc sáo rỗng; hãy dùng collocation tự nhiên sát ngữ cảnh.');
+    if (tel.detectedIssueCount > 0) upgrades.push(spPart === 3 ? 'Tăng cường câu điều kiện, câu nhượng bộ (While / Whereas) và kiểm tra hòa hợp chủ-vị khi phân tích.' : 'Chú ý chia thì nhất quán, động từ "to be" trước tính từ và tránh lỗi kép "because ... so ...".');
+    if (!tel.hasAudio) upgrades.push('Lần sau hãy dùng Micro ghi âm thật để hệ thống đo khoảng dừng, chuỗi nói (MLR) và chấm đủ tiêu chí Pronunciation.');
+
+    const hesitationType = (tel.filledPausePct > 8 || tel.midClausePauses >= 5 || tel.stutterCount >= 4)
+      ? 'frequent_breakdown'
+      : (tel.midClausePauses >= 2 || tel.totalFillerPct > 6)
+        ? 'language_search'
+        : 'content_related';
+    const paraphraseSuccess = tel.guiraud >= 7.6 ? 'effective' : (tel.guiraud >= 6.0 ? 'mixed' : 'limited');
+    const collocationPrecision = ((tel.speakingClicheHits || []).length >= 2 || tel.guiraud < 6.2)
+      ? 'basic_or_forced'
+      : (tel.guiraud >= 8.3 && tel.detectedIssueCount <= 1 ? 'natural_idiomatic' : 'adequate_minor_slips');
+    const part3AbstractDepth = spPart !== 3
+      ? 'not_applicable'
+      : (tel.personalPronounRatio > 0.115 ? 'too_personal' : (avgPerTurn >= 48 && famCount >= 2 ? 'abstract_societal' : 'mixed'));
 
     const rawGrade = {
       checklist: {
         offTopicSeverity: tel.topicOverlapRatio < 0.08 ? 'full' : (tel.topicOverlapRatio < 0.16 ? 'partial' : 'none'),
         cueBulletsCoveredCount: tel.cueBulletsCoveredHeuristic,
         cueBulletsTotal: spPart === 2 ? tel.cueBulletsTotal : 0,
-        sustainsLongTurn: spPart === 1 ? tel.wordCount >= 95 : (spPart === 3 ? tel.wordCount >= 160 : (tel.wordCount >= 130 && tel.durationSec >= 75)),
+        sustainsLongTurn: spPart === 1 ? avgPerTurn >= 25 : (spPart === 3 ? avgPerTurn >= 45 : (tel.wordCount >= 130 && tel.durationSec >= 75)),
+        hesitationType,
         heavyHesitationOrRepetition: tel.filledPausePct > 8 || tel.stutterCount >= 4,
         usesNaturalSpokenMarkers: tel.spokenMarkerCount >= 2,
-        usesIdiomaticOrLessCommonLexis: tel.guiraud >= 7.5,
+        usesIdiomaticOrLessCommonLexis: tel.guiraud >= 7.2,
+        paraphraseSuccess,
+        collocationPrecision,
+        memorizedTemplateDetected: (tel.speakingClicheHits || []).length >= 2,
+        part3AbstractDepth,
         narrativeTenseConsistent: tel.detectedIssueCount <= 2,
-        errorFreeUtteranceRatio: Math.max(0.2, 1 - tel.detectedIssueCount / Math.max(3, tel.sentenceCount)),
+        errorFreeUtteranceRatio: +Math.max(0.2, 1 - tel.detectedIssueCount / Math.max(3, tel.sentenceCount)).toFixed(2),
       },
       criteria: {
         fc: {
           band: fc,
           commentVi: spPart === 2
-            ? `Thời lượng ${tel.durationSec}s (${tel.wordCount} từ, tốc độ ${tel.wpm} WPM), ${tel.fillerCount} từ đệm${tel.hasAudio && tel.silentPausesOver1_2s ? `, ${tel.silentPausesOver1_2s} khoảng dừng >1.2s` : ''}. Phủ ước tính ${tel.cueBulletsCoveredHeuristic}/${tel.cueBulletsTotal || 4} ý Cue Card.`
-            : `Tổng thời lượng Part ${spPart} đạt ${tel.durationSec}s (${tel.wordCount} từ qua ${tel.qaCount || 4} câu hỏi, tốc độ ${tel.wpm} WPM), ${tel.fillerCount} từ đệm${tel.hasAudio && tel.silentPausesOver1_2s ? `, ${tel.silentPausesOver1_2s} khoảng dừng >1.2s` : ''}.`,
+            ? `Thời lượng ${tel.durationSec}s (${tel.wordCount} từ, tốc độ ${tel.wpm} WPM${tel.meanLengthOfRun != null ? `, MLR ${tel.meanLengthOfRun} từ/nhịp` : ''}), ${tel.fillerCount} từ đệm${tel.hasAudio && tel.silentPausesOver1_2s ? `, ${tel.silentPausesOver1_2s} khoảng dừng >1.2s` : ''}. Phủ ước tính ${tel.cueBulletsCoveredHeuristic}/${tel.cueBulletsTotal || 4} ý Cue Card.`
+            : `Tổng thời lượng Part ${spPart} đạt ${tel.durationSec}s (${tel.wordCount} từ, TB ${avgPerTurn} từ/câu qua ${tel.answeredTurnsCount || tel.qaCount || 4} câu hỏi, tốc độ ${tel.wpm} WPM), ${tel.fillerCount} từ đệm.`,
         },
         lr: {
           band: lr,
-          commentVi: `Độ đa dạng từ vựng đạt ${tel.uniqueWords} từ khác nhau, dùng ${tel.spokenMarkerCount} dấu hiệu dẫn chuyện văn nói tự nhiên.`,
+          commentVi: `Độ đa dạng từ vựng Guiraud ${tel.guiraud} (${tel.uniqueWords} từ khác nhau), dùng ${tel.spokenMarkerCount} cụm dẫn chuyện văn nói tự nhiên${(tel.speakingClicheHits || []).length ? `, phát hiện ${tel.speakingClicheHits.length} cụm sáo rỗng` : ''}.`,
         },
         gra: {
           band: gra,
-          commentVi: `Ghi nhận ${tel.complexClauseCount} câu có mệnh đề phức; phát hiện ${tel.detectedIssueCount} lỗi ngữ pháp văn nói cần chú ý.`,
+          commentVi: `Ghi nhận ${famCount}/6 nhóm cấu trúc phức (${tel.complexClauseCount} câu có mệnh đề phức); phát hiện ${tel.detectedIssueCount} lỗi ngữ pháp văn nói cần chú ý.`,
         },
         pr: {
           band: pr,
@@ -1162,7 +1457,7 @@
       },
       errors: tel.grammarIssues.slice(0, 6),
       topUpgradesVi: upgrades.slice(0, 3),
-      overallCommentVi: `Kết quả ước lượng từ Bộ chấm Speaking Part ${spPart} cục bộ chuẩn IELTS (kèm khóa trần thời lượng & độ phát triển câu trả lời).`,
+      overallCommentVi: `Kết quả ước lượng từ Bộ chấm Speaking Part ${spPart} cục bộ chuẩn Cambridge May 2023 (kèm khóa trần 4 tiêu chí & phân tích nhịp nói ETS).`,
     };
 
     const capped = applySpeakingExaminerCaps(rawGrade, tel);
@@ -1184,14 +1479,27 @@
     return `${PROD_API_ORIGIN}/api/grade-ielts`;
   }
 
+  function getActiveClassId() {
+    try {
+      const cid = global.AccessPolicy?.getActivePolicy?.()?.classId
+        || global.__VOCAB_BRIDGE__?.getCurrentUser?.()?.classId
+        || document.documentElement?.getAttribute?.('data-class-id')
+        || '';
+      return String(cid).trim().toLowerCase();
+    } catch (_) {
+      return '';
+    }
+  }
+
   async function callServerGradeApi(body) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 22000);
+    const enrichedBody = { ...(body || {}), classId: body?.classId || getActiveClassId() };
     try {
       const res = await fetch(getGradeApiUrl(), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
+        body: JSON.stringify(enrichedBody),
         signal: controller.signal,
       });
       const data = await res.json().catch(() => ({}));
@@ -1287,24 +1595,31 @@
           telemetry: {
             part: spPart,
             qaCount: tel.qaCount,
+            answeredTurnsCount: tel.answeredTurnsCount,
+            avgWordsPerAnsweredTurn: tel.avgWordsPerAnsweredTurn,
             wordCount: tel.wordCount,
             durationSec: tel.durationSec,
             hasAudio: tel.hasAudio,
             wpm: tel.wpm,
             articulationRateWpm: tel.articulationRateWpm,
+            meanLengthOfRun: tel.meanLengthOfRun,
             silentPausesOver1_2s: tel.silentPausesOver1_2s,
             midClausePauses: tel.midClausePauses,
             pausesPerMin: tel.pausesPerMin,
             longestPauseSec: tel.longestPauseSec,
             whisperAvgLogprob: tel.whisperAvgLogprob,
+            lowConfSegmentRatio: tel.lowConfSegmentRatio,
             whisperPronEstBand: tel.whisperPronEstBand,
             filledPauses: tel.filledPauses,
             fillerCount: tel.fillerCount,
             totalFillerPct: tel.totalFillerPct,
             stutterCount: tel.stutterCount,
             spokenMarkerCount: tel.spokenMarkerCount,
+            speakingClicheHits: tel.speakingClicheHits,
+            personalPronounRatio: tel.personalPronounRatio,
             guiraud: tel.guiraud,
             complexClauseCount: tel.complexClauseCount,
+            distinctGrammarFamilies: tel.distinctGrammarFamilies,
             detectedIssueCount: tel.detectedIssueCount,
             topicOverlapRatio: tel.topicOverlapRatio,
           },
@@ -1355,6 +1670,9 @@
       .ig-crit-desc{font-size:12px;line-height:1.45;color:var(--ink-2,#555);margin-top:2px;}
       .ig-caps-box{background:rgba(197,48,48,.07);border:1px solid rgba(197,48,48,.25);border-radius:11px;padding:9px 12px;font-size:12.3px;line-height:1.5;color:#9b2c2c;}
       .ig-caps-title{font-weight:800;margin-bottom:3px;font-size:12px;text-transform:uppercase;letter-spacing:.03em;}
+      .ig-blocker-box{background:rgba(47,93,63,.08);border:1px solid rgba(47,93,63,.26);border-radius:11px;padding:9px 12px;font-size:12.6px;line-height:1.52;color:#1f4d32;}
+      .ig-tel-strip{display:flex;flex-wrap:wrap;gap:6px;}
+      .ig-tel-chip{font-size:11.2px;font-weight:700;padding:4px 9px;border-radius:8px;background:var(--surface-2,#f3efe6);border:1px solid var(--border,#e5dfd2);color:var(--ink-2,#4d5650);font-variant-numeric:tabular-nums;}
       .ig-overall{font-size:13.2px;line-height:1.58;color:var(--ink,#222);background:var(--surface-2,#f7f3eb);border-left:3.5px solid var(--accent,#3d7a5a);padding:9px 12px;border-radius:0 10px 10px 0;}
       .ig-sec-lbl{font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-2,#5c6460);margin-bottom:6px;}
       .ig-err-list{display:flex;flex-direction:column;gap:7px;}
@@ -1429,6 +1747,21 @@
             `;
           }).join('')}
         </div>
+
+        ${report.skill === 'speaking' ? `
+          <div class="ig-tel-strip">
+            <span class="ig-tel-chip">Tốc độ: ${tel.wpm || 0} WPM</span>
+            ${tel.meanLengthOfRun != null ? `<span class="ig-tel-chip">Chuỗi nói liền (MLR): ${tel.meanLengthOfRun} từ/nhịp</span>` : ''}
+            ${tel.hasAudio ? `<span class="ig-tel-chip">Dừng giữa câu (>1.2s): ${tel.midClausePauses || 0}</span>` : ''}
+            <span class="ig-tel-chip">Từ đệm: ${tel.fillerCount || 0} (${tel.totalFillerPct || 0}%)</span>
+            <span class="ig-tel-chip">Đa dạng ngữ pháp: ${tel.distinctGrammarFamilies || 0}/6 nhóm</span>
+            <span class="ig-tel-chip">Đa dạng từ (Guiraud): ${tel.guiraud || 0}</span>
+          </div>
+        ` : ''}
+
+        ${report.nextBandBlockerVi ? `
+          <div class="ig-blocker-box"><strong>🎯 Điểm nghẽn #1 để bứt Band:</strong> ${esc(report.nextBandBlockerVi)}</div>
+        ` : ''}
 
         ${report.capsApplied?.length ? `
           <div class="ig-caps-box">

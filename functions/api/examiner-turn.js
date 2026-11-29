@@ -58,14 +58,46 @@ function jsonResponse(body, status, origin, requestUrl, allowed) {
   });
 }
 
-function getGroqKeys(env) {
-  const multi = String(env.GROQ_API_KEYS || '')
+function parseKeyList(multiStr, singleStr) {
+  const multi = String(multiStr || '')
     .split(',')
     .map((k) => k.trim())
     .filter(Boolean);
-  const single = String(env.GROQ_API_KEY || '').trim();
+  const single = String(singleStr || '').trim();
   if (single && !multi.includes(single)) multi.unshift(single);
   return multi;
+}
+
+function isClass2Request(classId) {
+  const c = String(classId || '').trim().toLowerCase();
+  return c === 'lop_gv2' || c === 'class2';
+}
+
+function hasAnyClass2Key(env) {
+  return Boolean(
+    parseKeyList(env.GROQ_API_KEYS_CLASS2, env.GROQ_API_KEY_CLASS2).length ||
+    parseKeyList(env.GEMINI_API_KEYS_CLASS2, env.GEMINI_API_KEY_CLASS2).length
+  );
+}
+
+function getGroqKeys(env, classId) {
+  if (isClass2Request(classId)) {
+    const c2 = parseKeyList(env.GROQ_API_KEYS_CLASS2, env.GROQ_API_KEY_CLASS2);
+    if (c2.length || hasAnyClass2Key(env) || String(env.STRICT_CLASS2_KEYS || '') === '1') {
+      return c2;
+    }
+  }
+  return parseKeyList(env.GROQ_API_KEYS, env.GROQ_API_KEY);
+}
+
+function getGeminiKeys(env, classId) {
+  if (isClass2Request(classId)) {
+    const c2 = parseKeyList(env.GEMINI_API_KEYS_CLASS2, env.GEMINI_API_KEY_CLASS2);
+    if (c2.length || hasAnyClass2Key(env) || String(env.STRICT_CLASS2_KEYS || '') === '1') {
+      return c2;
+    }
+  }
+  return parseKeyList(env.GEMINI_API_KEYS, env.GEMINI_API_KEY);
 }
 
 const EXAMINER_SYSTEM_PROMPT = `You are a certified British Council IELTS Speaking Examiner conducting a live, official IELTS Speaking test.
@@ -244,7 +276,10 @@ export async function onRequestPost(context) {
     recentHistory: Array.isArray(body?.history) ? body.history.slice(-3) : [],
   });
 
-  const groqKeys = getGroqKeys(context.env);
+  const classId = String(body?.classId || '').trim().toLowerCase();
+  const keyPool = isClass2Request(classId) ? 'class2' : 'class1';
+  const groqKeys = getGroqKeys(context.env, classId);
+  const geminiKeys = getGeminiKeys(context.env, classId);
   let result = null;
 
   for (const key of groqKeys) {
@@ -253,19 +288,22 @@ export async function onRequestPost(context) {
       break;
     } catch (_) {}
   }
+  if (!result && geminiKeys.length) {
+    for (const gKey of geminiKeys) {
+      try {
+        result = await callGemini(userMsg, gKey);
+        break;
+      } catch (_) {}
+    }
+  }
   if (!result) {
     try {
       result = await callCloudflare(userMsg, context.env);
     } catch (_) {}
   }
-  if (!result && context.env.GEMINI_API_KEY) {
-    try {
-      result = await callGemini(userMsg, context.env.GEMINI_API_KEY);
-    } catch (_) {}
-  }
 
   if (!result || !result.parsed?.examinerSpeech) {
-    return jsonResponse({ ok: false, error: 'Examiner AI unavailable' }, 503, origin, reqUrl, true);
+    return jsonResponse({ ok: false, error: 'Examiner AI unavailable', keyPool }, 503, origin, reqUrl, true);
   }
 
   const p = result.parsed;
@@ -273,6 +311,7 @@ export async function onRequestPost(context) {
     {
       ok: true,
       engine: result.engine,
+      keyPool,
       action: String(p.action || 'next_question'),
       examinerSpeech: String(p.examinerSpeech || '').trim(),
       shouldAdvance: Boolean(p.shouldAdvance),

@@ -690,6 +690,13 @@
     fd.append('file', blob, filename || 'speech.wav');
     fd.append('mode', mode);
     if (engine && engine !== 'auto') fd.append('engine', engine);
+    try {
+      const cid = window.AccessPolicy?.getActivePolicy?.()?.classId
+        || window.__VOCAB_BRIDGE__?.getCurrentUser?.()?.classId
+        || document.documentElement?.getAttribute?.('data-class-id')
+        || '';
+      if (cid) fd.append('classId', String(cid).trim().toLowerCase());
+    } catch (_) {}
 
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 25000);

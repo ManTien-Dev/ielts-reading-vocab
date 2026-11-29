@@ -62,14 +62,30 @@ function jsonResponse(body, status, origin, requestUrl, allowed) {
   });
 }
 
-function getGeminiKeys(env) {
-  const multi = String(env.GEMINI_API_KEYS || '')
+function parseKeyList(multiStr, singleStr) {
+  const multi = String(multiStr || '')
     .split(',')
     .map((k) => k.trim())
     .filter(Boolean);
-  const single = String(env.GEMINI_API_KEY || '').trim();
+  const single = String(singleStr || '').trim();
   if (single && !multi.includes(single)) multi.unshift(single);
   return multi;
+}
+
+function isClass2Request(classId) {
+  const c = String(classId || '').trim().toLowerCase();
+  return c === 'lop_gv2' || c === 'class2';
+}
+
+function getGeminiKeys(env, classId) {
+  if (isClass2Request(classId)) {
+    const c2 = parseKeyList(env.GEMINI_API_KEYS_CLASS2, env.GEMINI_API_KEY_CLASS2);
+    const hasC2Groq = parseKeyList(env.GROQ_API_KEYS_CLASS2, env.GROQ_API_KEY_CLASS2).length > 0;
+    if (c2.length || hasC2Groq || String(env.STRICT_CLASS2_KEYS || '') === '1') {
+      return c2;
+    }
+  }
+  return parseKeyList(env.GEMINI_API_KEYS, env.GEMINI_API_KEY);
 }
 
 async function mintEphemeralToken(apiKey) {
@@ -133,21 +149,23 @@ export async function onRequestPost(context) {
     return jsonResponse({ ok: false, enabled: false, error: 'Origin not allowed' }, 403, origin, reqUrl, false);
   }
 
-  const keys = getGeminiKeys(context.env);
+  let body = {};
+  try {
+    body = await context.request.json();
+  } catch (_) {}
+
+  const classId = String(body?.classId || '').trim().toLowerCase();
+  const keyPool = isClass2Request(classId) ? 'class2' : 'class1';
+  const keys = getGeminiKeys(context.env, classId);
   if (!keys.length) {
     return jsonResponse(
-      { ok: false, enabled: false, reason: 'GEMINI_API_KEY not configured' },
+      { ok: false, enabled: false, keyPool, reason: 'GEMINI_API_KEY not configured for ' + keyPool },
       200,
       origin,
       reqUrl,
       true
     );
   }
-
-  let body = {};
-  try {
-    body = await context.request.json();
-  } catch (_) {}
 
   const examinerId = String(body?.examinerId || 'claire').toLowerCase() === 'oliver' ? 'oliver' : 'claire';
   const envModel = String(context.env.GEMINI_LIVE_MODEL || '').trim();
@@ -163,6 +181,7 @@ export async function onRequestPost(context) {
         {
           ok: true,
           enabled: true,
+          keyPool,
           token: minted.token,
           wsUrl: minted.wsUrl,
           model: models[0],

@@ -525,10 +525,16 @@ OFFICIAL CAMBRIDGE EXAMINER RULES:
     try {
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), 5000);
+      const activeCid = String(
+        window.AccessPolicy?.getActivePolicy?.()?.classId
+        || window.__VOCAB_BRIDGE__?.getCurrentUser?.()?.classId
+        || document.documentElement?.getAttribute?.('data-class-id')
+        || ''
+      ).trim().toLowerCase();
       const res = await fetch(getApiUrl('/api/gemini-live-token'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ examinerId: cfg.examinerId || 'claire' }),
+        body: JSON.stringify({ examinerId: cfg.examinerId || 'claire', classId: activeCid }),
         signal: ctrl.signal,
       });
       clearTimeout(timer);
