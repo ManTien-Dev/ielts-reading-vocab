@@ -94,6 +94,34 @@ export function parseKeyList(multiStr, singleStr) {
   return multi;
 }
 
+export function collectProviderKeys(env = {}, baseName = 'GEMINI_API_KEY', isClass2 = false) {
+  const out = [];
+  const addRaw = (val) => {
+    String(val || '')
+      .split(',')
+      .map((k) => k.trim())
+      .filter(Boolean)
+      .forEach((k) => {
+        if (!out.includes(k)) out.push(k);
+      });
+  };
+  if (isClass2) {
+    addRaw(env[`${baseName}_CLASS2`]);
+    addRaw(env[`${baseName}S_CLASS2`]);
+    for (let i = 1; i <= 9; i++) {
+      addRaw(env[`${baseName}_CLASS2_${i}`]);
+      addRaw(env[`${baseName}_${i}_CLASS2`]);
+    }
+  } else {
+    addRaw(env[baseName]);
+    addRaw(env[`${baseName}S`]);
+    for (let i = 1; i <= 9; i++) {
+      addRaw(env[`${baseName}_${i}`]);
+    }
+  }
+  return out;
+}
+
 export function isClass2Request(classId) {
   const c = String(classId || '').trim().toLowerCase();
   return c === 'lop_gv2' || c === 'class2';
@@ -101,8 +129,8 @@ export function isClass2Request(classId) {
 
 export function hasAnyClass2Key(env = {}) {
   return Boolean(
-    parseKeyList(env.GROQ_API_KEYS_CLASS2, env.GROQ_API_KEY_CLASS2).length ||
-    parseKeyList(env.GEMINI_API_KEYS_CLASS2, env.GEMINI_API_KEY_CLASS2).length ||
+    collectProviderKeys(env, 'GROQ_API_KEY', true).length ||
+    collectProviderKeys(env, 'GEMINI_API_KEY', true).length ||
     String(env.AZURE_SPEECH_KEY_CLASS2 || '').trim() ||
     String(env.HF_TOKEN_CLASS2 || '').trim() ||
     String(env.HF_PHONEME_ENDPOINT_CLASS2 || '').trim()
@@ -126,16 +154,16 @@ export function resolveClassPools(env = {}, classId = '') {
       keyPool: 'class2',
       isClass2: true,
       isolated: true,
-      groqKeys: parseKeyList(env.GROQ_API_KEYS_CLASS2, env.GROQ_API_KEY_CLASS2),
-      geminiKeys: parseKeyList(env.GEMINI_API_KEYS_CLASS2, env.GEMINI_API_KEY_CLASS2),
+      groqKeys: collectProviderKeys(env, 'GROQ_API_KEY', true),
+      geminiKeys: collectProviderKeys(env, 'GEMINI_API_KEY', true),
     };
   }
   return {
     keyPool: isClass2 ? 'class2' : 'class1',
     isClass2,
     isolated: false,
-    groqKeys: parseKeyList(env.GROQ_API_KEYS, env.GROQ_API_KEY),
-    geminiKeys: parseKeyList(env.GEMINI_API_KEYS, env.GEMINI_API_KEY),
+    groqKeys: collectProviderKeys(env, 'GROQ_API_KEY', false),
+    geminiKeys: collectProviderKeys(env, 'GEMINI_API_KEY', false),
   };
 }
 
