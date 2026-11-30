@@ -1064,20 +1064,43 @@
     });
 
     const overall = roundIeltsBand((tr + cc + lr + gra) / 4);
+    const keepCrit = (rawC, label, short, band) => ({
+      label,
+      short,
+      band,
+      commentVi: rawC?.commentVi || '',
+      blockerVi: rawC?.blockerVi || '',
+      goodVi: Array.isArray(rawC?.goodVi) ? rawC.goodVi : [],
+      fixVi: Array.isArray(rawC?.fixVi) ? rawC.fixVi : [],
+      nextStepVi: rawC?.nextStepVi || '',
+      subScores: Array.isArray(rawC?.subScores) ? rawC.subScores : [],
+    });
+
+    const critArr = [
+      { k: isTask1 ? 'TA' : 'TR', b: tr, bl: c.tr?.blockerVi },
+      { k: 'CC', b: cc, bl: c.cc?.blockerVi },
+      { k: 'LR', b: lr, bl: c.lr?.blockerVi },
+      { k: 'GRA', b: gra, bl: c.gra?.blockerVi },
+    ].sort((a, b) => a.b - b.b);
+    const nextBandBlockerVi = String(grade.nextBandBlockerVi || '').trim()
+      || (caps[0] ? caps[0] : '')
+      || (critArr[0]?.bl ? `${critArr[0].k}: ${critArr[0].bl}` : '');
 
     return {
       skill: 'writing',
       mode: isBody ? 'body' : (isTask1 ? 'task1' : 'essay'),
       overall,
       criteria: {
-        tr: { label: isTask1 ? 'Task Achievement' : 'Task Response', short: isTask1 ? 'TA' : 'TR', band: tr, commentVi: c.tr?.commentVi || '' },
-        cc: { label: 'Coherence & Cohesion', short: 'CC', band: cc, commentVi: c.cc?.commentVi || '' },
-        lr: { label: 'Lexical Resource', short: 'LR', band: lr, commentVi: c.lr?.commentVi || '' },
-        gra: { label: 'Grammar Range & Accuracy', short: 'GRA', band: gra, commentVi: c.gra?.commentVi || '' },
+        tr: keepCrit(c.tr, isTask1 ? 'Task Achievement' : 'Task Response', isTask1 ? 'TA' : 'TR', tr),
+        cc: keepCrit(c.cc, 'Coherence & Cohesion', 'CC', cc),
+        lr: keepCrit(c.lr, 'Lexical Resource', 'LR', lr),
+        gra: keepCrit(c.gra, 'Grammar Range & Accuracy', 'GRA', gra),
       },
       capsApplied: caps,
       errors: mergedErrors,
       upgrades: Array.isArray(grade.upgrades) ? grade.upgrades : [],
+      strengths: Array.isArray(grade.strengths) ? grade.strengths : [],
+      nextBandBlockerVi,
       topUpgradesVi: grade.topUpgradesVi || [],
       overallCommentVi: grade.overallCommentVi || '',
       calibrationCheck: grade.calibrationCheck || '',
@@ -1301,9 +1324,9 @@
       skill: 'speaking',
       overall,
       criteria: {
-        fc: { label: 'Fluency & Coherence', short: 'FC', band: fc, commentVi: c.fc?.commentVi || '' },
-        lr: { label: 'Lexical Resource', short: 'LR', band: lr, commentVi: c.lr?.commentVi || '' },
-        gra: { label: 'Grammar Range & Accuracy', short: 'GRA', band: gra, commentVi: c.gra?.commentVi || '' },
+        fc: { label: 'Fluency & Coherence', short: 'FC', band: fc, commentVi: c.fc?.commentVi || '', blockerVi: c.fc?.blockerVi || '', goodVi: Array.isArray(c.fc?.goodVi) ? c.fc.goodVi : [], fixVi: Array.isArray(c.fc?.fixVi) ? c.fc.fixVi : [], nextStepVi: c.fc?.nextStepVi || '', subScores: Array.isArray(c.fc?.subScores) ? c.fc.subScores : [] },
+        lr: { label: 'Lexical Resource', short: 'LR', band: lr, commentVi: c.lr?.commentVi || '', blockerVi: c.lr?.blockerVi || '', goodVi: Array.isArray(c.lr?.goodVi) ? c.lr.goodVi : [], fixVi: Array.isArray(c.lr?.fixVi) ? c.lr.fixVi : [], nextStepVi: c.lr?.nextStepVi || '', subScores: Array.isArray(c.lr?.subScores) ? c.lr.subScores : [] },
+        gra: { label: 'Grammar Range & Accuracy', short: 'GRA', band: gra, commentVi: c.gra?.commentVi || '', blockerVi: c.gra?.blockerVi || '', goodVi: Array.isArray(c.gra?.goodVi) ? c.gra.goodVi : [], fixVi: Array.isArray(c.gra?.fixVi) ? c.gra.fixVi : [], nextStepVi: c.gra?.nextStepVi || '', subScores: Array.isArray(c.gra?.subScores) ? c.gra.subScores : [] },
         pr: {
           label: tel.hasAudio ? 'Pronunciation (Acoustic)' : 'Pronunciation (Chưa ghi âm)',
           short: 'PR',
@@ -1311,11 +1334,17 @@
           commentVi: c.pr?.commentVi || (tel.hasAudio
             ? 'Ước lượng độ rõ phát âm dựa trên độ tin cậy âm học Whisper & nhịp nói (không trừ điểm giọng địa phương nếu rõ ràng).'
             : 'Bạn dùng chế độ Gõ chữ nên hệ thống không chấm khống Pronunciation — hãy dùng Mic ghi âm để chấm đủ 4 tiêu chí.'),
+          blockerVi: c.pr?.blockerVi || '',
+          goodVi: Array.isArray(c.pr?.goodVi) ? c.pr.goodVi : [],
+          fixVi: Array.isArray(c.pr?.fixVi) ? c.pr.fixVi : [],
+          nextStepVi: c.pr?.nextStepVi || '',
+          subScores: Array.isArray(c.pr?.subScores) ? c.pr.subScores : [],
         },
       },
       capsApplied: caps,
       errors: mergedErrors,
       upgrades: Array.isArray(grade.upgrades) ? grade.upgrades : [],
+      strengths: Array.isArray(grade.strengths) ? grade.strengths : [],
       nextBandBlockerVi,
       topUpgradesVi: grade.topUpgradesVi || [],
       overallCommentVi: grade.overallCommentVi || '',
@@ -1651,6 +1680,14 @@
         finalReport.languageTool = apiRes.languageTool || null;
         finalReport.keyPool = apiRes.keyPool || '';
         finalReport.latencyMs = apiRes.latencyMs || 0;
+        finalReport._regradeContext = {
+          skill: 'writing',
+          mode: payload.mode || finalReport.mode || 'essay',
+          prompt: payload.prompt || '',
+          imageUrl: payload.imageUrl || '',
+          taskTitle: payload.taskTitle || '',
+          curriculumContext: payload.curriculumContext || '',
+        };
         return finalReport;
       } catch (err) {
         console.warn('[IeltsGrader] Writing AI API fallback to calibrated local engine:', err?.message || err);
@@ -1771,6 +1808,13 @@
         finalReport.deepPronunciation = apiRes.deepPronunciation || null;
         finalReport.keyPool = apiRes.keyPool || '';
         finalReport.latencyMs = apiRes.latencyMs || 0;
+        finalReport._regradeContext = {
+          skill: 'speaking',
+          part: spPart,
+          cueTitle: payload.cueTitle || '',
+          cueBullets: payload.cueBullets || [],
+          curriculumContext: payload.curriculumContext || '',
+        };
         return finalReport;
       } catch (err) {
         console.warn('[IeltsGrader] Speaking AI API fallback to calibrated local engine:', err?.message || err);
@@ -1781,72 +1825,165 @@
   }
 
   /* =========================================================================
-     5. TOTORO SOFT-EDITORIAL EXAMINER REPORT UI RENDERER
+     5. TOTORO V3 PRO — INLINE SELF-REPAIR CANVAS & 4-CRITERION RUBRIC MATRIX
      ========================================================================= */
 
+  const _UI_STORE = Object.create(null);
+  let _UI_SEQ = 0;
+
+  const SVG_ICONS = {
+    lock: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
+    check: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
+    info: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>',
+    arrowDown: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>',
+    arrowRight: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>',
+    close: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>',
+    target: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>',
+  };
+
   function injectStyles() {
-    if (typeof document === 'undefined' || document.getElementById('ielts-grader-css')) return;
+    if (typeof document === 'undefined') return;
+    const prev = document.getElementById('ielts-grader-css');
+    if (prev && prev.dataset && prev.dataset.ver === 'v30') return;
+    if (prev && prev.remove) prev.remove();
     const style = document.createElement('style');
     style.id = 'ielts-grader-css';
+    if (style.dataset) style.dataset.ver = 'v30';
     style.textContent = `
-      .ig-report{background:var(--surface,#fffdf8);border:1.5px solid var(--border,#e5dfd2);border-radius:16px;padding:16px 18px;display:flex;flex-direction:column;gap:12px;text-align:left;color:var(--ink,#222);}
-      .ig-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid var(--border,#e5dfd2);}
-      .ig-band-wrap{display:flex;align-items:center;gap:12px;}
-      .ig-band-badge{min-width:74px;height:62px;padding:0 10px;border-radius:14px;background:var(--accent,#3d7a5a);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;box-shadow:0 4px 12px rgba(61,122,90,.22);flex-shrink:0;}
-      .ig-band-badge.is-mid{background:#b7791f;}
-      .ig-band-badge.is-low{background:#c53030;}
-      .ig-band-num{font-size:23px;font-weight:900;font-variant-numeric:tabular-nums;}
-      .ig-band-lbl{font-size:9.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.9;margin-top:2px;}
-      .ig-head-title{font-size:15px;font-weight:800;color:var(--ink,#222);}
-      .ig-head-sub{font-size:12px;color:var(--ink-2,#5c6460);margin-top:2px;}
-      .ig-engine-pill{font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--surface-2,#f3efe6);border:1px solid var(--border,#e5dfd2);color:var(--ink-2,#5c6460);}
-      .ig-engine-pill.is-ai{background:rgba(61,122,90,.12);border-color:rgba(61,122,90,.3);color:var(--accent,#2f6b4b);}
-      .ig-crit-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;}
-      @media(max-width:720px){.ig-crit-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
-      .ig-crit-card{background:var(--surface-2,#f7f3eb);border:1px solid var(--border,#e5dfd2);border-radius:12px;padding:10px 11px;display:flex;flex-direction:column;gap:4px;}
-      .ig-crit-top{display:flex;align-items:baseline;justify-content:space-between;gap:6px;}
-      .ig-crit-short{font-size:11px;font-weight:800;letter-spacing:.05em;color:var(--ink-2,#5c6460);text-transform:uppercase;}
-      .ig-crit-val{font-size:18px;font-weight:900;color:var(--accent,#2f6b4b);font-variant-numeric:tabular-nums;}
-      .ig-crit-val.is-mid{color:#b7791f;}
-      .ig-crit-val.is-low{color:#c53030;}
-      .ig-crit-val.is-na{font-size:13px;color:var(--ink-2,#777);}
-      .ig-crit-name{font-size:11.5px;font-weight:700;color:var(--ink,#222);}
-      .ig-crit-desc{font-size:12px;line-height:1.45;color:var(--ink-2,#555);margin-top:2px;}
-      .ig-caps-box{background:rgba(197,48,48,.07);border:1px solid rgba(197,48,48,.25);border-radius:11px;padding:9px 12px;font-size:12.3px;line-height:1.5;color:#9b2c2c;}
-      .ig-caps-title{font-weight:800;margin-bottom:3px;font-size:12px;text-transform:uppercase;letter-spacing:.03em;}
-      .ig-blocker-box{background:rgba(47,93,63,.08);border:1px solid rgba(47,93,63,.26);border-radius:11px;padding:9px 12px;font-size:12.6px;line-height:1.52;color:#1f4d32;}
+      .ig-report{--ig-ease:cubic-bezier(0.23,1,0.32,1);--ig-gra:var(--danger,#b23a2f);--ig-gra-bg:var(--danger-soft,rgba(178,58,47,.1));--ig-lr:var(--info,#594987);--ig-lr-bg:var(--info-soft,rgba(89,73,135,.1));--ig-tr:var(--streak,#995814);--ig-tr-bg:var(--streak-soft,rgba(153,88,20,.11));--ig-cc:#1c6979;--ig-cc-bg:rgba(28,105,121,.11);--ig-good:var(--ok,#2d5a3e);--ig-good-bg:var(--ok-soft,rgba(45,90,62,.12));position:relative;background:var(--surface,#fdfbf6);border:1px solid var(--border,#e5dfd2);border-radius:18px;padding:18px 20px;display:flex;flex-direction:column;gap:16px;text-align:left;color:var(--ink,#1f1e1b);box-shadow:0 1px 2px rgba(28,27,24,.04),0 10px 28px -14px rgba(28,27,24,.1);}
+      html[data-theme="dark"] .ig-report{--ig-cc:#6ac2d4;--ig-cc-bg:rgba(106,194,212,.14);}
+      .ig-btn{cursor:pointer;transition:transform 150ms var(--ig-ease),background-color 150ms var(--ig-ease),border-color 150ms var(--ig-ease),color 150ms var(--ig-ease);}
+      .ig-btn:active{transform:scale(0.97);}
+      .ig-btn:disabled{opacity:.55;cursor:not-allowed;transform:none;}
+      .ig-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid var(--border,#e5dfd2);}
+      .ig-head-left{display:flex;flex-direction:column;gap:5px;flex:1;min-width:220px;}
+      .ig-head-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11.5px;color:var(--ink-3,#736d63);}
+      .ig-engine-pill{font-size:10.5px;font-weight:700;padding:3px 9px;border-radius:6px;background:var(--surface-panel,#f6f2e9);border:1px solid var(--border,#e5dfd2);color:var(--ink-2,#4a463e);letter-spacing:.02em;}
+      .ig-engine-pill.is-ai{background:var(--ig-good-bg);border-color:color-mix(in srgb,var(--ig-good) 28%,transparent);color:var(--ig-good);}
+      .ig-head-title{font-size:17px;font-weight:800;letter-spacing:-.02em;color:var(--ink,#1f1e1b);margin:0;}
+      .ig-head-sub{font-size:12.5px;line-height:1.55;color:var(--ink-2,#4a463e);margin:0;}
+      .ig-band-badge{min-width:96px;padding:10px 14px;border-radius:14px;background:var(--surface-panel,#faf7f0);border:1px solid var(--border,#e5dfd2);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;flex-shrink:0;}
+      .ig-band-lbl{font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3,#736d63);}
+      .ig-band-num{font-size:28px;font-weight:900;font-variant-numeric:tabular-nums;color:var(--ig-good);margin-top:3px;}
+      .ig-band-badge.is-mid .ig-band-num{color:var(--ig-tr);}
+      .ig-band-badge.is-low .ig-band-num{color:var(--ig-gra);}
+      .ig-band-delta{font-size:11px;font-weight:700;color:var(--ig-good);margin-top:3px;font-variant-numeric:tabular-nums;}
+      .ig-blocker-strip{display:flex;align-items:flex-start;gap:9px;padding:10px 13px;border-radius:12px;background:var(--ig-tr-bg);border:1px solid color-mix(in srgb,var(--ig-tr) 24%,transparent);font-size:12.5px;line-height:1.52;color:var(--ink-2,#4a463e);}
+      .ig-blocker-strip strong{color:var(--ink,#1f1e1b);}
+      .ig-blocker-ico{color:var(--ig-tr);margin-top:2px;flex-shrink:0;}
+      .ig-caps-box{background:var(--ig-gra-bg);border:1px solid color-mix(in srgb,var(--ig-gra) 28%,transparent);border-radius:12px;padding:10px 13px;font-size:12.2px;line-height:1.52;color:var(--ig-gra);}
+      .ig-caps-title{font-weight:800;margin-bottom:3px;font-size:11.5px;text-transform:uppercase;letter-spacing:.03em;}
+      .ig-top4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;}
+      @media(max-width:760px){.ig-top4{grid-template-columns:repeat(2,minmax(0,1fr));}}
+      .ig-top4-btn{background:var(--surface-panel,#faf7f0);border:1px solid var(--border,#e5dfd2);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:7px;text-align:left;width:100%;}
+      .ig-top4-btn:hover{border-color:var(--border-strong,rgba(36,34,31,.24));}
+      .ig-top4-row{display:flex;align-items:center;justify-content:space-between;gap:6px;}
+      .ig-cat-pill{font-size:10.5px;font-weight:800;padding:2px 6px;border-radius:6px;letter-spacing:.03em;text-transform:uppercase;flex-shrink:0;}
+      .ig-cat-TR,.ig-cat-TA,.ig-cat-PR{background:var(--ig-tr-bg);color:var(--ig-tr);}
+      .ig-cat-CC,.ig-cat-FC{background:var(--ig-cc-bg);color:var(--ig-cc);}
+      .ig-cat-LR{background:var(--ig-lr-bg);color:var(--ig-lr);}
+      .ig-cat-GRA{background:var(--ig-gra-bg);color:var(--ig-gra);}
+      .ig-cat-GOOD{background:var(--ig-good-bg);color:var(--ig-good);}
+      .ig-top4-name{font-size:11.8px;font-weight:700;color:var(--ink,#1f1e1b);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+      .ig-top4-val{font-size:14.5px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--ink,#1f1e1b);}
+      .ig-segs{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:3px;}
+      .ig-seg{height:5px;border-radius:99px;background:var(--surface-muted,#eae4d8);}
+      /* Interactive Paper Sheet */
+      .ig-paper{position:relative;border:1px solid var(--border,#e5dfd2);border-radius:16px;background:var(--surface,#fff);overflow:visible;}
+      .ig-stepper{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:11px 16px;border-bottom:1px solid var(--border,#e5dfd2);background:var(--surface-panel,#faf7f0);border-radius:16px 16px 0 0;}
+      .ig-step-pills{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+      .ig-step-pill{display:inline-flex;align-items:center;gap:5px;padding:6px 11px;border-radius:9px;border:1px solid var(--border,#e5dfd2);background:var(--surface,#fff);color:var(--ink-2,#4a463e);font-size:12px;font-weight:700;}
+      .ig-step-pill.is-active{background:var(--accent,#2d5a3e);border-color:var(--accent,#2d5a3e);color:var(--accent-ink,#fff);}
+      .ig-step-pill.is-done{background:var(--ig-good-bg);border-color:color-mix(in srgb,var(--ig-good) 32%,transparent);color:var(--ig-good);}
+      .ig-step-pill.is-locked{background:var(--surface-muted,#efeae0);color:var(--ink-3,#7a746a);border-style:dashed;}
+      .ig-paper-guide{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 16px;border-bottom:1px solid var(--border,#e5dfd2);font-size:12px;color:var(--ink-3,#736d63);}
+      .ig-paper-notice{padding:8px 16px;background:var(--ig-tr-bg);color:var(--ig-tr);font-size:12px;font-weight:600;border-bottom:1px solid var(--border,#e5dfd2);}
+      .ig-paper-body{padding:20px 22px;font-family:Georgia,"Times New Roman",Cambria,serif;font-size:16px;line-height:2.05;color:var(--ink,#1f1e1b);word-break:break-word;}
+      .ig-paper-body p{margin:0 0 14px;}
+      .ig-paper-body p:last-child{margin-bottom:0;}
+      .ig-hl{cursor:pointer;padding:2px 4px;border-radius:5px;transition:background-color 150ms var(--ig-ease),box-shadow 150ms var(--ig-ease);box-decoration-break:clone;-webkit-box-decoration-break:clone;}
+      .ig-hl-GRA,.ig-inline-err.cat-GRA{background:var(--ig-gra-bg);border-bottom:1.8px solid color-mix(in srgb,var(--ig-gra) 75%,transparent);}
+      .ig-hl-LR,.ig-inline-err.cat-LR{background:var(--ig-lr-bg);border-bottom:1.8px solid color-mix(in srgb,var(--ig-lr) 75%,transparent);}
+      .ig-hl-TR,.ig-hl-TA,.ig-hl-PR,.ig-inline-err.cat-TR,.ig-inline-err.cat-TA{background:var(--ig-tr-bg);border-bottom:1.8px dashed color-mix(in srgb,var(--ig-tr) 80%,transparent);}
+      .ig-hl-CC,.ig-hl-FC,.ig-inline-err.cat-CC{background:var(--ig-cc-bg);border-bottom:1.8px dashed color-mix(in srgb,var(--ig-cc) 80%,transparent);}
+      .ig-hl-GOOD{background:var(--ig-good-bg);border-bottom:1.5px solid color-mix(in srgb,var(--ig-good) 55%,transparent);}
+      .ig-hl.is-repaired{background:var(--ig-good-bg);border-bottom:1.8px solid var(--ig-good);}
+      .ig-hl.is-open{box-shadow:0 0 0 2px color-mix(in srgb,var(--accent,#2d5a3e) 55%,transparent);}
+      .ig-hl-num{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:10px;font-weight:800;vertical-align:super;margin-left:2px;font-variant-numeric:tabular-nums;}
+      .ig-diff-old{text-decoration:line-through;color:var(--ink-3,#736d63);opacity:.78;margin-right:4px;}
+      .ig-diff-new{color:var(--ig-good);font-weight:600;}
+      .ig-pause{color:var(--ig-tr);font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-weight:700;font-size:13px;letter-spacing:.08em;margin:0 2px;cursor:help;}
+      .ig-pause.is-long{color:var(--ig-gra);}
+      .ig-filler{color:var(--ink-3,#736d63);font-style:italic;cursor:help;}
+      .ig-stutter{color:var(--ig-lr);text-decoration:underline dotted color-mix(in srgb,var(--ig-lr) 65%,transparent);text-underline-offset:3px;cursor:help;}
+      .ig-pron-err{background:var(--ig-tr-bg);border-bottom:1.8px dotted var(--ig-tr);padding:1px 3px;border-radius:4px;cursor:pointer;}
+      .ig-pron-low{border-bottom:1.2px dotted color-mix(in srgb,var(--ig-tr) 48%,transparent);cursor:help;}
+      .ig-paper-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:11px 16px;border-top:1px solid var(--border,#e5dfd2);background:var(--surface-panel,#faf7f0);border-radius:0 0 16px 16px;font-size:12px;}
+      .ig-legend{display:flex;align-items:center;gap:12px;flex-wrap:wrap;color:var(--ink-2,#4a463e);}
+      .ig-leg-swatch{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:4px;vertical-align:middle;}
+      .ig-cta{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:10px;border:1px solid var(--accent,#2d5a3e);background:var(--accent,#2d5a3e);color:var(--accent-ink,#fff);font-size:12px;font-weight:700;}
+      .ig-cta-ghost{display:inline-flex;align-items:center;gap:5px;padding:6px 11px;border-radius:9px;border:1px solid var(--border-strong,rgba(36,34,31,.22));background:var(--surface,#fff);color:var(--ink,#1f1e1b);font-size:12px;font-weight:700;}
+      /* Compare 2-Column View */
+      .ig-cmp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:18px 20px;}
+      @media(max-width:720px){.ig-cmp-grid{grid-template-columns:1fr;}}
+      .ig-cmp-col{border:1px solid var(--border,#e5dfd2);border-radius:12px;padding:14px 16px;background:var(--surface-panel,#faf7f0);}
+      .ig-cmp-col.is-new{background:var(--ig-good-bg);border-color:color-mix(in srgb,var(--ig-good) 30%,transparent);}
+      .ig-cmp-lbl{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-3,#736d63);margin-bottom:8px;}
+      .ig-cmp-col.is-new .ig-cmp-lbl{color:var(--ig-good);}
+      .ig-cmp-txt{font-family:Georgia,"Times New Roman",Cambria,serif;font-size:15px;line-height:1.9;color:var(--ink,#1f1e1b);}
+      .ig-v2-banner{margin:0 16px 14px;padding:12px 14px;border-radius:12px;background:var(--ig-good-bg);border:1px solid color-mix(in srgb,var(--ig-good) 32%,transparent);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:12.5px;color:var(--ink,#1f1e1b);}
+      /* Anchored Inline Floating Popover */
+      .ig-pop{position:absolute;z-index:50;width:min(420px,calc(100% - 24px));background:var(--surface,#fff);border:1px solid var(--border-strong,rgba(36,34,31,.24));border-radius:15px;box-shadow:0 6px 18px rgba(28,27,24,.1),0 22px 44px -14px rgba(28,27,24,.26);padding:14px 15px;display:flex;flex-direction:column;gap:10px;}
+      @media(max-width:640px){.ig-pop{position:fixed;left:12px!important;right:12px!important;top:auto!important;bottom:12px!important;width:auto!important;max-height:74vh;overflow-y:auto;}}
+      .ig-pop-top{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+      .ig-pop-title{font-size:12.5px;font-weight:800;color:var(--ink,#1f1e1b);}
+      .ig-pop-nav{display:flex;align-items:center;gap:4px;}
+      .ig-pop-nbtn{width:24px;height:24px;border-radius:7px;border:1px solid var(--border,#e5dfd2);background:var(--surface-panel,#faf7f0);color:var(--ink-2,#4a463e);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;}
+      .ig-pop-desc{font-size:12.4px;line-height:1.52;color:var(--ink-2,#4a463e);margin:0;}
+      .ig-pop-hint{padding:8px 10px;border-radius:9px;background:var(--ig-tr-bg);color:var(--ig-tr);font-size:12px;line-height:1.48;}
+      .ig-pop-ta{width:100%;padding:8px 10px;border-radius:10px;border:1px solid var(--border-strong,rgba(36,34,31,.22));background:var(--surface-panel,#faf7f0);color:var(--ink,#1f1e1b);font-size:12.8px;line-height:1.5;resize:vertical;min-height:58px;font-family:inherit;}
+      .ig-pop-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+      .ig-pop-err{font-size:11.5px;color:var(--ig-gra);font-weight:600;}
+      /* Details Tabs + 2x2 Rubric Matrix */
+      .ig-subtabs{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+      .ig-subtab-bar{display:inline-flex;gap:4px;padding:3px;border-radius:11px;background:var(--surface-panel,#faf7f0);border:1px solid var(--border,#e5dfd2);}
+      .ig-subtab{padding:6px 12px;border-radius:8px;border:none;background:transparent;color:var(--ink-2,#4a463e);font-size:12px;font-weight:700;}
+      .ig-subtab.is-active{background:var(--accent,#2d5a3e);color:var(--accent-ink,#fff);}
+      .ig-rubric-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
+      @media(max-width:760px){.ig-rubric-grid{grid-template-columns:1fr;}}
+      .ig-rcard{border:1px solid var(--border,#e5dfd2);border-radius:14px;padding:15px 16px;background:var(--surface,#fff);display:flex;flex-direction:column;justify-content:space-between;gap:12px;}
+      .ig-rcard-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;}
+      .ig-rcard-title{font-size:13.5px;font-weight:800;color:var(--ink,#1f1e1b);margin:0;}
+      .ig-rcard-sub{font-size:12px;line-height:1.48;color:var(--ink-2,#4a463e);margin:3px 0 0;}
+      .ig-rcard-score{padding:4px 10px;border-radius:10px;background:var(--surface-panel,#faf7f0);border:1px solid var(--border,#e5dfd2);font-size:16px;font-weight:900;font-variant-numeric:tabular-nums;color:var(--ink,#1f1e1b);flex-shrink:0;}
+      .ig-subs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;padding:10px 12px;border-radius:11px;background:var(--surface-panel,#faf7f0);border:1px solid var(--border,#e5dfd2);}
+      .ig-sub-row{display:flex;flex-direction:column;gap:4px;}
+      .ig-sub-top{display:flex;justify-content:space-between;gap:6px;font-size:11.3px;color:var(--ink-2,#4a463e);}
+      .ig-sub-top strong{font-variant-numeric:tabular-nums;color:var(--ink,#1f1e1b);}
+      .ig-sub-top strong.is-weak{color:var(--ig-gra);}
+      .ig-sub-track{height:4px;border-radius:99px;background:var(--surface-muted,#e6e0d4);overflow:hidden;}
+      .ig-sub-fill{height:100%;border-radius:99px;}
+      .ig-rcard-blocker{display:flex;align-items:flex-start;gap:7px;padding:8px 10px;border-radius:10px;background:var(--ig-tr-bg);border:1px solid color-mix(in srgb,var(--ig-tr) 22%,transparent);font-size:12px;line-height:1.48;color:var(--ink-2,#4a463e);}
+      .ig-rcard-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;font-size:11.8px;line-height:1.48;color:var(--ink-2,#4a463e);}
+      @media(max-width:520px){.ig-rcard-cols{grid-template-columns:1fr;}}
+      .ig-rcard-clbl{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px;}
+      .ig-rcard-clbl.is-good{color:var(--ig-good);}
+      .ig-rcard-clbl.is-fix{color:var(--ig-tr);}
+      .ig-rcard-ul{margin:0;padding-left:15px;display:flex;flex-direction:column;gap:3px;}
+      .ig-rcard-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:10px;border-top:1px solid var(--border,#e5dfd2);font-size:11.8px;color:var(--ig-good);}
+      /* Vocab table + telemetry */
       .ig-tel-strip{display:flex;flex-wrap:wrap;gap:6px;}
-      .ig-tel-chip{font-size:11.2px;font-weight:700;padding:4px 9px;border-radius:8px;background:var(--surface-2,#f3efe6);border:1px solid var(--border,#e5dfd2);color:var(--ink-2,#4d5650);font-variant-numeric:tabular-nums;}
-      .ig-overall{font-size:13.2px;line-height:1.58;color:var(--ink,#222);background:var(--surface-2,#f7f3eb);border-left:3.5px solid var(--accent,#3d7a5a);padding:9px 12px;border-radius:0 10px 10px 0;}
-      .ig-sec-lbl{font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-2,#5c6460);margin-bottom:6px;}
-      .ig-err-list{display:flex;flex-direction:column;gap:7px;}
-      .ig-err-item{background:var(--surface-2,#faf7f0);border:1px solid var(--border,#e5dfd2);border-radius:10px;padding:8px 11px;font-size:12.6px;line-height:1.5;}
-      .ig-err-tag{display:inline-block;font-size:10px;font-weight:800;padding:1px 6px;border-radius:6px;background:rgba(197,48,48,.12);color:#9b2c2c;margin-right:6px;vertical-align:middle;}
-      .ig-err-orig{color:#9b2c2c;text-decoration:line-through;font-weight:600;}
-      .ig-err-fix{color:#226644;font-weight:700;}
-      .ig-err-why{font-size:12px;color:var(--ink-2,#555);margin-top:3px;}
-      .ig-up-list{margin:0;padding-left:18px;font-size:12.8px;line-height:1.55;color:var(--ink,#222);display:flex;flex-direction:column;gap:4px;}
-      .ig-loading{display:flex;align-items:center;gap:10px;padding:14px 16px;border-radius:14px;background:var(--surface-2,#f7f3eb);border:1px dashed var(--accent,#3d7a5a);font-size:13px;font-weight:700;color:var(--accent,#2f6b4b);}
-      .ig-spin{width:16px;height:16px;border-radius:50%;border:2.4px solid rgba(61,122,90,.25);border-top-color:var(--accent,#3d7a5a);animation:igSpin .8s linear infinite;flex-shrink:0;}
+      .ig-tel-chip{font-size:11.2px;font-weight:700;padding:4px 9px;border-radius:8px;background:var(--surface-panel,#f6f2e9);border:1px solid var(--border,#e5dfd2);color:var(--ink-2,#4a463e);font-variant-numeric:tabular-nums;}
+      .ig-vtable-wrap{overflow-x:auto;border:1px solid var(--border,#e5dfd2);border-radius:12px;background:var(--surface,#fff);}
+      .ig-vtable{width:100%;border-collapse:collapse;font-size:12.2px;text-align:left;}
+      .ig-vtable th{padding:9px 12px;background:var(--surface-panel,#faf7f0);color:var(--ink-3,#736d63);font-weight:700;border-bottom:1px solid var(--border,#e5dfd2);}
+      .ig-vtable td{padding:9px 12px;border-top:1px solid var(--border,#e5dfd2);vertical-align:top;color:var(--ink-2,#4a463e);}
+      .ig-vtable td strong{color:var(--ink,#1f1e1b);}
+      .ig-overall{font-size:12.8px;line-height:1.58;color:var(--ink-2,#4a463e);background:var(--surface-panel,#faf7f0);border:1px solid var(--border,#e5dfd2);padding:10px 13px;border-radius:11px;}
+      .ig-loading{display:flex;align-items:center;gap:10px;padding:14px 16px;border-radius:14px;background:var(--surface-panel,#f7f3eb);border:1px dashed var(--accent,#2d5a3e);font-size:13px;font-weight:700;color:var(--accent,#2d5a3e);}
+      .ig-spin{width:16px;height:16px;border-radius:50%;border:2.4px solid color-mix(in srgb,var(--accent,#2d5a3e) 25%,transparent);border-top-color:var(--accent,#2d5a3e);animation:igSpin .8s linear infinite;flex-shrink:0;}
       @keyframes igSpin{to{transform:rotate(360deg);}}
-      .ig-script-box{background:var(--surface-2,#faf7f1);border:1px solid var(--border,#e5dfd2);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:7px;}
-      .ig-script-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}
-      .ig-script-hint{font-size:11px;color:var(--ink-2,#737b76);}
-      .ig-script-body{font-size:13.8px;line-height:1.85;color:var(--ink,#222);word-break:break-word;}
-      .ig-pause{color:#a16207;font-weight:700;letter-spacing:.06em;margin:0 2px;cursor:help;opacity:.85;}
-      .ig-pause.is-long{color:#b91c1c;opacity:.92;}
-      .ig-filler{color:#9a6720;font-style:italic;cursor:help;}
-      .ig-stutter{color:#6d4c9f;text-decoration:underline dotted rgba(109,76,159,.55);text-underline-offset:3px;cursor:help;}
-      .ig-pron-err{border-bottom:1.8px dotted #c26a19;color:inherit;cursor:help;padding-bottom:1px;}
-      .ig-pron-low{border-bottom:1.2px dotted rgba(161,98,7,.45);cursor:help;}
-      .ig-inline-err{border-bottom:1.8px solid rgba(185,28,28,.6);padding-bottom:1px;cursor:help;}
-      .ig-inline-err.cat-LR{border-bottom-color:rgba(180,83,9,.6);}
-      .ig-inline-err.cat-CC{border-bottom-color:rgba(109,40,217,.5);}
-      .ig-inline-err.cat-TR{border-bottom-color:rgba(29,78,216,.5);}
-      .ig-upg-grid{display:flex;flex-direction:column;gap:6px;}
-      .ig-upg-item{background:rgba(47,133,104,.055);border:1px solid rgba(47,133,104,.2);border-radius:10px;padding:8px 11px;font-size:12.6px;line-height:1.5;}
-      .ig-upg-orig{color:#6b7280;}
-      .ig-upg-new{color:#1f6f4a;font-weight:700;}
+      @media(prefers-reduced-motion:reduce){.ig-btn:active{transform:none;}}
     `;
     document.head.appendChild(style);
   }
@@ -1858,156 +1995,543 @@
     return 'is-low';
   }
 
-  function renderLoadingHtml(label) {
-    injectStyles();
-    return `<div class="ig-loading"><span class="ig-spin" aria-hidden="true"></span><span>${esc(label || 'Giám khảo IELTS AI đang đối chiếu 4 tiêu chí & sửa lỗi từng câu...')}</span></div>`;
+  function catVarColor(cat) {
+    const k = String(cat || 'GRA').toUpperCase();
+    if (k === 'GRA') return 'var(--ig-gra)';
+    if (k === 'LR') return 'var(--ig-lr)';
+    if (k === 'CC' || k === 'FC') return 'var(--ig-cc)';
+    if (k === 'GOOD') return 'var(--ig-good)';
+    return 'var(--ig-tr)';
   }
 
-  function renderAnnotatedSpeakingScriptHtml(report) {
-    const tel = report?.telemetry || {};
-    const rawText = String(tel.rawText || '').trim();
-    const stamps = Array.isArray(tel.wordStamps) ? tel.wordStamps : [];
-    if (!rawText && !stamps.length) return '';
+  function renderBandSegsHtml(band, color) {
+    const filled = band == null ? 0 : Math.max(0, Math.min(9, Math.round(Number(band))));
+    let out = '<div class="ig-segs" aria-hidden="true">';
+    for (let i = 1; i <= 9; i++) {
+      out += `<span class="ig-seg" style="${i <= filled ? `background:${color};` : ''}"></span>`;
+    }
+    return `${out}</div>`;
+  }
 
+  function buildFallbackSubScores(report, key, crit) {
+    if (Array.isArray(crit?.subScores) && crit.subScores.length >= 2) return crit.subScores;
+    const base = crit?.band != null ? Number(crit.band) : 6.0;
+    const clampSub = (v) => Math.max(3.0, Math.min(9.0, Math.round(v * 2) / 2));
+    const tel = report?.telemetry || {};
+    const ck = report?.checklist || {};
+    const isTask1 = report?.mode === 'task1';
+
+    if (report?.skill === 'speaking') {
+      if (key === 'fc') {
+        const pausePen = (tel.functionWordPauses || 0) >= 3 || (tel.midClausePauses || 0) >= 3 ? -0.5 : 0;
+        return [
+          { label: `Tốc độ (${tel.wpm || 0} WPM)`, score: clampSub(base) },
+          { label: 'Độ liền mạch', score: clampSub(base + pausePen) },
+          { label: 'Kiểm soát um/uh', score: clampSub(base - ((tel.filledPausePct || 0) >= 4 ? 0.5 : 0)) },
+          { label: 'Mở rộng ý nói', score: clampSub(base) },
+        ];
+      }
+      if (key === 'lr') {
+        return [
+          { label: 'Tự nhiên văn nói', score: clampSub(base) },
+          { label: 'Collocation / Idiom', score: clampSub(base - (ck.usesIdiomaticOrLessCommonLexis === false ? 0.5 : 0)) },
+          { label: 'Paraphrase', score: clampSub(base) },
+          { label: 'Độ chính xác từ', score: clampSub(base) },
+        ];
+      }
+      if (key === 'gra') {
+        return [
+          { label: 'Đa dạng cấu trúc', score: clampSub(base) },
+          { label: 'Câu phức nói', score: clampSub(base) },
+          { label: 'Kiểm soát thì', score: clampSub(base - (ck.narrativeTenseConsistent === false ? 0.5 : 0)) },
+          { label: 'Độ chính xác câu', score: clampSub(base) },
+        ];
+      }
+      const fcs = report?.deepPronunciation?.finalConsonantScore;
+      return [
+        { label: fcs != null ? `Âm cuối (${fcs}/100)` : 'Âm cuối (IPA)', score: clampSub(fcs != null && fcs <= 55 ? Math.min(base, 5.0) : base) },
+        { label: 'Độ rõ nguyên/phụ âm', score: clampSub(base) },
+        { label: 'Trọng âm & Nhịp', score: clampSub(base) },
+        { label: tel.pitchVarianceSemitones ? `Ngữ điệu (${tel.pitchVarianceSemitones} st)` : 'Ngữ điệu câu', score: clampSub(base) },
+      ];
+    }
+
+    if (key === 'tr') {
+      return isTask1
+        ? [
+            { label: 'Chất lượng Overview', score: clampSub(ck.hasTask1Overview === false ? Math.min(base, 5.0) : base + 0.5) },
+            { label: 'Chính xác số liệu', score: clampSub(ck.task1DataAccurate === false ? Math.min(base, 5.5) : base) },
+            { label: 'So sánh xu hướng', score: clampSub(base) },
+            { label: 'Độ bao phủ ý chính', score: clampSub(base) },
+          ]
+        : [
+            { label: 'Bám đề & Quan điểm', score: clampSub(ck.clearPositionThroughout === false ? base - 0.5 : base) },
+            { label: 'Chiều sâu A → B → C', score: clampSub(ck.logicGapsFound ? base - 0.5 : base) },
+            { label: 'Dẫn chứng & Ví dụ', score: clampSub(base) },
+            { label: 'Kết luận hợp lý', score: clampSub(base) },
+          ];
+    }
+    if (key === 'cc') {
+      return [
+        { label: 'Tổ chức đoạn văn', score: clampSub(ck.eachParagraphClearTopic === false ? base - 0.5 : base) },
+        { label: 'Mạch tiến triển ý', score: clampSub(ck.logicGapsFound ? base - 0.5 : base) },
+        { label: 'Từ nối & Liên kết', score: clampSub(ck.mechanicalLinkersHeavy ? base - 0.5 : base) },
+        { label: 'Phép quy chiếu', score: clampSub(base) },
+      ];
+    }
+    if (key === 'lr') {
+      return [
+        { label: 'Độ rộng từ vựng', score: clampSub(base) },
+        { label: 'Collocation chuẩn', score: clampSub(base) },
+        { label: 'Văn phong học thuật', score: clampSub(ck.informalToneDetected ? base - 0.5 : base) },
+        { label: 'Chính tả & Từ loại', score: clampSub(base) },
+      ];
+    }
+    const efr = Number(ck.computedErrorFreeRatio ?? ck.errorFreeSentenceRatio);
+    const efrPct = Number.isFinite(efr) ? Math.round(efr * 100) : null;
+    return [
+      { label: 'Đa dạng cấu trúc', score: clampSub(base) },
+      { label: 'Câu phức học thuật', score: clampSub(base) },
+      { label: efrPct != null ? `Câu sạch lỗi (${efrPct}%)` : 'Tỷ lệ câu sạch lỗi', score: clampSub(efrPct != null && efrPct < 55 ? base - 0.5 : base) },
+      { label: 'Dấu câu & Cú pháp', score: clampSub(base) },
+    ];
+  }
+
+  function buildSequentialItems(report) {
+    const rawText = String(report?.telemetry?.rawText || '').trim();
+    const lowText = rawText.toLowerCase();
+    const items = [];
+    const usedRanges = [];
+    const overlaps = (s, e) => usedRanges.some((r) => !(e <= r.s || s >= r.e));
+
+    const addMatchedItem = (spec) => {
+      const needle = String(spec.original || '').trim();
+      if (needle.length < 2) return;
+      let start = -1;
+      let end = -1;
+      if (rawText) {
+        const idx = lowText.indexOf(needle.toLowerCase());
+        if (idx >= 0 && !overlaps(idx, idx + needle.length)) {
+          start = idx;
+          end = idx + needle.length;
+          usedRanges.push({ s: start, e: end });
+        }
+      }
+      items.push({
+        ...spec,
+        id: items.length + 1,
+        start,
+        end,
+        matchedOriginal: start >= 0 ? rawText.slice(start, end) : needle,
+      });
+    };
+
+    // STAGE 1: Sửa cho ĐÚNG (Bắt buộc trước — lỗi ngữ pháp, logic, số liệu, phát âm âm cuối)
+    if (report?.skill === 'speaking') {
+      (report?.deepPronunciation?.mispronouncedWords || []).forEach((w) => {
+        const ipa = w.targetIpa || ((w.weakPhonemes || []).map((p) => `/${p.phoneme}/`).join(' '));
+        const issue = w.issueVi || (w.heardAs ? `Audio nghe giống "${w.heardAs}" thay vì "${w.word}"` : `Cần luyện phát âm rõ từ "${w.word}"`);
+        addMatchedItem({
+          stage: 1,
+          category: 'PR',
+          original: w.word,
+          issueVi: `${issue}${ipa ? ` · Chuẩn IPA: ${ipa}` : ''}`,
+          hintVi: ipa ? `Tập đọc chậm tách âm cuối theo chuẩn ${ipa}, sau đó ghép lại vào cụm tự nhiên.` : `Đọc rõ âm cuối của từ "${w.word}" rồi ghi chú câu sẽ nói lại ở Bản 2.`,
+          suggestedFix: ipa ? `${w.word} (${ipa})` : w.word,
+          isPron: true,
+        });
+      });
+    }
+
+    (report?.errors || []).forEach((e) => {
+      addMatchedItem({
+        stage: 1,
+        category: String(e?.category || 'GRA').toUpperCase(),
+        original: e.original,
+        issueVi: e.issueVi || 'Cần chỉnh lại cho đúng ngữ pháp / yêu cầu đề.',
+        hintVi: e.hintVi || (e.fix ? `Hướng sửa: điều chỉnh lại cấu trúc/từ ngữ cho chính xác hơn (gợi ý tham khảo: ${e.fix}).` : 'Đọc kỹ lỗi được chỉ ra và tự viết lại câu hoàn chỉnh.'),
+        suggestedFix: e.fix || '',
+      });
+    });
+
+    // STAGE 2: Nâng cấp lên Band 7.5–8.0+ (Mở khóa SAU KHI xong Stage 1)
+    (report?.upgrades || []).forEach((u) => {
+      addMatchedItem({
+        stage: 2,
+        category: String(u?.category || 'LR').toUpperCase(),
+        original: u.original,
+        issueVi: u.noteVi || 'Câu này không sai nhưng diễn đạt còn cơ bản — có thể nâng lên Band 7.5–8.0+.',
+        hintVi: u.hintVi || `Hướng nâng cấp: chọn collocation hoặc cấu trúc tự nhiên hơn (tham khảo hướng: ${u.upgraded}).`,
+        suggestedFix: u.upgraded || '',
+      });
+    });
+
+    // STRENGTHS (Điểm sáng động viên học sinh)
+    (report?.strengths || []).forEach((st) => {
+      addMatchedItem({
+        stage: 0,
+        category: 'GOOD',
+        original: st.original,
+        issueVi: st.noteVi || 'Cách diễn đạt tốt, ghi điểm theo tiêu chí Cambridge.',
+        hintVi: '',
+        suggestedFix: '',
+        isGood: true,
+      });
+    });
+
+    return items;
+  }
+
+  function rebuildRepairedText(st) {
+    const raw = String(st.report?.telemetry?.rawText || '').trim();
+    if (!raw) return '';
+    const spans = st.items
+      .filter((it) => !it.isGood && st.repaired[it.id] && it.start >= 0 && st.fixes[it.id])
+      .sort((a, b) => a.start - b.start);
+    if (!spans.length) return raw;
+    let out = '';
+    let cur = 0;
+    for (const sp of spans) {
+      if (sp.start < cur) continue;
+      out += raw.slice(cur, sp.start) + String(st.fixes[sp.id]).trim();
+      cur = sp.end;
+    }
+    if (cur < raw.length) out += raw.slice(cur);
+    return out;
+  }
+
+  function renderLoadingHtml(label) {
+    injectStyles();
+    return `<div class="ig-loading"><span class="ig-spin" aria-hidden="true"></span><span>${esc(label || 'Giám khảo IELTS AI đang chấm 4 tiêu chí & tạo lộ trình tự sửa...')}</span></div>`;
+  }
+
+  function renderSpeakingTokensHtml(st) {
+    const tel = st.report?.telemetry || {};
+    const stamps = Array.isArray(tel.wordStamps) ? tel.wordStamps : [];
     const HARD_FILLER_RE = /^(um+|uh+m*|er+m*|hmm+|ah+)$/i;
     const FUNC_SET = new Set(['the','a','an','to','of','in','on','at','for','with','is','am','are','was','were','have','has','had','will','would','can','could','because','that','which','my','our','their','and','but','or','so']);
 
-    const pronMap = new Map();
-    (report?.deepPronunciation?.mispronouncedWords || []).forEach((item) => {
-      const k = String(item?.word || '').replace(/[^a-z']/gi, '').toLowerCase();
-      if (k && !pronMap.has(k)) pronMap.set(k, item);
+    const pronByWord = new Map();
+    st.items.filter((it) => it.isPron).forEach((it) => {
+      const k = String(it.original || '').replace(/[^a-z']/gi, '').toLowerCase();
+      if (k && !pronByWord.has(k)) pronByWord.set(k, it);
     });
     const lowSegs = Array.isArray(tel.lowConfSegments) ? tel.lowConfSegments : [];
     const inLowConf = (tSec) => lowSegs.some((seg) => tSec >= seg.start && tSec <= seg.end);
+    const seenPron = new Set();
 
-    let bodyHtml = '';
-    if (stamps.length >= 3) {
-      const tokens = [];
-      for (let i = 0; i < stamps.length; i++) {
-        const curr = stamps[i];
-        const wRaw = String(curr.w || '').trim();
-        if (!wRaw) continue;
-        const wClean = wRaw.replace(/[^a-z']/gi, '').toLowerCase();
+    const tokens = [];
+    for (let i = 0; i < stamps.length; i++) {
+      const curr = stamps[i];
+      const wRaw = String(curr.w || '').trim();
+      if (!wRaw) continue;
+      const wClean = wRaw.replace(/[^a-z']/gi, '').toLowerCase();
 
-        // Subtle natural ellipsis where speaker paused (hover shows exact duration & cause)
-        if (i > 0) {
-          const prev = stamps[i - 1];
-          const gap = Number(curr.s) - Number(prev.e);
-          const prevRaw = String(prev.w || '').trim();
-          const prevClean = prevRaw.replace(/[^a-z']/gi, '').toLowerCase();
-          const afterFunc = FUNC_SET.has(prevClean) && !/[.!?]$/.test(prevRaw);
-          if (gap >= 1.20) {
-            const tip = afterFunc
-              ? `Dừng ${gap.toFixed(1)}s sau "${prevRaw}" (khựng tìm từ/ngữ pháp)`
-              : `Dừng ngắt quãng ${gap.toFixed(1)}s`;
-            tokens.push(`<span class="ig-pause is-long" title="${esc(tip)}">...</span>`);
-          } else if (gap >= 0.65) {
-            const tip = afterFunc
-              ? `Ngắt nhịp ${gap.toFixed(1)}s sau "${prevRaw}"`
-              : `Ngắt nhịp ${gap.toFixed(1)}s`;
-            tokens.push(`<span class="ig-pause" title="${esc(tip)}">..</span>`);
-          }
-        }
-
-        const prevWordClean = i > 0 ? String(stamps[i - 1].w || '').replace(/[^a-z']/gi, '').toLowerCase() : '';
-        const isStutter = wClean && wClean === prevWordClean && wClean.length <= 10;
-        const pronHit = pronMap.get(wClean);
-
-        if (HARD_FILLER_RE.test(wClean)) {
-          tokens.push(`<span class="ig-filler" title="Từ đệm ngập ngừng (${esc(wRaw)})">${esc(wRaw)}</span>`);
-        } else if (isStutter) {
-          tokens.push(`<span class="ig-stutter" title="Lặp từ / nói vấp">${esc(wRaw)}</span>`);
-        } else if (pronHit) {
-          const phHint = pronHit.targetIpa || ((pronHit.weakPhonemes || []).map((p) => `/${p.phoneme}/`).join(' '));
-          const tip = `Phát âm: ${pronHit.issueVi || (pronHit.heardAs ? `nghe giống "${pronHit.heardAs}"` : pronHit.errorType || 'chưa rõ âm')}${phHint ? ` · Chuẩn: ${phHint}` : ''}`;
-          tokens.push(`<span class="ig-pron-err" title="${esc(tip)}">${esc(wRaw)}</span>`);
-        } else if (inLowConf(Number(curr.s || 0))) {
-          tokens.push(`<span class="ig-pron-low" title="Đoạn phát âm hơi mờ">${esc(wRaw)}</span>`);
-        } else {
-          tokens.push(esc(wRaw));
+      if (i > 0) {
+        const prev = stamps[i - 1];
+        const gap = Number(curr.s) - Number(prev.e);
+        const prevRaw = String(prev.w || '').trim();
+        const prevClean = prevRaw.replace(/[^a-z']/gi, '').toLowerCase();
+        const afterFunc = FUNC_SET.has(prevClean) && !/[.!?]$/.test(prevRaw);
+        if (gap >= 1.2) {
+          const tip = afterFunc ? `Dừng ${gap.toFixed(1)}s sau "${prevRaw}" (khựng tìm từ)` : `Dừng ngắt quãng ${gap.toFixed(1)}s`;
+          tokens.push(`<span class="ig-pause is-long" title="${esc(tip)}">...</span>`);
+        } else if (gap >= 0.65) {
+          const tip = afterFunc ? `Ngắt nhịp ${gap.toFixed(1)}s sau "${prevRaw}"` : `Ngắt nhịp ${gap.toFixed(1)}s`;
+          tokens.push(`<span class="ig-pause" title="${esc(tip)}">..</span>`);
         }
       }
-      bodyHtml = tokens.join(' ');
-    } else {
-      const words = rawText.split(/\s+/);
-      const tokens = [];
-      for (let i = 0; i < words.length; i++) {
-        const wRaw = words[i];
-        const wClean = wRaw.replace(/[^a-z']/gi, '').toLowerCase();
-        const prevClean = i > 0 ? words[i - 1].replace(/[^a-z']/gi, '').toLowerCase() : '';
-        const pronHit = pronMap.get(wClean);
-        if (wRaw === '...' || wRaw === '..') {
-          tokens.push(`<span class="ig-pause" title="Ngắt quãng">${esc(wRaw)}</span>`);
-        } else if (HARD_FILLER_RE.test(wClean)) {
-          tokens.push(`<span class="ig-filler" title="Từ đệm ngập ngừng">${esc(wRaw)}</span>`);
-        } else if (wClean && wClean === prevClean && wClean.length <= 10) {
-          tokens.push(`<span class="ig-stutter" title="Lặp từ / nói vấp">${esc(wRaw)}</span>`);
-        } else if (pronHit) {
-          const phHint = pronHit.targetIpa || '';
-          const tip = `Phát âm: ${pronHit.issueVi || pronHit.errorType || 'chưa rõ âm'}${phHint ? ` · Chuẩn: ${phHint}` : ''}`;
-          tokens.push(`<span class="ig-pron-err" title="${esc(tip)}">${esc(wRaw)}</span>`);
-        } else {
-          tokens.push(esc(wRaw));
-        }
+
+      const prevClean = i > 0 ? String(stamps[i - 1].w || '').replace(/[^a-z']/gi, '').toLowerCase() : '';
+      const isStutter = wClean && wClean === prevClean && wClean.length <= 10;
+      const pronItem = pronByWord.get(wClean);
+
+      if (HARD_FILLER_RE.test(wClean)) {
+        tokens.push(`<span class="ig-filler" title="Từ đệm ngập ngừng (${esc(wRaw)})">${esc(wRaw)}</span>`);
+      } else if (isStutter) {
+        tokens.push(`<span class="ig-stutter" title="Lặp từ / nói vấp">${esc(wRaw)}</span>`);
+      } else if (pronItem && !seenPron.has(wClean)) {
+        seenPron.add(wClean);
+        const isRep = Boolean(st.repaired[pronItem.id]);
+        const isOpen = st.openId === pronItem.id;
+        const inner = isRep && st.stage === 3
+          ? `<span class="ig-diff-old">${esc(wRaw)}</span><span class="ig-diff-new">${esc(st.fixes[pronItem.id] || pronItem.suggestedFix)}</span>`
+          : esc(wRaw);
+        tokens.push(`<span id="ig-hl-${st.rid}-${pronItem.id}" class="ig-hl ig-pron-err${isRep ? ' is-repaired' : ''}${isOpen ? ' is-open' : ''}" title="${esc(pronItem.issueVi)}" onclick="window.IeltsGrader._ui.open('${st.rid}',${pronItem.id},event)">${inner}<sup class="ig-hl-num" style="color:${isRep ? 'var(--ig-good)' : 'var(--ig-tr)'};">${pronItem.id}</sup></span>`);
+      } else if (inLowConf(Number(curr.s || 0))) {
+        tokens.push(`<span class="ig-pron-low" title="Đoạn phát âm hơi mờ">${esc(wRaw)}</span>`);
+      } else {
+        tokens.push(esc(wRaw));
       }
-      bodyHtml = tokens.join(' ');
     }
-
-    return `
-      <div class="ig-script-box">
-        <div class="ig-script-head">
-          <div class="ig-sec-lbl" style="margin-bottom:0;">Bản ghi lời nói thực tế</div>
-          <span class="ig-script-hint">Di chuột vào <em>.. / ...</em> (ngắt nghỉ), <em>um/uh</em> hoặc từ gạch chấm để xem chi tiết</span>
-        </div>
-        <div class="ig-script-body">${bodyHtml}</div>
-      </div>
-    `;
+    return `<p>${tokens.join(' ')}</p>`;
   }
 
-  function renderAnnotatedWritingEssayHtml(report) {
-    const rawText = String(report?.telemetry?.rawText || '').trim();
-    const errs = Array.isArray(report?.errors) ? report.errors : [];
-    if (!rawText || !errs.length) return '';
+  function renderInteractivePaperBody(st) {
+    const raw = String(st.report?.telemetry?.rawText || '').trim();
+    const isSpeaking = st.report?.skill === 'speaking';
+    const stamps = Array.isArray(st.report?.telemetry?.wordStamps) ? st.report.telemetry.wordStamps : [];
 
-    const lowText = rawText.toLowerCase();
-    const spans = [];
-    for (const e of errs) {
-      const needle = String(e?.original || '').trim();
-      if (needle.length < 3) continue;
-      const idx = lowText.indexOf(needle.toLowerCase());
-      if (idx < 0) continue;
-      const end = idx + needle.length;
-      const overlaps = spans.some((sp) => !(end <= sp.start || idx >= sp.end));
-      if (!overlaps) spans.push({ start: idx, end, err: e });
+    // Stage 3 Compare 2-column mode
+    if (st.stage === 3 && st.compareMode === 'side') {
+      const v2Text = rebuildRepairedText(st) || raw;
+      return `
+        <div class="ig-cmp-grid">
+          <div class="ig-cmp-col">
+            <div class="ig-cmp-lbl">Bài gốc ban đầu (V1)</div>
+            <div class="ig-cmp-txt">${esc(raw).replace(/\n/g, '<br>')}</div>
+          </div>
+          <div class="ig-cmp-col is-new">
+            <div class="ig-cmp-lbl">Bài em tự sửa &amp; nâng cấp (V2)</div>
+            <div class="ig-cmp-txt">${esc(v2Text).replace(/\n/g, '<br>')}</div>
+          </div>
+        </div>
+      `;
     }
-    if (!spans.length) return '';
-    spans.sort((a, b) => a.start - b.start);
+
+    // Speaking with Whisper word stamps -> preserve real .. / ... pauses & um/uh + clickable PR/errors
+    if (isSpeaking && stamps.length >= 3) {
+      return `<div class="ig-paper-body">${renderSpeakingTokensHtml(st)}</div>`;
+    }
+
+    if (!raw) return '';
+
+    // Filter spans visible at current sequential stage:
+    // Stage 1: ONLY Stage 1 errors + Strengths (Stage 2 locked & hidden until Stage 1 done!)
+    // Stage 2: Stage 1 repaired (green) + Stage 2 upgrades (highlighted!) + Strengths
+    // Stage 3: All repaired items rendered as inline before -> after diff!
+    const visibleSpans = st.items
+      .filter((it) => {
+        if (it.start < 0) return false;
+        if (it.isGood) return true;
+        if (st.stage === 1) return it.stage === 1;
+        return true; // Stage 2 & 3 show both Stage 1 (already repaired) and Stage 2
+      })
+      .sort((a, b) => a.start - b.start);
 
     let out = '';
-    let cursor = 0;
-    for (const sp of spans) {
-      if (sp.start > cursor) out += esc(rawText.slice(cursor, sp.start)).replace(/\n/g, '<br>');
-      const cat = String(sp.err.category || 'GRA').toUpperCase();
-      const tip = `[${cat}] ${sp.err.issueVi || ''}${sp.err.fix ? ` → Sửa: ${sp.err.fix}` : ''}`;
-      out += `<span class="ig-inline-err cat-${esc(cat)}" title="${esc(tip)}">${esc(rawText.slice(sp.start, sp.end))}</span>`;
-      cursor = sp.end;
-    }
-    if (cursor < rawText.length) out += esc(rawText.slice(cursor)).replace(/\n/g, '<br>');
+    let cur = 0;
+    for (const sp of visibleSpans) {
+      if (sp.start < cur) continue;
+      if (sp.start > cur) out += esc(raw.slice(cur, sp.start)).replace(/\n/g, '<br>');
+      const origTxt = raw.slice(sp.start, sp.end);
+      const isRep = Boolean(st.repaired[sp.id]);
+      const isOpen = st.openId === sp.id;
+      const fixTxt = String(st.fixes[sp.id] || '').trim();
+      const catCls = sp.isGood ? 'ig-hl-GOOD' : `ig-hl-${esc(sp.category)} ig-inline-err cat-${esc(sp.category)}`;
+      const numCol = isRep ? 'var(--ig-good)' : catVarColor(sp.category);
 
+      let inner = esc(origTxt);
+      if (isRep && fixTxt && !sp.isGood) {
+        inner = `<span class="ig-diff-old">${esc(origTxt)}</span><span class="ig-diff-new">${esc(fixTxt)}</span>`;
+      }
+      out += `<span id="ig-hl-${st.rid}-${sp.id}" class="ig-hl ${catCls}${isRep ? ' is-repaired' : ''}${isOpen ? ' is-open' : ''}" title="${esc(sp.issueVi)}" onclick="window.IeltsGrader._ui.open('${st.rid}',${sp.id},event)">${inner}<sup class="ig-hl-num" style="color:${numCol};">${sp.id}</sup></span>`;
+      cur = sp.end;
+    }
+    if (cur < raw.length) out += esc(raw.slice(cur)).replace(/\n/g, '<br>');
+
+    // Wrap paragraphs neatly
+    const paras = out.split(/(?:<br>\s*){2,}/).map((p) => `<p>${p}</p>`).join('');
+    return `<div class="ig-paper-body">${paras}</div>`;
+  }
+
+  function renderUnmatchedStageList(st) {
+    // Fallback list ONLY for items whose text could not be substring-matched inside rawText (rare edge case)
+    const activeStage = st.stage === 3 ? [1, 2] : [st.stage];
+    const unmatched = st.items.filter((it) => !it.isGood && it.start < 0 && activeStage.includes(it.stage));
+    if (!unmatched.length) return '';
     return `
-      <div class="ig-script-box">
-        <div class="ig-script-head">
-          <div class="ig-sec-lbl" style="margin-bottom:0;">Bài viết đã đánh dấu lỗi</div>
-          <span class="ig-script-hint">Di chuột vào cụm gạch chân để xem lỗi &amp; gợi ý sửa</span>
-        </div>
-        <div class="ig-script-body">${out}</div>
+      <div style="padding:0 18px 14px;display:flex;flex-direction:column;gap:6px;">
+        <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-3,#736d63);">Điểm cần tự sửa thêm (bấm để mở ô sửa)</div>
+        ${unmatched.map((it) => {
+          const isRep = Boolean(st.repaired[it.id]);
+          return `
+            <button type="button" class="ig-btn" onclick="window.IeltsGrader._ui.open('${st.rid}',${it.id},event)"
+              style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 11px;border-radius:10px;border:1px solid var(--border,#e5dfd2);background:${isRep ? 'var(--ig-good-bg)' : 'var(--surface-panel,#faf7f0)'};text-align:left;font-size:12.2px;color:var(--ink,#1f1e1b);">
+              <span><span class="ig-cat-pill ig-cat-${esc(it.category)}" style="margin-right:6px;">(${it.id}) ${esc(it.category)}</span>"${esc(it.original)}"</span>
+              <span style="font-weight:700;color:${isRep ? 'var(--ig-good)' : 'var(--accent,#2d5a3e)'};">${isRep ? 'Đã sửa' : 'Sửa ›'}</span>
+            </button>
+          `;
+        }).join('')}
       </div>
     `;
   }
 
-  function renderExaminerReportHtml(report, opts = {}) {
-    injectStyles();
-    if (!report) return '';
+  function renderPopoverHtml(st) {
+    if (!st.openId) return '';
+    const item = st.items.find((x) => x.id === st.openId);
+    if (!item) return '';
+    const stageItems = st.items.filter((x) => !x.isGood && (st.stage === 3 ? true : x.stage === st.stage));
+    const idxInStage = stageItems.findIndex((x) => x.id === item.id);
+    const isRep = Boolean(st.repaired[item.id]);
+    const hintOpen = Boolean(st.hintsOpen[item.id]);
+    const curVal = st.fixes[item.id] != null ? st.fixes[item.id] : '';
+
+    return `
+      <div id="ig-pop-${st.rid}" class="ig-pop" onclick="event.stopPropagation()" style="top:${st.popTop || 120}px;left:${st.popLeft || 20}px;">
+        <div class="ig-pop-top">
+          <div style="display:flex;align-items:center;gap:6px;min-width:0;">
+            <span class="ig-cat-pill ig-cat-${esc(item.category)}">(${item.id}) ${esc(item.category)}</span>
+            <span class="ig-pop-title">${item.isGood ? 'Điểm sáng trong bài' : (item.stage === 1 ? 'Bước 1 · Sửa cho đúng' : 'Bước 2 · Nâng cấp 7.5+')}</span>
+          </div>
+          <div class="ig-pop-nav">
+            ${!item.isGood && stageItems.length > 1 ? `
+              <button type="button" class="ig-btn ig-pop-nbtn" onclick="window.IeltsGrader._ui.step('${st.rid}',-1)" title="Điểm trước">‹</button>
+              <span style="font-size:11px;font-variant-numeric:tabular-nums;color:var(--ink-3,#736d63);padding:0 2px;">${Math.max(1, idxInStage + 1)}/${stageItems.length}</span>
+              <button type="button" class="ig-btn ig-pop-nbtn" onclick="window.IeltsGrader._ui.step('${st.rid}',1)" title="Điểm sau">›</button>
+            ` : ''}
+            <button type="button" class="ig-btn ig-pop-nbtn" onclick="window.IeltsGrader._ui.close('${st.rid}')" aria-label="Đóng">${SVG_ICONS.close}</button>
+          </div>
+        </div>
+
+        <p class="ig-pop-desc">${esc(item.issueVi)}</p>
+
+        ${!item.isGood ? `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:6px;border-top:1px solid var(--border,#e5dfd2);">
+            <span style="font-size:12px;font-weight:700;color:var(--accent,#2d5a3e);">${item.stage === 1 ? 'Tự viết lại cụm/câu cho đúng:' : 'Tự viết lại theo hướng Band 7.5+:'}</span>
+            <button type="button" class="ig-btn" onclick="window.IeltsGrader._ui.toggleHint('${st.rid}',${item.id})" style="border:none;background:none;font-size:11.5px;font-weight:700;color:var(--ink-3,#736d63);padding:0;">
+              ${hintOpen ? 'Ẩn gợi ý' : 'Cần gợi ý?'}
+            </button>
+          </div>
+          ${hintOpen ? `<div class="ig-pop-hint">${esc(item.hintVi)}</div>` : ''}
+          <textarea id="ig-ta-${st.rid}" class="ig-pop-ta" rows="2" placeholder="Gõ câu em tự sửa tại đây..." oninput="window.IeltsGrader._ui.draft('${st.rid}',${item.id},this.value)">${esc(curVal)}</textarea>
+          ${st.popErr ? `<div class="ig-pop-err">${esc(st.popErr)}</div>` : ''}
+          <div class="ig-pop-foot">
+            ${isRep
+              ? `<button type="button" class="ig-btn" onclick="window.IeltsGrader._ui.revert('${st.rid}',${item.id})" style="border:none;background:none;font-size:11.5px;font-weight:700;color:var(--ink-3,#736d63);padding:0;">Hoàn tác</button>`
+              : `<span style="font-size:11px;color:var(--ink-3,#736d63);">Sửa xong sẽ đối chiếu trực tiếp trên bài</span>`
+            }
+            <button type="button" class="ig-btn ig-cta" onclick="window.IeltsGrader._ui.save('${st.rid}',${item.id})">
+              <span>${isRep ? 'Cập nhật & sang điểm kế' : 'Lưu & sang điểm kế'}</span>${SVG_ICONS.arrowRight}
+            </button>
+          </div>
+        ` : `
+          <div style="padding:8px 10px;border-radius:9px;background:var(--ig-good-bg);color:var(--ig-good);font-size:12px;font-weight:600;">Giữ nguyên cách diễn đạt tốt này khi hoàn thiện Bản 2.</div>
+        `}
+      </div>
+    `;
+  }
+
+  function renderRubricMatrixHtml(st) {
+    const report = st.report;
+    const critOrder = report.skill === 'speaking' ? ['fc', 'lr', 'gra', 'pr'] : ['tr', 'cc', 'lr', 'gra'];
+    const v2 = st.v2Report;
+
+    return `
+      <div class="ig-rubric-grid">
+        ${critOrder.map((k) => {
+          const c = report.criteria?.[k] || {};
+          const v2c = v2?.criteria?.[k];
+          const short = c.short || k.toUpperCase();
+          const band = v2c?.band != null ? v2c.band : c.band;
+          const color = catVarColor(short);
+          const subs = buildFallbackSubScores(report, k, c);
+          const errCount = st.items.filter((it) => !it.isGood && it.category === short).length;
+          const goodList = (c.goodVi && c.goodVi.length) ? c.goodVi : [];
+          const fixList = (c.fixVi && c.fixVi.length) ? c.fixVi : [];
+
+          return `
+            <article id="ig-rcard-${st.rid}-${short}" class="ig-rcard">
+              <div style="display:flex;flex-direction:column;gap:11px;">
+                <div class="ig-rcard-head">
+                  <div style="min-width:0;">
+                    <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+                      <span class="ig-cat-pill ig-cat-${esc(short)}">${esc(short)}</span>
+                      <h4 class="ig-rcard-title">${esc(c.label || short)}</h4>
+                    </div>
+                    ${c.commentVi ? `<p class="ig-rcard-sub">${esc(c.commentVi)}</p>` : ''}
+                  </div>
+                  <div class="ig-rcard-score">
+                    ${band == null ? '—' : (v2c && c.band != null && v2c.band !== c.band ? `${c.band}→${v2c.band}` : `${band}.0`)}
+                  </div>
+                </div>
+
+                ${renderBandSegsHtml(band, color)}
+
+                <div class="ig-subs">
+                  ${subs.map((sub) => {
+                    const pct = Math.max(10, Math.min(100, Math.round((Number(sub.score) / 9) * 100)));
+                    const weak = Number(sub.score) < 6.0;
+                    return `
+                      <div class="ig-sub-row">
+                        <div class="ig-sub-top">
+                          <span>${esc(sub.label)}</span>
+                          <strong class="${weak ? 'is-weak' : ''}">${Number(sub.score).toFixed(1)}</strong>
+                        </div>
+                        <div class="ig-sub-track">
+                          <div class="ig-sub-fill" style="width:${pct}%;background:${weak ? 'var(--ig-gra)' : color};"></div>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+
+                ${c.blockerVi ? `
+                  <div class="ig-rcard-blocker">
+                    <span style="color:var(--ig-tr);margin-top:1px;flex-shrink:0;">${SVG_ICONS.info}</span>
+                    <span><strong style="color:var(--ink,#1f1e1b);">Rào cản +0.5 Band:</strong> ${esc(c.blockerVi)}</span>
+                  </div>
+                ` : ''}
+
+                ${(goodList.length || fixList.length) ? `
+                  <div class="ig-rcard-cols">
+                    <div>
+                      <div class="ig-rcard-clbl is-good">${SVG_ICONS.check}<span>Điểm làm tốt</span></div>
+                      <ul class="ig-rcard-ul">${goodList.map((g) => `<li>${esc(g)}</li>`).join('') || '<li>Giữ được độ rõ ý cơ bản.</li>'}</ul>
+                    </div>
+                    <div>
+                      <div class="ig-rcard-clbl is-fix">${SVG_ICONS.arrowDown}<span>Cần khắc phục</span></div>
+                      <ul class="ig-rcard-ul">${fixList.map((f) => `<li>${esc(f)}</li>`).join('') || '<li>Rà soát thêm lỗi nhỏ để bứt band.</li>'}</ul>
+                    </div>
+                  </div>
+                ` : ''}
+              </div>
+
+              ${(c.nextStepVi || errCount > 0) ? `
+                <div class="ig-rcard-foot">
+                  <span>${c.nextStepVi ? `<strong>Hướng bứt:</strong> ${esc(c.nextStepVi)}` : ''}</span>
+                  ${errCount > 0 ? `<button type="button" class="ig-btn ig-cta-ghost" onclick="window.IeltsGrader._ui.jumpCat('${st.rid}','${esc(short)}')">Soi ${errCount} lỗi ↑</button>` : ''}
+                </div>
+              ` : ''}
+            </article>
+          `;
+        }).join('')}
+      </div>
+    `;
+  }
+
+  function renderVocabTableHtml(st) {
+    const upgrades = st.report?.upgrades || [];
+    if (!upgrades.length) {
+      return `<div class="ig-overall">Chưa có mục từ vựng nâng cấp riêng — hãy hoàn thành Bước 1 &amp; 2 ngay trên tờ giấy bài làm.</div>`;
+    }
+    return `
+      <div class="ig-vtable-wrap">
+        <table class="ig-vtable">
+          <thead>
+            <tr>
+              <th>Em đã dùng</th>
+              <th>Gợi ý nâng cấp Band 7.5–8.0+</th>
+              <th>Lý do ghi điểm</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${upgrades.map((u) => `
+              <tr>
+                <td>"${esc(u.original)}"</td>
+                <td><strong>${esc(u.upgraded)}</strong></td>
+                <td>${esc(u.noteVi || '')}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  function buildReportInnerHtml(st) {
+    const report = st.report;
+    const opts = st.opts || {};
     const isAi = report.engine && !String(report.engine).startsWith('local');
     const modeTags = [];
     if (report.dualJudge) modeTags.push('Dual-Judge');
@@ -2020,133 +2544,470 @@
     const engineLabel = isAi
       ? `AI Examiner V2 · ${modeTags.length ? modeTags.join(' + ') : String(report.engine).split(':')[0].toUpperCase()}`
       : 'Chuẩn IELTS Cục Bộ (Cambridge Caps)';
+
     const critOrder = report.skill === 'speaking' ? ['fc', 'lr', 'gra', 'pr'] : ['tr', 'cc', 'lr', 'gra'];
     const tel = report.telemetry || {};
     const subMeta = report.skill === 'speaking'
-      ? `${tel.wordCount || 0} từ · ${tel.durationSec || 0}s · ${tel.wpm || 0} WPM${tel.hasAudio && tel.silentPausesOver1_2s ? ` · ${tel.silentPausesOver1_2s} lần dừng >1.2s` : ''}`
-      : `${tel.wordCount || 0} từ · ${tel.paragraphCount || 1} đoạn · ${tel.sentenceCount || 1} câu`;
+      ? `${tel.wordCount || 0} từ · ${tel.durationSec || 0}s · ${tel.wpm || 0} WPM${tel.hasAudio ? ' · Audio' : ' · Gõ chữ'}`
+      : `${tel.wordCount || 0} từ · ${tel.paragraphCount || 0} đoạn · ${tel.sentenceCount || 0} câu`;
+
+    const s1Items = st.items.filter((x) => !x.isGood && x.stage === 1);
+    const s2Items = st.items.filter((x) => !x.isGood && x.stage === 2);
+    const s1Done = s1Items.filter((x) => st.repaired[x.id]).length;
+    const s2Done = s2Items.filter((x) => st.repaired[x.id]).length;
+    const s1Complete = s1Items.length === 0 || s1Done >= s1Items.length;
+    const s2Complete = s2Items.length === 0 || s2Done >= s2Items.length;
+    const v2 = st.v2Report;
+    const displayOverall = v2?.overall != null ? v2.overall : (report.overall ?? report.overallBand ?? 5.0);
+    const hasRawText = Boolean(String(tel.rawText || '').trim()) || (Array.isArray(tel.wordStamps) && tel.wordStamps.length >= 3);
 
     return `
-      <div class="ig-report">
-        <div class="ig-head">
-          <div class="ig-band-wrap">
-            <div class="ig-band-badge ${bandToneClass(report.overall)}">
-              <span class="ig-band-num">${Number(report.overall || 0).toFixed(1)}</span>
-              <span class="ig-band-lbl">IELTS Band</span>
+      <!-- 1. EXECUTIVE SUMMARY HEADER -->
+      <div class="ig-head">
+        <div class="ig-head-left">
+          <div class="ig-head-meta">
+            <span class="ig-engine-pill ${isAi ? 'is-ai' : ''}">${esc(engineLabel)}</span>
+            <span>${esc(subMeta)}</span>
+          </div>
+          <h3 class="ig-head-title">${esc(opts.title || (report.skill === 'speaking' ? 'Báo cáo chấm IELTS Speaking' : 'Báo cáo chấm IELTS Writing'))}</h3>
+          ${report.overallCommentVi ? `<p class="ig-head-sub">${esc(report.overallCommentVi)}</p>` : ''}
+        </div>
+        <div class="ig-band-badge ${bandToneClass(displayOverall)}">
+          <span class="ig-band-lbl">${v2 ? 'Band Bản 2' : 'Band ước tính'}</span>
+          <span class="ig-band-num">${Number(displayOverall).toFixed(1)}</span>
+          ${v2 && report.overall != null ? `<span class="ig-band-delta">V1 ${Number(report.overall).toFixed(1)} → ${Number(v2.overall).toFixed(1)}</span>` : ''}
+        </div>
+      </div>
+
+      <!-- 4 CLICKABLE SEGMENTED SUMMARY BARS -->
+      <div class="ig-top4">
+        ${critOrder.map((k) => {
+          const c = report.criteria?.[k] || {};
+          const v2c = v2?.criteria?.[k];
+          const short = c.short || k.toUpperCase();
+          const b = v2c?.band != null ? v2c.band : c.band;
+          return `
+            <button type="button" class="ig-btn ig-top4-btn" onclick="window.IeltsGrader._ui.scrollCrit('${st.rid}','${esc(short)}')">
+              <div class="ig-top4-row">
+                <div style="display:flex;align-items:center;gap:6px;min-width:0;">
+                  <span class="ig-cat-pill ig-cat-${esc(short)}">${esc(short)}</span>
+                  <span class="ig-top4-name">${esc(c.label || short)}</span>
+                </div>
+                <span class="ig-top4-val">${b == null ? '—' : (v2c && c.band != null && v2c.band !== c.band ? `${c.band}→${v2c.band}` : `${b}.0`)}</span>
+              </div>
+              ${renderBandSegsHtml(b, catVarColor(short))}
+            </button>
+          `;
+        }).join('')}
+      </div>
+
+      ${report.nextBandBlockerVi ? `
+        <div class="ig-blocker-strip">
+          <span class="ig-blocker-ico">${SVG_ICONS.target}</span>
+          <div><strong>Điểm nghẽn #1 để bứt Band:</strong> ${esc(report.nextBandBlockerVi)}</div>
+        </div>
+      ` : ''}
+
+      ${report.capsApplied?.length ? `
+        <div class="ig-caps-box">
+          <div class="ig-caps-title">Quy tắc khóa trần Giám khảo đã kích hoạt (${report.capsApplied.length})</div>
+          ${report.capsApplied.map((cap) => `<div>• ${esc(cap)}</div>`).join('')}
+        </div>
+      ` : ''}
+
+      <!-- 2. INTERACTIVE ORIGINAL PAPER SHEET (STRICT SEQUENTIAL 2-STAGE REPAIR + DIRECT COMPARE — NO SAMPLE!) -->
+      ${hasRawText ? `
+        <div id="ig-paper-${st.rid}" class="ig-paper">
+          <div class="ig-stepper">
+            <div class="ig-step-pills">
+              <button type="button" class="ig-btn ig-step-pill ${st.stage === 1 ? 'is-active' : (s1Complete ? 'is-done' : '')}" onclick="window.IeltsGrader._ui.setStage('${st.rid}',1)">
+                ${s1Complete ? SVG_ICONS.check : ''}
+                <span>1. Sửa cho đúng (${s1Done}/${s1Items.length})</span>
+              </button>
+              <button type="button" class="ig-btn ig-step-pill ${st.stage === 2 ? 'is-active' : (!s1Complete ? 'is-locked' : (s2Complete && s2Items.length ? 'is-done' : ''))}" onclick="window.IeltsGrader._ui.setStage('${st.rid}',2)">
+                ${!s1Complete ? SVG_ICONS.lock : (s2Complete && s2Items.length ? SVG_ICONS.check : '')}
+                <span>2. Nâng cấp 7.5+ (${s2Done}/${s2Items.length})</span>
+              </button>
+              <button type="button" class="ig-btn ig-step-pill ${st.stage === 3 ? 'is-active' : (!s1Complete ? 'is-locked' : '')}" onclick="window.IeltsGrader._ui.setStage('${st.rid}',3)">
+                ${!s1Complete ? SVG_ICONS.lock : ''}
+                <span>3. So sánh Gốc ↔ Bản sửa</span>
+              </button>
+            </div>
+
+            ${st.stage === 3 ? `
+              <div class="ig-subtab-bar">
+                <button type="button" class="ig-btn ig-subtab ${st.compareMode === 'inline' ? 'is-active' : ''}" onclick="window.IeltsGrader._ui.setCompare('${st.rid}','inline')">Đối chiếu trên dòng</button>
+                <button type="button" class="ig-btn ig-subtab ${st.compareMode === 'side' ? 'is-active' : ''}" onclick="window.IeltsGrader._ui.setCompare('${st.rid}','side')">So sánh 2 cột</button>
+              </div>
+            ` : `
+              <button type="button" class="ig-btn" onclick="window.IeltsGrader._ui.startStage('${st.rid}')" style="border:none;background:none;font-size:12px;font-weight:700;color:var(--accent,#2d5a3e);display:inline-flex;align-items:center;gap:4px;">
+                <span>Sửa lần lượt</span>${SVG_ICONS.arrowRight}
+              </button>
+            `}
+          </div>
+
+          <div class="ig-paper-guide">
+            <span>${
+              st.stage === 1
+                ? 'Bước 1 (Bắt buộc): Bấm vào từng cụm đánh số trên bài để tự vá lỗi sai. Sửa xong hết mới mở Bước 2.'
+                : (st.stage === 2
+                    ? 'Bước 2 (Đã mở khóa): Bấm vào cụm còn cơ bản để tự nâng cấp từ vựng & cấu trúc lên Band 7.5–8.0+.'
+                    : 'Bước 3: Đối chiếu trực tiếp bài gốc (V1) với bài em tự sửa (V2) và chấm lại để đo mức tăng Band.')
+            }</span>
+          </div>
+
+          ${st.lockNotice ? `<div class="ig-paper-notice">${esc(st.lockNotice)}</div>` : ''}
+
+          ${renderInteractivePaperBody(st)}
+          ${renderUnmatchedStageList(st)}
+
+          ${v2 ? `
+            <div class="ig-v2-banner">
+              <div><strong>Kết quả Bản 2 em tự sửa:</strong> Band ${Number(report.overall || 0).toFixed(1)} → <strong>Band ${Number(v2.overall || 0).toFixed(1)}</strong></div>
+              <div style="font-size:11.8px;color:var(--ink-2,#4a463e);">${esc(v2.overallCommentVi || '')}</div>
+            </div>
+          ` : ''}
+
+          <div class="ig-paper-foot">
+            <div class="ig-legend">
+              <span><span class="ig-leg-swatch ig-hl-GRA"></span>Ngữ pháp</span>
+              <span><span class="ig-leg-swatch ig-hl-TR"></span>${report.skill === 'speaking' ? 'Âm cuối / PR' : (report.mode === 'task1' ? 'Số liệu / TA' : 'Logic / TR')}</span>
+              <span><span class="ig-leg-swatch ig-hl-LR"></span>Từ vựng / Nâng cấp</span>
+              <span><span class="ig-leg-swatch ig-hl-GOOD"></span>Đã sửa / Điểm sáng</span>
             </div>
             <div>
-              <div class="ig-head-title">${esc(opts.title || (report.skill === 'speaking' ? 'Chấm điểm IELTS Speaking Part 2' : (report.mode === 'body' ? 'Chấm điểm Đoạn Body IELTS' : 'Chấm điểm IELTS Writing Task 2')))}</div>
-              <div class="ig-head-sub">${esc(subMeta)} · Làm tròn chuẩn IELTS (.25 → .5 / .75 → +1)</div>
+              ${s1Complete ? `
+                <button type="button" class="ig-btn ig-cta" ${st.regrading ? 'disabled' : ''} onclick="window.IeltsGrader._ui.regradeV2('${st.rid}')">
+                  <span>${st.regrading ? 'Đang chấm lại Bản 2...' : (v2 ? 'Chấm lại Bản 2 lần nữa' : 'Chấm lại Bản 2 & So điểm')}</span>
+                </button>
+              ` : `
+                <span style="font-size:11.5px;color:var(--ink-3,#736d63);">Hoàn thành Bước 1 (${s1Done}/${s1Items.length}) để mở khóa Bước 2 &amp; So sánh</span>
+              `}
             </div>
           </div>
-          <span class="ig-engine-pill ${isAi ? 'is-ai' : ''}">${esc(engineLabel)}</span>
+
+          ${renderPopoverHtml(st)}
         </div>
+      ` : ''}
 
-        <div class="ig-crit-grid">
-          ${critOrder.map((k) => {
-            const item = report.criteria?.[k];
-            if (!item) return '';
-            const valStr = item.band == null ? 'N/A' : Number(item.band).toFixed(1);
-            return `
-              <div class="ig-crit-card">
-                <div class="ig-crit-top">
-                  <span class="ig-crit-short">${esc(item.short)}</span>
-                  <span class="ig-crit-val ${bandToneClass(item.band)}">${esc(valStr)}</span>
-                </div>
-                <div class="ig-crit-name">${esc(item.label)}</div>
-                ${item.commentVi ? `<div class="ig-crit-desc">${esc(item.commentVi)}</div>` : ''}
-              </div>
-            `;
-          }).join('')}
+      ${report.skill === 'speaking' ? `
+        <div class="ig-tel-strip">
+          <span class="ig-tel-chip">Tốc độ: ${tel.wpm || 0} WPM</span>
+          ${tel.meanLengthOfRun != null ? `<span class="ig-tel-chip">Chuỗi nói liền (MLR): ${tel.meanLengthOfRun} từ/nhịp</span>` : ''}
+          ${tel.functionWordPauses ? `<span class="ig-tel-chip">Khựng tìm từ: ${tel.functionWordPauses}</span>` : ''}
+          ${tel.rateStabilityScore != null ? `<span class="ig-tel-chip">Độ đều nhịp: ${tel.rateStabilityScore}/100</span>` : ''}
+          ${tel.pitchVarianceSemitones ? `<span class="ig-tel-chip">Ngữ điệu: ${tel.pitchVarianceSemitones} st</span>` : ''}
+          ${report.deepPronunciation?.accuracyScore != null ? `<span class="ig-tel-chip">Phát âm IPA: ${report.deepPronunciation.accuracyScore}/100</span>` : ''}
+          ${report.deepPronunciation?.finalConsonantScore != null ? `<span class="ig-tel-chip">Âm cuối (IPA): ${report.deepPronunciation.finalConsonantScore}/100</span>` : ''}
         </div>
+      ` : ''}
 
-        ${report.skill === 'speaking' ? `
-          <div class="ig-tel-strip">
-            <span class="ig-tel-chip">Tốc độ: ${tel.wpm || 0} WPM</span>
-            ${tel.meanLengthOfRun != null ? `<span class="ig-tel-chip">Chuỗi nói liền (MLR): ${tel.meanLengthOfRun} từ/nhịp</span>` : ''}
-            ${tel.hasAudio ? `<span class="ig-tel-chip">Dừng giữa câu (>1.2s): ${tel.midClausePauses || 0}</span>` : ''}
-            ${tel.functionWordPauses ? `<span class="ig-tel-chip">Khựng tìm từ: ${tel.functionWordPauses}</span>` : ''}
-            ${tel.rateStabilityScore != null ? `<span class="ig-tel-chip">Độ đều nhịp: ${tel.rateStabilityScore}/100</span>` : ''}
-            ${tel.pitchVarianceSemitones ? `<span class="ig-tel-chip">Ngữ điệu: ${tel.pitchVarianceSemitones} st</span>` : ''}
-            ${tel.acousticPausesPerMin != null ? `<span class="ig-tel-chip">Dừng âm học: ${tel.acousticPausesPerMin}/phút</span>` : ''}
-            ${report.deepPronunciation?.accuracyScore != null ? `<span class="ig-tel-chip">Phát âm IPA: ${report.deepPronunciation.accuracyScore}/100</span>` : ''}
-            ${report.deepPronunciation?.prosodyScore != null ? `<span class="ig-tel-chip">Ngữ điệu Lab: ${report.deepPronunciation.prosodyScore}/100</span>` : ''}
-            ${report.deepPronunciation?.finalConsonantScore != null ? `<span class="ig-tel-chip">Âm cuối (IPA): ${report.deepPronunciation.finalConsonantScore}/100</span>` : ''}
-            <span class="ig-tel-chip">Từ đệm: ${tel.fillerCount || 0} (${tel.totalFillerPct || 0}%)</span>
-            <span class="ig-tel-chip">Đa dạng ngữ pháp: ${tel.distinctGrammarFamilies || 0}/6 nhóm</span>
-            <span class="ig-tel-chip">Đa dạng từ (Guiraud): ${tel.guiraud || 0}</span>
-          </div>
-        ` : ''}
+      ${report.deepPronunciation?.mispronouncedWords?.length ? `
+        <div class="ig-overall" style="background:var(--ig-tr-bg);border-color:color-mix(in srgb,var(--ig-tr) 24%,transparent);">
+          <strong>Luyện phát âm &amp; âm cuối:</strong>
+          ${report.deepPronunciation.mispronouncedWords.map((w) => {
+            const phs = (w.weakPhonemes || []).map((p) => `/${p.phoneme}/`).join(' ');
+            const ipa = w.targetIpa ? ` ${w.targetIpa}` : (phs ? ` ${phs}` : '');
+            const detail = w.issueVi || (w.heardAs ? `nghe giống "${w.heardAs}"` : (w.accuracy != null ? `${w.accuracy}%` : w.errorType));
+            return `<strong>${esc(w.word)}</strong>${esc(ipa)} (${esc(detail)})`;
+          }).join(' · ')}
+        </div>
+      ` : ''}
 
-        ${report.nextBandBlockerVi ? `
-          <div class="ig-blocker-box"><strong>🎯 Điểm nghẽn #1 để bứt Band:</strong> ${esc(report.nextBandBlockerVi)}</div>
-        ` : ''}
+      <!-- 3. VISUAL 4-CRITERION RUBRIC MATRIX + VOCAB TABLE (NO FULL SAMPLE!) -->
+      <div class="ig-subtabs">
+        <div class="ig-subtab-bar">
+          <button type="button" class="ig-btn ig-subtab ${st.subTab === 'rubric' ? 'is-active' : ''}" onclick="window.IeltsGrader._ui.setSubTab('${st.rid}','rubric')">Chi tiết 4 tiêu chí</button>
+          <button type="button" class="ig-btn ig-subtab ${st.subTab === 'vocab' ? 'is-active' : ''}" onclick="window.IeltsGrader._ui.setSubTab('${st.rid}','vocab')">Từ vựng nâng cấp (${(report.upgrades || []).length})</button>
+        </div>
+        ${report.calibrationCheck ? `<span style="font-size:11.5px;color:var(--ink-3,#736d63);">${esc(report.calibrationCheck)}</span>` : ''}
+      </div>
 
-        ${report.capsApplied?.length ? `
-          <div class="ig-caps-box">
-            <div class="ig-caps-title">⚠ Quy tắc khóa trần Giám khảo đã kích hoạt (${report.capsApplied.length})</div>
-            ${report.capsApplied.map((cap) => `<div>• ${esc(cap)}</div>`).join('')}
-          </div>
-        ` : ''}
-
-        ${report.skill === 'speaking' ? renderAnnotatedSpeakingScriptHtml(report) : renderAnnotatedWritingEssayHtml(report)}
-
-        ${report.deepPronunciation?.mispronouncedWords?.length ? `
-          <div class="ig-overall" style="background:rgba(217,119,6,.06);border-left:3px solid #c26a19;">
-            <strong>Luyện phát âm &amp; âm cuối:</strong>
-            ${report.deepPronunciation.mispronouncedWords.map((w) => {
-              const phs = (w.weakPhonemes || []).map((p) => `/${p.phoneme}/`).join(' ');
-              const ipa = w.targetIpa ? ` ${w.targetIpa}` : (phs ? ` ${phs}` : '');
-              const detail = w.issueVi || (w.heardAs ? `nghe giống "${w.heardAs}"` : (w.accuracy != null ? `${w.accuracy}%` : w.errorType));
-              return `<strong>${esc(w.word)}</strong>${esc(ipa)} (${esc(detail)})`;
-            }).join(' · ')}
-          </div>
-        ` : ''}
-
-        ${report.calibrationCheck ? `<div class="ig-overall" style="background:rgba(52,130,110,.08);border-left:3px solid #2f8568;"><strong>📏 Đối chiếu bài mẫu Cambridge:</strong> ${esc(report.calibrationCheck)}</div>` : ''}
-
-        ${report.overallCommentVi ? `<div class="ig-overall"><strong>Nhận xét Giám khảo:</strong> ${esc(report.overallCommentVi)}</div>` : ''}
-
-        ${report.errors?.length ? `
-          <div>
-            <div class="ig-sec-lbl">Sửa lỗi cụ thể &amp; Nâng cấp Band 7.5–8.0+ (${report.errors.length})</div>
-            <div class="ig-err-list">
-              ${report.errors.map((e) => `
-                <div class="ig-err-item">
-                  <div>
-                    <span class="ig-err-tag">${esc(e.category)}</span>
-                    <span class="ig-err-orig">${esc(e.original)}</span>
-                    ${e.fix ? ` → <span class="ig-err-fix">${esc(e.fix)}</span>` : ''}
-                  </div>
-                  ${e.issueVi ? `<div class="ig-err-why">${esc(e.issueVi)}</div>` : ''}
-                </div>
-              `).join('')}
-            </div>
-          </div>
-        ` : ''}
-
-        ${report.upgrades?.length ? `
-          <div>
-            <div class="ig-sec-lbl">Nâng cấp diễn đạt lên Band 7.5–8.0+ (${report.upgrades.length})</div>
-            <div class="ig-upg-grid">
-              ${report.upgrades.map((u) => `
-                <div class="ig-upg-item">
-                  <div><span class="ig-upg-orig">"${esc(u.original)}"</span> → <span class="ig-upg-new">"${esc(u.upgraded)}"</span></div>
-                  ${u.noteVi ? `<div class="ig-err-why">${esc(u.noteVi)}</div>` : ''}
-                </div>
-              `).join('')}
-            </div>
-          </div>
-        ` : ''}
-
-        ${report.topUpgradesVi?.length ? `
-          <div>
-            <div class="ig-sec-lbl">Hướng cải thiện nhanh nhất để tăng Band</div>
-            <ul class="ig-up-list">${report.topUpgradesVi.map((u) => `<li>${esc(u)}</li>`).join('')}</ul>
-          </div>
-        ` : ''}
+      <div>
+        ${st.subTab === 'vocab' ? renderVocabTableHtml(st) : renderRubricMatrixHtml(st)}
       </div>
     `;
+  }
+
+  function rerenderInstance(rid) {
+    const st = _UI_STORE[rid];
+    if (!st || typeof document === 'undefined') return;
+    const host = document.getElementById(rid);
+    if (!host) return;
+    host.innerHTML = buildReportInnerHtml(st);
+    if (st.openId) {
+      positionInstancePopover(st);
+      const ta = document.getElementById(`ig-ta-${rid}`);
+      if (ta && typeof ta.focus === 'function') {
+        ta.focus();
+        try { ta.setSelectionRange(ta.value.length, ta.value.length); } catch (_) {}
+      }
+    }
+  }
+
+  function positionInstancePopover(st) {
+    if (typeof document === 'undefined' || !st.openId) return;
+    const pop = document.getElementById(`ig-pop-${st.rid}`);
+    const paper = document.getElementById(`ig-paper-${st.rid}`);
+    const hl = document.getElementById(`ig-hl-${st.rid}-${st.openId}`);
+    if (!pop || !paper || !hl) return;
+    if (typeof window !== 'undefined' && window.innerWidth <= 640) return;
+    const pRect = paper.getBoundingClientRect();
+    const hRect = hl.getBoundingClientRect();
+    const popW = pop.offsetWidth || 420;
+    const top = Math.max(48, (hRect.bottom - pRect.top) + 8);
+    let left = (hRect.left - pRect.left) + (hRect.width / 2) - (popW / 2);
+    left = Math.max(12, Math.min(left, Math.max(12, pRect.width - popW - 12)));
+    st.popTop = Math.round(top);
+    st.popLeft = Math.round(left);
+    pop.style.top = `${st.popTop}px`;
+    pop.style.left = `${st.popLeft}px`;
+  }
+
+  const _ui = {
+    getState(rid) { return _UI_STORE[rid] || null; },
+    setStage(rid, targetStage) {
+      const st = _UI_STORE[rid];
+      if (!st) return;
+      const s1Items = st.items.filter((x) => !x.isGood && x.stage === 1);
+      const s1Done = s1Items.filter((x) => st.repaired[x.id]).length;
+      const s1Complete = s1Items.length === 0 || s1Done >= s1Items.length;
+      if (targetStage > 1 && !s1Complete) {
+        st.lockNotice = `Chưa thể chuyển sang Bước ${targetStage}: em cần hoàn thành sửa hết ${s1Items.length - s1Done} lỗi ở Bước 1 (Sửa cho đúng) trước!`;
+        rerenderInstance(rid);
+        return false;
+      }
+      st.lockNotice = '';
+      st.stage = targetStage;
+      st.openId = null;
+      rerenderInstance(rid);
+      return true;
+    },
+    setCompare(rid, mode) {
+      const st = _UI_STORE[rid];
+      if (!st) return;
+      st.compareMode = mode === 'side' ? 'side' : 'inline';
+      st.openId = null;
+      rerenderInstance(rid);
+    },
+    setSubTab(rid, tab) {
+      const st = _UI_STORE[rid];
+      if (!st) return;
+      st.subTab = tab === 'vocab' ? 'vocab' : 'rubric';
+      rerenderInstance(rid);
+    },
+    open(rid, itemId, ev) {
+      if (ev && typeof ev.stopPropagation === 'function') ev.stopPropagation();
+      const st = _UI_STORE[rid];
+      if (!st) return;
+      const it = st.items.find((x) => x.id === itemId);
+      if (!it) return;
+      // Enforce sequential stage lock even if triggered programmatically
+      if (it.stage === 2) {
+        const s1Items = st.items.filter((x) => !x.isGood && x.stage === 1);
+        const s1Complete = s1Items.every((x) => st.repaired[x.id]);
+        if (!s1Complete) {
+          st.lockNotice = 'Hoàn thành Bước 1 (Sửa cho đúng) trước khi mở Bước 2 (Nâng cấp 7.5+)!';
+          rerenderInstance(rid);
+          return false;
+        }
+      }
+      st.lockNotice = '';
+      st.popErr = '';
+      st.openId = itemId;
+      rerenderInstance(rid);
+      return true;
+    },
+    close(rid) {
+      const st = _UI_STORE[rid];
+      if (!st) return;
+      st.openId = null;
+      st.popErr = '';
+      rerenderInstance(rid);
+    },
+    startStage(rid) {
+      const st = _UI_STORE[rid];
+      if (!st) return;
+      const next = st.items.find((x) => !x.isGood && x.stage === st.stage && !st.repaired[x.id])
+        || st.items.find((x) => !x.isGood && x.stage === st.stage);
+      if (next) _ui.open(rid, next.id);
+    },
+    step(rid, delta) {
+      const st = _UI_STORE[rid];
+      if (!st) return;
+      const list = st.items.filter((x) => !x.isGood && (st.stage === 3 ? true : x.stage === st.stage));
+      if (!list.length) return;
+      const idx = list.findIndex((x) => x.id === st.openId);
+      const next = list[(idx + delta + list.length) % list.length];
+      _ui.open(rid, next.id);
+    },
+    draft(rid, itemId, val) {
+      const st = _UI_STORE[rid];
+      if (!st) return;
+      st.fixes[itemId] = val;
+      st.popErr = '';
+    },
+    toggleHint(rid, itemId) {
+      const st = _UI_STORE[rid];
+      if (!st) return;
+      st.hintsOpen[itemId] = !st.hintsOpen[itemId];
+      rerenderInstance(rid);
+    },
+    save(rid, itemId) {
+      const st = _UI_STORE[rid];
+      if (!st) return false;
+      const item = st.items.find((x) => x.id === itemId);
+      if (!item || item.isGood) return false;
+      const val = String(st.fixes[itemId] || '').trim();
+      if (val.length < 2) {
+        st.popErr = 'Hãy tự gõ câu/cụm em sửa (hoặc mở "Cần gợi ý?" để xem hướng sửa) rồi bấm lưu nhé!';
+        rerenderInstance(rid);
+        return false;
+      }
+      st.popErr = '';
+      st.repaired[itemId] = true;
+
+      // Auto-advance sequentially: next item in same stage -> auto-unlock Stage 2 -> auto-open Stage 3 Compare!
+      const remSame = st.items.find((x) => !x.isGood && x.stage === st.stage && !st.repaired[x.id]);
+      if (remSame) {
+        st.openId = remSame.id;
+      } else if (st.stage === 1) {
+        const s2Items = st.items.filter((x) => !x.isGood && x.stage === 2);
+        if (s2Items.length > 0) {
+          st.stage = 2;
+          st.lockNotice = 'Tuyệt vời! Em đã sửa xong toàn bộ Bước 1 — Bước 2 (Nâng cấp 7.5+) đã tự động mở khóa.';
+          st.openId = s2Items[0].id;
+        } else {
+          st.stage = 3;
+          st.openId = null;
+          st.lockNotice = 'Hoàn thành! Hãy xem đối chiếu Bài gốc ↔ Bản em tự sửa và bấm Chấm lại Bản 2.';
+        }
+      } else if (st.stage === 2) {
+        st.stage = 3;
+        st.openId = null;
+        st.lockNotice = 'Hoàn thành cả 2 bước! Đối chiếu trực tiếp Bài gốc ↔ Bản em tự sửa bên dưới và bấm Chấm lại Bản 2.';
+      } else {
+        st.openId = null;
+      }
+      rerenderInstance(rid);
+      return true;
+    },
+    revert(rid, itemId) {
+      const st = _UI_STORE[rid];
+      if (!st) return;
+      delete st.repaired[itemId];
+      // If reverting a Stage 1 item while on Stage 2/3, smoothly return to Stage 1
+      const item = st.items.find((x) => x.id === itemId);
+      if (item && item.stage === 1 && st.stage > 1) st.stage = 1;
+      rerenderInstance(rid);
+    },
+    scrollCrit(rid, short) {
+      const st = _UI_STORE[rid];
+      if (!st || typeof document === 'undefined') return;
+      if (st.subTab !== 'rubric') {
+        st.subTab = 'rubric';
+        rerenderInstance(rid);
+      }
+      const el = document.getElementById(`ig-rcard-${rid}-${short}`);
+      if (el && typeof el.scrollIntoView === 'function') el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    },
+    jumpCat(rid, short) {
+      const st = _UI_STORE[rid];
+      if (!st) return;
+      const target = st.items.find((x) => !x.isGood && x.category === short && x.stage === st.stage)
+        || st.items.find((x) => !x.isGood && x.category === short && x.stage === 1);
+      if (typeof document !== 'undefined') {
+        const paper = document.getElementById(`ig-paper-${rid}`);
+        if (paper && typeof paper.scrollIntoView === 'function') paper.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+      if (target) {
+        if (target.stage === 1 && st.stage !== 1) st.stage = 1;
+        _ui.open(rid, target.id);
+      }
+    },
+    async regradeV2(rid) {
+      const st = _UI_STORE[rid];
+      if (!st || st.regrading) return;
+      const v2Text = rebuildRepairedText(st);
+      if (!v2Text) return;
+      st.regrading = true;
+      st.stage = 3;
+      st.openId = null;
+      rerenderInstance(rid);
+      try {
+        const ctx = st.report._regradeContext || {};
+        let newRep = null;
+        if (st.report.skill === 'speaking') {
+          newRep = await gradeSpeaking({
+            part: ctx.part || st.report.telemetry?.part || 2,
+            cueTitle: ctx.cueTitle || '',
+            cueBullets: ctx.cueBullets || [],
+            curriculumContext: ctx.curriculumContext || '',
+            text: v2Text,
+            acoustic: { hasAudio: false },
+          });
+        } else {
+          newRep = await gradeWriting({
+            mode: ctx.mode || st.report.mode || 'essay',
+            prompt: ctx.prompt || '',
+            imageUrl: ctx.imageUrl || '',
+            taskTitle: ctx.taskTitle || '',
+            curriculumContext: ctx.curriculumContext || '',
+            text: v2Text,
+          });
+        }
+        st.v2Report = newRep;
+        st.lockNotice = '';
+      } catch (err) {
+        st.lockNotice = `Không chấm lại được Bản 2 lúc này: ${err?.message || 'lỗi kết nối'}`;
+      } finally {
+        st.regrading = false;
+        rerenderInstance(rid);
+      }
+    },
+  };
+
+  if (typeof document !== 'undefined' && typeof document.addEventListener === 'function' && !global.__igV3DocBound) {
+    global.__igV3DocBound = true;
+    document.addEventListener('click', (e) => {
+      if (e.target && e.target.closest && (e.target.closest('.ig-pop') || e.target.closest('.ig-hl'))) return;
+      Object.keys(_UI_STORE).forEach((rid) => {
+        if (_UI_STORE[rid]?.openId) _ui.close(rid);
+      });
+    });
+  }
+
+  function renderExaminerReportHtml(report, opts = {}) {
+    injectStyles();
+    if (!report) return '';
+    const rid = `ig_r_${++_UI_SEQ}`;
+    const items = buildSequentialItems(report);
+    const hasStage1 = items.some((x) => !x.isGood && x.stage === 1);
+    const hasStage2 = items.some((x) => !x.isGood && x.stage === 2);
+    const initialStage = hasStage1 ? 1 : (hasStage2 ? 2 : 3);
+
+    const st = {
+      rid,
+      report,
+      opts,
+      items,
+      stage: initialStage,
+      compareMode: 'inline',
+      subTab: 'rubric',
+      openId: null,
+      fixes: Object.create(null),
+      repaired: Object.create(null),
+      hintsOpen: Object.create(null),
+      lockNotice: '',
+      popErr: '',
+      popTop: 120,
+      popLeft: 20,
+      regrading: false,
+      v2Report: null,
+    };
+    _UI_STORE[rid] = st;
+
+    return `<div id="${rid}" class="ig-report">${buildReportInnerHtml(st)}</div>`;
   }
 
   const API = {
@@ -2161,6 +3022,7 @@
     gradeSpeaking,
     renderLoadingHtml,
     renderExaminerReportHtml,
+    _ui,
   };
 
   global.IeltsGrader = API;

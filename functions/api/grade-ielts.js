@@ -176,7 +176,9 @@ CALIBRATED CAMBRIDGE EXAMINER PROTOCOL (NEITHER INFLATED NOR OVERLY PUNITIVE):
 2. GRAMMAR-ONLY SENTENCE AUDIT FIRST (CRITICAL): Inspect numbered sentences S1..Sn and populate \`sentenceAudit\` listing ONLY sentences with a clear GRAMMATICAL error (\`category: "GRA"\` — broken clause, SVA, wrong verb tense/form, serious preposition/article breakdown, e.g. "before diverged", "with X witnessed", "numbers ... was", "because...so..."). Do NOT count purely stylistic or lexical word-choice preferences as GRA errors.
 3. STEP 4 COMPARATIVE CALIBRATION (MANDATORY): Directly compare the student's script against the OFFICIAL CAMBRIDGE CALIBRATION ANCHORS provided. If clearly stronger than a Band 6.0–6.5 anchor, score >=7.0! State in \`calibrationCheck\` which anchor it resembles and whether it sits ABOVE, BELOW, or AT that anchor and why.
 4. ANTI-HALO & ANTI-THESAURUS ILLUSION: Score TR/TA, CC, LR, and GRA strictly independently as WHOLE BAND INTEGERS (1 to 9). Penalize forced C2 clichés ("double-edged sword", "in a nutshell", "every coin has two sides").
-5. LOGIC & COHERENCE AUDIT: Actively check for logic jumps (jumping from cause A directly to conclusion C without mechanism B) and missing halves of two-part/discuss-both-views prompts.
+5. LOGIC & COHERENCE AUDIT (STRICT TASK 1 VS TASK 2 RULE):
+   - For Task 2 (\`mode === "essay"\` or \`"body"\`): Actively catch A -> C logic jumps (jumping from cause A directly to conclusion C without mechanism B -> TR/CC error!) and missing halves of two-part/discuss-both-views prompts.
+   - For Task 1 (\`mode === "task1"\`): NEVER demand speculative A -> B -> C explanations outside the chart (official IELTS Key Assessment Criteria forbid speculation beyond given data!). Only audit Overview quality, chart data accuracy, comparisons, and objective reporting tone.
 6. TRUST PROVIDED TELEMETRY: Do NOT recount words or paragraphs yourself; trust the objective telemetry JSON provided.
 7. TASK 1 VISION & GROUND-TRUTH VERIFICATION:
    - If mode === "task1": evaluate strictly as IELTS Academic Writing Task 1 (150+ words, Intro / Overview / Body 1–2). Use \`criteria.tr\` for Task Achievement (TA). NEVER penalize for lacking personal opinion!
@@ -209,26 +211,36 @@ Return ONLY valid JSON (no markdown fences) matching this exact schema:
     "informalToneDetected": true | false,
     "errorFreeSentenceRatio": <number 0.0 to 1.0>
   },
-  "calibrationCheck": "<1-2 câu tiếng Việt hoặc Anh nêu rõ bài này giống mẫu Cambridge nào nhất và cao/thấp hơn vì sao>",
+  "calibrationCheck": "<1-2 câu tiếng Việt nêu rõ bài này giống mẫu Cambridge nào nhất và cao/thấp hơn vì sao>",
+  "nextBandBlockerVi": "<1 câu ngắn chỉ đích danh rào cản #1 (negative feature theo May 2023) đang chặn học sinh lên +0.5/+1.0 Band>",
   "criteria": {
-    "tr": { "band": <integer 1-9>, "commentVi": "<2 câu tiếng Việt nhận xét sắc bén, nêu rõ bằng chứng bám đề & độ sâu lập luận / độ chính xác số liệu>" },
-    "cc": { "band": <integer 1-9>, "commentVi": "<2 câu tiếng Việt nhận xét bố cục, chia đoạn, mạch nối & lỗi nhảy cóc logic nếu có>" },
-    "lr": { "band": <integer 1-9>, "commentVi": "<2 câu tiếng Việt nhận xét collocation, độ chính xác từ vựng, lặp từ & chính tả>" },
-    "gra": { "band": <integer 1-9>, "commentVi": "<2 câu tiếng Việt nhận xét độ đa dạng câu phức & mật độ câu sạch lỗi>" }
+    "tr": { "band": <integer 1-9>, "commentVi": "<2 câu tiếng Việt nhận xét sắc bén>", "blockerVi": "<1 câu rào cản +0.5 Band ở tiêu chí này>", "goodVi": ["<điểm làm tốt 1>", "<điểm làm tốt 2>"], "fixVi": ["<điểm cần khắc phục 1>", "<điểm cần khắc phục 2>"], "nextStepVi": "<1 câu hướng bứt band>", "subScores": [{"label": "<tên chỉ số phụ ngắn>", "score": <number 1.0-9.0>}] },
+    "cc": { "band": <integer 1-9>, "commentVi": "<2 câu tiếng Việt nhận xét bố cục, mạch nối>", "blockerVi": "<1 câu rào cản +0.5 Band>", "goodVi": ["<tốt 1>", "<tốt 2>"], "fixVi": ["<sửa 1>", "<sửa 2>"], "nextStepVi": "<1 câu hướng bứt band>", "subScores": [{"label": "<tên chỉ số phụ>", "score": <number 1.0-9.0>}] },
+    "lr": { "band": <integer 1-9>, "commentVi": "<2 câu tiếng Việt nhận xét từ vựng, collocation>", "blockerVi": "<1 câu rào cản +0.5 Band>", "goodVi": ["<tốt 1>", "<tốt 2>"], "fixVi": ["<sửa 1>", "<sửa 2>"], "nextStepVi": "<1 câu hướng bứt band>", "subScores": [{"label": "<tên chỉ số phụ>", "score": <number 1.0-9.0>}] },
+    "gra": { "band": <integer 1-9>, "commentVi": "<2 câu tiếng Việt nhận xét câu phức & lỗi ngữ pháp>", "blockerVi": "<1 câu rào cản +0.5 Band>", "goodVi": ["<tốt 1>", "<tốt 2>"], "fixVi": ["<sửa 1>", "<sửa 2>"], "nextStepVi": "<1 câu hướng bứt band>", "subScores": [{"label": "<tên chỉ số phụ>", "score": <number 1.0-9.0>}] }
   },
   "errors": [
     {
-      "original": "<exact erroneous phrase/sentence from student text>",
+      "original": "<exact erroneous phrase/sentence from student text (Stage 1: Sửa cho ĐÚNG)>",
       "category": "TR" | "CC" | "LR" | "GRA",
       "issueVi": "<giải thích ngắn gọn vì sao sai hoặc bị trừ điểm theo chuẩn IELTS>",
-      "fix": "<câu/cụm sửa lại tự nhiên chuẩn Band 7.5-8.0+>"
+      "hintVi": "<gợi ý hướng tư duy giúp học sinh TỰ sửa mà chưa lộ hết đáp án>",
+      "fix": "<câu/cụm sửa chuẩn xác>"
     }
   ],
   "upgrades": [
     {
-      "original": "<cụm từ hoặc câu còn cơ bản trong bài học sinh>",
+      "original": "<cụm từ hoặc câu KHÔNG sai nhưng còn cơ bản (Stage 2: Nâng cấp 7.5–8.0+)>",
+      "category": "LR" | "GRA",
+      "hintVi": "<gợi ý hướng nâng cấp từ vựng/cấu trúc để học sinh tự viết lại>",
       "upgraded": "<cách diễn đạt học thuật tự nhiên Band 7.5–8.0+>",
       "noteVi": "<lý do cụm mới giúp tăng điểm LR/GRA>"
+    }
+  ],
+  "strengths": [
+    {
+      "original": "<1–2 câu/cụm hay nguyên văn trong bài học sinh (Điểm sáng)>",
+      "noteVi": "<giải thích ngắn vì sao cụm này ghi điểm>"
     }
   ],
   "topUpgradesVi": [
@@ -291,17 +303,18 @@ Return ONLY valid JSON (no markdown fences) matching this exact schema:
   },
   "calibrationCheck": "<1-2 câu tiếng Việt giải thích vì sao bài nói dừng ở mức Band này thay vì cao hơn/thấp hơn 0.5-1.0 Band>",
   "criteria": {
-    "fc": { "band": <integer 1-9>, "commentVi": "<2 câu tiếng Việt nhận xét sắc bén độ trôi chảy, loại ngập ngừng (tìm ý vs tìm từ), nhịp nói & độ phát triển ý đúng Part>" },
-    "lr": { "band": <integer 1-9>, "commentVi": "<2 câu tiếng Việt nhận xét độ linh hoạt từ vựng, collocation/idiom, khả năng paraphrase & độ lặp từ>" },
-    "gra": { "band": <integer 1-9>, "commentVi": "<2 câu tiếng Việt nhận xét độ đa dạng cấu trúc câu phức, chia thì & tỷ lệ câu không lỗi>" },
-    "pr": { "band": <integer 1-9 or null if no audio>, "commentVi": "<2 câu tiếng Việt nhận xét phát âm âm cuối, trọng âm, ngữ điệu từ audio gốc hoặc ghi rõ chưa thu âm>" }
+    "fc": { "band": <integer 1-9>, "commentVi": "<2 câu tiếng Việt nhận xét độ trôi chảy, ngập ngừng, mạch ý>", "blockerVi": "<1 câu rào cản +0.5 Band>", "goodVi": ["<tốt 1>", "<tốt 2>"], "fixVi": ["<sửa 1>", "<sửa 2>"], "nextStepVi": "<1 câu hướng bứt band>", "subScores": [{"label": "<tên chỉ số phụ>", "score": <number 1.0-9.0>}] },
+    "lr": { "band": <integer 1-9>, "commentVi": "<2 câu tiếng Việt nhận xét từ vựng, collocation/idiom, paraphrase>", "blockerVi": "<1 câu rào cản +0.5 Band>", "goodVi": ["<tốt 1>", "<tốt 2>"], "fixVi": ["<sửa 1>", "<sửa 2>"], "nextStepVi": "<1 câu hướng bứt band>", "subScores": [{"label": "<tên chỉ số phụ>", "score": <number 1.0-9.0>}] },
+    "gra": { "band": <integer 1-9>, "commentVi": "<2 câu tiếng Việt nhận xét câu phức, chia thì, câu sạch lỗi>", "blockerVi": "<1 câu rào cản +0.5 Band>", "goodVi": ["<tốt 1>", "<tốt 2>"], "fixVi": ["<sửa 1>", "<sửa 2>"], "nextStepVi": "<1 câu hướng bứt band>", "subScores": [{"label": "<tên chỉ số phụ>", "score": <number 1.0-9.0>}] },
+    "pr": { "band": <integer 1-9 or null if no audio>, "commentVi": "<2 câu tiếng Việt nhận xét âm cuối, trọng âm, ngữ điệu từ audio gốc>", "blockerVi": "<1 câu rào cản +0.5 Band>", "goodVi": ["<tốt 1>", "<tốt 2>"], "fixVi": ["<sửa 1>", "<sửa 2>"], "nextStepVi": "<1 câu hướng bứt band>", "subScores": [{"label": "<tên chỉ số phụ>", "score": <number 1.0-9.0>}] }
   },
   "errors": [
     {
-      "original": "<exact erroneous spoken phrase/utterance>",
+      "original": "<exact erroneous spoken phrase/utterance (Stage 1: Sửa cho ĐÚNG)>",
       "category": "FC" | "LR" | "GRA" | "PR",
       "issueVi": "<giải thích ngắn gọn lỗi nói cần sửa theo chuẩn Cambridge>",
-      "fix": "<cách diễn đạt văn nói tự nhiên chuẩn Band 7.5–8.0+>"
+      "hintVi": "<gợi ý hướng tự sửa ngắn gọn cho học sinh>",
+      "fix": "<cách diễn đạt văn nói chuẩn xác>"
     }
   ],
   "pronunciationLab": {
@@ -320,9 +333,17 @@ Return ONLY valid JSON (no markdown fences) matching this exact schema:
   },
   "upgrades": [
     {
-      "original": "<câu/cụm nói còn cơ bản trong transcript>",
+      "original": "<câu/cụm nói KHÔNG sai nhưng còn cơ bản (Stage 2: Nâng cấp 7.5–8.0+)>",
+      "category": "LR" | "GRA",
+      "hintVi": "<gợi ý cách nói tự nhiên hơn để học sinh tự tập nói>",
       "upgraded": "<cách nói tự nhiên chuẩn Band 7.5–8.0+>",
       "noteVi": "<giải thích ngắn vì sao tự nhiên & ghi điểm hơn>"
+    }
+  ],
+  "strengths": [
+    {
+      "original": "<1–2 cụm nói hay nguyên văn trong bài>",
+      "noteVi": "<giải thích ngắn vì sao cụm này ghi điểm>"
     }
   ],
   "nextBandBlockerVi": "<1 câu ngắn chỉ đích danh rào cản #1 đang chặn thí sinh lên +0.5/+1.0 Band>",
@@ -462,6 +483,25 @@ function normalizeBandInt(val, allowNull) {
   return Math.max(1, Math.min(9, Math.round(n)));
 }
 
+function sanitizeCriterionDetail(rawCrit, bandVal, fallbackComment = '') {
+  const safeList = (arr) => (Array.isArray(arr) ? arr.slice(0, 3).map((x) => String(x || '').trim().slice(0, 180)).filter(Boolean) : []);
+  const subScores = Array.isArray(rawCrit?.subScores)
+    ? rawCrit.subScores.slice(0, 4).map((s) => ({
+        label: String(s?.label || '').trim().slice(0, 42),
+        score: Number.isFinite(Number(s?.score)) ? Math.max(1, Math.min(9, Math.round(Number(s.score) * 2) / 2)) : null,
+      })).filter((s) => s.label && s.score !== null)
+    : [];
+  return {
+    band: bandVal,
+    commentVi: String(rawCrit?.commentVi || fallbackComment).trim().slice(0, 420),
+    blockerVi: String(rawCrit?.blockerVi || '').trim().slice(0, 260),
+    goodVi: safeList(rawCrit?.goodVi),
+    fixVi: safeList(rawCrit?.fixVi),
+    nextStepVi: String(rawCrit?.nextStepVi || '').trim().slice(0, 220),
+    subScores,
+  };
+}
+
 export function sanitizeParsedGrade(parsed, skill, hasAudio, sentenceCount = 0, hasNativeAudio = false) {
   const c = parsed.criteria || {};
   const checklist = { ...(parsed.checklist || {}) };
@@ -495,15 +535,24 @@ export function sanitizeParsedGrade(parsed, skill, hasAudio, sentenceCount = 0, 
           original: String(e?.original || '').slice(0, 240),
           category: String(e?.category || 'GRA').toUpperCase(),
           issueVi: String(e?.issueVi || '').slice(0, 300),
+          hintVi: String(e?.hintVi || '').slice(0, 240),
           fix: String(e?.fix || '').slice(0, 260),
         })).filter((e) => e.original && (e.issueVi || e.fix))
       : [],
     upgrades: Array.isArray(parsed.upgrades)
       ? parsed.upgrades.slice(0, 5).map((u) => ({
           original: String(u?.original || '').slice(0, 220),
+          category: String(u?.category || 'LR').toUpperCase(),
+          hintVi: String(u?.hintVi || '').slice(0, 240),
           upgraded: String(u?.upgraded || '').slice(0, 260),
           noteVi: String(u?.noteVi || '').slice(0, 220),
         })).filter((u) => u.original && u.upgraded)
+      : [],
+    strengths: Array.isArray(parsed.strengths)
+      ? parsed.strengths.slice(0, 3).map((st) => ({
+          original: String(st?.original || '').trim().slice(0, 220),
+          noteVi: String(st?.noteVi || '').trim().slice(0, 220),
+        })).filter((st) => st.original)
       : [],
     pronunciationLab: (skill === 'speaking' && hasNativeAudio && parsed.pronunciationLab && typeof parsed.pronunciationLab === 'object')
       ? {
@@ -535,8 +584,6 @@ export function sanitizeParsedGrade(parsed, skill, hasAudio, sentenceCount = 0, 
     let ccBand = normalizeBandInt(c.cc?.band, false);
     const lrBand = normalizeBandInt(c.lr?.band, false);
     // V2.6 Empirical CC Consistency Floors (May 2023 Descriptors):
-    // Clear logical paragraphing + no logic gaps + no heavy mechanical linkers/templates warrants CC >= 7 on Band 6+ essays;
-    // On-topic readable sequential scripts (TR >= 5) should not be crushed to CC = 4.
     if (sentenceCount >= 8 && ccBand === 6 && trBand >= 6
         && checklist.eachParagraphClearTopic === true
         && checklist.logicGapsFound === false
@@ -546,8 +593,7 @@ export function sanitizeParsedGrade(parsed, skill, hasAudio, sentenceCount = 0, 
     } else if (sentenceCount >= 6 && ccBand === 4 && trBand >= 5 && checklist.offTopicSeverity === 'none') {
       ccBand = 5;
     }
-    // V2.5 Empirical GRA Anti-Deflation Floors (calibrated directly on 8 held-out Cambridge 4-criterion scripts:
-    // lifts GRA Exact from 25% -> 75% and reduces MAE from 0.75 -> 0.25 without inflating weak Band 4-5 scripts!)
+    // V2.5 Empirical GRA Anti-Deflation Floors (May 2023 Descriptors):
     const efrVal = Number(checklist.computedErrorFreeRatio);
     if (Number.isFinite(efrVal) && sentenceCount >= 8) {
       if (efrVal >= 0.70 && graBand === 6 && trBand >= 6 && ccBand >= 6) {
@@ -557,18 +603,16 @@ export function sanitizeParsedGrade(parsed, skill, hasAudio, sentenceCount = 0, 
       }
     }
     out.criteria = {
-      tr: { band: trBand, commentVi: String(c.tr?.commentVi || '').trim() },
-      cc: { band: ccBand, commentVi: String(c.cc?.commentVi || '').trim() },
-      lr: { band: lrBand, commentVi: String(c.lr?.commentVi || '').trim() },
-      gra: { band: graBand, commentVi: String(c.gra?.commentVi || '').trim() },
+      tr: sanitizeCriterionDetail(c.tr, trBand),
+      cc: sanitizeCriterionDetail(c.cc, ccBand),
+      lr: sanitizeCriterionDetail(c.lr, lrBand),
+      gra: sanitizeCriterionDetail(c.gra, graBand),
     };
   } else {
     const fcBand = normalizeBandInt(c.fc?.band, false);
     const lrBand = normalizeBandInt(c.lr?.band, false);
     const graBand = normalizeBandInt(c.gra?.band, false);
     let prBand = hasAudio ? normalizeBandInt(c.pr?.band, true) : null;
-    // V2.6 Speaking PR Acoustic Consistency Gate (verified on 8 official IELTS.org Speaking audios Band 5.0 -> 9.0,
-    // lifting PR Exact Match from 50% -> 75% and halving MAE from 0.50 -> 0.25):
     const plab = out.pronunciationLab;
     if (prBand !== null && plab) {
       const fcs = plab.finalConsonantScore;
@@ -581,13 +625,10 @@ export function sanitizeParsedGrade(parsed, skill, hasAudio, sentenceCount = 0, 
       }
     }
     out.criteria = {
-      fc: { band: fcBand, commentVi: String(c.fc?.commentVi || '').trim() },
-      lr: { band: lrBand, commentVi: String(c.lr?.commentVi || '').trim() },
-      gra: { band: graBand, commentVi: String(c.gra?.commentVi || '').trim() },
-      pr: {
-        band: prBand,
-        commentVi: String(c.pr?.commentVi || (hasAudio ? '' : 'Chưa có bản ghi âm — không chấm khống tiêu chí Pronunciation từ văn bản gõ.')).trim(),
-      },
+      fc: sanitizeCriterionDetail(c.fc, fcBand),
+      lr: sanitizeCriterionDetail(c.lr, lrBand),
+      gra: sanitizeCriterionDetail(c.gra, graBand),
+      pr: sanitizeCriterionDetail(c.pr, prBand, hasAudio ? '' : 'Chưa có bản ghi âm — không chấm khống tiêu chí Pronunciation từ văn bản gõ.'),
     };
   }
   return out;
@@ -606,6 +647,7 @@ export function mergeDualJudgeWriting(primary, secondary) {
     const weighted = 0.55 * pB + 0.45 * sB;
     const band = Math.max(1, Math.min(9, Math.floor(weighted + 0.5)));
     mergedCriteria[k] = {
+      ...primary.criteria[k],
       band,
       commentVi: primary.criteria[k].commentVi || secondary.criteria[k].commentVi || '',
     };
