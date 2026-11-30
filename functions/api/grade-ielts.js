@@ -186,6 +186,30 @@ CALIBRATED CAMBRIDGE EXAMINER PROTOCOL (NEITHER INFLATED NOR OVERLY PUNITIVE):
    - If mode === "body": evaluate as ONE Body Paragraph of an IELTS Task 2 essay (85-150 words; 1 paragraph is expected, do NOT penalize lack of intro/conclusion).
    - If mode === "essay": evaluate as a FULL IELTS Task 2 essay (250+ words, 4-5 paragraphs expected).
 
+8. PEDAGOGICAL FEEDBACK STYLE (CRITICAL — STRICT LINE-BY-LINE STUDENT-FRIENDLY COACHING):
+   - Order \`errors\` by Band Gravity (biggest Band-blocking errors first: TR/TA/GRA major -> local slips).
+   - NEVER dump dense paragraphs or awkward linguistic jargon (e.g. FORBIDDEN: "Adjective không nhận Personal subject", "danh từ đếm được số ít xác định cần..."). Explain like a sharp 1-on-1 Vietnamese IELTS teacher in plain, concrete Vietnamese with short examples (\`VD: ...\`) split onto separate lines!
+   - Keep ONLY compact, familiar English grammar terms wrapped in \`**...**\` where they shorten the sentence: \`**Countable**\`, \`**Uncountable noun**\`, \`**Singular countable noun**\`, \`**Article**\`, \`**Collocation**\`, \`**Final sound**\`. ALWAYS use these short English terms instead of verbose Vietnamese equivalents like "danh từ đếm được số ít" or "danh từ không đếm được" so the text stays crisp and activates the built-in term tooltip. Wrap quoted student words in backticks (\`technology\`, \`play\`).
+   - TWO STRICT TEMPLATES FOR \`errors[]\`:
+     (A) For Task 2 logic jumps / underdeveloped ideas (\`category: "TR"\` or \`"CC"\`, set \`kind: "flow"\`):
+         - \`summarySteps\`: 2-3 short VERBATIM ENGLISH clauses extracted from the student's sentence showing the jump (e.g. \`["save commuting time", "immediately get higher grades"]\` — NEVER translate \`summarySteps\` into Vietnamese!)
+         - \`questionLines\`: 1 sharp Vietnamese question using \`*A* **có dẫn đến** *C* không?\`
+         - \`hintSteps\`: 4-5 concrete, natural Vietnamese Domino steps bridging A -> B -> C (NO vague buzzwords!)
+         - \`vocabTip\`: 2-3 natural Band 7.5+ English collocations
+         - \`fix\`: clean Band 7.5-8.0 Sample sentence
+     (B) For language / grammar / vocab / Task 1 data errors (\`category: "GRA" | "LR" | "TA"\`, set \`kind: "lang"\`):
+         - \`questionLines\`: EXACTLY 2 short lines: line 1 points out the issue/noticing clue; line 2 asks what to fix.
+         - \`ruleLines\`: 2-4 crisp separate lines explaining the core rule in plain Vietnamese (include \`VD: ...\` when helpful, end with \`→ ...\` takeaway).
+         - \`formula\`: 1 concise, directly usable ENGLISH syntax/phrase pattern (e.g. \`technology + V(s/es)\`, \`S + find it difficult to V  |  S + struggle to V\`, \`By 2020, the figure for [group] + [verb] + [%]\`). NEVER put generic slogans like "Report what you see" in \`formula\`.
+         - \`fix\`: clean Sample phrase/sentence.
+   - GOLDEN FEW-SHOT EXAMPLES (MATCH THIS EXACT TONE & BREVITY ON EVERY NEW ESSAY):
+     * Example 1 (TR Logic jump — \`kind: "flow"\`):
+       \`{ "original": "Online courses save commuting time, so students immediately get higher grades.", "category": "TR", "kind": "flow", "titleVi": "Logic jump", "summarySteps": ["save commuting time", "immediately get higher grades"], "questionLines": ["*Tiết kiệm thời gian đi lại* **có dẫn đến** *điểm thi tăng ngay liền* không?"], "hintSteps": ["Tiết kiệm thời gian di chuyển", "dành thời gian dư đó", "ôn, xem lại bài cũ", "nắm chắc bài học hơn", "cải thiện dần điểm số"], "vocabTip": ["reallocate commuting time", "revise more thoroughly", "gradually improve grades"], "issueVi": "Nhảy cóc A -> C, thiếu cơ chế trung gian B.", "hintVi": "Bổ sung bước dùng thời gian dư để ôn tập sâu hơn.", "fix": "Online courses save commuting time, allowing learners to spend those extra hours revising more thoroughly and gradually improving their grades." }\`
+     * Example 2 (GRA Vietnamese-English calque — \`kind: "lang"\`):
+       \`{ "original": "they will be difficult to gain high scores", "category": "GRA", "kind": "lang", "titleVi": "Sai chủ ngữ", "questionLines": ["\`they\` là người, \`difficult\` chỉ tính cách con người hoặc đặc tính sự việc.", "Viết \`they are difficult to V\` bị hiểu thành *\\"họ khó tính\\"* — đổi cấu trúc nào cho đúng?"], "ruleLines": ["\`difficult\` chỉ mô tả việc/vật khó.", "VD: \`the exam is difficult\`", "→ Không đứng sau chủ ngữ chỉ người để nói người đó đang gặp khó."], "formula": "S + find it difficult to V  |  S + struggle to V", "issueVi": "Không dùng chủ ngữ chỉ người với be difficult to V.", "hintVi": "Đổi sang find it difficult to V hoặc struggle to V.", "fix": "they may struggle to achieve high scores" }\`
+     * Example 3 (GRA Subject-Verb Agreement — \`kind: "lang"\`):
+       \`{ "original": "technology play", "category": "GRA", "kind": "lang", "titleVi": "Hòa hợp chủ–vị", "questionLines": ["Chủ ngữ \`technology\` là **Countable** hay **Uncountable noun**?", "Động từ \`play\` chia vậy đã khớp chưa?"], "ruleLines": ["**Uncountable noun** luôn đi với động từ chia ngôi thứ 3 số ít."], "formula": "technology + V(s/es)", "issueVi": "Uncountable noun phải chia động từ số ít.", "hintVi": "Thêm -s vào động từ play.", "fix": "technology plays" }\`
+
 OUTPUT REQUIREMENTS:
 Return ONLY valid JSON (no markdown fences) matching this exact schema:
 {
@@ -214,32 +238,45 @@ Return ONLY valid JSON (no markdown fences) matching this exact schema:
   "calibrationCheck": "<1-2 câu tiếng Việt nêu rõ bài này giống mẫu Cambridge nào nhất và cao/thấp hơn vì sao>",
   "nextBandBlockerVi": "<1 câu ngắn chỉ đích danh rào cản #1 (negative feature theo May 2023) đang chặn học sinh lên +0.5/+1.0 Band>",
   "criteria": {
-    "tr": { "band": <integer 1-9>, "commentVi": "<2 câu tiếng Việt nhận xét sắc bén>", "blockerVi": "<1 câu rào cản +0.5 Band ở tiêu chí này>", "goodVi": ["<điểm làm tốt 1>", "<điểm làm tốt 2>"], "fixVi": ["<điểm cần khắc phục 1>", "<điểm cần khắc phục 2>"], "nextStepVi": "<1 câu hướng bứt band>", "subScores": [{"label": "<tên chỉ số phụ ngắn>", "score": <number 1.0-9.0>}] },
-    "cc": { "band": <integer 1-9>, "commentVi": "<2 câu tiếng Việt nhận xét bố cục, mạch nối>", "blockerVi": "<1 câu rào cản +0.5 Band>", "goodVi": ["<tốt 1>", "<tốt 2>"], "fixVi": ["<sửa 1>", "<sửa 2>"], "nextStepVi": "<1 câu hướng bứt band>", "subScores": [{"label": "<tên chỉ số phụ>", "score": <number 1.0-9.0>}] },
-    "lr": { "band": <integer 1-9>, "commentVi": "<2 câu tiếng Việt nhận xét từ vựng, collocation>", "blockerVi": "<1 câu rào cản +0.5 Band>", "goodVi": ["<tốt 1>", "<tốt 2>"], "fixVi": ["<sửa 1>", "<sửa 2>"], "nextStepVi": "<1 câu hướng bứt band>", "subScores": [{"label": "<tên chỉ số phụ>", "score": <number 1.0-9.0>}] },
-    "gra": { "band": <integer 1-9>, "commentVi": "<2 câu tiếng Việt nhận xét câu phức & lỗi ngữ pháp>", "blockerVi": "<1 câu rào cản +0.5 Band>", "goodVi": ["<tốt 1>", "<tốt 2>"], "fixVi": ["<sửa 1>", "<sửa 2>"], "nextStepVi": "<1 câu hướng bứt band>", "subScores": [{"label": "<tên chỉ số phụ>", "score": <number 1.0-9.0>}] }
+    "tr": { "band": <integer 1-9>, "commentVi": "<1-2 câu tiếng Việt nhận xét sắc bén>", "blockerVi": "<1 câu siêu ngắn rào cản +0.5 Band>", "goodVi": ["<điểm làm tốt 1>", "<điểm làm tốt 2>"], "fixVi": ["<điểm cần khắc phục 1>", "<điểm cần khắc phục 2>"], "nextStepVi": "<1 câu hướng bứt band>", "subScores": [{"label": "<tên chỉ số phụ ngắn>", "score": <number 1.0-9.0>}] },
+    "cc": { "band": <integer 1-9>, "commentVi": "<1-2 câu tiếng Việt nhận xét bố cục, mạch nối>", "blockerVi": "<1 câu siêu ngắn rào cản +0.5 Band>", "goodVi": ["<tốt 1>", "<tốt 2>"], "fixVi": ["<sửa 1>", "<sửa 2>"], "nextStepVi": "<1 câu hướng bứt band>", "subScores": [{"label": "<tên chỉ số phụ>", "score": <number 1.0-9.0>}] },
+    "lr": { "band": <integer 1-9>, "commentVi": "<1-2 câu tiếng Việt nhận xét từ vựng, collocation>", "blockerVi": "<1 câu siêu ngắn rào cản +0.5 Band>", "goodVi": ["<tốt 1>", "<tốt 2>"], "fixVi": ["<sửa 1>", "<sửa 2>"], "nextStepVi": "<1 câu hướng bứt band>", "subScores": [{"label": "<tên chỉ số phụ>", "score": <number 1.0-9.0>}] },
+    "gra": { "band": <integer 1-9>, "commentVi": "<1-2 câu tiếng Việt nhận xét câu phức & lỗi ngữ pháp>", "blockerVi": "<1 câu siêu ngắn rào cản +0.5 Band>", "goodVi": ["<tốt 1>", "<tốt 2>"], "fixVi": ["<sửa 1>", "<sửa 2>"], "nextStepVi": "<1 câu hướng bứt band>", "subScores": [{"label": "<tên chỉ số phụ>", "score": <number 1.0-9.0>}] }
   },
   "errors": [
     {
       "original": "<exact erroneous phrase/sentence from student text (Stage 1: Sửa cho ĐÚNG)>",
       "category": "TR" | "CC" | "LR" | "GRA",
-      "issueVi": "<giải thích ngắn gọn vì sao sai hoặc bị trừ điểm theo chuẩn IELTS>",
-      "hintVi": "<gợi ý hướng tư duy giúp học sinh TỰ sửa mà chưa lộ hết đáp án>",
-      "fix": "<câu/cụm sửa chuẩn xác>"
+      "kind": "flow" | "lang",
+      "titleVi": "<nhãn lỗi 2-4 từ: Logic jump / Hòa hợp chủ–vị / Sai chủ ngữ / Thiếu Article / Suy diễn ngoài biểu đồ>",
+      "summarySteps": ["<CHỈ dùng khi kind=flow: vế A ngắn>", "<vế C nhảy cóc ngắn>"],
+      "questionLines": ["<dòng 1 nêu hiện tượng/câu hỏi>", "<dòng 2 hỏi hướng sửa (bỏ trống nếu kind=flow)>"],
+      "ruleLines": ["<CHỈ dùng khi kind=lang: dòng quy tắc dễ hiểu>", "<VD: ... (nếu cần)>", "<→ kết luận>"],
+      "formula": "<CHỈ dùng khi kind=lang: 1 công thức ngắn để đóng khung căn giữa>",
+      "hintSteps": ["<CHỈ dùng khi kind=flow: bước 1>", "<bước 2>", "<bước 3>", "<bước 4>"],
+      "vocabTip": ["<CHỈ dùng khi kind=flow: collocation 1>", "<collocation 2>"],
+      "issueVi": "<1 câu tóm tắt ngắn gọn>",
+      "hintVi": "<1 câu gợi ý ngắn>",
+      "fix": "<Sample chuẩn xác>"
     }
   ],
   "upgrades": [
     {
       "original": "<cụm từ hoặc câu KHÔNG sai nhưng còn cơ bản (Stage 2: Nâng cấp 7.5–8.0+)>",
       "category": "LR" | "GRA",
-      "hintVi": "<gợi ý hướng nâng cấp từ vựng/cấu trúc để học sinh tự viết lại>",
-      "upgraded": "<cách diễn đạt học thuật tự nhiên Band 7.5–8.0+>",
-      "noteVi": "<lý do cụm mới giúp tăng điểm LR/GRA>"
+      "titleVi": "<nhãn ngắn 2-4 từ: Từ học thuật / Collocation / Cấu trúc câu>",
+      "questionLines": ["<dòng 1 nhận xét cụm hiện tại còn phổ thông>", "<dòng 2 gợi mở nâng cấp>"],
+      "ruleLines": ["<1-2 dòng quy tắc nâng cấp rõ ràng, dễ hiểu>"],
+      "formula": "<1 khung mẫu ngắn (vd: a pivotal / vital role)>",
+      "hintVi": "<gợi ý nâng cấp ngắn>",
+      "upgraded": "<Sample học thuật Band 7.5–8.0+>",
+      "noteVi": "<lý do cụm mới ghi điểm>"
     }
   ],
   "strengths": [
     {
       "original": "<1–2 câu/cụm hay nguyên văn trong bài học sinh (Điểm sáng)>",
+      "titleVi": "<nhãn ngắn: Thesis rõ / Overview tốt / Collocation hay>",
       "noteVi": "<giải thích ngắn vì sao cụm này ghi điểm>"
     }
   ],
@@ -274,6 +311,11 @@ STRICT MULTIMODAL AUDIO & SPOKEN-LANGUAGE RULES (MANDATORY):
    - Band 9: Effortless, natural, fully coherent & nuanced development; full lexical precision, accurate flexible syntax, effortless pronunciation throughout.
    - Do NOT artificially compress fluent Band 7.5–9.0 speakers down to flat 6/6/6/6!
 
+6. PEDAGOGICAL SPOKEN COACHING STYLE (LINE-BY-LINE, ZERO JARGON):
+   - Explain errors in plain, direct Vietnamese split into short lines (\`questionLines\`, \`ruleLines\`, \`formula\`, \`fix\`). Keep ONLY compact familiar terms like \`**Final sound**\`, \`**Collocation**\`, \`**Article**\`, \`**Uncountable noun**\`.
+   - GOLDEN EXAMPLE (Speaking PR/GRA):
+     \`{ "original": "worked", "category": "PR", "kind": "lang", "titleVi": "Final sound /t/", "questionLines": ["Audio nghe thành \`work\` — bị mất đuôi quá khứ \`-ed\`.", "Đuôi \`-ed\` sau âm \`/k/\` phải bật ra âm gì?"], "ruleLines": ["Đuôi \`-ed\` sau \`/k, p, f, s/\` đọc là \`/t/\`.", "→ Chỉ cần bật nhẹ hơi rồi nối sang từ sau."], "formula": "worked (/wɜːrkt/)  →  bật nhẹ /t/ nối sang từ sau", "issueVi": "Rớt âm cuối /t/ ở từ quá khứ.", "hintVi": "Bật nhẹ /t/ ở cuối worked.", "fix": "worked (/wɜːrkt/)" }\`
+
 OUTPUT REQUIREMENTS:
 Return ONLY valid JSON (no markdown fences) matching this exact schema:
 {
@@ -303,18 +345,23 @@ Return ONLY valid JSON (no markdown fences) matching this exact schema:
   },
   "calibrationCheck": "<1-2 câu tiếng Việt giải thích vì sao bài nói dừng ở mức Band này thay vì cao hơn/thấp hơn 0.5-1.0 Band>",
   "criteria": {
-    "fc": { "band": <integer 1-9>, "commentVi": "<2 câu tiếng Việt nhận xét độ trôi chảy, ngập ngừng, mạch ý>", "blockerVi": "<1 câu rào cản +0.5 Band>", "goodVi": ["<tốt 1>", "<tốt 2>"], "fixVi": ["<sửa 1>", "<sửa 2>"], "nextStepVi": "<1 câu hướng bứt band>", "subScores": [{"label": "<tên chỉ số phụ>", "score": <number 1.0-9.0>}] },
-    "lr": { "band": <integer 1-9>, "commentVi": "<2 câu tiếng Việt nhận xét từ vựng, collocation/idiom, paraphrase>", "blockerVi": "<1 câu rào cản +0.5 Band>", "goodVi": ["<tốt 1>", "<tốt 2>"], "fixVi": ["<sửa 1>", "<sửa 2>"], "nextStepVi": "<1 câu hướng bứt band>", "subScores": [{"label": "<tên chỉ số phụ>", "score": <number 1.0-9.0>}] },
-    "gra": { "band": <integer 1-9>, "commentVi": "<2 câu tiếng Việt nhận xét câu phức, chia thì, câu sạch lỗi>", "blockerVi": "<1 câu rào cản +0.5 Band>", "goodVi": ["<tốt 1>", "<tốt 2>"], "fixVi": ["<sửa 1>", "<sửa 2>"], "nextStepVi": "<1 câu hướng bứt band>", "subScores": [{"label": "<tên chỉ số phụ>", "score": <number 1.0-9.0>}] },
-    "pr": { "band": <integer 1-9 or null if no audio>, "commentVi": "<2 câu tiếng Việt nhận xét âm cuối, trọng âm, ngữ điệu từ audio gốc>", "blockerVi": "<1 câu rào cản +0.5 Band>", "goodVi": ["<tốt 1>", "<tốt 2>"], "fixVi": ["<sửa 1>", "<sửa 2>"], "nextStepVi": "<1 câu hướng bứt band>", "subScores": [{"label": "<tên chỉ số phụ>", "score": <number 1.0-9.0>}] }
+    "fc": { "band": <integer 1-9>, "commentVi": "<1-2 câu tiếng Việt nhận xét độ trôi chảy, ngập ngừng, mạch ý>", "blockerVi": "<1 câu siêu ngắn rào cản +0.5 Band>", "goodVi": ["<tốt 1>", "<tốt 2>"], "fixVi": ["<sửa 1>", "<sửa 2>"], "nextStepVi": "<1 câu hướng bứt band>", "subScores": [{"label": "<tên chỉ số phụ>", "score": <number 1.0-9.0>}] },
+    "lr": { "band": <integer 1-9>, "commentVi": "<1-2 câu tiếng Việt nhận xét từ vựng, collocation/idiom, paraphrase>", "blockerVi": "<1 câu siêu ngắn rào cản +0.5 Band>", "goodVi": ["<tốt 1>", "<tốt 2>"], "fixVi": ["<sửa 1>", "<sửa 2>"], "nextStepVi": "<1 câu hướng bứt band>", "subScores": [{"label": "<tên chỉ số phụ>", "score": <number 1.0-9.0>}] },
+    "gra": { "band": <integer 1-9>, "commentVi": "<1-2 câu tiếng Việt nhận xét câu phức, chia thì, câu sạch lỗi>", "blockerVi": "<1 câu siêu ngắn rào cản +0.5 Band>", "goodVi": ["<tốt 1>", "<tốt 2>"], "fixVi": ["<sửa 1>", "<sửa 2>"], "nextStepVi": "<1 câu hướng bứt band>", "subScores": [{"label": "<tên chỉ số phụ>", "score": <number 1.0-9.0>}] },
+    "pr": { "band": <integer 1-9 or null if no audio>, "commentVi": "<1-2 câu tiếng Việt nhận xét âm cuối, trọng âm, ngữ điệu từ audio gốc>", "blockerVi": "<1 câu siêu ngắn rào cản +0.5 Band>", "goodVi": ["<tốt 1>", "<tốt 2>"], "fixVi": ["<sửa 1>", "<sửa 2>"], "nextStepVi": "<1 câu hướng bứt band>", "subScores": [{"label": "<tên chỉ số phụ>", "score": <number 1.0-9.0>}] }
   },
   "errors": [
     {
       "original": "<exact erroneous spoken phrase/utterance (Stage 1: Sửa cho ĐÚNG)>",
       "category": "FC" | "LR" | "GRA" | "PR",
-      "issueVi": "<giải thích ngắn gọn lỗi nói cần sửa theo chuẩn Cambridge>",
-      "hintVi": "<gợi ý hướng tự sửa ngắn gọn cho học sinh>",
-      "fix": "<cách diễn đạt văn nói chuẩn xác>"
+      "kind": "lang" | "flow",
+      "titleVi": "<nhãn ngắn 2-4 từ>",
+      "questionLines": ["<dòng 1 nêu lỗi nói cụ thể>", "<dòng 2 hỏi hướng sửa>"],
+      "ruleLines": ["<1-3 dòng quy tắc ngắn gọn, dễ hiểu>"],
+      "formula": "<1 dòng mẫu/cách đọc ngắn>",
+      "issueVi": "<giải thích ngắn gọn lỗi nói>",
+      "hintVi": "<gợi ý tự sửa ngắn>",
+      "fix": "<Sample văn nói chuẩn xác>"
     }
   ],
   "pronunciationLab": {
@@ -335,14 +382,19 @@ Return ONLY valid JSON (no markdown fences) matching this exact schema:
     {
       "original": "<câu/cụm nói KHÔNG sai nhưng còn cơ bản (Stage 2: Nâng cấp 7.5–8.0+)>",
       "category": "LR" | "GRA",
-      "hintVi": "<gợi ý cách nói tự nhiên hơn để học sinh tự tập nói>",
-      "upgraded": "<cách nói tự nhiên chuẩn Band 7.5–8.0+>",
-      "noteVi": "<giải thích ngắn vì sao tự nhiên & ghi điểm hơn>"
+      "titleVi": "<nhãn ngắn 2-4 từ>",
+      "questionLines": ["<dòng 1 nhận xét cụm còn cơ bản>", "<dòng 2 gợi mở nâng cấp>"],
+      "ruleLines": ["<1-2 dòng quy tắc nâng cấp dễ hiểu>"],
+      "formula": "<1 khung diễn đạt nói tự nhiên>",
+      "hintVi": "<gợi ý nâng cấp ngắn>",
+      "upgraded": "<Sample văn nói tự nhiên Band 7.5–8.0+>",
+      "noteVi": "<lý do tự nhiên & ghi điểm hơn>"
     }
   ],
   "strengths": [
     {
       "original": "<1–2 cụm nói hay nguyên văn trong bài>",
+      "titleVi": "<nhãn ngắn>",
       "noteVi": "<giải thích ngắn vì sao cụm này ghi điểm>"
     }
   ],
@@ -524,6 +576,12 @@ export function sanitizeParsedGrade(parsed, skill, hasAudio, sentenceCount = 0, 
     checklist.nativeAudioEvaluated = Boolean(hasNativeAudio);
   }
 
+  const safeStrArr = (arr, maxLen = 6, itemMax = 180) => (
+    Array.isArray(arr)
+      ? arr.slice(0, maxLen).map((x) => String(x || '').trim().slice(0, itemMax)).filter(Boolean)
+      : []
+  );
+
   const out = {
     sentenceAudit,
     evidence: parsed.evidence || {},
@@ -531,26 +589,46 @@ export function sanitizeParsedGrade(parsed, skill, hasAudio, sentenceCount = 0, 
     calibrationCheck: String(parsed.calibrationCheck || '').trim().slice(0, 480),
     criteria: {},
     errors: Array.isArray(parsed.errors)
-      ? parsed.errors.slice(0, 8).map((e) => ({
-          original: String(e?.original || '').slice(0, 240),
-          category: String(e?.category || 'GRA').toUpperCase(),
-          issueVi: String(e?.issueVi || '').slice(0, 300),
-          hintVi: String(e?.hintVi || '').slice(0, 240),
-          fix: String(e?.fix || '').slice(0, 260),
-        })).filter((e) => e.original && (e.issueVi || e.fix))
+      ? parsed.errors.slice(0, 8).map((e) => {
+          const cat = String(e?.category || 'GRA').toUpperCase();
+          const summarySteps = safeStrArr(e?.summarySteps, 4, 100);
+          const hintSteps = safeStrArr(e?.hintSteps, 6, 120);
+          const isFlow = String(e?.kind || '').toLowerCase() === 'flow'
+            || ((cat === 'TR' || cat === 'CC') && (summarySteps.length >= 2 || hintSteps.length >= 2));
+          return {
+            original: String(e?.original || '').slice(0, 240),
+            category: cat,
+            kind: isFlow ? 'flow' : 'lang',
+            titleVi: String(e?.titleVi || '').trim().slice(0, 64),
+            summarySteps,
+            questionLines: safeStrArr(e?.questionLines, 3, 220),
+            ruleLines: safeStrArr(e?.ruleLines, 4, 220),
+            formula: String(e?.formula || '').trim().slice(0, 160),
+            hintSteps,
+            vocabTip: safeStrArr(e?.vocabTip, 4, 80),
+            issueVi: String(e?.issueVi || '').slice(0, 300),
+            hintVi: String(e?.hintVi || '').slice(0, 240),
+            fix: String(e?.fix || '').slice(0, 280),
+          };
+        }).filter((e) => e.original && (e.issueVi || e.fix || e.questionLines.length))
       : [],
     upgrades: Array.isArray(parsed.upgrades)
       ? parsed.upgrades.slice(0, 5).map((u) => ({
           original: String(u?.original || '').slice(0, 220),
           category: String(u?.category || 'LR').toUpperCase(),
+          titleVi: String(u?.titleVi || '').trim().slice(0, 64),
+          questionLines: safeStrArr(u?.questionLines, 3, 220),
+          ruleLines: safeStrArr(u?.ruleLines, 4, 220),
+          formula: String(u?.formula || '').trim().slice(0, 160),
           hintVi: String(u?.hintVi || '').slice(0, 240),
-          upgraded: String(u?.upgraded || '').slice(0, 260),
+          upgraded: String(u?.upgraded || '').slice(0, 280),
           noteVi: String(u?.noteVi || '').slice(0, 220),
         })).filter((u) => u.original && u.upgraded)
       : [],
     strengths: Array.isArray(parsed.strengths)
       ? parsed.strengths.slice(0, 3).map((st) => ({
           original: String(st?.original || '').trim().slice(0, 220),
+          titleVi: String(st?.titleVi || '').trim().slice(0, 64),
           noteVi: String(st?.noteVi || '').trim().slice(0, 220),
         })).filter((st) => st.original)
       : [],
