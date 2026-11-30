@@ -1,6 +1,6 @@
 # Totoro IELTS Master — Live Multi-Chat Handoff Board (`AGENT_SYNC.md`)
 
-> **Last updated:** 2026-11-30 16:45 (+07) | **Current `origin/main` HEAD:** `83ade40`
+> **Last updated:** 2026-11-30 18:02 (+07) | **Current `origin/main` HEAD:** `4d3591e`
 > Keep this file short & up to date (2–3 lines per push). Always check `git status -s` alongside this board.
 
 ---
@@ -12,21 +12,22 @@
 | **Track A** (Reading / Live / GAS) | `06a27512-53c3-4162-8a04-dae4f79889f7` | `8842dbe` (Live Reading draw/laser), `74b7a91` (Passage Copy) | `sync/google_apps_script.gs` (auto-sync 2 Google Sheet training data tabs for all students) | Do NOT revert `js/reading_practice.js` (already cleanly at `8842dbe`). |
 | **Track B** (Speaking 3D / Live Audio) | `be863234-3eed-4381-9e64-9577a43f4891` | `07477d4` (3D Pro Studio V3, VAD, DSP), `0e4e450` (Gemini Live WS) | None (clean) | Uses `/api/examiner-turn` & `/api/gemini-live-token` with `classId` routing. |
 | **Track C** (RBAC / History / Key Isolation) | `db6cdfbf-a44c-4cac-9061-e8431da8dc8b` | `ab599a5` (Per-class key isolation), `85ed9a4` (4-skill history), `b43543e` (AccessPolicy) | `AGENTS.md`, `AGENT_SYNC.md` (being pushed now) | Strict Class 1 vs Class 2 key isolation verified on both `ab599a5` & Track D's V2 code. |
-| **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `83ade40` (V5.1 Anchored 1-Shot V1→V2 Revision Verification & Anti-Regression Guard) | None (clean) | Added `revisionContext` + `revisionAudit[]` + deterministic anti-regression monotonic floor (`applyRevisionAntiRegressionGuard`) across `functions/api/grade-ielts.js`, `js/ielts_grader.js`, and `js/ielts_coach_ui.js` (single-round V1→V2 verification, anti-moving-goalposts); 17/17 strict Class 1/2 isolation & V5.1 tests PASS. |
+| **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `4d3591e` (Numbered Secret Rotation `*_KEY_1..9` & `*_CLASS2_1..9` + V5.1 Anchored V1→V2 Revision Verification) | None (clean) | Upgraded `grade-ielts.js` & `health.js` (`collectProviderKeys`) so Cloudflare Secrets work with BOTH comma-separated `*_KEYS` AND numbered secrets `*_KEY_1..9` / `*_CLASS2_1..9` (synced `dualJudgeEnabled` default OFF in `/api/health`); 17/17 strict isolation & V5.1 tests PASS. |
 
 ---
 
 ## 2. Cloudflare Pages Environment Variables Contract
 
-- **Class 1 (`lop_thay_man`):** `GROQ_API_KEY` or `GROQ_API_KEYS` (comma-separated) · `GEMINI_API_KEY` or `GEMINI_API_KEYS`
-- **Class 2 (`lop_gv2`):** `GROQ_API_KEY_CLASS2` or `GROQ_API_KEYS_CLASS2` · `GEMINI_API_KEY_CLASS2` or `GEMINI_API_KEYS_CLASS2` · optional `STRICT_CLASS2_KEYS=1`
-- **Grading V2 flags (Track D):** `ENABLE_DUAL_JUDGE` (default on for Full Writing T1/T2 when not `'0'`, off for `mode='body'`) · optional future Speaking adapters: `AZURE_SPEECH_KEY` / `AZURE_SPEECH_KEY_CLASS2`, `HF_TOKEN` / `HF_TOKEN_CLASS2`
+- **Class 1 (`lop_thay_man`):** `GROQ_API_KEY`, `GROQ_API_KEYS`, or `GROQ_API_KEY_1..9` · `GEMINI_API_KEY`, `GEMINI_API_KEYS`, or `GEMINI_API_KEY_1..9`
+- **Class 2 (`lop_gv2`):** `GROQ_API_KEY_CLASS2`, `GROQ_API_KEYS_CLASS2`, or `GROQ_API_KEY_CLASS2_1..9` · `GEMINI_API_KEY_CLASS2`, `GEMINI_API_KEYS_CLASS2`, or `GEMINI_API_KEY_CLASS2_1..9` · optional `STRICT_CLASS2_KEYS=1`
+- **Grading V2 flags (Track D):** `ENABLE_DUAL_JUDGE` (default OFF `'0'` in V2.5+; opt-in `'1'`; always off for `mode='body'`) · optional future Speaking adapters: `AZURE_SPEECH_KEY` / `AZURE_SPEECH_KEY_CLASS2`, `HF_TOKEN` / `HF_TOKEN_CLASS2`
 - **Live Health Check:** `https://totoro-ieltsmaster.pages.dev/api/health`
 
 ---
 
 ## 3. Handoff Log (Newest First — Keep Last ~15 Entries)
 
+- **2026-11-30 18:02 — Track D (`a046d3d7`):** Pushed `4d3591e` — **Numbered Cloudflare Secret Rotation (`*_KEY_1..9` & `*_CLASS2_1..9`)** (`functions/api/grade-ielts.js`, `functions/api/health.js`). Added `collectProviderKeys()` supporting individual numbered secrets alongside `*_KEY` and comma-separated `*_KEYS` with zero cross-class leakage, and synced `/api/health` `dualJudgeEnabled` default OFF (`'0'`); 17/17 unit tests PASS.
 - **2026-11-30 16:45 — Track D (`a046d3d7`):** Pushed `83ade40` — **V5.1 Anchored 1-Shot V1→V2 Revision Verification & Anti-Regression Monotonic Floor** (`functions/api/grade-ielts.js`, `js/ielts_grader.js`, `js/ielts_coach_ui.js`, `index.html?v=20261130v51`). Prevents moving-goalposts nitpicks and random `-0.5` regrade drift by anchoring V2 scoring to V1 criteria + verifying each targeted V1 fix (`revisionAudit[]`) in 1 clean round (floor disabled automatically if `newSevereErrorsIntroduced` or >15% text cut); 17/17 unit tests PASS.
 - **2026-11-30 16:30 — Track D (`a046d3d7`):** Pushed `97a497a` — **V5 Decoupled Coach UI (`js/ielts_coach_ui.js`) + Structured 3-Tier Socratic & TR Flow Coaching Schema** (`functions/api/grade-ielts.js`, `js/ielts_grader.js`, `js/ielts_coach_ui.js`, `index.html` hunk-only). Split grading engine (`ielts_grader.js`) from presentation/self-repair UI (`ielts_coach_ui.js`), added dual popover templates (TR/CC Flow `Tóm gọn → Gợi ý → Vocabulary Tip → Sample` & GRA/LR/PR/TA `2-beat → Quy tắc + centered square formula → Sample`), 0-cost English term tooltips, strict 3-step sequential repair & compare (no full sample), and 16/16 unit tests + live Gemini 3 Flash smoke tests PASS.
 - **2026-11-30 12:45 — Track D (`a046d3d7`):** Pushed `049aab1` — **V3.0 Inline Sequential Self-Repair Canvas + Direct Compare + Visual 4-Criterion Rubric Matrix** (`functions/api/grade-ielts.js`, `js/ielts_grader.js`). Enforced strict sequential learning (`1. Sửa cho đúng` -> auto-unlock `2. Nâng cấp 7.5+` -> `3. So sánh Gốc ↔ Bản sửa` inline diff & 2-col + live V2 re-grade, zero full sample), anchored mobile-friendly floating repair popovers directly on original text, strict Task 1 (no outside-chart speculation) vs Task 2 (`A->B->C` logic audit) prompt separation, and 2x2 visual 4-criterion matrix (9-segment band gauge + 4 sub-criterion bars + blocker + strengths/fixes); 16/16 unit tests pass. Left `index.html` untouched for active typography track (`ielts_grader.js?v=20261130v30` optional next bump).
