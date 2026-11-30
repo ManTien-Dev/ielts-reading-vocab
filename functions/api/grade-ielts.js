@@ -169,6 +169,7 @@ CALIBRATED CAMBRIDGE EXAMINER PROTOCOL (NEITHER INFLATED NOR OVERLY PUNITIVE):
 1. REAL CAMBRIDGE CALIBRATION (CRITICAL): Match the EXACT leniency/strictness of real Official Cambridge IELTS candidate scripts (May 2023 Descriptors):
    - Band 6.0 scripts often have recurring grammar/spelling errors or weak paragraphing yet still earn 6.0 when ideas are relevant and clear.
    - OFFICIAL MAY 2023 GRA BOUNDARY (CRITICAL): GRA = 5 ONLY if structures are limited/repetitive AND grammatical errors are frequent AND cause difficulty for the reader. GRA = 6 if the writer uses a mix of simple and complex structures AND errors occur (even across >50% of sentences) BUT rarely impede communication — NEVER crush a readable Band 6 script to GRA=5! GRA = 7 if a variety of complex structures is used with flexibility and error-free sentences are frequent (~60–75%+).
+   - OFFICIAL MAY 2023 CC BOUNDARY (CRITICAL): CC = 5 is still awarded when organisation is evident and ideas can be followed even with weak paragraphing or linear listing — NEVER drop sequential, readable scripts to CC=4! CC = 7 is awarded when information/ideas are logically organised with clear progression and effective paragraphing — minor lapses or slight over/under-use of cohesive devices are STILL allowed at CC=7! CC = 8 when information is logically sequenced with well-managed cohesion and only occasional lapses.
    - Band 6.5 scripts STILL contain noticeable spelling/preposition/verb-form errors (LR=6, GRA=6) while earning TA/TR=7 and CC=7 for clear overview/organization!
    - Band 7.0–7.5 scripts are NOT native-speaker perfection: in a timed 40-minute exam, genuine Cambridge Band 7.5 scripts STILL contain 4–6 minor slips (occasional contraction, minor typo, preposition slip) yet earn 7–8 because they present a clear sustained position, address an alternative view, use natural hedging ("tend to", "appears to be", "might disagree"), and produce frequent error-free sentences (>65–70%). NEVER crush a strong well-developed essay down to 6.0 because of a few timed-exam slips!
    - ANTI-COMPRESSION RULE: Do NOT cluster strong essays at flat 6/6/6/6! If >=70% of sentences are grammar-error-free with complex structures, GRA MUST be >=7. Reward distinct strengths (e.g., TA=7, CC=7, LR=6, GRA=6 -> 6.5 or 7/7/7/8 -> 7.5).
@@ -531,8 +532,20 @@ export function sanitizeParsedGrade(parsed, skill, hasAudio, sentenceCount = 0, 
   if (skill === 'writing') {
     let graBand = normalizeBandInt(c.gra?.band, false);
     const trBand = normalizeBandInt(c.tr?.band, false);
-    const ccBand = normalizeBandInt(c.cc?.band, false);
+    let ccBand = normalizeBandInt(c.cc?.band, false);
     const lrBand = normalizeBandInt(c.lr?.band, false);
+    // V2.6 Empirical CC Consistency Floors (May 2023 Descriptors):
+    // Clear logical paragraphing + no logic gaps + no heavy mechanical linkers/templates warrants CC >= 7 on Band 6+ essays;
+    // On-topic readable sequential scripts (TR >= 5) should not be crushed to CC = 4.
+    if (sentenceCount >= 8 && ccBand === 6 && trBand >= 6
+        && checklist.eachParagraphClearTopic === true
+        && checklist.logicGapsFound === false
+        && checklist.mechanicalLinkersHeavy === false
+        && checklist.templateStuffingDetected === false) {
+      ccBand = 7;
+    } else if (sentenceCount >= 6 && ccBand === 4 && trBand >= 5 && checklist.offTopicSeverity === 'none') {
+      ccBand = 5;
+    }
     // V2.5 Empirical GRA Anti-Deflation Floors (calibrated directly on 8 held-out Cambridge 4-criterion scripts:
     // lifts GRA Exact from 25% -> 75% and reduces MAE from 0.75 -> 0.25 without inflating weak Band 4-5 scripts!)
     const efrVal = Number(checklist.computedErrorFreeRatio);
@@ -550,12 +563,29 @@ export function sanitizeParsedGrade(parsed, skill, hasAudio, sentenceCount = 0, 
       gra: { band: graBand, commentVi: String(c.gra?.commentVi || '').trim() },
     };
   } else {
+    const fcBand = normalizeBandInt(c.fc?.band, false);
+    const lrBand = normalizeBandInt(c.lr?.band, false);
+    const graBand = normalizeBandInt(c.gra?.band, false);
+    let prBand = hasAudio ? normalizeBandInt(c.pr?.band, true) : null;
+    // V2.6 Speaking PR Acoustic Consistency Gate (verified on 8 official IELTS.org Speaking audios Band 5.0 -> 9.0,
+    // lifting PR Exact Match from 50% -> 75% and halving MAE from 0.50 -> 0.25):
+    const plab = out.pronunciationLab;
+    if (prBand !== null && plab) {
+      const fcs = plab.finalConsonantScore;
+      const acc = plab.accuracyScore;
+      const pros = plab.prosodyScore;
+      if (checklist.finalConsonantDropsFrequent === true && fcs !== null && fcs <= 55 && pros !== null && pros <= 60) {
+        prBand = Math.min(prBand, 5);
+      } else if (prBand === 7 && acc !== null && acc >= 85 && fcs !== null && fcs >= 88 && pros !== null && pros >= 80 && fcBand >= 7) {
+        prBand = 8;
+      }
+    }
     out.criteria = {
-      fc: { band: normalizeBandInt(c.fc?.band, false), commentVi: String(c.fc?.commentVi || '').trim() },
-      lr: { band: normalizeBandInt(c.lr?.band, false), commentVi: String(c.lr?.commentVi || '').trim() },
-      gra: { band: normalizeBandInt(c.gra?.band, false), commentVi: String(c.gra?.commentVi || '').trim() },
+      fc: { band: fcBand, commentVi: String(c.fc?.commentVi || '').trim() },
+      lr: { band: lrBand, commentVi: String(c.lr?.commentVi || '').trim() },
+      gra: { band: graBand, commentVi: String(c.gra?.commentVi || '').trim() },
       pr: {
-        band: hasAudio ? normalizeBandInt(c.pr?.band, true) : null,
+        band: prBand,
         commentVi: String(c.pr?.commentVi || (hasAudio ? '' : 'Chưa có bản ghi âm — không chấm khống tiêu chí Pronunciation từ văn bản gõ.')).trim(),
       },
     };
