@@ -919,9 +919,22 @@
           ${renderUnmatched(st)}
 
           ${v2 ? `
-            <div class="ig-v2-banner">
-              <div><strong>Bản 2:</strong> Band ${Number(rep.overall || 0).toFixed(1)} → <strong>${Number(v2.overall || 0).toFixed(1)}</strong></div>
-              <div style="color:var(--ig-ink2);">${esc(v2.overallCommentVi || '')}</div>
+            <div class="ig-v2-banner" style="flex-direction:column;align-items:stretch;gap:8px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                <div><strong>Nghiệm thu Bản 2:</strong> Band ${Number(rep.overall ?? rep.overallBand ?? 0).toFixed(1)} → <strong>${Number(v2.overall ?? v2.overallBand ?? 0).toFixed(1)}</strong></div>
+                <span style="font-size:12.2px;font-weight:600;color:var(--ig-acc);">Đã chốt vòng sửa V1 → V2</span>
+              </div>
+              ${Array.isArray(v2.revisionAudit) && v2.revisionAudit.length ? `
+                <div style="display:flex;flex-direction:column;gap:4px;font-size:13px;">
+                  ${v2.revisionAudit.map((ra) => `
+                    <div>
+                      <strong style="color:${ra.passed ? 'var(--ig-acc)' : 'var(--ig-tr)'};">${ra.passed ? '✓ Đạt' : '△ Chỉnh thêm'}</strong>
+                      <span class="ig-tag ig-tag-${esc(ra.category)}" style="margin:0 5px;">${esc(ra.category)}</span>
+                      <span>${esc(ra.noteVi || ra.studentFix)}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              ` : (v2.overallCommentVi ? `<div style="color:var(--ig-ink2);font-size:13px;">${esc(v2.overallCommentVi)}</div>` : '')}
             </div>
           ` : ''}
 
@@ -931,11 +944,11 @@
               <span class="ig-dot"><i style="background:var(--ig-tr);"></i>${rep.skill === 'speaking' ? 'Âm cuối' : (rep.mode === 'task1' ? 'Số liệu' : 'Logic')}</span>
               <span class="ig-dot"><i style="background:var(--ig-lr);"></i>Từ vựng</span>
             </div>
-            ${ok1 ? `
+            ${ok1 && !v2 ? `
               <button type="button" class="ig-btn ig-cta" ${st.regrading ? 'disabled' : ''} onclick="window.IeltsCoachUI._ui.regradeV2('${st.rid}')">
-                ${st.regrading ? 'Đang chấm lại...' : (v2 ? 'Chấm lại Bản 2' : 'Chấm lại Bản 2 & So điểm')}
+                ${st.regrading ? 'Đang nghiệm thu Bản 2...' : 'Chấm lại Bản 2 & So điểm'}
               </button>
-            ` : ''}
+            ` : (v2 ? `<span style="font-size:12.5px;font-weight:600;color:var(--ig-acc);">Hoàn tất V1 → V2 · Chuyển đề mới để luyện tiếp</span>` : '')}
           </div>
 
           ${renderPopover(st)}
@@ -1155,7 +1168,7 @@
     },
     async regradeV2(rid) {
       const st = _STORE[rid];
-      if (!st || st.regrading || !global.IeltsGrader) return;
+      if (!st || st.regrading || st.v2Report || !global.IeltsGrader) return;
       const v2Text = rebuildRepairedText(st);
       if (!v2Text) return;
       st.regrading = true;
@@ -1164,6 +1177,22 @@
       rerender(rid);
       try {
         const ctx = st.report._regradeContext || {};
+        const v1Criteria = {};
+        Object.entries(st.report.criteria || {}).forEach(([k, v]) => {
+          if (v && v.band != null) v1Criteria[k] = v.band;
+        });
+        const revisionContext = {
+          v1Overall: Number(st.report.overall ?? st.report.overallBand ?? 5.0),
+          v1WordCount: Number(st.report.telemetry?.wordCount || 0),
+          v1Criteria,
+          fixesApplied: st.items
+            .filter((x) => !x.isGood && st.repaired[x.id] && st.fixes[x.id])
+            .map((x) => ({
+              category: x.category,
+              original: x.original,
+              studentFix: String(st.fixes[x.id]).trim(),
+            })),
+        };
         let newRep = null;
         if (st.report.skill === 'speaking') {
           newRep = await global.IeltsGrader.gradeSpeaking({
@@ -1171,6 +1200,7 @@
             cueTitle: ctx.cueTitle || '',
             cueBullets: ctx.cueBullets || [],
             curriculumContext: ctx.curriculumContext || '',
+            revisionContext,
             text: v2Text,
             acoustic: { hasAudio: false },
           });
@@ -1181,6 +1211,7 @@
             imageUrl: ctx.imageUrl || '',
             taskTitle: ctx.taskTitle || '',
             curriculumContext: ctx.curriculumContext || '',
+            revisionContext,
             text: v2Text,
           });
         }

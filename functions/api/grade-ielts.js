@@ -448,8 +448,37 @@ export function roundIeltsBand(val) {
   return floor;
 }
 
+function buildRevisionVerificationBlock(revisionContext) {
+  if (!revisionContext || typeof revisionContext !== 'object') return '';
+  const fixes = Array.isArray(revisionContext.fixesApplied)
+    ? revisionContext.fixesApplied.slice(0, 10).filter((f) => f && f.original && f.studentFix)
+    : [];
+  if (!fixes.length) return '';
+  const v1Crit = revisionContext.v1Criteria && typeof revisionContext.v1Criteria === 'object'
+    ? Object.entries(revisionContext.v1Criteria)
+        .filter(([, b]) => Number.isFinite(Number(b)))
+        .map(([k, b]) => `${k.toUpperCase()}=${Math.round(Number(b))}`)
+        .join(', ')
+    : '';
+  const fixLines = fixes
+    .map((f, i) => `${i + 1}. [${String(f.category || 'GRA').toUpperCase()}] "${String(f.original).slice(0, 140)}"  --->  "${String(f.studentFix).slice(0, 160)}"`)
+    .join('\n');
+
+  return [
+    '=== V1 -> V2 REVISION VERIFICATION MODE (ANTI-MOVING-GOALPOSTS) ===',
+    `BASELINE V1 SCORES: ${v1Crit || 'N/A'} (Overall ${revisionContext.v1Overall ?? 'N/A'})`,
+    `STUDENT'S TARGETED V1 -> V2 FIXES:\n${fixLines}`,
+    'STRICT VERIFICATION RULES:',
+    '1. Audit ONLY whether each listed V1 fix above is now accurate/improved, and whether the newly edited phrases introduced any SEVERE new error (`checklist.newSevereErrorsIntroduced`: true | false).',
+    '2. Populate `"revisionAudit": [{ "category": "TR|CC|LR|GRA|FC|PR", "original": "<v1>", "studentFix": "<v2>", "passed": true | false, "noteVi": "<nhận xét siêu ngắn 6-12 từ>" }]` for EVERY fix listed above.',
+    '3. DO NOT NITPICK UNTOUCHED SENTENCES that were not flagged in V1 — avoid moving goalposts or turning this into an endless rewrite loop!',
+    '4. ANCHOR SCORING TO V1: Keep or raise a criterion band when its V1 issues were fixed cleanly. ONLY lower a criterion below V1 if the student introduced a severe new error or deleted essential content.',
+  ].join('\n');
+}
+
 function buildUserMessage(payload, opts = {}) {
   const skill = payload.skill === 'speaking' ? 'speaking' : 'writing';
+  const revisionBlock = buildRevisionVerificationBlock(payload.revisionContext);
   if (skill === 'writing') {
     const mode = payload.mode === 'task1' ? 'task1' : (payload.mode === 'body' ? 'body' : 'essay');
     const modeDesc = mode === 'task1'
@@ -470,12 +499,15 @@ function buildUserMessage(payload, opts = {}) {
       `PROMPT:\n${String(payload.prompt || '').slice(0, 1200)}`,
       payload.curriculumContext ? `CURRICULUM TARGET FLOW / GROUND-TRUTH KEY CONCEPTS:\n${String(payload.curriculumContext).slice(0, 750)}` : '',
       anchorsBlock,
+      revisionBlock,
       `OBJECTIVE TELEMETRY (COMPUTED BY CODE — DO NOT RECOUNT):\n${JSON.stringify({ ...(payload.telemetry || {}), numberedSentenceCount: numbered.length }, null, 2)}`,
       opts.languageToolAudit && opts.languageToolAudit.totalIssues > 0
         ? `LANGUAGETOOL OBJECTIVE GRAMMAR & SPELLING PRE-AUDIT (6,000+ rules — verify & include real errors in sentenceAudit/errors; never penalize valid UK/US variants):\n${JSON.stringify(opts.languageToolAudit, null, 2)}`
         : '',
       `NUMBERED STUDENT SUBMISSION (Audit defective sentences S1..S${numbered.length} in \`sentenceAudit\` BEFORE choosing band scores):\n"""\n${numberedBlock}\n"""`,
-      'Evaluate strictly using the Evidence-First JSON schema with `sentenceAudit` + `calibrationCheck`. Include 2 to 6 concrete error items if errors exist.',
+      revisionBlock
+        ? 'Evaluate strictly in V1 -> V2 REVISION VERIFICATION MODE: include `revisionAudit` and `checklist.newSevereErrorsIntroduced`, anchor scores fairly to V1, and do not nitpick untouched sentences.'
+        : 'Evaluate strictly using the Evidence-First JSON schema with `sentenceAudit` + `calibrationCheck`. Include 2 to 6 concrete error items if errors exist.',
     ].filter(Boolean).join('\n\n');
     return { message: msg, sentenceCount: numbered.length };
   }
@@ -503,10 +535,13 @@ function buildUserMessage(payload, opts = {}) {
       ? `CUE CARD BULLETS:\n${payload.cueBullets.map((b, i) => `${i + 1}. ${b}`).join('\n')}`
       : '',
     payload.curriculumContext ? `CURRICULUM REFERENCE (optional context):\n${String(payload.curriculumContext).slice(0, 600)}` : '',
+    revisionBlock,
     `OBJECTIVE ACOUSTIC, WEB AUDIO DSP & TEXT TELEMETRY (COMPUTED BY CODE — DO NOT RECOUNT):\n${JSON.stringify({ ...(payload.telemetry || {}), nativeAudioAttached: Boolean(opts.hasNativeAudio) }, null, 2)}`,
     deepPronLine,
     qaBlock || `STUDENT SPOKEN TRANSCRIPT:\n"""\n${String(payload.text || '').slice(0, 4000)}\n"""`,
-    'Evaluate strictly using the Evidence-First Spoken JSON schema. Set criteria.pr.band to null ONLY if telemetry.hasAudio is false.',
+    revisionBlock
+      ? 'Evaluate strictly in V1 -> V2 REVISION VERIFICATION MODE: include `revisionAudit` and `checklist.newSevereErrorsIntroduced`, anchor scores fairly to V1.'
+      : 'Evaluate strictly using the Evidence-First Spoken JSON schema. Set criteria.pr.band to null ONLY if telemetry.hasAudio is false.',
   ].filter(Boolean).join('\n\n');
   return { message: msg, sentenceCount: 0 };
 }
@@ -554,7 +589,35 @@ function sanitizeCriterionDetail(rawCrit, bandVal, fallbackComment = '') {
   };
 }
 
-export function sanitizeParsedGrade(parsed, skill, hasAudio, sentenceCount = 0, hasNativeAudio = false) {
+export function applyRevisionAntiRegressionGuard(grade, revisionContext, v2WordCount = 0) {
+  if (!grade || !revisionContext || typeof revisionContext !== 'object') return grade;
+  const fixes = Array.isArray(revisionContext.fixesApplied) ? revisionContext.fixesApplied : [];
+  const v1Crit = revisionContext.v1Criteria;
+  if (!fixes.length || !v1Crit || typeof v1Crit !== 'object') return grade;
+
+  grade.isRevisionV2 = true;
+  const v1WordCount = Number(revisionContext.v1WordCount || 0);
+  const newSevere = grade.checklist?.newSevereErrorsIntroduced === true;
+  const lengthOk = !v1WordCount || !v2WordCount || v2WordCount >= Math.round(v1WordCount * 0.85);
+  let floorApplied = false;
+
+  if (!newSevere && lengthOk && grade.criteria) {
+    for (const [k, rawV1Band] of Object.entries(v1Crit)) {
+      const v1Band = Number(rawV1Band);
+      const cur = grade.criteria[k];
+      if (cur && Number.isFinite(v1Band) && v1Band >= 1 && v1Band <= 9 && Number.isFinite(Number(cur.band))) {
+        if (cur.band < Math.round(v1Band)) {
+          cur.band = Math.round(v1Band);
+          floorApplied = true;
+        }
+      }
+    }
+  }
+  grade.revisionFloorApplied = floorApplied;
+  return grade;
+}
+
+export function sanitizeParsedGrade(parsed, skill, hasAudio, sentenceCount = 0, hasNativeAudio = false, revisionContext = null, v2WordCount = 0) {
   const c = parsed.criteria || {};
   const checklist = { ...(parsed.checklist || {}) };
   const sentenceAudit = Array.isArray(parsed.sentenceAudit)
@@ -649,6 +712,15 @@ export function sanitizeParsedGrade(parsed, skill, hasAudio, sentenceCount = 0, 
             : [],
         }
       : null,
+    revisionAudit: Array.isArray(parsed.revisionAudit)
+      ? parsed.revisionAudit.slice(0, 10).map((r) => ({
+          category: String(r?.category || 'GRA').toUpperCase(),
+          original: String(r?.original || '').trim().slice(0, 180),
+          studentFix: String(r?.studentFix || '').trim().slice(0, 200),
+          passed: Boolean(r?.passed),
+          noteVi: String(r?.noteVi || '').trim().slice(0, 160),
+        })).filter((r) => r.original || r.studentFix)
+      : [],
     topUpgradesVi: Array.isArray(parsed.topUpgradesVi)
       ? parsed.topUpgradesVi.slice(0, 4).map((x) => String(x || '').trim()).filter(Boolean)
       : [],
@@ -709,7 +781,7 @@ export function sanitizeParsedGrade(parsed, skill, hasAudio, sentenceCount = 0, 
       pr: sanitizeCriterionDetail(c.pr, prBand, hasAudio ? '' : 'Chưa có bản ghi âm — không chấm khống tiêu chí Pronunciation từ văn bản gõ.'),
     };
   }
-  return out;
+  return applyRevisionAntiRegressionGuard(out, revisionContext, v2WordCount);
 }
 
 export function mergeDualJudgeWriting(primary, secondary) {
@@ -1056,8 +1128,11 @@ export async function onRequestPost({ request, env }) {
       languageToolAudit,
     });
     const hasAudio = Boolean(payload?.telemetry?.hasAudio || inlineAudio?.data);
+    const revisionContext = payload?.revisionContext && typeof payload.revisionContext === 'object' ? payload.revisionContext : null;
+    const v2WordCount = Number(payload?.telemetry?.wordCount) || (text ? text.split(/\s+/).filter(Boolean).length : 0);
+    const finalizeGrade = (rawObj, nativeAud) => sanitizeParsedGrade(rawObj, skill, hasAudio, sentenceCount, nativeAud, revisionContext, v2WordCount);
 
-    const dualJudgeActive = isDualJudgeEnabled(env, skill, mode) && geminiKeys.length > 0 && groqKeys.length > 0;
+    const dualJudgeActive = isDualJudgeEnabled(env, skill, mode) && !revisionContext && geminiKeys.length > 0 && groqKeys.length > 0;
     const thinkingBudget = mode === 'body' ? 0 : 1024;
     let lastErr = null;
 
@@ -1077,8 +1152,8 @@ export async function onRequestPost({ request, env }) {
       if (groqSettled.status === 'rejected') lastErr = lastErr || groqSettled.reason;
 
       if (gemOk && groqOk) {
-        const g1 = sanitizeParsedGrade(gemOk.raw, skill, hasAudio, sentenceCount, false);
-        const g2 = sanitizeParsedGrade(groqOk.raw, skill, hasAudio, sentenceCount, false);
+        const g1 = finalizeGrade(gemOk.raw, false);
+        const g2 = finalizeGrade(groqOk.raw, false);
         const merged = mergeDualJudgeWriting(g1, g2);
         let finalGrade = merged.grade;
         let adjudicated = false;
@@ -1090,7 +1165,7 @@ export async function onRequestPost({ request, env }) {
             const adjRes = await runWithRotatedKeys(geminiKeys, (k) =>
               callGeminiExaminer(systemPrompt, adjMsg, k, { inlineImage, thinkingBudget: 1536 })
             );
-            finalGrade = sanitizeParsedGrade(adjRes.raw, skill, hasAudio, sentenceCount, false);
+            finalGrade = finalizeGrade(adjRes.raw, false);
             adjudicated = true;
             engines.push('gemini:adjudicator');
           } catch (_) {
@@ -1121,7 +1196,7 @@ export async function onRequestPost({ request, env }) {
 
       if (gemOk || groqOk) {
         const survivor = gemOk || groqOk;
-        const grade = sanitizeParsedGrade(survivor.raw, skill, hasAudio, sentenceCount, false);
+        const grade = finalizeGrade(survivor.raw, false);
         return jsonResponse(
           {
             ok: true,
@@ -1146,7 +1221,7 @@ export async function onRequestPost({ request, env }) {
           const res = await runWithRotatedKeys(geminiKeys, (k) =>
             callGeminiExaminer(systemPrompt, userMessage, k, { inlineImage, inlineAudio, thinkingBudget })
           );
-          const grade = sanitizeParsedGrade(res.raw, skill, hasAudio, sentenceCount, Boolean(inlineAudio?.data));
+          const grade = finalizeGrade(res.raw, Boolean(inlineAudio?.data));
           return jsonResponse(
             {
               ok: true,
@@ -1177,7 +1252,7 @@ export async function onRequestPost({ request, env }) {
           const res = await runWithRotatedKeys(groqKeys, (k) =>
             callGroqExaminer(systemPrompt, userMessage, k)
           );
-          const grade = sanitizeParsedGrade(res.raw, skill, hasAudio, sentenceCount, false);
+          const grade = finalizeGrade(res.raw, false);
           return jsonResponse(
             {
               ok: true,
@@ -1207,7 +1282,7 @@ export async function onRequestPost({ request, env }) {
     if (env.AI) {
       try {
         const res = await callCloudflareExaminer(systemPrompt, userMessage, env);
-        const grade = sanitizeParsedGrade(res.raw, skill, hasAudio, sentenceCount, false);
+        const grade = finalizeGrade(res.raw, false);
         return jsonResponse(
           {
             ok: true,

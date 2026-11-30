@@ -1655,6 +1655,7 @@
           imageBase64: payload.imageBase64 || '',
           imageMime: payload.imageMime || '',
           curriculumContext: payload.curriculumContext || '',
+          revisionContext: payload.revisionContext || null,
           text: payload.text || '',
           telemetry: {
             wordCount: tel.wordCount,
@@ -1680,6 +1681,9 @@
         finalReport.languageTool = apiRes.languageTool || null;
         finalReport.keyPool = apiRes.keyPool || '';
         finalReport.latencyMs = apiRes.latencyMs || 0;
+        finalReport.revisionAudit = Array.isArray(apiRes.grade.revisionAudit) ? apiRes.grade.revisionAudit : [];
+        finalReport.isRevisionV2 = Boolean(apiRes.grade.isRevisionV2);
+        finalReport.revisionFloorApplied = Boolean(apiRes.grade.revisionFloorApplied);
         finalReport._regradeContext = {
           skill: 'writing',
           mode: payload.mode || finalReport.mode || 'essay',
@@ -1752,6 +1756,7 @@
           cueTitle: payload.cueTitle || '',
           cueBullets: payload.cueBullets || [],
           curriculumContext: payload.curriculumContext || '',
+          revisionContext: payload.revisionContext || null,
           text: payload.text || '',
           audioBase64: encodedAudio?.audioBase64 || '',
           audioMime: encodedAudio?.audioMime || '',
@@ -1808,6 +1813,9 @@
         finalReport.deepPronunciation = apiRes.deepPronunciation || null;
         finalReport.keyPool = apiRes.keyPool || '';
         finalReport.latencyMs = apiRes.latencyMs || 0;
+        finalReport.revisionAudit = Array.isArray(apiRes.grade.revisionAudit) ? apiRes.grade.revisionAudit : [];
+        finalReport.isRevisionV2 = Boolean(apiRes.grade.isRevisionV2);
+        finalReport.revisionFloorApplied = Boolean(apiRes.grade.revisionFloorApplied);
         finalReport._regradeContext = {
           skill: 'speaking',
           part: spPart,
