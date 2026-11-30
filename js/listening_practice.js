@@ -1310,23 +1310,44 @@
     stopExamTimer();
     _examTimerId = setInterval(() => {
       if (!state.session || state.view !== 'exam' || state.session.paused) return;
-      state.session.remainingSec = Math.max(0, (state.session.remainingSec || 0) - 1);
+      const isPractice = state.session.mode === 'practice';
       const dispEl = document.getElementById('lp-timer-display');
       const exactEl = document.getElementById('lp-timer-exact');
       const btnEl = document.getElementById('lp-hdr-timer');
+
+      if (isPractice) {
+        // Practice mode: count-up stopwatch (no artificial countdown pressure while replaying audio!)
+        state.session.elapsedSec = (state.session.elapsedSec || 0) + 1;
+        if (exactEl) exactEl.textContent = formatMMSS(state.session.elapsedSec);
+        if (dispEl) dispEl.textContent = `Đã luyện ${formatMMSS(state.session.elapsedSec)}`;
+        if (btnEl) {
+          btnEl.classList.remove('is-warn', 'is-critical');
+        }
+        return;
+      }
+
+      // Exam mode (CD-IELTS): countdown synced to actual audio length + 2m review buffer
+      state.session.elapsedSec = (state.session.elapsedSec || 0) + 1;
+      state.session.remainingSec = Math.max(0, (state.session.remainingSec || 0) - 1);
+
+      // Guard: NEVER cut off or auto-submit while the recording is still playing!
+      if (state.session.remainingSec <= 0) {
+        const audio = document.getElementById('lp-ex-audio');
+        if (audio && !audio.ended && Number.isFinite(audio.duration) && audio.duration > 0 && audio.currentTime < audio.duration - 1) {
+          const leftAudio = Math.ceil(audio.duration - audio.currentTime);
+          state.session.remainingSec = leftAudio + 120; // remaining audio + 2 mins CD-IELTS review
+        }
+      }
+
       if (dispEl) dispEl.textContent = formatMinsRemaining(state.session.remainingSec);
-      if (exactEl) {
-        exactEl.textContent = state.session.mode === 'practice'
-          ? formatMMSS(state.session.remainingSec)
-          : `· ${formatMMSS(state.session.remainingSec)}`;
-      }
+      if (exactEl) exactEl.textContent = `· ${formatMMSS(state.session.remainingSec)}`;
       if (btnEl) {
-        btnEl.classList.toggle('is-warn', state.session.remainingSec <= 300 && state.session.remainingSec > 60);
-        btnEl.classList.toggle('is-critical', state.session.remainingSec <= 60);
+        btnEl.classList.toggle('is-warn', state.session.remainingSec <= 120 && state.session.remainingSec > 30);
+        btnEl.classList.toggle('is-critical', state.session.remainingSec <= 30);
       }
-      if (state.session.remainingSec <= 0 && state.session.mode === 'exam') {
+      if (state.session.remainingSec <= 0) {
         stopExamTimer();
-        toast('Hết thời gian làm bài. Hệ thống tự động nộp bài.');
+        toast('Hết thời gian kiểm tra đáp án (chuẩn CD-IELTS). Hệ thống tự động nộp bài.');
         submitExam(true);
       }
     }, 1000);
@@ -2062,7 +2083,34 @@
     audio.addEventListener('loadedmetadata', () => {
       if (durEl) durEl.textContent = formatMMSS(audio.duration);
       if (seek) seek.max = String(Math.floor(audio.duration || 100));
-      if (isReview) rebuildReviewTimelineForDuration(audio.duration || 0);
+      if (isReview) {
+        rebuildReviewTimelineForDuration(audio.duration || 0);
+      } else if (state.session && state.session.mode === 'exam' && Number.isFinite(audio.duration) && audio.duration > 30) {
+        // Ensure Exam countdown is ALWAYS >= actual audio length + 2 mins review time (official CD-IELTS)
+        const audioSec = Math.ceil(audio.duration);
+        const neededThisPart = audioSec + 120;
+        if (!state.session.isFull) {
+          if (neededThisPart > (state.session.durationSec || 0)) {
+            const delta = neededThisPart - (state.session.durationSec || 0);
+            state.session.durationSec = neededThisPart;
+            state.session.remainingSec = Math.max(neededThisPart, (state.session.remainingSec || 0) + delta);
+          } else if ((state.session.remainingSec || 0) < neededThisPart && (state.session.elapsedSec || 0) < 15) {
+            state.session.remainingSec = neededThisPart;
+          }
+        } else {
+          // Full test: guarantee remainingSec covers at least current part remaining + 2m review
+          const remainingPartsCount = Math.max(0, (state.session.partIds?.length || 1) - 1 - (state.session.activePartIdx || 0));
+          const minNeeded = audioSec + remainingPartsCount * 450 + 120;
+          if (minNeeded > (state.session.remainingSec || 0) && (state.session.elapsedSec || 0) < 30) {
+            state.session.durationSec = Math.max(state.session.durationSec || 0, minNeeded);
+            state.session.remainingSec = minNeeded;
+          }
+        }
+        const dispEl = document.getElementById('lp-timer-display');
+        const exactEl = document.getElementById('lp-timer-exact');
+        if (dispEl) dispEl.textContent = formatMinsRemaining(state.session.remainingSec);
+        if (exactEl) exactEl.textContent = `· ${formatMMSS(state.session.remainingSec)}`;
+      }
     });
     audio.addEventListener('timeupdate', () => {
       if (curEl) curEl.textContent = formatMMSS(audio.currentTime);
@@ -2357,9 +2405,9 @@
         <div class="prac-timer-pill">
           <span class="prac-live-dot ${s.paused ? 'is-paused' : ''}" aria-hidden="true"></span>
           ${s.showTimer !== false ? `
-            <button type="button" class="ins-hdr-timer" id="lp-hdr-timer" onclick="ListeningPracticeApp.togglePauseTimer()" title="Bấm để tạm dừng / tiếp tục đồng hồ">
-              <span class="tabular" id="lp-timer-exact">${formatMMSS(s.remainingSec)}</span>
-              <span class="sr-only" id="lp-timer-display">${formatMinsRemaining(s.remainingSec)}</span>
+            <button type="button" class="ins-hdr-timer" id="lp-hdr-timer" onclick="ListeningPracticeApp.togglePauseTimer()" title="Đồng hồ bấm giờ luyện nghe (không giới hạn thời gian — bấm để tạm dừng)">
+              <span class="tabular" id="lp-timer-exact">${formatMMSS(s.elapsedSec || 0)}</span>
+              <span class="sr-only" id="lp-timer-display">Đã luyện ${formatMMSS(s.elapsedSec || 0)}</span>
               ${s.paused ? '<span class="ins-paused-tag">PAUSED</span>' : ''}
             </button>
           ` : `<span class="prac-timer-hidden-lbl">Tự do</span>`}
@@ -3492,7 +3540,7 @@
       }
       partIds = ft.partIds.filter((pid) => !!d.PARTS?.[pid]);
       title = ft.title || 'IELTS Listening FULL TEST';
-      durationMin = Number(ft.durationMin) || 30;
+      durationMin = Math.max(32, Number(ft.durationMin) || 32);
     } else {
       const part = d.PARTS?.[itemId];
       if (!part) {
@@ -3505,7 +3553,7 @@
       }
       partIds = [part.id];
       title = part.title || `Part ${part.partNum || 1}`;
-      durationMin = Number(part.durationMin) || (part.partNum >= 3 ? 8 : 7);
+      durationMin = Math.max(10, Number(part.durationMin) || 10);
     }
 
     const firstPartObj = d.PARTS?.[partIds[0]];
@@ -3543,6 +3591,7 @@
       answers: savedLpDraft?.answers ? { ...savedLpDraft.answers } : {},
       durationSec: durationMin * 60,
       remainingSec: savedLpDraft && Number(savedLpDraft.remainingSec) > 10 ? Number(savedLpDraft.remainingSec) : durationMin * 60,
+      elapsedSec: savedLpDraft && Number(savedLpDraft.elapsedSec) > 0 ? Number(savedLpDraft.elapsedSec) : 0,
       startedAt: Date.now()
     };
     state.view = 'exam';
@@ -3819,6 +3868,7 @@
         answers: state.session.answers ? { ...state.session.answers } : {},
         notes: Array.isArray(state.session.notes) ? state.session.notes.slice() : [],
         remainingSec: Number(state.session.remainingSec || 0),
+        elapsedSec: Number(state.session.elapsedSec || 0),
         updatedAt: Date.now()
       };
       localStorage.setItem(k, JSON.stringify(map));

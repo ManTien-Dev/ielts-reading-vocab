@@ -707,26 +707,14 @@
            </div>`
         : '';
 
-      const actionsHtml = teacher
-        ? `
+      // Matching Reading Tasks' vocab-first flow: Brief modal ONLY opens vocabulary study (Speed Quiz / Flashcard).
+      // Once inside Flashcard and all words are mastered, #task-study-bar unlocks "Làm Test →" (Test 1 -> Test 2 -> Test 3).
+      const actionsHtml = (!teacher && isExpired)
+        ? `<button type="button" class="btn btn-primary" disabled>Task đã kết thúc</button>`
+        : `
           <button type="button" class="btn-subtle" onclick="ListeningTasksModule.closeTaskBrief(); ListeningTasksModule.startTaskSpeedQuiz('${esc(task.id)}')">Speed Quiz</button>
-          <button type="button" class="btn-subtle" onclick="ListeningTasksModule.closeTaskBrief(); ListeningTasksModule.studyTaskWords('${esc(task.id)}')">Flashcard</button>
-          ${hasFull3 ? `<button type="button" class="btn-subtle" onclick="ListeningTasksModule.closeTaskBrief(); ListeningTasksModule.openExam('${esc(task.id)}', 2)">Test 2</button>` : ''}
-          ${hasFull3 ? `<button type="button" class="btn-subtle" onclick="ListeningTasksModule.closeTaskBrief(); ListeningTasksModule.openExam('${esc(task.id)}', 3)">Test 3</button>` : ''}
-          <button type="button" class="btn btn-primary" onclick="ListeningTasksModule.closeTaskBrief(); ListeningTasksModule.openExam('${esc(task.id)}', 1)">${hasFull3 ? 'Bắt đầu Test →' : 'Làm Test 1 →'}</button>
-        `
-        : (isExpired
-          ? `<button type="button" class="btn btn-primary" disabled>Task đã kết thúc</button>`
-          : (allReady
-            ? `
-              <button type="button" class="btn-subtle" onclick="ListeningTasksModule.closeTaskBrief(); ListeningTasksModule.startTaskSpeedQuiz('${esc(task.id)}')">Speed Quiz</button>
-              <button type="button" class="btn-subtle" onclick="ListeningTasksModule.closeTaskBrief(); ListeningTasksModule.studyTaskWords('${esc(task.id)}')">Flashcard</button>
-              <button type="button" class="btn btn-primary" onclick="ListeningTasksModule.closeTaskBrief(); ListeningTasksModule.openExam('${esc(task.id)}', 1)">${hasFull3 ? 'Bắt đầu Test →' : 'Làm Test 1 →'}</button>
-            `
-            : `
-              <button type="button" class="btn-subtle" onclick="ListeningTasksModule.closeTaskBrief(); ListeningTasksModule.startTaskSpeedQuiz('${esc(task.id)}')">Speed Quiz</button>
-              <button type="button" class="btn btn-primary" onclick="ListeningTasksModule.closeTaskBrief(); ListeningTasksModule.studyTaskWords('${esc(task.id)}')">Học từ vựng →</button>
-            `));
+          <button type="button" class="btn btn-primary" onclick="ListeningTasksModule.closeTaskBrief(); ListeningTasksModule.studyTaskWords('${esc(task.id)}')">Flashcard</button>
+        `;
 
       bodyEl.innerHTML = `
         <div class="task-notice-box" style="margin-bottom:14px;font-size:14px;line-height:1.6;">

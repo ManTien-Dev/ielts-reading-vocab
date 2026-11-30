@@ -19,6 +19,8 @@
 
 var SHEET_NAME = 'BangGioHoc';
 var TRANS_SHEET_NAME = 'BangBaiDich';
+var WRITING_SHEET_NAME = 'BangBaiWriting';
+var SPEAKING_SHEET_NAME = 'BangBaiSpeaking';
 
 function getOrCreateSheet_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -62,6 +64,227 @@ function getOrCreateTransSheet_() {
     sheet.getRange('1:1').setFontWeight('bold');
   }
   return sheet;
+}
+
+function getOrCreateWritingSheet_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName(WRITING_SHEET_NAME);
+  if (!sheet) {
+    sheet = ss.insertSheet(WRITING_SHEET_NAME);
+    sheet.appendRow([
+      'UID',
+      'Thời gian nộp',
+      'ID',
+      'Họ tên',
+      'Mã đề',
+      'Tên đề',
+      'Loại',
+      'Chế độ',
+      'Số từ',
+      'Band',
+      'TA/TR',
+      'CC',
+      'LR',
+      'GRA',
+      'Engine',
+      'Bài viết 1 (Task 1 / Single)',
+      'Bài viết 2 (Full Test)'
+    ]);
+    sheet.setFrozenRows(1);
+    sheet.getRange('1:1').setFontWeight('bold');
+  }
+  return sheet;
+}
+
+function getOrCreateSpeakingSheet_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName(SPEAKING_SHEET_NAME);
+  if (!sheet) {
+    sheet = ss.insertSheet(SPEAKING_SHEET_NAME);
+    sheet.appendRow([
+      'UID',
+      'Thời gian nộp',
+      'ID',
+      'Họ tên',
+      'Mã đề',
+      'Chủ đề / Câu hỏi',
+      'Part',
+      'Band',
+      'FC',
+      'LR',
+      'GRA',
+      'PR',
+      'WPM',
+      'Thời lượng (s)',
+      'Transcript đầy đủ'
+    ]);
+    sheet.setFrozenRows(1);
+    sheet.getRange('1:1').setFontWeight('bold');
+  }
+  return sheet;
+}
+
+function formatMs_(ms, tz) {
+  var n = Number(ms || 0);
+  if (!n || n <= 0) return '';
+  try {
+    return Utilities.formatDate(new Date(n), tz || 'Asia/Ho_Chi_Minh', 'yyyy-MM-dd HH:mm:ss');
+  } catch (_) {
+    return String(n);
+  }
+}
+
+function makeSimpleHash_(str) {
+  var s = String(str || '');
+  var h = 2166136261;
+  for (var i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = (h + (h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24)) >>> 0;
+  }
+  return ('00000000' + h.toString(16)).slice(-8);
+}
+
+function getExistingUids_(sheet) {
+  var map = {};
+  var lastRow = sheet.getLastRow();
+  if (lastRow <= 1) return map;
+  var col = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+  for (var i = 0; i < col.length; i++) {
+    var k = String(col[i][0] || '').trim();
+    if (k) map[k] = true;
+  }
+  return map;
+}
+
+function appendWritingTrainingRows_(studentId, studentName, writingHist, tz) {
+  if (!Array.isArray(writingHist) || !writingHist.length) return 0;
+  var sheet = getOrCreateWritingSheet_();
+  var seen = getExistingUids_(sheet);
+  var rowsToAdd = [];
+
+  for (var i = 0; i < writingHist.length; i++) {
+    var h = writingHist[i];
+    if (!h || typeof h !== 'object') continue;
+    var essay1 = String(h.essay1 || h.essay || '').trim();
+    var essay2 = String(h.essay2 || '').trim();
+    if (!essay1 && !essay2) continue;
+    var atMs = Number(h.completedAt || h.at || 0);
+    var pid = String(h.promptId || '');
+    var uid = 'w_' + studentId + '_' + pid + '_' + atMs + '_' + makeSimpleHash_(essay1.slice(0, 120) + '|' + essay2.slice(0, 80));
+    if (seen[uid]) continue;
+    seen[uid] = true;
+
+    var cr = (h.criteria && typeof h.criteria === 'object') ? h.criteria : {};
+    rowsToAdd.push([
+      uid,
+      formatMs_(atMs, tz),
+      studentId,
+      String(studentName || studentId),
+      pid,
+      String(h.title || ''),
+      String(h.type || ''),
+      String(h.mode || ''),
+      Number(h.wordCount || 0),
+      h.band != null ? Number(h.band) : '',
+      cr.tr != null ? Number(cr.tr) : (cr.ta != null ? Number(cr.ta) : ''),
+      cr.cc != null ? Number(cr.cc) : '',
+      cr.lr != null ? Number(cr.lr) : '',
+      cr.gra != null ? Number(cr.gra) : '',
+      String(h.engine || ''),
+      essay1.slice(0, 12000),
+      essay2.slice(0, 12000)
+    ]);
+  }
+
+  if (rowsToAdd.length) {
+    sheet.getRange(sheet.getLastRow() + 1, 1, rowsToAdd.length, rowsToAdd[0].length).setValues(rowsToAdd);
+  }
+  return rowsToAdd.length;
+}
+
+function appendSpeakingTrainingRows_(studentId, studentName, speakingHist, tz) {
+  if (!Array.isArray(speakingHist) || !speakingHist.length) return 0;
+  var sheet = getOrCreateSpeakingSheet_();
+  var seen = getExistingUids_(sheet);
+  var rowsToAdd = [];
+
+  for (var i = 0; i < speakingHist.length; i++) {
+    var h = speakingHist[i];
+    if (!h || typeof h !== 'object') continue;
+    var atMs = Number(h.at || h.completedAt || h.ts || 0);
+    var cid = String(h.cueId || h.promptId || h.id || '');
+    var trText = String(h.transcript || '').trim();
+    var uid = 's_' + studentId + '_' + cid + '_' + atMs + '_' + makeSimpleHash_(trText.slice(0, 120));
+    if (seen[uid]) continue;
+    seen[uid] = true;
+
+    var cr = (h.criteria && typeof h.criteria === 'object') ? h.criteria : {};
+    rowsToAdd.push([
+      uid,
+      formatMs_(atMs, tz),
+      studentId,
+      String(studentName || studentId),
+      cid,
+      String(h.cueTitle || h.title || ''),
+      h.part != null ? Number(h.part) : '',
+      h.band != null ? Number(h.band) : '',
+      cr.fc != null ? Number(cr.fc) : '',
+      cr.lr != null ? Number(cr.lr) : '',
+      cr.gra != null ? Number(cr.gra) : '',
+      cr.pr != null ? Number(cr.pr) : '',
+      h.wpm != null ? Number(h.wpm) : '',
+      h.durationSec != null ? Number(h.durationSec) : '',
+      trText.slice(0, 8000)
+    ]);
+  }
+
+  if (rowsToAdd.length) {
+    sheet.getRange(sheet.getLastRow() + 1, 1, rowsToAdd.length, rowsToAdd[0].length).setValues(rowsToAdd);
+  }
+  return rowsToAdd.length;
+}
+
+function readSheetAsObjects_(sheet) {
+  var values = sheet.getDataRange().getValues();
+  if (values.length <= 1) return [];
+  var headers = values[0];
+  var out = [];
+  for (var i = 1; i < values.length; i++) {
+    var row = values[i];
+    if (!row[0]) continue;
+    var obj = {};
+    for (var j = 0; j < headers.length; j++) {
+      obj[String(headers[j])] = row[j];
+    }
+    out.push(obj);
+  }
+  return out;
+}
+
+/**
+ * Chạy thủ công 1 lần trong Apps Script (nút Run) để nạp toàn bộ bài Writing & Speaking
+ * đã có sẵn trong BangGioHoc vào 2 tab BangBaiWriting và BangBaiSpeaking ngay lập tức.
+ */
+function backfillTrainingSheetsFromBangGioHoc() {
+  var tz = Session.getScriptTimeZone() || 'Asia/Ho_Chi_Minh';
+  var sheet = getOrCreateSheet_();
+  var values = sheet.getDataRange().getValues();
+  var addedW = 0;
+  var addedS = 0;
+  for (var i = 1; i < values.length; i++) {
+    var id = String(values[i][0] || '').trim().toLowerCase();
+    var name = String(values[i][1] || id);
+    if (!id || !values[i][8]) continue;
+    var sd = parseSyncJsonSafe_(values[i][8]);
+    if (Array.isArray(sd.writingPracticeHistory)) {
+      addedW += appendWritingTrainingRows_(id, name, sd.writingPracticeHistory, tz);
+    }
+    if (Array.isArray(sd.speakingPracticeHistory)) {
+      addedS += appendSpeakingTrainingRows_(id, name, sd.speakingPracticeHistory, tz);
+    }
+  }
+  Logger.log('Backfill done: +' + addedW + ' Writing rows, +' + addedS + ' Speaking rows');
+  return { addedWriting: addedW, addedSpeaking: addedS };
 }
 
 function jsonOut_(obj) {
@@ -193,6 +416,18 @@ function gradeTranslationWithGemini_(payload) {
 
 function doGet(e) {
   try {
+    var action = (e && e.parameter && e.parameter.action) ? String(e.parameter.action).trim().toLowerCase() : '';
+    if (action === 'dataset') {
+      var wSheet = getOrCreateWritingSheet_();
+      var sSheet = getOrCreateSpeakingSheet_();
+      return jsonOut_({
+        ok: true,
+        gasVersion: 4,
+        writing: readSheetAsObjects_(wSheet),
+        speaking: readSheetAsObjects_(sSheet),
+        serverTime: new Date().toISOString()
+      });
+    }
     var sheet = getOrCreateSheet_();
     var values = sheet.getDataRange().getValues();
     var students = [];
@@ -218,7 +453,7 @@ function doGet(e) {
         syncData: syncData
       });
     }
-    return jsonOut_({ ok: true, gasVersion: 3, students: students, serverTime: new Date().toISOString() });
+    return jsonOut_({ ok: true, gasVersion: 4, students: students, serverTime: new Date().toISOString() });
   } catch (err) {
     return jsonOut_({ ok: false, error: String(err) });
   }
@@ -226,6 +461,35 @@ function doGet(e) {
 
 var MAX_SYNC_CELL_CHARS = 41000;
 var LOCK_WINDOW_MS = 30 * 60 * 1000;
+
+function mergePracticeHistoryArray_(curArr, incArr, keyFn, limit) {
+  var map = {};
+  var maxItems = limit || 15;
+  var add = function(arr) {
+    if (!Array.isArray(arr)) return;
+    for (var i = 0; i < arr.length; i++) {
+      var item = arr[i];
+      if (!item || typeof item !== 'object') continue;
+      var k = keyFn(item);
+      if (!k) continue;
+      var prev = map[k];
+      if (!prev) {
+        map[k] = item;
+      } else {
+        var prevTs = Number(prev.completedAt || prev.submittedAt || prev.at || prev.ts || 0);
+        var curTs = Number(item.completedAt || item.submittedAt || item.at || item.ts || 0);
+        if (curTs >= prevTs) map[k] = item;
+      }
+    }
+  };
+  add(curArr);
+  add(incArr);
+  var out = Object.keys(map).map(function(k) { return map[k]; });
+  out.sort(function(a, b) {
+    return Number(b.completedAt || b.submittedAt || b.at || b.ts || 0) - Number(a.completedAt || a.submittedAt || a.at || a.ts || 0);
+  });
+  return out.slice(0, maxItems);
+}
 
 function trimMapOldest_(mapObj, slim, maxChars) {
   if (!mapObj || typeof mapObj !== 'object') return;
@@ -254,6 +518,10 @@ function compactSyncData_(sd, maxChars) {
     listeningTaskProgress: (sd.listeningTaskProgress && typeof sd.listeningTaskProgress === 'object') ? sd.listeningTaskProgress : {},
     writingTaskProgress: (sd.writingTaskProgress && typeof sd.writingTaskProgress === 'object') ? sd.writingTaskProgress : {},
     speakingTaskProgress: (sd.speakingTaskProgress && typeof sd.speakingTaskProgress === 'object') ? sd.speakingTaskProgress : {},
+    writingPracticeHistory: Array.isArray(sd.writingPracticeHistory) ? sd.writingPracticeHistory.slice(0, 12) : [],
+    speakingPracticeHistory: Array.isArray(sd.speakingPracticeHistory) ? sd.speakingPracticeHistory.slice(0, 15) : [],
+    readingPracticeHistory: Array.isArray(sd.readingPracticeHistory) ? sd.readingPracticeHistory.slice(0, 20) : [],
+    listeningPracticeHistory: Array.isArray(sd.listeningPracticeHistory) ? sd.listeningPracticeHistory.slice(0, 20) : [],
     listFinalCheckpoints: (sd.listFinalCheckpoints && typeof sd.listFinalCheckpoints === 'object') ? sd.listFinalCheckpoints : {},
     listMasteryCerts: (sd.listMasteryCerts && typeof sd.listMasteryCerts === 'object') ? sd.listMasteryCerts : {},
     timerByDay: (sd.timerByDay && typeof sd.timerByDay === 'object') ? sd.timerByDay : {},
@@ -746,6 +1014,30 @@ function doPost(e) {
         incomingSync.listeningTaskProgress = mergeTaskProgressMap_(curSync.listeningTaskProgress, incomingSync.listeningTaskProgress);
         incomingSync.writingTaskProgress = mergeTaskProgressMap_(curSync.writingTaskProgress, incomingSync.writingTaskProgress);
         incomingSync.speakingTaskProgress = mergeTaskProgressMap_(curSync.speakingTaskProgress, incomingSync.speakingTaskProgress);
+        incomingSync.writingPracticeHistory = mergePracticeHistoryArray_(
+          curSync.writingPracticeHistory,
+          incomingSync.writingPracticeHistory,
+          function(x) { return String(x.promptId || '') + '|' + String(x.completedAt || x.at || '') + '|' + String(x.wordCount || 0); },
+          15
+        );
+        incomingSync.speakingPracticeHistory = mergePracticeHistoryArray_(
+          curSync.speakingPracticeHistory,
+          incomingSync.speakingPracticeHistory,
+          function(x) { return String(x.cueId || x.promptId || '') + '|' + String(x.at || x.completedAt || ''); },
+          15
+        );
+        incomingSync.readingPracticeHistory = mergePracticeHistoryArray_(
+          curSync.readingPracticeHistory,
+          incomingSync.readingPracticeHistory,
+          function(x) { return String(x.itemId || x.passageId || '') + '|' + String(x.completedAt || x.submittedAt || ''); },
+          25
+        );
+        incomingSync.listeningPracticeHistory = mergePracticeHistoryArray_(
+          curSync.listeningPracticeHistory,
+          incomingSync.listeningPracticeHistory,
+          function(x) { return String(x.itemId || x.testId || '') + '|' + String(x.submittedAt || x.completedAt || ''); },
+          25
+        );
         incomingSync.listFinalCheckpoints = mergeCertsMap_(curSync.listFinalCheckpoints, incomingSync.listFinalCheckpoints);
         incomingSync.listMasteryCerts = mergeCertsMap_(curSync.listMasteryCerts, incomingSync.listMasteryCerts);
         incomingSync.scopePositions = mergeScopePositions_(curSync.scopePositions, incomingSync.scopePositions);
@@ -817,9 +1109,21 @@ function doPost(e) {
       sheet.appendRow(rowData);
     }
 
+    // Tự động ghi nối dài (không trùng lặp) vào 2 tab Training AI: BangBaiWriting & BangBaiSpeaking cho TẤT CẢ học viên!
+    var loggedWriting = 0;
+    var loggedSpeaking = 0;
+    try {
+      if (incomingSync && Array.isArray(incomingSync.writingPracticeHistory) && incomingSync.writingPracticeHistory.length) {
+        loggedWriting = appendWritingTrainingRows_(id, rowData[1], incomingSync.writingPracticeHistory, tz);
+      }
+      if (incomingSync && Array.isArray(incomingSync.speakingPracticeHistory) && incomingSync.speakingPracticeHistory.length) {
+        loggedSpeaking = appendSpeakingTrainingRows_(id, rowData[1], incomingSync.speakingPracticeHistory, tz);
+      }
+    } catch (_) {}
+
     return jsonOut_({
       ok: true,
-      gasVersion: 3,
+      gasVersion: 4,
       id: id,
       updatedAt: nowStr,
       todayMins: finalTodayMins,
@@ -827,6 +1131,8 @@ function doPost(e) {
       monthMins: finalMonthMins,
       mastered: finalMastered,
       streak: finalStreak,
+      loggedWriting: loggedWriting,
+      loggedSpeaking: loggedSpeaking,
       teacherUnlockedAt: incomingSync ? Number(incomingSync.teacherUnlockedAt || 0) : 0,
       teacherTaskUnlocks: (incomingSync && incomingSync.teacherTaskUnlocks) ? incomingSync.teacherTaskUnlocks : {},
       taskLocks: (incomingSync && incomingSync.taskLocks) ? incomingSync.taskLocks : {}
