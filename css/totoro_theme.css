@@ -18267,3 +18267,145 @@ body.is-teacher-preview header.app-header .tot-nav-tab {
     padding-bottom: 8px !important;
   }
 }
+
+/* ==========================================================================
+   FLASHCARD MASCOT OVERLAP FIX + COMPACT <=685PX LAPTOP ALIGNMENT
+   - Keeps >=690px screens (e.g. 1536x720) 100% untouched (zero layout shift!)
+   - Fixes Soot Sprite overlapping "• Chưa nhớ" & Chibi overlapping long deck names
+   - Strictly on small <=685px viewport laptops (1366x768): shrinks Clock +
+     Speed Quiz + Progress/Goal widgets & enlarges Flashcard so all 3 columns
+     end flush at the exact same bottom line (zero "lòi ra" & zero clipping).
+   ========================================================================== */
+#screen-study .totoro-fc-soot {
+  top: 56px !important;
+  right: 20px !important;
+  width: 26px !important;
+  height: 26px !important;
+  opacity: 0.72 !important;
+}
+
+#screen-study #widget-vocab-progress .widget-header {
+  padding-right: 36px !important;
+}
+#screen-study #widget-vocab-progress .widget-title-group {
+  min-width: 0 !important;
+}
+#screen-study #widget-vocab-progress > .totoro-widget-charm {
+  top: 10px !important;
+  right: 10px !important;
+  width: 28px !important;
+  height: 28px !important;
+  opacity: 0.9 !important;
+}
+
+/* Strictly small 1366x768 / 1280x720 laptops (usable browser height <= 685px ONLY) */
+@media (min-width: 1024px) and (max-height: 685px) {
+  header.app-header,
+  html[data-theme="light"] header.app-header,
+  html[data-theme="dark"] header.app-header {
+    min-height: 46px !important;
+    padding: 4px 16px !important;
+  }
+  body:has(#screen-study.active) main.app-main {
+    height: calc(100dvh - 46px) !important;
+    padding: 4px 16px 6px !important;
+  }
+  #screen-study {
+    --fc-h: clamp(350px, calc(100dvh - 178px), 462px);
+  }
+  body:has(#task-study-bar[style*="flex"]) #screen-study {
+    --fc-h: clamp(350px, calc(100dvh - 178px), 462px);
+  }
+  #screen-study .study-stage-row {
+    margin-top: 8px !important;
+    align-items: start !important;
+  }
+  #screen-study .fc-scene,
+  #screen-study .fc-card,
+  #screen-study .fc-face {
+    height: var(--fc-h) !important;
+    min-height: var(--fc-h) !important;
+  }
+  #screen-study .study-deck-left,
+  #screen-study .study-deck-right {
+    height: var(--fc-h) !important;
+    max-height: var(--fc-h) !important;
+    gap: 10px !important;
+    justify-content: space-between !important;
+  }
+  #screen-study .fc-controls-bar,
+  #screen-study .fc-nav-row {
+    margin-top: 8px !important;
+    padding-bottom: 0 !important;
+  }
+
+  /* Left Column: readable Chronograph dial (zero wrapped "• Đang học") + aligned Speed Quiz */
+  #screen-study #widget-study-timer {
+    flex: 1 1 auto !important;
+    margin-top: 0 !important;
+    padding: 9px 12px 8px !important;
+    gap: 6px !important;
+    justify-content: space-between !important;
+  }
+  #screen-study #widget-study-timer > .totoro-peeker {
+    top: -15px !important;
+    right: 16px !important;
+    width: 40px !important;
+    height: 22px !important;
+    z-index: 3 !important;
+  }
+  #screen-study #widget-study-timer .widget-header { margin-bottom: 1px !important; }
+  #screen-study #widget-study-timer .timer-mode-pills { margin-bottom: 2px !important; }
+  #screen-study #widget-study-timer .timer-mode-btn { padding: 3.5px 7px !important; font-size: 11px !important; }
+  #screen-study #widget-study-timer .timer-display-box.chrono-wrap,
+  #screen-study #widget-study-timer .timer-display-box.totoro-chrono-pro {
+    width: 98px !important;
+    height: 98px !important;
+  }
+  #screen-study #widget-study-timer .totoro-chrono-pro .timer-digits.chrono-digits {
+    font-size: 18px !important;
+  }
+  #screen-study #widget-study-timer .totoro-chrono-pro .chrono-state {
+    font-size: 9px !important;
+    white-space: nowrap !important;
+  }
+  #screen-study #widget-study-timer .timer-actions { margin-top: 2px !important; gap: 6px !important; }
+  #screen-study #widget-study-timer .btn-timer-ctrl { min-height: 28px !important; height: 28px !important; padding: 3px 9px !important; font-size: 11.5px !important; }
+  #screen-study #widget-study-timer .timer-footer-stat { margin-top: 2px !important; padding-top: 5px !important; font-size: 11px !important; }
+
+  #screen-study #widget-focus-drill {
+    padding: 9px 12px !important;
+    gap: 6px !important;
+  }
+  #screen-study #widget-focus-drill .widget-title { font-size: 13.5px !important; }
+  #screen-study #widget-focus-drill .widget-subtitle { font-size: 11px !important; line-height: 1.25 !important; }
+  #screen-study #widget-focus-drill .tot-sq-badge { padding: 4px 6px !important; font-size: 10.5px !important; }
+  #screen-study #widget-focus-drill .btn-widget-speedquiz { height: 32px !important; min-height: 32px !important; font-size: 12px !important; }
+
+  /* Right Column: Tiến Độ Thuộc Từ + Mục Tiêu Phiên Học flush with center Flashcard */
+  #screen-study #widget-vocab-progress,
+  #screen-study #widget-four-decks {
+    padding: 9px 12px !important;
+    gap: 5px !important;
+  }
+  #screen-study #widget-four-decks {
+    flex: 1 1 auto !important;
+    justify-content: space-between !important;
+  }
+  #screen-study #widget-vocab-progress .widget-title,
+  #screen-study #widget-four-decks .widget-title { font-size: 13.5px !important; }
+  #screen-study #widget-vocab-progress .widget-subtitle,
+  #screen-study #widget-four-decks .widget-subtitle { font-size: 11px !important; line-height: 1.25 !important; }
+  #screen-study #widget-vocab-progress .tot-donut-wrap { width: 82px !important; height: 82px !important; }
+  #screen-study #widget-vocab-progress .tot-donut-pct { font-size: 16.5px !important; }
+  #screen-study #widget-vocab-progress .tot-donut-lbl { font-size: 8.5px !important; }
+  #screen-study #widget-vocab-progress .vocab-stat-row { padding: 3px 7px !important; font-size: 11.5px !important; }
+  #screen-study #widget-vocab-progress .vocab-stat-value strong { font-size: 13px !important; }
+  #screen-study #widget-vocab-progress .due-review-row { padding: 4.5px 8px !important; font-size: 11.5px !important; }
+  #screen-study #widget-vocab-progress .bamboo-progress-bar { height: 7px !important; }
+
+  #screen-study #widget-four-decks .tot-session-pill { padding: 4px 5px !important; }
+  #screen-study #widget-four-decks .tot-session-pill strong { font-size: 13px !important; }
+  #screen-study #widget-four-decks .tot-session-pill span { font-size: 10px !important; }
+  #screen-study #widget-four-decks .tot-session-caption { font-size: 10px !important; line-height: 1.25 !important; }
+}
