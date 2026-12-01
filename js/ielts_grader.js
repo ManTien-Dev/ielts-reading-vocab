@@ -1176,14 +1176,12 @@
       if (tel.wordCount < 60) {
         tr = capCrit('TA', tr, 3, `TA ≤ 3.0: Bài Task 1 quá ngắn (${tel.wordCount}/150 từ) — không đủ dữ liệu mô tả.`, true);
         cc = Math.min(cc, 4); lr = Math.min(lr, 4); gra = Math.min(gra, 4);
-      } else if (tel.wordCount < 105) {
+      } else if (tel.wordCount < 100) {
         tr = capCrit('TA', tr, 4, `TA ≤ 4.0: Thiếu độ dài nghiêm trọng (${tel.wordCount}/150 từ).`, true);
         cc = Math.min(cc, 5); lr = Math.min(lr, 5); gra = Math.min(gra, 5);
-      } else if (tel.wordCount < 135) {
-        tr = capCrit('TA', tr, 5, `TA ≤ 5.0: Chưa đạt mốc 150 từ Task 1 (${tel.wordCount} từ).`, true);
+      } else if (tel.wordCount < 130) {
+        tr = capCrit('TA', tr, 5, `TA ≤ 5.0: Bài viết ngắn hơn nhiều so với mốc 150 từ (${tel.wordCount} từ) — thiếu chi tiết minh họa.`, true);
         cc = Math.min(cc, 6); lr = Math.min(lr, 6); gra = Math.min(gra, 6);
-      } else if (tel.wordCount < 148) {
-        tr = capCrit('TA', tr, 6, `TA ≤ 6.0: Hơi thiếu ngưỡng 150 từ (${tel.wordCount} từ).`, true);
       }
     } else {
       if (tel.wordCount < 80) {
@@ -1192,11 +1190,11 @@
       } else if (tel.wordCount < 150) {
         tr = capCrit('TR', tr, 4, `TR ≤ 4.0: Thiếu độ dài nghiêm trọng (${tel.wordCount}/250 từ).`, true);
         cc = Math.min(cc, 5); lr = Math.min(lr, 5); gra = Math.min(gra, 5);
-      } else if (tel.wordCount < 215) {
-        tr = capCrit('TR', tr, 5, `TR ≤ 5.0: Chưa đạt 250 từ (${tel.wordCount} từ) — giới hạn khả năng phát triển ý.`, true);
+      } else if (tel.wordCount < 210) {
+        tr = capCrit('TR', tr, 5, `TR ≤ 5.0: Chưa đủ độ dài phát triển ý (${tel.wordCount}/250 từ).`, true);
         cc = Math.min(cc, 6); lr = Math.min(lr, 6); gra = Math.min(gra, 6);
-      } else if (tel.wordCount < 245) {
-        tr = capCrit('TR', tr, 6, `TR ≤ 6.0: Hơi thiếu ngưỡng 250 từ (${tel.wordCount} từ).`, true);
+      } else if (tel.wordCount < 225) {
+        tr = capCrit('TR', tr, 6, `TR ≤ 6.0: Bài viết hơi ngắn (${tel.wordCount}/250 từ) — hạn chế chiều sâu phát triển luận điểm.`);
       }
     }
 
@@ -1219,13 +1217,16 @@
     if (ck.informalToneDetected === true || tel.informalCount >= 2) {
       lr = capCrit('LR', lr, 6, 'LR ≤ 6.0: Còn dùng từ văn nói/viết tắt không hợp văn phong học thuật.');
     }
-    if (tel.spellingTypos.length >= 3) {
-      lr = capCrit('LR', lr, 5, `LR ≤ 5.0: Nhiều lỗi chính tả (${tel.spellingTypos.slice(0, 3).join(', ')}).`);
-    } else if (tel.spellingTypos.length >= 1) {
-      lr = capCrit('LR', lr, 7, `LR ≤ 7.0: Còn lỗi chính tả (${tel.spellingTypos.join(', ')}).`);
+    // May 2023 LR spelling ceilings: Band 8 allows 1 occasional typo, Band 7 allows 1-2 minor typos, Band 6 allows 3-4 typos without impeding communication
+    if (tel.spellingTypos.length >= 5) {
+      lr = capCrit('LR', lr, 5, `LR ≤ 5.0: Nhiều lỗi chính tả lặp lại (${tel.spellingTypos.slice(0, 4).join(', ')}) gây cản trở đọc hiểu theo May 2023.`);
+    } else if (tel.spellingTypos.length >= 3) {
+      lr = capCrit('LR', lr, 6, `LR ≤ 6.0: Còn khá nhiều lỗi chính tả (${tel.spellingTypos.slice(0, 3).join(', ')}) nên chưa đạt chuẩn Band 7.`);
+    } else if (tel.spellingTypos.length >= 2) {
+      lr = capCrit('LR', lr, 7, `LR ≤ 7.0: Còn vài lỗi chính tả nhỏ (${tel.spellingTypos.join(', ')}).`);
     }
 
-    // 6. Grammatical Range & Accuracy ratio ceilings (exclude pure punctuation/capitalization coaching highlights from hard band deflation)
+    // 6. Grammatical Range & Accuracy ratio ceilings (strictly aligned with May 2023 ratio-based accuracy + Best-Fit punctuation tiers)
     const isMechErr = (e) => Boolean(e?.isMechanics) || /dấu câu|viết hoa|lặp từ|punctuation|capital/i.test(String(e?.titleVi || ''));
     const aiGraErrs = Array.isArray(grade.errors)
       ? grade.errors.filter((e) => String(e?.category || '').toUpperCase() === 'GRA' && !isMechErr(e)).length
@@ -1234,12 +1235,7 @@
       ? grade.errors.filter((e) => String(e?.category || '').toUpperCase() === 'LR').length
       : 0;
     const codeGraErrs = (tel.grammarIssues || []).filter((i) => i.category === 'GRA' && !i.isMechanics).length;
-    const codeSubstantiveErrs = (tel.grammarIssues || []).filter((i) => !i.isMechanics).length;
-    const aiSubstantiveErrs = Array.isArray(grade.errors)
-      ? grade.errors.filter((e) => !isMechErr(e)).length
-      : 0;
     const totalGraErrs = Math.max(codeGraErrs, aiGraErrs);
-    const totalAllErrs = Math.max(codeSubstantiveErrs, aiSubstantiveErrs);
     const derivedEfFromErrs = tel.sentenceCount > 0
       ? Math.max(0, (tel.sentenceCount - Math.min(tel.sentenceCount, totalGraErrs)) / tel.sentenceCount)
       : 0;
@@ -1250,25 +1246,25 @@
       ? Math.min(serverAuditEfr, derivedEfFromErrs + 0.08)
       : derivedEfFromErrs;
 
-    // V2.1 + May 2023 Cambridge-calibrated GRA ceilings (Best-Fit + Impede Communication / Strain on Reader)
+    // May 2023 GRA ceilings: ratio-driven (fair for both 10-sentence & 20-sentence scripts) + Best-Fit punctuation tiers
     const aiMechErrs = Array.isArray(grade.errors) ? grade.errors.filter((e) => isMechErr(e)).length : 0;
     const codeMechErrs = (tel.grammarIssues || []).filter((i) => i.isMechanics).length;
     const totalMechErrs = Math.max(codeMechErrs, aiMechErrs);
     const mechDensity = tel.sentenceCount > 0 ? (totalMechErrs / tel.sentenceCount) : 0;
 
-    if (efRatio < 0.25 || totalGraErrs >= 6 || totalAllErrs >= 9) {
-      gra = capCrit('GRA', gra, 5, `GRA ≤ 5.0: Mật độ lỗi ngữ pháp dày (${totalGraErrs} lỗi GRA / ${tel.sentenceCount} câu — dưới 25% câu sạch lỗi).`);
+    if (efRatio < 0.30) {
+      gra = capCrit('GRA', gra, 5, `GRA ≤ 5.0: Tỷ lệ câu sạch lỗi thấp (${Math.round(efRatio * 100)}% — dưới 30% theo chuẩn May 2023 Band 5).`);
     } else if (totalMechErrs >= 6 || (tel.sentenceCount >= 5 && mechDensity >= 0.45)) {
       gra = capCrit('GRA', gra, 5, `GRA ≤ 5.0: Lỗi dấu câu & viết hoa dày đặc (${totalMechErrs} lỗi / ${tel.sentenceCount} câu — gây khó đọc theo May 2023 Band 5).`);
-    } else if (efRatio < 0.40 || totalGraErrs >= 4) {
-      gra = capCrit('GRA', gra, 6, `GRA ≤ 6.0: Tỷ lệ câu sạch lỗi chưa đạt chuẩn Band 7 (${totalGraErrs} lỗi GRA / ${tel.sentenceCount} câu).`);
+    } else if (efRatio < 0.50) {
+      gra = capCrit('GRA', gra, 6, `GRA ≤ 6.0: Tỷ lệ câu sạch lỗi chưa đạt mức "frequent error-free sentences" của Band 7 (${Math.round(efRatio * 100)}%).`);
     } else if (totalMechErrs >= 4) {
       gra = capCrit('GRA', gra, 6, `GRA ≤ 6.0: Còn nhiều lỗi dấu câu & viết hoa (${totalMechErrs} lỗi — chưa đạt "good control of punctuation" ở Band 7).`);
-    } else if (efRatio < 0.65 || totalGraErrs >= 2) {
-      gra = capCrit('GRA', gra, 7, 'GRA ≤ 7.0: Còn lỗi ngữ pháp tồn đọng nên chưa lên được Band 8.');
+    } else if (efRatio < 0.72) {
+      gra = capCrit('GRA', gra, 7, `GRA ≤ 7.0: Còn lỗi ngữ pháp tồn đọng (${Math.round(efRatio * 100)}% câu sạch lỗi — Band 8 cần đa số câu sạch lỗi).`);
     }
-    if (aiLrErrs >= 3 || (tel.grammarIssues || []).filter((i) => i.category === 'LR').length >= 3) {
-      lr = capCrit('LR', lr, 6, 'LR ≤ 6.0: Còn nhiều lỗi chọn từ / giới từ / collocation (≥ 3 lỗi LR).');
+    if (aiLrErrs >= 5 || (tel.grammarIssues || []).filter((i) => i.category === 'LR').length >= 5) {
+      lr = capCrit('LR', lr, 6, 'LR ≤ 6.0: Còn nhiều lỗi chọn từ / chính tả / collocation (≥ 5 lỗi LR).');
     }
     if (tel.complexSentenceCount === 0 && tel.sentenceCount >= 5) {
       gra = capCrit('GRA', gra, 6, 'GRA ≤ 6.0: Ít cấu trúc câu phức / mệnh đề phụ.');
