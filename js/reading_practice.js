@@ -4662,6 +4662,9 @@
     };
 
     const headers = Array.isArray(tbl.headers) ? tbl.headers : [];
+    const firstRowRaw = (tbl.rows || [])[0];
+    const firstRowCells = Array.isArray(firstRowRaw) ? firstRowRaw : (Array.isArray(firstRowRaw?.cells) ? firstRowRaw.cells : []);
+    const colCount = headers.length || firstRowCells.length || 2;
     const theadHtml = headers.length
       ? `<thead><tr>${headers.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead>`
       : '';
@@ -4716,7 +4719,7 @@
         <div class="ins-table-frame">
           ${tbl.title ? `<div class="ins-table-title">${esc(tbl.title)}</div>` : ''}
           <div class="ins-table-scroll">
-            <table class="ins-q-table">
+            <table class="ins-q-table" data-cols="${colCount}">
               ${theadHtml}
               <tbody>${tbodyHtml}</tbody>
             </table>

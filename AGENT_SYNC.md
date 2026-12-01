@@ -1,6 +1,6 @@
 # Totoro IELTS Master — Live Multi-Chat Handoff Board (`AGENT_SYNC.md`)
 
-> **Last updated:** 2026-12-01 19:44 (+07) | **Current `origin/main` HEAD:** *(Track C pushing Cross-Source Reading Bank Audit/Repair & Result Modal Rebalance)*
+> **Last updated:** 2026-12-01 20:10 (+07) | **Current `origin/main` HEAD:** *(Track C pushing uniform Reading Table Completion surface & proportional column widths)*
 > Keep this file short & up to date (2–3 lines per push). Always check `git status -s` alongside this board.
 
 ---
@@ -11,7 +11,7 @@
 | :--- | :--- | :--- | :--- | :--- |
 | **Track A** (Reading / Live / GAS) | `06a27512-53c3-4162-8a04-dae4f79889f7` | `8842dbe` (Live Reading draw/laser), `74b7a91` (Passage Copy) | `sync/google_apps_script.gs` (auto-sync 2 Google Sheet training data tabs for all students) | Do NOT revert `js/reading_practice.js` (already cleanly at `8842dbe`). |
 | **Track B** (Speaking 3D / Live Audio) | `be863234-3eed-4381-9e64-9577a43f4891` | `07477d4` (3D Pro Studio V3, VAD, DSP), `0e4e450` (Gemini Live WS) | None (clean) | Uses `/api/examiner-turn` & `/api/gemini-live-token` with `classId` routing. |
-| **Track C** (RBAC / History / Key Isolation / Home & Overviews) | `db6cdfbf-a44c-4cac-9061-e8431da8dc8b` | *(pending push)* (Cross-source Reading bank repair + Rebalanced Result Modal) | None (clean) | Bumped `BANK_VERSION`/`SOL_VERSION` `'20261201b'` in `js/reading_practice.js`; modal styles in `css/overview_visual.css`. |
+| **Track C** (RBAC / History / Key Isolation / Home & Overviews) | `db6cdfbf-a44c-4cac-9061-e8431da8dc8b` | `1f508c3` + *(pending push)* (Uniform Reading Table surface + col proportions) | None (clean) | Updated `.ins-table-frame`/`.ins-q-table` (`css/overview_visual.css`) & `data-cols` (`js/reading_practice.js`). |
 | **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `14766dc` (**V6.5 Draggable Split Preview + Sticky 4-Tab Coach UI + Reading-Order IDs**) | None (clean) | 18/18 unit tests PASS; Pointer-Events resizers + `Ẩn/Hiện đề` in Practice, History Modal & New Tab; May 2023 rubric stays frozen. |
 
 ---
@@ -26,6 +26,8 @@
 ---
 
 ## 3. Handoff Log (Newest First — Keep Last ~15 Entries)
+
+- **2026-12-01 20:10 — Track C (`db6cdfbf`):** Unified `.ins-table-frame` / `.ins-q-table` surface colors across all contrast modes (`Totoro #fdfcf8`, `Yellow #fffcf0`, `CD #ffffff`, `Dark #1e221e`) in `css/overview_visual.css` and added `data-cols` column-count sizing (`28%`/`20%`/`17%`) in `js/reading_practice.js`. Removed stark-white key-column mismatch and green full-row `tr.is-current` tint (replaced with crisp `3px` sage left inset bar). Verified live via Playwright on `cam_13_t3_p1` & `cam_18_t1_p1` (8/8 gates PASS, `0` errors).
 
 - **2026-12-01 19:44 — Track C (`db6cdfbf`):** Full cross-source audit & repair across all 578 IELTS Reading passages (`data/bank_cambridge.js`, `data/bank_volume.js`, `data/bank_actual.js`, `data/solutions_cambridge.js`) + rebalanced Result Preview Modal (`js/reading_practice.js` `BANK_VERSION`/`SOL_VERSION = '20261201b'`, `css/overview_visual.css`). Converted 12 Cambridge/Volume tables/flowcharts to native structured `group.table`, restored missing word boxes/headings/questions (`cam_14_t3_p1` Q7, `cam_15_t4_p2` Q23–26, `cam_02_t3_p1` P_C/D, `act_20_t4_p1` Q9, 16 Actual lists/headings), repaired 50 truncated TFNG/YNNG instructions + 30 dot blanks + 11 broken-paren answers + `cam_11_t4_p3` alignment + scraper/control artifacts, rebalanced `Table Answer` modal into vertical-flow 2/4-col symmetry + async `solutions` modal reopen guard. Verified 0 static defects (`node --check` + 578-passage validator) + 8/8 Playwright Chrome gates + screenshots (`0` errors).
 
