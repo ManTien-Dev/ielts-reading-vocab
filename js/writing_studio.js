@@ -24,6 +24,34 @@
   const T2_PER_SENT_SEC = 60;
   const SQ_PER_Q_MS = 4000;
 
+  const WS_UI_SVG = {
+    panelLeft: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg>',
+    zoomIn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/><path d="M11 8v6"/><path d="M8 11h6"/></svg>',
+    externalLink: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>',
+    close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>',
+    retry: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>',
+  };
+
+  function getSplitBounds(isTask1) {
+    return isTask1
+      ? { key: 'totoro_ws_split_t1', def: 46, min: 24, max: 62 }
+      : { key: 'totoro_ws_split_t2', def: 32, min: 20, max: 58 };
+  }
+  function getSavedSplitRatio(isTask1) {
+    const b = getSplitBounds(isTask1);
+    try {
+      const v = Number(localStorage.getItem(b.key));
+      if (Number.isFinite(v) && v >= b.min && v <= b.max) return v;
+    } catch (_) {}
+    return b.def;
+  }
+  function saveSplitRatio(isTask1, pct) {
+    const b = getSplitBounds(isTask1);
+    const clamped = Math.max(b.min, Math.min(b.max, Number(pct) || b.def));
+    try { localStorage.setItem(b.key, clamped.toFixed(1)); } catch (_) {}
+    return clamped;
+  }
+
   function B() { return window.__VOCAB_BRIDGE__ || null; }
   function DATA() {
     return window.WRITING_STUDIO_DATA || { SUBTOPICS: [], MODULES: [], PARAPHRASES: [], PRACTICE_PROMPTS: [] };
@@ -4567,7 +4595,8 @@
       drawerTab: 'plan',
       optionsOpen: false,
       planningOpen: false,
-      splitRatio: isTask1 ? 46 : 32,
+      promptCollapsed: false,
+      splitRatio: getSavedSplitRatio(isTask1),
       promptHighlights: { 1: null, 2: null }
     };
     const saved = loadSavedPracDraft(p.id);
@@ -4865,7 +4894,7 @@
       <div class="wt1-room-chart-card">
         <div class="wt1-room-chart-head">
           <strong>${p.source ? `${esc(p.source)} · ` : ''}${esc(p.type)} · ${esc(p.title)}</strong>
-          <button type="button" class="ws-ins-plan-btn" onclick="WritingStudio.openTask1ChartZoom('${esc(p.id)}')">🔍 Phóng to biểu đồ</button>
+          <button type="button" class="ws-ins-plan-btn" onclick="WritingStudio.openTask1ChartZoom('${esc(p.id)}')">${WS_UI_SVG.zoomIn}<span>Phóng to biểu đồ</span></button>
         </div>
         ${renderTask1VisualHtml(p, false)}
       </div>
@@ -5058,12 +5087,13 @@
       ${studyDrawerHtml}
     `;
 
+    const pracBounds = getSplitBounds(isTask1);
     const splitBodyHtml = isPractice
       ? `
         <div class="prac-sheet-shell" id="ws-ins-left" style="flex: 0 0 ${pracState.splitRatio}%;">
           <section class="ins-pane ins-pane-left ws-ins-left">${leftInnerHtml}</section>
         </div>
-        <div class="ins-resizer" id="ws-ins-resizer" title="Kéo để chia lại khung đề và khung viết" onmousedown="WritingStudio.startPracResize(event)">
+        <div class="ins-resizer" id="ws-ins-resizer" role="separator" aria-orientation="vertical" aria-label="Kéo để chỉnh tỉ lệ khung đề và khung viết" aria-valuemin="${pracBounds.min}" aria-valuemax="${pracBounds.max}" aria-valuenow="${Math.round(pracState.splitRatio)}" tabindex="0" title="Kéo qua lại · Nhấp đúp để đặt lại tỉ lệ chuẩn" onpointerdown="WritingStudio.startPracResize(event)" ondblclick="WritingStudio.resetPracSplit()" onkeydown="WritingStudio.onPracResizerKey(event)">
           <span class="ins-resizer-box" aria-hidden="true"></span>
         </div>
         <div class="prac-sheet-shell prac-sheet-right">
@@ -5075,7 +5105,7 @@
       `
       : `
         <section class="ins-pane ins-pane-left ws-ins-left" id="ws-ins-left" style="flex: 0 0 ${pracState.splitRatio}%;">${leftInnerHtml}</section>
-        <div class="ins-resizer" id="ws-ins-resizer" title="Kéo để chia lại khung đề và khung viết" onmousedown="WritingStudio.startPracResize(event)">
+        <div class="ins-resizer" id="ws-ins-resizer" role="separator" aria-orientation="vertical" aria-label="Resize prompt and editor" aria-valuemin="${pracBounds.min}" aria-valuemax="${pracBounds.max}" aria-valuenow="${Math.round(pracState.splitRatio)}" tabindex="0" title="Kéo để chia lại khung đề và khung viết" onpointerdown="WritingStudio.startPracResize(event)" ondblclick="WritingStudio.resetPracSplit()" onkeydown="WritingStudio.onPracResizerKey(event)">
           <span class="ins-resizer-box" aria-hidden="true">↔</span>
         </div>
         <section class="ins-pane ins-pane-right ws-ins-right">
@@ -5122,6 +5152,7 @@
             </div>
           </div>
           <div class="ins-hdr-right">
+            ${isPractice ? `<button type="button" class="prac-hdr-btn ${pracState.promptCollapsed ? 'active' : ''}" id="ws-prac-toggle-prompt" onclick="WritingStudio.togglePracPromptCollapse()" title="${pracState.promptCollapsed ? 'Hiện khung đề bài' : 'Thu gọn khung đề bài để xem bài rộng hơn'}" aria-pressed="${pracState.promptCollapsed ? 'true' : 'false'}">${WS_UI_SVG.panelLeft}<span>${pracState.promptCollapsed ? 'Hiện đề' : 'Ẩn đề'}</span></button>` : ''}
             ${isPractice ? practiceTimerHtml : ''}
             ${headerAcChipHtml}
             ${isPractice ? practiceOptionsHtml : examOptionsHtml}
@@ -5136,7 +5167,7 @@
           </div>
         ` : ''}
 
-        <div class="ins-split-body" id="ws-ins-split" style="${isPractice ? 'padding:6px;gap:0;' : ''}">${splitBodyHtml}</div>
+        <div class="ins-split-body${pracState.promptCollapsed ? ' is-prompt-collapsed' : ''}" id="ws-ins-split" style="${isPractice ? 'padding:6px;gap:0;' : ''}">${splitBodyHtml}</div>
 
         ${isExam ? `
           <footer class="ins-footer">
@@ -5303,23 +5334,138 @@
     }
   }
 
-  function startPracResize(e) {
-    if (e) e.preventDefault();
-    const split = document.getElementById('ws-ins-split');
-    const left = document.getElementById('ws-ins-left');
-    if (!split || !left) return;
+  function attachSplitPointerResize({ e, splitEl, leftEl, resizerEl, isTask1, onRatio }) {
+    if (!splitEl || !leftEl) return;
+    if (e && typeof e.preventDefault === 'function') e.preventDefault();
+    const b = getSplitBounds(isTask1);
+    const pid = e && e.pointerId != null ? e.pointerId : null;
+    if (resizerEl) resizerEl.classList.add('is-dragging');
+    try { if (pid != null && resizerEl?.setPointerCapture) resizerEl.setPointerCapture(pid); } catch (_) {}
+
+    const applyClientX = (clientX) => {
+      const rect = splitEl.getBoundingClientRect();
+      const rawPct = ((clientX - rect.left) / Math.max(1, rect.width)) * 100;
+      const pct = Math.max(b.min, Math.min(b.max, rawPct));
+      leftEl.style.flex = `0 0 ${pct.toFixed(1)}%`;
+      if (resizerEl) resizerEl.setAttribute('aria-valuenow', String(Math.round(pct)));
+      if (onRatio) onRatio(pct);
+    };
+
     const onMove = (ev) => {
-      const rect = split.getBoundingClientRect();
-      const pct = Math.max(28, Math.min(68, ((ev.clientX - rect.left) / Math.max(1, rect.width)) * 100));
-      left.style.flex = `0 0 ${pct.toFixed(1)}%`;
-      if (pracState) pracState.splitRatio = pct;
+      if (pid != null && ev.pointerId != null && ev.pointerId !== pid) return;
+      applyClientX(ev.clientX);
     };
-    const onUp = () => {
-      window.removeEventListener('mousemove', onMove);
-      window.removeEventListener('mouseup', onUp);
+    const cleanup = (ev) => {
+      if (pid != null && ev && ev.pointerId != null && ev.pointerId !== pid) return;
+      if (resizerEl) resizerEl.classList.remove('is-dragging');
+      try { if (pid != null && resizerEl?.releasePointerCapture) resizerEl.releasePointerCapture(pid); } catch (_) {}
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', cleanup);
+      window.removeEventListener('pointercancel', cleanup);
+      const cur = parseFloat(String(leftEl.style.flex || '').split('0 0 ')[1]) || b.def;
+      saveSplitRatio(isTask1, cur);
     };
-    window.addEventListener('mousemove', onMove);
-    window.addEventListener('mouseup', onUp);
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', cleanup);
+    window.addEventListener('pointercancel', cleanup);
+  }
+
+  function startPracResize(e) {
+    const isT1 = Boolean(pracState && ((pracState.activePart || 2) === 1 || pracState.isTask1));
+    attachSplitPointerResize({
+      e,
+      splitEl: document.getElementById('ws-ins-split'),
+      leftEl: document.getElementById('ws-ins-left'),
+      resizerEl: document.getElementById('ws-ins-resizer'),
+      isTask1: isT1,
+      onRatio: (pct) => { if (pracState) pracState.splitRatio = pct; },
+    });
+  }
+
+  function resetPracSplit() {
+    if (!pracState) return;
+    const isT1 = Boolean((pracState.activePart || 2) === 1 || pracState.isTask1);
+    const def = getSplitBounds(isT1).def;
+    pracState.splitRatio = saveSplitRatio(isT1, def);
+    const left = document.getElementById('ws-ins-left');
+    const resizer = document.getElementById('ws-ins-resizer');
+    if (left) left.style.flex = `0 0 ${def}%`;
+    if (resizer) resizer.setAttribute('aria-valuenow', String(def));
+  }
+
+  function onPracResizerKey(e) {
+    if (!e || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Home')) return;
+    e.preventDefault();
+    if (e.key === 'Home') { resetPracSplit(); return; }
+    const isT1 = Boolean(pracState && ((pracState.activePart || 2) === 1 || pracState.isTask1));
+    const b = getSplitBounds(isT1);
+    const delta = e.key === 'ArrowRight' ? 3 : -3;
+    const next = saveSplitRatio(isT1, (pracState?.splitRatio || b.def) + delta);
+    if (pracState) pracState.splitRatio = next;
+    const left = document.getElementById('ws-ins-left');
+    const resizer = document.getElementById('ws-ins-resizer');
+    if (left) left.style.flex = `0 0 ${next.toFixed(1)}%`;
+    if (resizer) resizer.setAttribute('aria-valuenow', String(Math.round(next)));
+  }
+
+  function togglePracPromptCollapse() {
+    if (!pracState) return;
+    pracState.promptCollapsed = !pracState.promptCollapsed;
+    const split = document.getElementById('ws-ins-split');
+    const btn = document.getElementById('ws-prac-toggle-prompt');
+    if (split) split.classList.toggle('is-prompt-collapsed', pracState.promptCollapsed);
+    if (btn) {
+      btn.classList.toggle('active', pracState.promptCollapsed);
+      btn.setAttribute('aria-pressed', pracState.promptCollapsed ? 'true' : 'false');
+      btn.title = pracState.promptCollapsed ? 'Hiện khung đề bài' : 'Thu gọn khung đề bài để xem bài rộng hơn';
+      const sp = btn.querySelector('span');
+      if (sp) sp.textContent = pracState.promptCollapsed ? 'Hiện đề' : 'Ẩn đề';
+    }
+  }
+
+  function startRevResize(e, isTask1) {
+    attachSplitPointerResize({
+      e,
+      splitEl: document.getElementById('ws-rev-split'),
+      leftEl: document.getElementById('ws-rev-left'),
+      resizerEl: document.getElementById('ws-rev-resizer'),
+      isTask1: Boolean(isTask1),
+    });
+  }
+
+  function resetRevSplit(isTask1) {
+    const def = getSplitBounds(Boolean(isTask1)).def;
+    saveSplitRatio(Boolean(isTask1), def);
+    const left = document.getElementById('ws-rev-left');
+    const resizer = document.getElementById('ws-rev-resizer');
+    if (left) left.style.flex = `0 0 ${def}%`;
+    if (resizer) resizer.setAttribute('aria-valuenow', String(def));
+  }
+
+  function onRevResizerKey(e, isTask1) {
+    if (!e || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Home')) return;
+    e.preventDefault();
+    if (e.key === 'Home') { resetRevSplit(isTask1); return; }
+    const b = getSplitBounds(Boolean(isTask1));
+    const left = document.getElementById('ws-rev-left');
+    const resizer = document.getElementById('ws-rev-resizer');
+    const cur = parseFloat(String(left?.style.flex || '').split('0 0 ')[1]) || getSavedSplitRatio(Boolean(isTask1));
+    const next = saveSplitRatio(Boolean(isTask1), cur + (e.key === 'ArrowRight' ? 3 : -3));
+    if (left) left.style.flex = `0 0 ${next.toFixed(1)}%`;
+    if (resizer) resizer.setAttribute('aria-valuenow', String(Math.round(next)));
+  }
+
+  function toggleRevPrompt() {
+    const split = document.getElementById('ws-rev-split');
+    const btn = document.getElementById('ws-rev-toggle-prompt');
+    if (!split) return;
+    const collapsed = split.classList.toggle('is-prompt-collapsed');
+    if (btn) {
+      btn.classList.toggle('is-active', collapsed);
+      btn.setAttribute('aria-pressed', collapsed ? 'true' : 'false');
+      const sp = btn.querySelector('span');
+      if (sp) sp.textContent = collapsed ? 'Hiện đề' : 'Ẩn đề';
+    }
   }
 
   function updatePracWC() {
@@ -5790,15 +5936,19 @@
     const t1Obj = (!h.isFull && (h.isTask1 || /^Task 1/i.test(String(h.type || ''))))
       ? ((DATA_T1().TASK1_PROMPTS || []).find((x) => x.id === h.promptId) || findCustomPromptById(h.promptId))
       : null;
+    const isRevT1 = Boolean(t1Obj);
+    const revBounds = getSplitBounds(isRevT1);
+    const revRatio = getSavedSplitRatio(isRevT1);
+    const hasLeftPrompt = Boolean(t1Obj || (!h.isFull && h.prompt));
     const promptBlockHtml = t1Obj
       ? `
-        <aside class="rev-left">
+        <aside id="rev-left" class="rev-left" style="flex:0 0 ${revRatio}%;">
           <div class="rev-lbl">Part 1 · ${esc(t1Obj.source || h.type || 'Academic Task 1')}</div>
           <p class="rev-prompt">${esc(t1Obj.prompt || h.prompt || '')}</p>
           <div class="rev-visual">${renderTask1VisualHtml(t1Obj, false)}</div>
         </aside>`
       : (!h.isFull && h.prompt
-        ? `<aside class="rev-left"><div class="rev-lbl">Part 2 · ${esc(h.type || 'Academic Task 2')}</div><p class="rev-prompt">${esc(h.prompt)}</p></aside>`
+        ? `<aside id="rev-left" class="rev-left" style="flex:0 0 ${revRatio}%;"><div class="rev-lbl">Part 2 · ${esc(h.type || 'Academic Task 2')}</div><p class="rev-prompt">${esc(h.prompt)}</p></aside>`
         : '');
 
     const payloadJson = JSON.stringify({
@@ -5823,64 +5973,131 @@
   <base href="${esc(baseHref)}" />
   <title>${esc(h.prompt || 'Xem lại bài viết IELTS')} · Totoro IELTS Master</title>
   <style>
-    :root{--bg:#F8F6F1;--surface:#FFFDF8;--border:#E4DFD3;--ink:#1E1D1A;--ink2:#555147;--acc:#2F6B4A;}
+    :root{--bg:#F8F6F1;--surface:#FFFDF8;--sub:#F6F3EC;--border:#E4DFD3;--bd2:rgba(30,29,26,.22);--ink:#1E1D1A;--ink2:#555147;--acc:#386140;--acc-bg:#E6F0E8;}
     *{box-sizing:border-box;}
-    body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;}
-    .rev-hdr{position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--border);padding:12px 24px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;}
-    .rev-hdr-left{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0;}
-    .rev-pill{font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;background:#EEF5F0;color:var(--acc);}
+    html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;}
+    body{display:flex;flex-direction:column;overflow:hidden;}
+    .rev-hdr{z-index:20;background:var(--surface);border-bottom:1px solid var(--border);padding:8px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:nowrap;flex-shrink:0;}
+    .rev-hdr-left{display:flex;align-items:center;gap:8px;min-width:0;flex:1;overflow:hidden;}
+    .rev-hdr-actions{display:flex;align-items:center;gap:7px;flex-shrink:0;}
+    .rev-pill{font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--acc-bg);color:var(--acc);flex-shrink:0;}
     .rev-pill.warm{background:#FBF3E4;color:#9A6218;}
-    .rev-title{font-size:15.5px;font-weight:800;color:var(--ink);}
-    .rev-meta{font-size:12.5px;color:var(--ink2);}
-    .rev-grid{display:grid;grid-template-columns:${t1Obj ? '46% minmax(0,1fr)' : (promptBlockHtml ? '32% minmax(0,1fr)' : 'minmax(0,1fr)')};gap:6px;width:100%;padding:6px 6px 24px;align-items:start;}
-    @media(max-width:980px){.rev-grid{grid-template-columns:1fr;padding:6px;}}
-    .rev-left{position:sticky;top:60px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 18px;max-height:calc(100vh - 70px);overflow-y:auto;}
-    @media(max-width:980px){.rev-left{position:static;max-height:none;}}
-    .rev-lbl{font-size:11.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--acc);margin-bottom:8px;}
-    .rev-prompt{margin:0 0 14px;font-size:15px;line-height:1.68;color:var(--ink);font-weight:700;padding:12px 14px;border-radius:10px;border:1px solid var(--border);background:#FFFDF8;}
+    .rev-title{font-size:14.5px;font-weight:800;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .rev-meta{font-size:12px;color:var(--ink2);white-space:nowrap;flex-shrink:0;}
+    .rev-main{flex:1;min-height:0;padding:6px;display:flex;}
+    .rev-split{display:flex;width:100%;height:100%;gap:0;min-height:0;align-items:stretch;}
+    .rev-left{min-width:0;height:100%;overflow-y:auto;scrollbar-gutter:stable;overscroll-behavior:contain;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 18px;}
+    .rev-lbl{font-size:11.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--acc);margin-bottom:8px;}
+    .rev-prompt{margin:0 0 14px;font-size:15px;line-height:1.68;color:var(--ink);font-weight:700;padding:12px 14px;border-radius:10px;border:1px solid color-mix(in srgb,var(--acc) 22%,var(--border));background:var(--sub);}
     .rev-visual img{width:100%;max-width:100%;height:auto;border-radius:10px;border:1px solid var(--border);display:block;margin:0 auto;}
-    .rev-right{min-width:0;display:flex;flex-direction:column;gap:16px;}
-    .rev-plain{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px 24px;font-family:Georgia,serif;font-size:16px;line-height:1.9;white-space:pre-wrap;text-align:justify;}
-    .rev-btn{padding:7px 14px;border-radius:9px;border:1px solid var(--border);background:var(--surface);color:var(--ink);font-size:12.5px;font-weight:600;cursor:pointer;}
+    .rev-resizer{flex:0 0 8px;width:8px;cursor:col-resize;touch-action:none;user-select:none;display:flex;align-items:center;justify-content:center;outline:none;}
+    .rev-resizer-bar{width:3px;height:34px;border-radius:999px;background:var(--bd2);opacity:.55;transition:opacity 150ms cubic-bezier(.23,1,.32,1),height 160ms cubic-bezier(.23,1,.32,1),background-color 150ms ease;}
+    .rev-resizer:hover .rev-resizer-bar,.rev-resizer.is-dragging .rev-resizer-bar,.rev-resizer:focus-visible .rev-resizer-bar{opacity:1;height:54px;background:var(--acc);}
+    .rev-right{flex:1 1 0%;min-width:0;height:100%;overflow-y:auto;scrollbar-gutter:stable;overscroll-behavior:contain;background:var(--surface);border:1px solid var(--border);border-radius:12px;display:flex;flex-direction:column;}
+    .rev-right > .ig-report{border:none!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;}
+    .rev-plain{padding:20px 24px;font-family:Georgia,serif;font-size:16px;line-height:1.9;white-space:pre-wrap;}
+    .rev-btn{display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:9px;border:1px solid var(--border);background:var(--surface);color:var(--ink);font-size:12.5px;font-weight:600;cursor:pointer;transition:transform 150ms cubic-bezier(.23,1,.32,1),background-color 140ms ease,border-color 140ms ease,color 140ms ease;}
     .rev-btn:hover{background:#F2EFE8;}
+    .rev-btn:active{transform:scale(.97);}
+    .rev-btn.is-active{background:var(--acc-bg);color:var(--acc);border-color:color-mix(in srgb,var(--acc) 40%,transparent);}
+    .rev-btn svg{width:13.5px;height:13.5px;flex-shrink:0;}
+    .rev-split.is-prompt-collapsed .rev-left,.rev-split.is-prompt-collapsed .rev-resizer{display:none!important;}
+    @media(max-width:900px){body{overflow:auto;}.rev-main{display:block;height:auto;}.rev-split{flex-direction:column;height:auto;gap:8px;}.rev-left{flex:0 0 auto!important;height:auto;}.rev-right{height:auto;overflow:visible;}.rev-resizer{display:none!important;}}
   </style>
 </head>
 <body>
   <header class="rev-hdr">
     <div class="rev-hdr-left">
       <span class="rev-pill warm">${esc(h.type || 'Writing')}</span>
-      <span class="rev-pill">${h.band ? `Band ${Number(h.band).toFixed(1)}` : `${h.wordCount || 0}w`}</span>
-      <span class="rev-title">${esc(h.prompt || 'Bài viết IELTS Writing')}</span>
+      ${!(h.report && !h.isFull) ? `<span class="rev-pill">${h.band ? `Band ${Number(h.band).toFixed(1)}` : `${h.wordCount || 0}w`}</span>` : ''}
+      <span class="rev-title" title="${esc(h.prompt || '')}">${esc(h.prompt || 'Bài viết IELTS Writing')}</span>
       <span class="rev-meta">${modeLbl} · ${h.wordCount || 0} từ${dt ? ` · ${dt}` : ''}</span>
     </div>
-    <button type="button" class="rev-btn" onclick="window.close()">Đóng tab ✕</button>
+    <div class="rev-hdr-actions">
+      ${hasLeftPrompt ? `<button type="button" class="rev-btn" id="rev-toggle-prompt" aria-pressed="false" title="Thu gọn hoặc hiện lại khung đề bài">${WS_UI_SVG.panelLeft}<span>Ẩn đề</span></button>` : ''}
+      <button type="button" class="rev-btn" onclick="window.close()">${WS_UI_SVG.close}<span>Đóng tab</span></button>
+    </div>
   </header>
-  <main class="rev-grid">
-    ${promptBlockHtml}
-    <section class="rev-right" id="rev-mount"></section>
+  <main class="rev-main">
+    <div class="rev-split" id="rev-split">
+      ${promptBlockHtml}
+      ${hasLeftPrompt ? `<div class="rev-resizer" id="rev-resizer" role="separator" aria-orientation="vertical" aria-label="Kéo để chỉnh tỉ lệ khung đề và bài chấm" aria-valuemin="${revBounds.min}" aria-valuemax="${revBounds.max}" aria-valuenow="${Math.round(revRatio)}" tabindex="0" title="Kéo qua lại · Nhấp đúp để đặt lại tỉ lệ chuẩn"><span class="rev-resizer-bar" aria-hidden="true"></span></div>` : ''}
+      <section class="rev-right" id="rev-mount"></section>
+    </div>
   </main>
-  <script src="js/ielts_coach_ui.js?v=20261201v66"><\/script>
+  <script src="js/ielts_coach_ui.js?v=20261201v67"><\/script>
   <script src="js/ielts_grader.js?v=20261201v64"><\/script>
   <script>
     (function(){
       var data = ${payloadJson};
       var mount = document.getElementById('rev-mount');
-      if (!mount) return;
-      var escHtml = function(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); };
-      var render = window.IeltsGrader && window.IeltsGrader.renderExaminerReportHtml;
-      if (data.isFull) {
-        var html = '';
-        if (data.report1 && render) html += render(data.report1, { title: 'Nhận xét AI · Part 1' });
-        else if (data.essay1) html += '<div class="rev-plain">' + escHtml(data.essay1) + '</div>';
-        if (data.report2 && render) html += render(data.report2, { title: 'Nhận xét AI · Part 2' });
-        else if (data.essay2) html += '<div class="rev-plain">' + escHtml(data.essay2) + '</div>';
-        mount.innerHTML = html;
-      } else {
-        if (data.report && render) {
+      if (mount) {
+        var escHtml = function(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); };
+        var render = window.IeltsGrader && window.IeltsGrader.renderExaminerReportHtml;
+        if (data.isFull) {
+          var html = '';
+          if (data.report1 && render) html += render(data.report1, { title: 'Nhận xét AI · Part 1' });
+          else if (data.essay1) html += '<div class="rev-plain">' + escHtml(data.essay1) + '</div>';
+          if (data.report2 && render) html += render(data.report2, { title: 'Nhận xét AI · Part 2' });
+          else if (data.essay2) html += '<div class="rev-plain">' + escHtml(data.essay2) + '</div>';
+          mount.innerHTML = html;
+        } else if (data.report && render) {
           mount.innerHTML = render(data.report, { title: data.isTask1 ? 'Kết quả chấm IELTS Writing Task 1' : 'Kết quả chấm IELTS Writing Task 2' });
         } else {
           mount.innerHTML = '<div class="rev-plain">' + escHtml(data.essay || 'Chưa có nội dung bài viết.') + '</div>';
         }
+      }
+      var split = document.getElementById('rev-split');
+      var left = document.getElementById('rev-left');
+      var resizer = document.getElementById('rev-resizer');
+      var tBtn = document.getElementById('rev-toggle-prompt');
+      var BOUNDS = { key: '${revBounds.key}', def: ${revBounds.def}, min: ${revBounds.min}, max: ${revBounds.max} };
+      var saveRatio = function(p){
+        var c = Math.max(BOUNDS.min, Math.min(BOUNDS.max, Number(p) || BOUNDS.def));
+        try { localStorage.setItem(BOUNDS.key, c.toFixed(1)); } catch(_){}
+        if (left) left.style.flex = '0 0 ' + c.toFixed(1) + '%';
+        if (resizer) resizer.setAttribute('aria-valuenow', String(Math.round(c)));
+      };
+      if (resizer && split && left) {
+        resizer.addEventListener('pointerdown', function(e){
+          e.preventDefault();
+          var pid = e.pointerId;
+          resizer.classList.add('is-dragging');
+          try { if (pid != null && resizer.setPointerCapture) resizer.setPointerCapture(pid); } catch(_){}
+          var onMove = function(ev){
+            if (pid != null && ev.pointerId !== pid) return;
+            var r = split.getBoundingClientRect();
+            saveRatio(((ev.clientX - r.left) / Math.max(1, r.width)) * 100);
+          };
+          var onUp = function(ev){
+            if (pid != null && ev.pointerId !== pid) return;
+            resizer.classList.remove('is-dragging');
+            try { if (pid != null && resizer.releasePointerCapture) resizer.releasePointerCapture(pid); } catch(_){}
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+            window.removeEventListener('pointercancel', onUp);
+          };
+          window.addEventListener('pointermove', onMove);
+          window.addEventListener('pointerup', onUp);
+          window.addEventListener('pointercancel', onUp);
+        });
+        resizer.addEventListener('dblclick', function(){ saveRatio(BOUNDS.def); });
+        resizer.addEventListener('keydown', function(e){
+          if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Home') return;
+          e.preventDefault();
+          if (e.key === 'Home') { saveRatio(BOUNDS.def); return; }
+          var cur = parseFloat(String(left.style.flex || '').split('0 0 ')[1]) || BOUNDS.def;
+          saveRatio(cur + (e.key === 'ArrowRight' ? 3 : -3));
+        });
+      }
+      if (tBtn && split) {
+        tBtn.addEventListener('click', function(){
+          var collapsed = split.classList.toggle('is-prompt-collapsed');
+          tBtn.classList.toggle('is-active', collapsed);
+          tBtn.setAttribute('aria-pressed', collapsed ? 'true' : 'false');
+          var sp = tBtn.querySelector('span');
+          if (sp) sp.textContent = collapsed ? 'Hiện đề' : 'Ẩn đề';
+        });
       }
     })();
   <\/script>
@@ -5896,17 +6113,19 @@
     closeHistoryReview();
     const dt = h.completedAt ? new Date(h.completedAt).toLocaleString('vi-VN') : '';
     const modeLbl = h.mode === 'exam' ? 'Thi thật' : 'Luyện tập';
-    const critHtml = h.criteria ? `
-      <div style="display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center;">
-        <span class="ws-pill tabular">${h.isTask1 ? 'TA' : 'TR'} ${Number(h.criteria.tr || 0).toFixed(1)}</span>
-        <span class="ws-pill tabular">CC ${Number(h.criteria.cc || 0).toFixed(1)}</span>
-        <span class="ws-pill tabular">LR ${Number(h.criteria.lr || 0).toFixed(1)}</span>
-        <span class="ws-pill tabular">GRA ${Number(h.criteria.gra || 0).toFixed(1)}</span>
-      </div>` : '';
-
     const hasRender = Boolean(window.IeltsGrader?.renderExaminerReportHtml);
+    const t1Obj = (!h.isFull && (h.isTask1 || /^Task 1/i.test(String(h.type || ''))))
+      ? ((DATA_T1().TASK1_PROMPTS || []).find((x) => x.id === h.promptId) || findCustomPromptById(h.promptId))
+      : null;
+    const isRevT1 = Boolean(t1Obj);
+    const revBounds = getSplitBounds(isRevT1);
+    const revRatio = getSavedSplitRatio(isRevT1);
+    const hasLeftPrompt = Boolean(!h.isFull && (t1Obj || h.prompt));
+
     let bodyHtml = '';
+    let hasInteractiveReport = false;
     if (h.isFull) {
+      hasInteractiveReport = Boolean((h.report1 || h.report2) && hasRender);
       bodyHtml = `
         <div style="max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:18px;">
           <div style="padding:16px 18px;border-radius:14px;border:1px solid var(--border);background:var(--surface);">
@@ -5930,62 +6149,63 @@
           </div>
         </div>`;
     } else {
-      const t1Obj = (h.isTask1 || /^Task 1/i.test(String(h.type || '')))
-        ? ((DATA_T1().TASK1_PROMPTS || []).find((x) => x.id === h.promptId) || findCustomPromptById(h.promptId))
-        : null;
       const reportRendered = h.report && hasRender
         ? window.IeltsGrader.renderExaminerReportHtml(h.report, { title: h.isTask1 ? 'Kết quả chấm IELTS Writing Task 1' : 'Kết quả chấm IELTS Writing Task 2' })
         : '';
+      hasInteractiveReport = Boolean(reportRendered);
       const fallbackPlainEssay = !reportRendered
         ? `
-          <div style="padding:20px 24px;border-radius:14px;border:1px solid var(--border);background:var(--surface);">
+          <div style="padding:20px 24px;">
             <div style="font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:var(--accent);margin-bottom:8px;">Bài viết của bạn (${h.wordCount || 0} words)</div>
-            <div style="white-space:pre-wrap;font-family:Georgia,serif;font-size:16px;line-height:1.88;text-align:justify;color:var(--ink);">${h.essay ? esc(h.essay) : '<em style="color:var(--ink-3);">Lượt nộp cũ trước khi nâng cấp lưu bài viết chi tiết.</em>'}</div>
+            <div style="white-space:pre-wrap;font-family:Georgia,serif;font-size:16px;line-height:1.88;color:var(--ink);">${h.essay ? esc(h.essay) : '<em style="color:var(--ink-3);">Lượt nộp cũ trước khi nâng cấp lưu bài viết chi tiết.</em>'}</div>
           </div>`
         : '';
 
-      if (t1Obj) {
-        bodyHtml = `
-          <div style="display:grid;grid-template-columns:46% minmax(0,1fr);gap:6px;width:100%;height:100%;align-items:stretch;">
-            <aside class="ws-ins-left" style="padding:16px 18px;border-radius:12px;border:1px solid var(--border);background:var(--surface);overflow-y:auto;height:100%;">
-              <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;padding-bottom:7px;border-bottom:1px dashed var(--border);font-size:12px;color:var(--ink-2);">
-                <strong style="padding:2px 8px;border-radius:6px;background:rgba(47,107,74,0.11);color:var(--accent);font-size:11.5px;">Part 1</strong>
-                <span>${esc(t1Obj.source || h.type || 'Academic Task 1')}</span>
+      const leftPaneHtml = t1Obj
+        ? `
+          <aside id="ws-rev-left" class="ws-ins-left ws-rev-left" style="flex:0 0 ${revRatio}%;">
+            <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;padding-bottom:7px;border-bottom:1px dashed var(--border);font-size:12px;color:var(--ink-2);">
+              <strong style="padding:2px 8px;border-radius:6px;background:rgba(47,107,74,0.11);color:var(--accent);font-size:11.5px;">Part 1</strong>
+              <span>${esc(t1Obj.source || h.type || 'Academic Task 1')}</span>
+            </div>
+            <p class="ws-ins-lead" style="margin-bottom:8px;">Summarise the visual information below:</p>
+            <div class="ws-ins-prompt-text" style="margin-bottom:12px;">${esc(t1Obj.prompt || h.prompt || '')}</div>
+            ${(t1Obj.imageUrl || t1Obj.chartData) ? `
+              <div class="wt1-room-chart-card">
+                <div class="wt1-room-chart-head">
+                  <strong>${t1Obj.source ? `${esc(t1Obj.source)} · ` : ''}${esc(t1Obj.type || 'Task 1')} · ${esc(t1Obj.title || '')}</strong>
+                  <button type="button" class="ws-ins-plan-btn" onclick="WritingStudio.openTask1ChartZoom('${esc(t1Obj.id)}')">${WS_UI_SVG.zoomIn}<span>Phóng to biểu đồ</span></button>
+                </div>
+                ${renderTask1VisualHtml(t1Obj, false)}
               </div>
-              <p class="ws-ins-lead" style="margin-bottom:8px;">Summarise the visual information below:</p>
-              <div class="ws-ins-prompt-text" style="margin-bottom:12px;">${esc(t1Obj.prompt || h.prompt || '')}</div>
-              ${(t1Obj.imageUrl || t1Obj.chartData) ? `
-                <div class="wt1-room-chart-card">
-                  <div class="wt1-room-chart-head">
-                    <strong>${t1Obj.source ? `${esc(t1Obj.source)} · ` : ''}${esc(t1Obj.type || 'Task 1')} · ${esc(t1Obj.title || '')}</strong>
-                    <button type="button" class="ws-ins-plan-btn" onclick="WritingStudio.openTask1ChartZoom('${esc(t1Obj.id)}')">🔍 Phóng to biểu đồ</button>
-                  </div>
-                  ${renderTask1VisualHtml(t1Obj, false)}
-                </div>
-              ` : ''}
-            </aside>
-            <section style="min-width:0;overflow-y:auto;height:100%;display:flex;flex-direction:column;">
-              ${reportRendered || fallbackPlainEssay}
-            </section>
-          </div>`;
-      } else {
-        bodyHtml = `
-          <div style="display:grid;grid-template-columns:${h.prompt ? '32% minmax(0,1fr)' : 'minmax(0,1fr)'};gap:6px;width:100%;height:100%;align-items:stretch;">
-            ${h.prompt ? `
-              <aside class="ws-ins-left" style="padding:16px 18px;border-radius:12px;border:1px solid var(--border);background:var(--surface);overflow-y:auto;height:100%;">
-                <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;padding-bottom:7px;border-bottom:1px dashed var(--border);font-size:12px;color:var(--ink-2);">
-                  <strong style="padding:2px 8px;border-radius:6px;background:rgba(47,107,74,0.11);color:var(--accent);font-size:11.5px;">Part 2</strong>
-                  <span>${esc(h.type || 'Academic Task 2')}</span>
-                </div>
-                <p class="ws-ins-lead" style="margin-bottom:8px;">Write about the following topic:</p>
-                <div class="ws-ins-prompt-text">${esc(h.prompt)}</div>
-              </aside>
             ` : ''}
-            <section style="min-width:0;overflow-y:auto;height:100%;display:flex;flex-direction:column;">
-              ${reportRendered || fallbackPlainEssay}
-            </section>
-          </div>`;
-      }
+          </aside>
+        `
+        : (h.prompt ? `
+          <aside id="ws-rev-left" class="ws-ins-left ws-rev-left" style="flex:0 0 ${revRatio}%;">
+            <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;padding-bottom:7px;border-bottom:1px dashed var(--border);font-size:12px;color:var(--ink-2);">
+              <strong style="padding:2px 8px;border-radius:6px;background:rgba(47,107,74,0.11);color:var(--accent);font-size:11.5px;">Part 2</strong>
+              <span>${esc(h.type || 'Academic Task 2')}</span>
+            </div>
+            <p class="ws-ins-lead" style="margin-bottom:8px;">Write about the following topic:</p>
+            <div class="ws-ins-prompt-text">${esc(h.prompt)}</div>
+          </aside>
+        ` : '');
+
+      const resizerHtml = hasLeftPrompt ? `
+        <div id="ws-rev-resizer" class="ws-split-resizer" role="separator" aria-orientation="vertical" aria-label="Kéo để chỉnh tỉ lệ khung đề và bài chấm" aria-valuemin="${revBounds.min}" aria-valuemax="${revBounds.max}" aria-valuenow="${Math.round(revRatio)}" tabindex="0" title="Kéo qua lại · Nhấp đúp để đặt lại tỉ lệ chuẩn" onpointerdown="WritingStudio.startRevResize(event, ${isRevT1 ? 'true' : 'false'})" ondblclick="WritingStudio.resetRevSplit(${isRevT1 ? 'true' : 'false'})" onkeydown="WritingStudio.onRevResizerKey(event, ${isRevT1 ? 'true' : 'false'})">
+          <span class="ws-split-resizer-bar" aria-hidden="true"></span>
+        </div>
+      ` : '';
+
+      bodyHtml = `
+        <div id="ws-rev-split" class="ws-rev-split">
+          ${leftPaneHtml}
+          ${resizerHtml}
+          <section class="ws-rev-right">
+            ${reportRendered || fallbackPlainEssay}
+          </section>
+        </div>`;
     }
 
     const retryCall = h.isFull
@@ -5994,19 +6214,21 @@
 
     const overlay = document.createElement('div');
     overlay.id = 'ws-hist-review-modal';
+    overlay.className = 'ws-rev-modal';
     overlay.style.cssText = 'position:fixed;inset:0;z-index:10050;background:var(--bg, #F8F6F1);display:flex;flex-direction:column;overflow:hidden;';
     overlay.innerHTML = `
       <header style="padding:8px 14px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:nowrap;flex-shrink:0;">
         <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;overflow:hidden;">
-          <button type="button" class="btn" style="padding:5px 11px;font-size:12.5px;flex-shrink:0;" onclick="WritingStudio.closeHistoryReview()">← Quay lại</button>
+          <button type="button" class="btn ws-hdr-ico-btn" style="flex-shrink:0;" onclick="WritingStudio.closeHistoryReview()">← Quay lại</button>
           <span class="ws-pill warm" style="flex-shrink:0;">${esc(h.type || 'Writing')}</span>
-          <span class="ws-pill ok tabular" style="flex-shrink:0;">${h.band ? `Band ${Number(h.band).toFixed(1)}` : `${h.wordCount || 0}w`}</span>
+          ${!hasInteractiveReport ? `<span class="ws-pill ok tabular" style="flex-shrink:0;">${h.band ? `Band ${Number(h.band).toFixed(1)}` : `${h.wordCount || 0}w`}</span>` : ''}
           <strong style="font-size:14px;font-weight:800;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${esc(h.prompt || '')}">${esc(h.prompt || 'Bài viết IELTS Writing')}</strong>
           <span style="font-size:12px;color:var(--ink-3);white-space:nowrap;flex-shrink:0;">${modeLbl} · ${h.wordCount || 0} từ${dt ? ` · ${dt}` : ''}</span>
         </div>
         <div style="display:flex;align-items:center;gap:7px;flex-shrink:0;">
-          <button type="button" class="btn" style="padding:5px 11px;font-size:12.5px;" onclick="WritingStudio.openHistoryReviewInNewTab(${Number(idx) || 0})" title="Mở toàn màn hình ở một tab trình duyệt mới">↗ Mở tab mới</button>
-          <button type="button" class="btn btn-primary" style="padding:5px 13px;font-size:12.5px;" onclick="${retryCall}">Viết lại đề này →</button>
+          ${hasLeftPrompt ? `<button type="button" class="btn ws-hdr-ico-btn" id="ws-rev-toggle-prompt" aria-pressed="false" onclick="WritingStudio.toggleRevPrompt()" title="Thu gọn hoặc hiện lại khung đề bài">${WS_UI_SVG.panelLeft}<span>Ẩn đề</span></button>` : ''}
+          <button type="button" class="btn ws-hdr-ico-btn" onclick="WritingStudio.openHistoryReviewInNewTab(${Number(idx) || 0})" title="Mở toàn màn hình ở một tab trình duyệt mới">${WS_UI_SVG.externalLink}<span>Mở tab mới</span></button>
+          <button type="button" class="btn btn-primary ws-hdr-ico-btn" style="padding:5px 13px;" onclick="${retryCall}">Viết lại đề này →</button>
         </div>
       </header>
       <div style="padding:6px;overflow:${h.isFull ? 'auto' : 'hidden'};flex:1;min-height:0;">${bodyHtml}</div>`;
@@ -6424,6 +6646,13 @@
     toggleSubmittedEditor,
     clearPracPlan,
     startPracResize,
+    resetPracSplit,
+    onPracResizerKey,
+    togglePracPromptCollapse,
+    startRevResize,
+    resetRevSplit,
+    onRevResizerKey,
+    toggleRevPrompt,
     updatePracWC,
     submitPracticeEssay,
     retryCurrentPracticePrompt,

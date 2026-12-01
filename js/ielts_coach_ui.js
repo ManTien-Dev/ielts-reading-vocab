@@ -1,16 +1,16 @@
 /**
- * Totoro IELTS Master — V6 Distilled Coaching & Guided Self-Repair UI (`js/ielts_coach_ui.js`)
+ * Totoro IELTS Master — V6.5 Distilled Coaching & Guided Self-Repair UI (`js/ielts_coach_ui.js`)
  *
  * Dedicated presentation & student self-repair layer, cleanly decoupled from grading math (`js/ielts_grader.js`).
  * Features:
  *   - Single flat Totoro Stationery surface (zero nested box clutter, Light & Dark modes)
- *   - 3 clearly separated, ALWAYS-UNLOCKED tabs:
- *       1) Sửa lỗi (Stage 1): genuine mistakes only (TR/CC Logic, GRA Grammar & Punctuation, LR Vocab, TA Data, PR IPA)
- *          with category filter pills + 3-Tier Socratic Popover directly on the verbatim student paper
+ *   - Sticky top navigation bar (Band pill + 4 accessible tabs + contextual action):
+ *       1) Sửa lỗi (Stage 1): genuine mistakes only, numbered in exact reading order (1 -> 2 -> 3...)
+ *          with balanced Totoro filter pills + viewport-aware 3-Tier Socratic Popover (Esc / Alt+←/→)
  *       2) Nâng cấp 7.5+ (Stage 2): distinct editorial Upgrade Cards (Before -> After 7.5+ with 1-click Apply to V2 or custom edit)
  *       3) So sánh V1 ↔ V2 (Stage 3): defaults to crisp 2-column side-by-side diff (V1 vs V2) + live V2 re-grade (zero full sample)
+ *       4) Bảng 4 tiêu chí (Stage 4): instant 2x2 hairline matrix without scrolling past the whole essay
  *   - Static 0-cost English grammar term micro-tooltips (hover/tap directly above term, zero layout shift)
- *   - Clean 2x2 hairline 4-criterion matrix (no duplicate bottom Vocab tab)
  */
 (function (global) {
   'use strict';
@@ -19,7 +19,6 @@
   let _SEQ = 0;
 
   const SVG = {
-    lock: '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
     check: '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
     close: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>',
     arrow: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>',
@@ -70,11 +69,11 @@
   function injectStyles() {
     if (typeof document === 'undefined') return;
     const prev = document.getElementById('ielts-coach-ui-css');
-    if (prev && prev.dataset && prev.dataset.ver === 'v60') return;
+    if (prev && prev.dataset && prev.dataset.ver === 'v65') return;
     if (prev && prev.remove) prev.remove();
     const style = document.createElement('style');
     style.id = 'ielts-coach-ui-css';
-    if (style.dataset) style.dataset.ver = 'v60';
+    if (style.dataset) style.dataset.ver = 'v65';
     style.textContent = `
       .ig-report{
         --ig-ease:cubic-bezier(0.23,1,0.32,1);
@@ -102,44 +101,58 @@
         color:var(--ig-ink);text-align:left;font-size:15px;line-height:1.58;overflow:visible;
       }
       html[data-theme="dark"] .ig-report{--ig-cc:#6ac1d2;--ig-cc-bg:rgba(106,193,210,.15);}
-      .ig-btn{cursor:pointer;transition:transform 140ms var(--ig-ease),background-color 140ms var(--ig-ease),border-color 140ms var(--ig-ease),color 140ms var(--ig-ease);}
+      .ig-btn{cursor:pointer;transition:transform 160ms var(--ig-ease),background-color 140ms var(--ig-ease),border-color 140ms var(--ig-ease),color 140ms var(--ig-ease);}
       .ig-btn:active{transform:scale(0.97);}
+      .ig-btn:focus-visible{outline:2px solid var(--ig-acc);outline-offset:2px;}
       .ig-btn:disabled{opacity:.55;cursor:not-allowed;transform:none;}
       .ig-tabnum{font-variant-numeric:tabular-nums;}
 
       /* 1. Distilled Header */
-      .ig-head{padding:22px 26px 18px;display:flex;align-items:flex-start;justify-content:space-between;gap:20px;flex-wrap:wrap;}
+      .ig-head{padding:20px 26px 16px;display:flex;align-items:flex-start;justify-content:space-between;gap:18px;flex-wrap:wrap;}
       .ig-head-main{flex:1;min-width:240px;display:flex;flex-direction:column;gap:5px;}
-      .ig-title{margin:0;font-size:20px;font-weight:700;letter-spacing:-.025em;color:var(--ig-ink);}
+      .ig-title{margin:0;font-size:19.5px;font-weight:700;letter-spacing:-.025em;color:var(--ig-ink);text-wrap:balance;}
       .ig-meta{font-size:13px;color:var(--ig-ink3);}
-      .ig-blocker{margin-top:5px;font-size:14.2px;line-height:1.55;color:var(--ig-ink2);}
+      .ig-blocker{margin-top:4px;font-size:14.2px;line-height:1.55;color:var(--ig-ink2);}
       .ig-blocker strong{color:var(--ig-tr);font-weight:700;}
-      .ig-caps{margin-top:6px;padding:8px 12px;border-left:2px solid var(--ig-gra);background:var(--ig-gra-bg);font-size:13px;line-height:1.5;color:var(--ig-gra);}
-      .ig-score-block{display:flex;flex-direction:column;align-items:flex-end;gap:7px;flex-shrink:0;}
+      .ig-caps{margin-top:6px;padding:8px 12px;border-radius:8px;border:1px solid color-mix(in srgb,var(--ig-gra) 28%,transparent);background:var(--ig-gra-bg);font-size:13px;line-height:1.5;color:var(--ig-gra);}
+      .ig-score-block{display:flex;flex-direction:column;align-items:flex-end;gap:8px;flex-shrink:0;}
       .ig-band-row{display:flex;align-items:baseline;gap:7px;}
-      .ig-band-val{font-size:38px;font-weight:800;letter-spacing:-.03em;line-height:1;color:var(--ig-acc);}
+      .ig-band-val{font-size:36px;font-weight:800;letter-spacing:-.03em;line-height:1;color:var(--ig-acc);}
       .ig-band-val.is-mid{color:var(--ig-tr);}
       .ig-band-val.is-low{color:var(--ig-gra);}
       .ig-band-delta{font-size:13px;font-weight:700;color:var(--ig-acc);}
-      .ig-mini-scores{display:flex;align-items:center;gap:11px;font-size:13px;color:var(--ig-ink3);flex-wrap:wrap;justify-content:flex-end;}
-      .ig-mini-scores strong{color:var(--ig-ink);font-weight:700;}
+      .ig-crit-chips{display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:flex-end;}
+      .ig-crit-chip{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:7px;border:1px solid var(--ig-bd);background:var(--ig-sub);color:var(--ig-ink2);font-size:12px;font-weight:600;}
+      .ig-crit-chip:hover{border-color:color-mix(in srgb,var(--ig-acc) 45%,transparent);color:var(--ig-ink);background:var(--ig-acc-bg);}
+      .ig-crit-chip strong{color:var(--ig-ink);font-weight:800;}
+      .ig-crit-chip.is-weak{border-color:color-mix(in srgb,var(--ig-gra) 32%,transparent);background:var(--ig-gra-bg);color:var(--ig-gra);}
+      .ig-crit-chip.is-weak strong{color:var(--ig-gra);}
 
-      /* 2. Sequential Stepper Bar */
-      .ig-bar{padding:10px 26px;border-top:1px solid var(--ig-bd);border-bottom:1px solid var(--ig-bd);background:var(--ig-sub);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
-      .ig-steps{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
-      .ig-step{display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:8px;border:1px solid transparent;background:transparent;color:var(--ig-ink2);font-size:13px;font-weight:600;}
-      .ig-step.on{background:var(--ig-acc);color:var(--ig-acc-ink);}
-      .ig-step.done{color:var(--ig-acc);background:var(--ig-acc-bg);}
-      .ig-step.locked{color:var(--ig-ink3);opacity:.65;}
-      .ig-step-link{border:none;background:none;color:var(--ig-acc);font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:4px;padding:4px 2px;}
-      .ig-seg-switch{display:inline-flex;gap:2px;padding:3px;border-radius:9px;background:var(--ig-bg);border:1px solid var(--ig-bd);}
-      .ig-seg-btn{padding:4px 10px;border:none;border-radius:6px;background:transparent;color:var(--ig-ink3);font-size:12.5px;font-weight:600;}
+      /* 2. Sticky Accessible Navigation Bar */
+      .ig-bar{position:sticky;top:0;z-index:25;padding:9px 26px;border-top:1px solid var(--ig-bd);border-bottom:1px solid var(--ig-bd);background:color-mix(in srgb,var(--ig-sub) 94%,transparent);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:nowrap;}
+      .ig-bar-left{display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 auto;}
+      .ig-sticky-band{flex-shrink:0;display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:7px;background:var(--ig-acc-bg);color:var(--ig-acc);font-size:12.2px;font-weight:800;}
+      .ig-sticky-band.is-mid{background:var(--ig-tr-bg);color:var(--ig-tr);}
+      .ig-sticky-band.is-low{background:var(--ig-gra-bg);color:var(--ig-gra);}
+      .ig-steps{display:flex;align-items:center;gap:4px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;scroll-snap-type:inline proximity;min-width:0;}
+      .ig-steps::-webkit-scrollbar{display:none;}
+      .ig-step{flex:none;position:relative;scroll-snap-align:start;display:inline-flex;align-items:center;gap:5px;padding:6px 11px;border-radius:8px;border:1px solid transparent;background:transparent;color:var(--ig-ink2);font-size:12.8px;font-weight:600;white-space:nowrap;}
+      .ig-step:hover{background:color-mix(in srgb,var(--ig-bg) 75%,transparent);color:var(--ig-ink);}
+      .ig-step[aria-selected="true"],.ig-step.on{background:var(--ig-bg);color:var(--ig-acc);border-color:color-mix(in srgb,var(--ig-acc) 26%,var(--ig-bd));}
+      .ig-step[aria-selected="true"]::after{content:"";position:absolute;inset:auto 8px -1px;border-block-end:2.5px solid var(--ig-acc);border-radius:99px;}
+      .ig-step.done:not([aria-selected="true"]){color:var(--ig-acc);background:var(--ig-acc-bg);}
+      .ig-step-link{flex-shrink:0;border:none;background:none;color:var(--ig-acc);font-size:12.8px;font-weight:700;display:inline-flex;align-items:center;gap:4px;padding:5px 4px;white-space:nowrap;}
+      .ig-seg-switch{flex-shrink:0;display:inline-flex;gap:2px;padding:3px;border-radius:9px;background:var(--ig-bg);border:1px solid var(--ig-bd);}
+      .ig-seg-btn{padding:4px 10px;border:none;border-radius:6px;background:transparent;color:var(--ig-ink3);font-size:12.4px;font-weight:600;}
       .ig-seg-btn.on{background:var(--ig-acc);color:var(--ig-acc-ink);}
       .ig-notice{padding:9px 26px;background:var(--ig-tr-bg);color:var(--ig-tr);font-size:13px;font-weight:600;border-bottom:1px solid var(--ig-bd);}
+      .ig-report [role="tabpanel"]{padding:0;margin:0;border:none;background:transparent;}
+      .ig-report [role="tabpanel"][hidden]{display:none!important;}
+      .ig-matrix-panel{padding-top:4px;}
 
       /* 3. Original Paper Canvas */
       .ig-paper-wrap{position:relative;overflow:visible;}
-      .ig-paper{padding:24px 26px;font-family:Georgia,"Times New Roman",Cambria,serif;font-size:16.8px;line-height:1.95;color:var(--ig-ink);white-space:pre-wrap;word-break:break-word;}
+      .ig-paper{padding:22px 26px;font-family:Georgia,"Times New Roman",Cambria,serif;font-size:16.8px;line-height:1.95;color:var(--ig-ink);white-space:pre-wrap;word-break:break-word;}
       .ig-paper p{margin:0 0 16px;}
       .ig-paper p:last-child{margin-bottom:0;}
       .ig-hl{cursor:pointer;padding:2px 4px;border-radius:4px;box-decoration-break:clone;-webkit-box-decoration-break:clone;transition:background-color 140ms var(--ig-ease),box-shadow 140ms var(--ig-ease);}
@@ -159,11 +172,11 @@
       .ig-stutter{color:var(--ig-lr);text-decoration:underline dotted;text-underline-offset:3px;cursor:help;}
       .ig-pron-low{border-bottom:1.2px dotted color-mix(in srgb,var(--ig-tr) 48%,transparent);cursor:help;}
 
-      /* Tab 1 Category Filter Pills */
-      .ig-filters{padding:10px 26px 0;display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
-      .ig-filter{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:99px;border:1px solid var(--ig-bd);background:var(--ig-bg);color:var(--ig-ink2);font-size:12.4px;font-weight:600;}
-      .ig-filter:hover{border-color:var(--ig-bd2);color:var(--ig-ink);}
-      .ig-filter.on{background:var(--ig-ink);color:var(--ig-bg);border-color:var(--ig-ink);}
+      /* Tab 1 Category Filter Pills (Balanced Totoro Sage) */
+      .ig-filters{padding:11px 26px 0;display:flex;align-items:center;gap:6px;flex-wrap:wrap;flex-wrap:balance;}
+      .ig-filter{display:inline-flex;align-items:center;gap:5px;padding:4.5px 11px;border-radius:99px;border:1px solid var(--ig-bd);background:var(--ig-bg);color:var(--ig-ink2);font-size:12.4px;font-weight:600;}
+      .ig-filter:hover{border-color:color-mix(in srgb,var(--ig-acc) 45%,transparent);color:var(--ig-ink);}
+      .ig-filter.on{background:var(--ig-acc-bg);color:var(--ig-acc);border-color:color-mix(in srgb,var(--ig-acc) 45%,transparent);font-weight:700;}
       .ig-filter.is-zero{opacity:.68;}
       .ig-filter-dot{width:6px;height:6px;border-radius:99px;display:inline-block;}
       .ig-filter-empty{margin:12px 26px 0;padding:10px 14px;border-radius:10px;background:var(--ig-acc-bg);color:var(--ig-acc);font-size:13.2px;font-weight:500;}
@@ -224,23 +237,28 @@
       .ig-unm-btn.done{background:var(--ig-acc-bg);}
 
       /* V2 Regrade Banner + Paper Footer */
-      .ig-v2-banner{margin:0 26px 14px;padding:11px 14px;border-left:3px solid var(--ig-acc);background:var(--ig-acc-bg);font-size:13.5px;color:var(--ig-ink);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
+      .ig-v2-banner{margin:0 26px 14px;padding:11px 14px;border-radius:10px;border:1px solid color-mix(in srgb,var(--ig-acc) 32%,transparent);background:var(--ig-acc-bg);font-size:13.5px;color:var(--ig-ink);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
       .ig-paper-foot{padding:12px 26px;border-top:1px solid var(--ig-bd);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:12.8px;color:var(--ig-ink3);}
       .ig-dots{display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
       .ig-dot{display:inline-flex;align-items:center;gap:5px;}
       .ig-dot i{width:7px;height:7px;border-radius:99px;display:inline-block;}
       .ig-cta{padding:8px 15px;border-radius:9px;border:none;background:var(--ig-acc);color:var(--ig-acc-ink);font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:5px;}
 
-      /* 4. V5 3-Tier Socratic Popover (Language + TR Flow templates) */
+      /* 4. V6.5 3-Tier Socratic Popover (Viewport-aware + Keyboard Shortcuts) */
       .ig-pop{
         position:absolute;z-index:60;width:min(420px,calc(100% - 24px));
         background:var(--ig-bg);border:1px solid var(--ig-bd2);border-radius:13px;
         box-shadow:0 6px 18px rgba(30,29,26,.10),0 22px 44px -14px rgba(30,29,26,.24);
         padding:16px 18px;display:flex;flex-direction:column;gap:11px;
+        transform-origin:top center;
         animation:igPopIn 150ms var(--ig-ease) both;
       }
-      @keyframes igPopIn{from{opacity:0;transform:translateY(-4px) scale(.985);}to{opacity:1;transform:translateY(0) scale(1);}}
-      @media(max-width:640px){.ig-pop{position:fixed;left:12px!important;right:12px!important;top:auto!important;bottom:12px!important;width:auto!important;max-height:76vh;overflow-y:auto;}}
+      .ig-pop[data-placement="top"]{transform-origin:bottom center;animation-name:igPopInUp;}
+      @keyframes igPopIn{from{opacity:0;transform:translateY(-4px) scale(.96);}to{opacity:1;transform:translateY(0) scale(1);}}
+      @keyframes igPopInUp{from{opacity:0;transform:translateY(4px) scale(.96);}to{opacity:1;transform:translateY(0) scale(1);}}
+      @keyframes igPopFade{from{opacity:0;}to{opacity:1;}}
+      @media(max-width:640px){.ig-pop{position:fixed;left:12px!important;right:12px!important;top:auto!important;bottom:12px!important;width:auto!important;max-height:76vh;overflow-y:auto;transform-origin:bottom center;}}
+      .ig-kbd{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11px;color:var(--ig-ink3);letter-spacing:.01em;}
       .ig-pop-head{display:flex;align-items:center;justify-content:space-between;gap:8px;}
       .ig-pop-left{display:flex;align-items:center;gap:8px;min-width:0;}
       .ig-pop-sub{font-size:14px;font-weight:700;color:var(--ig-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
@@ -291,11 +309,7 @@
       .ig-hint-btn:hover{color:var(--ig-ink);text-decoration-color:var(--ig-ink);}
       .ig-pop-err{font-size:12.2px;color:var(--ig-gra);font-weight:600;}
 
-      /* 5. Distilled 2x2 Rubric Matrix + Vocab Table */
-      .ig-sec-bar{padding:12px 26px;border-top:1px solid var(--ig-bd);border-bottom:1px solid var(--ig-bd);background:var(--ig-sub);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
-      .ig-tabs{display:inline-flex;gap:18px;}
-      .ig-tab{border:none;background:none;padding:4px 0;font-size:13.5px;font-weight:600;color:var(--ig-ink3);border-bottom:2px solid transparent;}
-      .ig-tab.on{color:var(--ig-ink);border-bottom-color:var(--ig-acc);}
+      /* 5. Distilled 2x2 Rubric Matrix (Tab #4) */
       .ig-rubric-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}
       @media(max-width:720px){.ig-rubric-grid{grid-template-columns:1fr;}}
       .ig-cell{padding:20px 26px;display:flex;flex-direction:column;gap:13px;border-bottom:1px solid var(--ig-bd);}
@@ -323,16 +337,10 @@
       .ig-cell-foot strong{color:var(--ig-ink);}
       .ig-jump{flex-shrink:0;border:1px solid var(--ig-bd2);background:transparent;color:var(--ig-ink);font-size:12.5px;font-weight:600;padding:5px 10px;border-radius:7px;}
 
-      .ig-vtable-wrap{overflow-x:auto;}
-      .ig-vtable{width:100%;border-collapse:collapse;font-size:13.8px;text-align:left;}
-      .ig-vtable th{padding:11px 26px;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--ig-ink3);border-bottom:1px solid var(--ig-bd);}
-      .ig-vtable td{padding:12px 26px;border-top:1px solid var(--ig-bd);color:var(--ig-ink2);vertical-align:top;}
-      .ig-vtable td strong{color:var(--ig-ink);}
-
       .ig-loading{display:flex;align-items:center;gap:10px;padding:14px 16px;border-radius:14px;background:var(--surface-panel,#f6f3ec);border:1px dashed var(--accent,#386140);font-size:14px;font-weight:600;color:var(--accent,#386140);}
       .ig-spin{width:16px;height:16px;border-radius:50%;border:2.4px solid color-mix(in srgb,var(--accent,#386140) 25%,transparent);border-top-color:var(--accent,#386140);animation:igSpin .8s linear infinite;flex-shrink:0;}
       @keyframes igSpin{to{transform:rotate(360deg);}}
-      @media(prefers-reduced-motion:reduce){.ig-pop{animation:none;}.ig-btn:active{transform:none;}}
+      @media(prefers-reduced-motion:reduce){.ig-pop,.ig-pop[data-placement="top"]{animation:igPopFade 120ms ease-out both;}.ig-btn:active{transform:none;}}
     `;
     document.head.appendChild(style);
   }
@@ -458,9 +466,9 @@
     const overlaps = (s, e) => used.some((r) => !(e <= r.s || s >= r.e));
     const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-    const pushItem = (spec) => {
-      const needle = String(spec.original || '').trim();
-      if (needle.length < 2) return;
+    const matchSpan = (original) => {
+      const needle = String(original || '').trim();
+      if (needle.length < 2) return null;
       let start = -1;
       let end = -1;
       if (rawText) {
@@ -486,21 +494,41 @@
           } catch (_) {}
         }
       }
-      items.push({
-        ...spec,
-        id: items.length + 1,
+      return {
         start,
         end,
         matchedOriginal: start >= 0 ? rawText.slice(start, end) : needle,
+      };
+    };
+
+    const pushMatched = (spec, span) => {
+      items.push({
+        ...spec,
+        id: items.length + 1,
+        start: span.start,
+        end: span.end,
+        matchedOriginal: span.matchedOriginal,
       });
     };
 
-    // STAGE 1: Sửa đúng (Speaking IPA drops first, then ordered errors)
+    const pushItem = (spec) => {
+      const span = matchSpan(spec.original);
+      if (span) pushMatched(spec, span);
+    };
+
+    // STAGE 1: Collect & match, then sort by exact reading order (top-to-bottom 1 -> 2 -> 3...)
+    const stage1Pending = [];
+    const queueStage1 = (spec) => {
+      const span = matchSpan(spec.original);
+      if (!span) return;
+      stage1Pending.push({ spec, span, order: stage1Pending.length });
+    };
+
     if (report?.skill === 'speaking') {
       (report?.deepPronunciation?.mispronouncedWords || []).forEach((w) => {
         const ipa = w.targetIpa || ((w.weakPhonemes || []).map((p) => `/${p.phoneme}/`).join(' '));
         const heard = w.heardAs ? `Audio nghe thành \`${w.heardAs}\` thay vì \`${w.word}\`.` : (w.issueVi || `Cần phát âm rõ từ \`${w.word}\`.`);
-        pushItem({
+        queueStage1({
           stage: 1,
           category: 'PR',
           kind: 'lang',
@@ -528,7 +556,7 @@
         ? e.ruleLines
         : (e.hintVi ? [e.hintVi] : (e.issueVi ? [e.issueVi] : []));
 
-      pushItem({
+      queueStage1({
         stage: 1,
         category: cat,
         kind: isFlow ? 'flow' : 'lang',
@@ -544,6 +572,14 @@
         issueVi: e.issueVi || qLines[0] || '',
       });
     });
+
+    stage1Pending
+      .sort((a, b) => {
+        const as = a.span.start >= 0 ? a.span.start : 1e9;
+        const bs = b.span.start >= 0 ? b.span.start : 1e9;
+        return as !== bs ? as - bs : a.order - b.order;
+      })
+      .forEach((entry) => pushMatched(entry.spec, entry.span));
 
     // STAGE 2: Nâng cấp 7.5+
     (report?.upgrades || []).forEach((u) => {
@@ -1025,7 +1061,10 @@
           <textarea id="ig-ta-${st.rid}" class="ig-ta" rows="2" placeholder="Gõ bản sửa của em..." oninput="window.IeltsCoachUI._ui.draft('${st.rid}',${it.id},this.value)" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();window.IeltsCoachUI._ui.save('${st.rid}',${it.id});}">${esc(curVal)}</textarea>
           ${st.popErr ? `<div class="ig-pop-err">${esc(st.popErr)}</div>` : ''}
           <div class="ig-pop-foot">
-            <div>${hintBtn ? `<button type="button" class="ig-btn ig-hint-btn" onclick="window.IeltsCoachUI._ui.moreHint('${st.rid}',${it.id})">${hintBtn}</button>` : ''}</div>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              ${hintBtn ? `<button type="button" class="ig-btn ig-hint-btn" onclick="window.IeltsCoachUI._ui.moreHint('${st.rid}',${it.id})">${hintBtn}</button>` : ''}
+              <span class="ig-kbd" aria-hidden="true">Alt+←/→ · Esc</span>
+            </div>
             <button type="button" class="ig-btn ig-cta" onclick="window.IeltsCoachUI._ui.save('${st.rid}',${it.id})"><span>Lưu</span>${SVG.arrow}</button>
           </div>
         ` : ''}
@@ -1115,9 +1154,18 @@
     const ok2 = s2.length > 0 && d2 >= s2.length;
     const totalDone = d1 + d2;
     const hasPaper = Boolean(String(tel.originalText || tel.rawText || '').trim()) || (Array.isArray(tel.wordStamps) && tel.wordStamps.length >= 3);
+    const activeStage = hasPaper ? st.stage : 4;
     const activeFilter = st.catFilter || 'ALL';
     const nextS1 = st.items.find((x) => !x.isGood && x.stage === 1 && matchesCatFilter(x, activeFilter) && !st.repaired[x.id])
       || st.items.find((x) => !x.isGood && x.stage === 1 && matchesCatFilter(x, activeFilter));
+
+    const critBands = order.map((k) => {
+      const c = rep.criteria?.[k] || {};
+      const v2c = v2?.criteria?.[k];
+      const b = v2c?.band != null ? v2c.band : c.band;
+      return b != null ? Number(b) : null;
+    }).filter((b) => Number.isFinite(b));
+    const minBand = critBands.length ? Math.min(...critBands) : null;
 
     const activeCaps = v2 ? (Array.isArray(v2.capsApplied) ? v2.capsApplied : []) : (Array.isArray(rep.capsApplied) ? rep.capsApplied : []);
     const activeBlocker = v2 ? (v2.nextBandBlockerVi || v2.overallCommentVi || '') : (rep.nextBandBlockerVi || rep.overallCommentVi || '');
@@ -1135,101 +1183,115 @@
             <span class="ig-band-val ig-tabnum ${bandTone(band)}">${Number(band).toFixed(1)}</span>
             ${v2 && delta !== 0 ? `<span class="ig-band-delta ig-tabnum">${delta > 0 ? `+${delta.toFixed(1)}` : delta.toFixed(1)}</span>` : ''}
           </div>
-          <div class="ig-mini-scores ig-tabnum">
+          <div class="ig-crit-chips ig-tabnum">
             ${order.map((k) => {
               const c = rep.criteria?.[k] || {};
               const v2c = v2?.criteria?.[k];
               const b = v2c?.band != null ? v2c.band : c.band;
-              return `<span>${esc(c.short || k.toUpperCase())} <strong>${b == null ? '—' : b}</strong></span>`;
+              const short = c.short || k.toUpperCase();
+              const isWeak = minBand != null && b != null && Number(b) <= minBand && minBand < 7;
+              return `<button type="button" class="ig-btn ig-crit-chip ${isWeak ? 'is-weak' : ''}" onclick="window.IeltsCoachUI._ui.focusCriterion('${st.rid}','${esc(short)}')" title="Bấm để soi lỗi hoặc xem nhận xét ${esc(short)}">${esc(short)} <strong>${b == null ? '—' : b}</strong></button>`;
             }).join('')}
           </div>
         </div>
       </div>
 
-      ${hasPaper ? `
-        <div id="ig-paper-${st.rid}" class="ig-paper-wrap">
-          <div class="ig-bar">
-            <div class="ig-steps">
-              <button type="button" class="ig-btn ig-step ${st.stage === 1 ? 'on' : (ok1 ? 'done' : '')}" onclick="window.IeltsCoachUI._ui.setStage('${st.rid}',1)">
-                ${ok1 ? SVG.check : ''}<span>1. Sửa lỗi (${d1}/${s1.length})</span>
-              </button>
-              <button type="button" class="ig-btn ig-step ${st.stage === 2 ? 'on' : (ok2 ? 'done' : '')}" onclick="window.IeltsCoachUI._ui.setStage('${st.rid}',2)">
-                ${ok2 ? SVG.check : ''}<span>2. Nâng cấp 7.5+ (${d2}/${s2.length})</span>
-              </button>
-              <button type="button" class="ig-btn ig-step ${st.stage === 3 ? 'on' : ''}" onclick="window.IeltsCoachUI._ui.setStage('${st.rid}',3)">
-                <span>3. So sánh V1 ↔ V2${totalDone > 0 ? ` (${totalDone})` : ''}</span>
+      <div id="ig-paper-${st.rid}" class="ig-paper-wrap">
+        <div class="ig-bar">
+          <div class="ig-bar-left">
+            <span class="ig-sticky-band ig-tabnum ${bandTone(band)}">Band ${Number(band).toFixed(1)}${v2 && delta > 0 ? ` (+${delta.toFixed(1)})` : ''}</span>
+            <div class="ig-steps" role="tablist" aria-label="Chế độ xem và tự sửa bài">
+              ${hasPaper ? `
+                <button type="button" id="ig-tab-${st.rid}-1" role="tab" aria-selected="${activeStage === 1 ? 'true' : 'false'}" class="ig-btn ig-step ${activeStage === 1 ? 'on' : (ok1 ? 'done' : '')}" onclick="window.IeltsCoachUI._ui.setStage('${st.rid}',1)">
+                  ${ok1 ? SVG.check : ''}<span>1. Sửa lỗi (${d1}/${s1.length})</span>
+                </button>
+                <button type="button" id="ig-tab-${st.rid}-2" role="tab" aria-selected="${activeStage === 2 ? 'true' : 'false'}" class="ig-btn ig-step ${activeStage === 2 ? 'on' : (ok2 ? 'done' : '')}" onclick="window.IeltsCoachUI._ui.setStage('${st.rid}',2)">
+                  ${ok2 ? SVG.check : ''}<span>2. Nâng cấp 7.5+ (${d2}/${s2.length})</span>
+                </button>
+                <button type="button" id="ig-tab-${st.rid}-3" role="tab" aria-selected="${activeStage === 3 ? 'true' : 'false'}" class="ig-btn ig-step ${activeStage === 3 ? 'on' : ''}" onclick="window.IeltsCoachUI._ui.setStage('${st.rid}',3)">
+                  <span>3. So sánh V1 ↔ V2${totalDone > 0 ? ` (${totalDone})` : ''}</span>
+                </button>
+              ` : ''}
+              <button type="button" id="ig-tab-${st.rid}-4" role="tab" aria-selected="${activeStage === 4 ? 'true' : 'false'}" class="ig-btn ig-step ${activeStage === 4 ? 'on' : ''}" onclick="window.IeltsCoachUI._ui.setStage('${st.rid}',4)">
+                <span>4. Bảng 4 tiêu chí</span>
               </button>
             </div>
-
-            ${st.stage === 3 ? `
-              <div class="ig-seg-switch">
-                <button type="button" class="ig-btn ig-seg-btn ${st.compareMode === 'side' ? 'on' : ''}" onclick="window.IeltsCoachUI._ui.setCompare('${st.rid}','side')">2 cột</button>
-                <button type="button" class="ig-btn ig-seg-btn ${st.compareMode === 'inline' ? 'on' : ''}" onclick="window.IeltsCoachUI._ui.setCompare('${st.rid}','inline')">Trên 1 cột</button>
-              </div>
-            ` : (st.stage === 1 && nextS1 ? `
-              <button type="button" class="ig-btn ig-step-link" onclick="window.IeltsCoachUI._ui.startStage('${st.rid}')">
-                <span>Sửa từ #${nextS1.id}</span>${SVG.arrow}
-              </button>
-            ` : (st.stage === 2 && totalDone > 0 ? `
-              <button type="button" class="ig-btn ig-step-link" onclick="window.IeltsCoachUI._ui.setStage('${st.rid}',3)">
-                <span>Xem so sánh V1 ↔ V2</span>${SVG.arrow}
-              </button>
-            ` : ''))}
           </div>
 
-          ${st.lockNotice ? `<div class="ig-notice">${esc(st.lockNotice)}</div>` : ''}
-
-          ${renderPaper(st, s1, s2, d1, d2)}
-          ${renderUnmatched(st)}
-
-          ${v2 ? `
-            <div class="ig-v2-banner" style="flex-direction:column;align-items:stretch;gap:8px;">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-                <div><strong>Nghiệm thu Bản 2:</strong> Band ${Number(rep.overall ?? rep.overallBand ?? 0).toFixed(1)} → <strong>${Number(v2.overall ?? v2.overallBand ?? 0).toFixed(1)}</strong></div>
-                <span style="font-size:12.2px;font-weight:600;color:var(--ig-acc);">Đã chốt vòng sửa V1 → V2</span>
-              </div>
-              ${Array.isArray(v2.revisionAudit) && v2.revisionAudit.length ? `
-                <div style="display:flex;flex-direction:column;gap:4px;font-size:13px;">
-                  ${v2.revisionAudit.map((ra) => `
-                    <div>
-                      <strong style="color:${ra.passed ? 'var(--ig-acc)' : 'var(--ig-tr)'};">${ra.passed ? '✓ Đạt' : '△ Chỉnh thêm'}</strong>
-                      <span class="ig-tag ig-tag-${esc(ra.category)}" style="margin:0 5px;">${esc(ra.category)}</span>
-                      <span>${esc(ra.noteVi || ra.studentFix)}</span>
-                    </div>
-                  `).join('')}
-                </div>
-              ` : (v2.overallCommentVi ? `<div style="color:var(--ig-ink2);font-size:13px;">${esc(v2.overallCommentVi)}</div>` : '')}
+          ${activeStage === 3 && hasPaper ? `
+            <div class="ig-seg-switch">
+              <button type="button" class="ig-btn ig-seg-btn ${st.compareMode === 'side' ? 'on' : ''}" onclick="window.IeltsCoachUI._ui.setCompare('${st.rid}','side')">2 cột</button>
+              <button type="button" class="ig-btn ig-seg-btn ${st.compareMode === 'inline' ? 'on' : ''}" onclick="window.IeltsCoachUI._ui.setCompare('${st.rid}','inline')">Trên 1 cột</button>
             </div>
-          ` : ''}
-
-          ${st.stage === 1 ? `
-            <div class="ig-paper-foot">
-              <div class="ig-dots">
-                <span class="ig-dot"><i style="background:var(--ig-gra);"></i>Ngữ pháp & Dấu câu</span>
-                <span class="ig-dot"><i style="background:var(--ig-tr);"></i>${rep.skill === 'speaking' ? 'Âm cuối' : (rep.mode === 'task1' ? 'Số liệu' : 'Logic')}</span>
-                <span class="ig-dot"><i style="background:var(--ig-lr);"></i>Từ vựng</span>
-              </div>
-              ${totalDone >= 1 && !v2 ? `
-                <button type="button" class="ig-btn ig-cta" ${st.regrading ? 'disabled' : ''} onclick="window.IeltsCoachUI._ui.regradeV2('${st.rid}')">
-                  ${st.regrading ? 'Đang nghiệm thu Bản 2...' : 'Chấm lại Bản 2 & So điểm'}
-                </button>
-              ` : (v2 ? `<span style="font-size:12.5px;font-weight:600;color:var(--ig-acc);">Hoàn tất V1 → V2 · Chuyển đề mới để luyện tiếp</span>` : '')}
-            </div>
-          ` : (v2 ? `
-            <div class="ig-paper-foot">
-              <span style="font-size:12.5px;font-weight:600;color:var(--ig-acc);">Hoàn tất V1 → V2 · Chuyển đề mới để luyện tiếp</span>
-            </div>
-          ` : '')}
-
-          ${renderPopover(st)}
+          ` : (activeStage === 1 && hasPaper && nextS1 ? `
+            <button type="button" class="ig-btn ig-step-link" onclick="window.IeltsCoachUI._ui.startStage('${st.rid}')">
+              <span>Sửa từ #${nextS1.id}</span>${SVG.arrow}
+            </button>
+          ` : (activeStage === 2 && hasPaper && totalDone > 0 ? `
+            <button type="button" class="ig-btn ig-step-link" onclick="window.IeltsCoachUI._ui.setStage('${st.rid}',3)">
+              <span>Xem so sánh V1 ↔ V2</span>${SVG.arrow}
+            </button>
+          ` : (activeStage === 4 && hasPaper ? `
+            <button type="button" class="ig-btn ig-step-link" onclick="window.IeltsCoachUI._ui.setStage('${st.rid}',1)">
+              <span>Quay về bài viết</span>${SVG.arrow}
+            </button>
+          ` : '')))}
         </div>
-      ` : ''}
 
-      <div class="ig-sec-bar">
-        <span class="ig-sec-title">Đánh giá chi tiết 4 tiêu chí</span>
+        ${st.lockNotice ? `<div class="ig-notice">${esc(st.lockNotice)}</div>` : ''}
+
+        ${hasPaper && activeStage !== 4 ? `
+          <div role="tabpanel" id="ig-panel-${st.rid}-${activeStage}" aria-labelledby="ig-tab-${st.rid}-${activeStage}">
+            ${renderPaper(st, s1, s2, d1, d2)}
+            ${renderUnmatched(st)}
+
+            ${v2 ? `
+              <div class="ig-v2-banner" style="flex-direction:column;align-items:stretch;gap:8px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                  <div><strong>Nghiệm thu Bản 2:</strong> Band ${Number(rep.overall ?? rep.overallBand ?? 0).toFixed(1)} → <strong>${Number(v2.overall ?? v2.overallBand ?? 0).toFixed(1)}</strong></div>
+                  <span style="font-size:12.2px;font-weight:600;color:var(--ig-acc);">Đã chốt vòng sửa V1 → V2</span>
+                </div>
+                ${Array.isArray(v2.revisionAudit) && v2.revisionAudit.length ? `
+                  <div style="display:flex;flex-direction:column;gap:4px;font-size:13px;">
+                    ${v2.revisionAudit.map((ra) => `
+                      <div>
+                        <strong style="color:${ra.passed ? 'var(--ig-acc)' : 'var(--ig-tr)'};">${ra.passed ? '✓ Đạt' : '△ Chỉnh thêm'}</strong>
+                        <span class="ig-tag ig-tag-${esc(ra.category)}" style="margin:0 5px;">${esc(ra.category)}</span>
+                        <span>${esc(ra.noteVi || ra.studentFix)}</span>
+                      </div>
+                    `).join('')}
+                  </div>
+                ` : (v2.overallCommentVi ? `<div style="color:var(--ig-ink2);font-size:13px;">${esc(v2.overallCommentVi)}</div>` : '')}
+              </div>
+            ` : ''}
+
+            ${activeStage === 1 ? `
+              <div class="ig-paper-foot">
+                <div class="ig-dots">
+                  <span class="ig-dot"><i style="background:var(--ig-gra);"></i>Ngữ pháp & Dấu câu</span>
+                  <span class="ig-dot"><i style="background:var(--ig-tr);"></i>${rep.skill === 'speaking' ? 'Âm cuối' : (rep.mode === 'task1' ? 'Số liệu' : 'Logic')}</span>
+                  <span class="ig-dot"><i style="background:var(--ig-lr);"></i>Từ vựng</span>
+                </div>
+                ${totalDone >= 1 && !v2 ? `
+                  <button type="button" class="ig-btn ig-cta" ${st.regrading ? 'disabled' : ''} onclick="window.IeltsCoachUI._ui.regradeV2('${st.rid}')">
+                    ${st.regrading ? 'Đang nghiệm thu Bản 2...' : 'Chấm lại Bản 2 & So điểm'}
+                  </button>
+                ` : (v2 ? `<span style="font-size:12.5px;font-weight:600;color:var(--ig-acc);">Hoàn tất V1 → V2 · Chuyển đề mới để luyện tiếp</span>` : '')}
+              </div>
+            ` : (v2 ? `
+              <div class="ig-paper-foot">
+                <span style="font-size:12.5px;font-weight:600;color:var(--ig-acc);">Hoàn tất V1 → V2 · Chuyển đề mới để luyện tiếp</span>
+              </div>
+            ` : '')}
+          </div>
+        ` : ''}
+
+        <div role="tabpanel" id="ig-panel-${st.rid}-4" aria-labelledby="ig-tab-${st.rid}-4"${activeStage === 4 ? '' : ' hidden'}>
+          <div class="ig-matrix-panel">${renderMatrix(st)}</div>
+        </div>
+
+        ${hasPaper ? renderPopover(st) : ''}
       </div>
-
-      ${renderMatrix(st)}
     `;
   }
 
@@ -1243,11 +1305,18 @@
     const wRect = wrap.getBoundingClientRect();
     const hRect = hl.getBoundingClientRect();
     const popW = pop.offsetWidth || 420;
-    const top = Math.max(46, (hRect.bottom - wRect.top) + 8);
+    const popH = pop.offsetHeight || 240;
+    const vh = typeof window !== 'undefined' ? (window.innerHeight || 900) : 900;
+    const spaceBelow = vh - hRect.bottom;
+    const placeTop = spaceBelow < popH + 16 && hRect.top > popH + 24;
+    const top = placeTop
+      ? Math.max(52, (hRect.top - wRect.top) - popH - 8)
+      : Math.max(52, (hRect.bottom - wRect.top) + 8);
     let left = (hRect.left - wRect.left) + (hRect.width / 2) - (popW / 2);
     left = Math.max(14, Math.min(left, Math.max(14, wRect.width - popW - 14)));
     st.popTop = Math.round(top);
     st.popLeft = Math.round(left);
+    if (pop.dataset) pop.dataset.placement = placeTop ? 'top' : 'bottom';
     pop.style.top = `${st.popTop}px`;
     pop.style.left = `${st.popLeft}px`;
   }
@@ -1273,13 +1342,40 @@
     setStage(rid, targetStage) {
       const st = _STORE[rid];
       if (!st) return false;
-      const t = [1, 2, 3].includes(Number(targetStage)) ? Number(targetStage) : 1;
+      const t = [1, 2, 3, 4].includes(Number(targetStage)) ? Number(targetStage) : 1;
       st.lockNotice = '';
       st.stage = t;
       st.openId = null;
       st.activeTerm = null;
       rerender(rid);
       return true;
+    },
+    focusCriterion(rid, short) {
+      const st = _STORE[rid];
+      if (!st) return;
+      const cat = String(short || '').toUpperCase();
+      const s1Match = st.items.find((x) => !x.isGood && x.stage === 1 && x.category === cat);
+      if (s1Match) {
+        const filterMap = { TR: 'LOGIC', CC: 'LOGIC', FC: 'LOGIC', TA: 'TA', PR: 'PR', GRA: 'GRA', LR: 'LR' };
+        st.stage = 1;
+        st.catFilter = filterMap[cat] || 'ALL';
+        st.openId = s1Match.id;
+        st.activeTerm = null;
+        rerender(rid);
+        if (typeof document !== 'undefined') {
+          const hl = document.getElementById(`ig-hl-${rid}-${s1Match.id}`);
+          hl?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+        }
+        return;
+      }
+      st.stage = 4;
+      st.openId = null;
+      st.activeTerm = null;
+      rerender(rid);
+      if (typeof document !== 'undefined') {
+        const card = document.getElementById(`ig-rcard-${rid}-${cat}`);
+        card?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
+      }
     },
     setCatFilter(rid, cat) {
       const st = _STORE[rid];
@@ -1539,6 +1635,24 @@
     });
   }
 
+  if (typeof document !== 'undefined' && typeof document.addEventListener === 'function' && !global.__igV6KeyBound) {
+    global.__igV6KeyBound = true;
+    document.addEventListener('keydown', (e) => {
+      const openRid = Object.keys(_STORE).find((rid) => _STORE[rid]?.openId);
+      if (!openRid) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        _ui.close(openRid);
+      } else if (e.altKey && e.key === 'ArrowRight') {
+        e.preventDefault();
+        _ui.step(openRid, 1);
+      } else if (e.altKey && e.key === 'ArrowLeft') {
+        e.preventDefault();
+        _ui.step(openRid, -1);
+      }
+    });
+  }
+
   function renderLoadingHtml(label) {
     injectStyles();
     return `<div class="ig-loading"><span class="ig-spin" aria-hidden="true"></span><span>${esc(label || 'Đang chấm 4 tiêu chí & tạo hướng dẫn tự sửa...')}</span></div>`;
@@ -1551,13 +1665,15 @@
     const items = buildItems(report);
     const hasS1 = items.some((x) => !x.isGood && x.stage === 1);
     const hasS2 = items.some((x) => !x.isGood && x.stage === 2);
+    const tel = report?.telemetry || {};
+    const hasPaper = Boolean(String(tel.originalText || tel.rawText || '').trim()) || (Array.isArray(tel.wordStamps) && tel.wordStamps.length >= 3);
 
     const st = {
       rid,
       report,
       opts,
       items,
-      stage: hasS1 ? 1 : (hasS2 ? 2 : 3),
+      stage: hasPaper ? (hasS1 ? 1 : (hasS2 ? 2 : 3)) : 4,
       catFilter: 'ALL',
       compareMode: 'side',
       openId: null,
