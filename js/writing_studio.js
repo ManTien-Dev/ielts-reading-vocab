@@ -5473,6 +5473,120 @@
     if (el) el.remove();
   }
 
+  function openHistoryReviewInNewTab(idx) {
+    const hist = getPracticeHist();
+    const h = hist[Number(idx) || 0];
+    if (!h) return;
+    const win = window.open('', '_blank');
+    if (!win) {
+      toast('Trình duyệt đang chặn mở tab mới — thầy bấm Cho phép Pop-up rồi thử lại nhé.');
+      return;
+    }
+    const baseHref = `${window.location.origin}${window.location.pathname.replace(/[^/]*$/, '')}`;
+    const dt = h.completedAt ? new Date(h.completedAt).toLocaleString('vi-VN') : '';
+    const modeLbl = h.mode === 'exam' ? 'Thi thật' : 'Luyện tập';
+    const t1Obj = (!h.isFull && (h.isTask1 || /^Task 1/i.test(String(h.type || ''))))
+      ? (DATA_T1().TASK1_PROMPTS || []).find((x) => x.id === h.promptId)
+      : null;
+    const promptBlockHtml = t1Obj
+      ? `
+        <aside class="rev-left">
+          <div class="rev-lbl">Đề bài · ${esc(t1Obj.source || h.type || 'Task 1')}</div>
+          <p class="rev-prompt">${esc(t1Obj.prompt || h.prompt || '')}</p>
+          <div class="rev-visual">${renderTask1VisualHtml(t1Obj, true)}</div>
+        </aside>`
+      : (!h.isFull && h.prompt
+        ? `<aside class="rev-left"><div class="rev-lbl">Đề bài · ${esc(h.type || 'Writing')}</div><p class="rev-prompt">${esc(h.prompt)}</p></aside>`
+        : '');
+
+    const payloadJson = JSON.stringify({
+      isFull: Boolean(h.isFull),
+      isTask1: Boolean(h.isTask1),
+      essay: h.essay || '',
+      essay1: h.essay1 || '',
+      essay2: h.essay2 || '',
+      part1Title: h.part1Title || '',
+      part2Prompt: h.part2Prompt || '',
+      report: h.report || null,
+      report1: h.report1 || null,
+      report2: h.report2 || null,
+    }).replace(/<\/script/gi, '<\\/script');
+
+    win.document.open();
+    win.document.write(`<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <base href="${esc(baseHref)}" />
+  <title>${esc(h.prompt || 'Xem lại bài viết IELTS')} · Totoro IELTS Master</title>
+  <style>
+    :root{--bg:#F8F6F1;--surface:#FFFDF8;--border:#E4DFD3;--ink:#1E1D1A;--ink2:#555147;--acc:#2F6B4A;}
+    *{box-sizing:border-box;}
+    body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;}
+    .rev-hdr{position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--border);padding:12px 24px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;}
+    .rev-hdr-left{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0;}
+    .rev-pill{font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;background:#EEF5F0;color:var(--acc);}
+    .rev-pill.warm{background:#FBF3E4;color:#9A6218;}
+    .rev-title{font-size:15.5px;font-weight:800;color:var(--ink);}
+    .rev-meta{font-size:12.5px;color:var(--ink2);}
+    .rev-grid{display:grid;grid-template-columns:${promptBlockHtml ? 'minmax(320px,36%) minmax(0,1fr)' : 'minmax(0,1fr)'};gap:18px;max-width:1600px;margin:0 auto;padding:18px 24px 40px;align-items:start;}
+    @media(max-width:980px){.rev-grid{grid-template-columns:1fr;padding:14px;}}
+    .rev-left{position:sticky;top:70px;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px 20px;max-height:calc(100vh - 90px);overflow-y:auto;}
+    @media(max-width:980px){.rev-left{position:static;max-height:none;}}
+    .rev-lbl{font-size:11.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--acc);margin-bottom:8px;}
+    .rev-prompt{margin:0 0 14px;font-size:14.5px;line-height:1.68;color:var(--ink);font-weight:600;}
+    .rev-visual img{max-width:100%;height:auto;border-radius:10px;border:1px solid var(--border);display:block;margin:0 auto;}
+    .rev-right{min-width:0;display:flex;flex-direction:column;gap:16px;}
+    .rev-plain{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px 24px;font-family:Georgia,serif;font-size:16px;line-height:1.9;white-space:pre-wrap;text-align:justify;}
+    .rev-btn{padding:7px 14px;border-radius:9px;border:1px solid var(--border);background:var(--surface);color:var(--ink);font-size:12.5px;font-weight:600;cursor:pointer;}
+    .rev-btn:hover{background:#F2EFE8;}
+  </style>
+</head>
+<body>
+  <header class="rev-hdr">
+    <div class="rev-hdr-left">
+      <span class="rev-pill warm">${esc(h.type || 'Writing')}</span>
+      <span class="rev-pill">${h.band ? `Band ${Number(h.band).toFixed(1)}` : `${h.wordCount || 0}w`}</span>
+      <span class="rev-title">${esc(h.prompt || 'Bài viết IELTS Writing')}</span>
+      <span class="rev-meta">${modeLbl} · ${h.wordCount || 0} từ${dt ? ` · ${dt}` : ''}</span>
+    </div>
+    <button type="button" class="rev-btn" onclick="window.close()">Đóng tab ✕</button>
+  </header>
+  <main class="rev-grid">
+    ${promptBlockHtml}
+    <section class="rev-right" id="rev-mount"></section>
+  </main>
+  <script src="js/ielts_coach_ui.js?v=20261201v54"><\/script>
+  <script src="js/ielts_grader.js?v=20261201v53"><\/script>
+  <script>
+    (function(){
+      var data = ${payloadJson};
+      var mount = document.getElementById('rev-mount');
+      if (!mount) return;
+      var escHtml = function(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); };
+      var render = window.IeltsGrader && window.IeltsGrader.renderExaminerReportHtml;
+      if (data.isFull) {
+        var html = '';
+        if (data.report1 && render) html += render(data.report1, { title: 'Nhận xét AI · Part 1' });
+        else if (data.essay1) html += '<div class="rev-plain">' + escHtml(data.essay1) + '</div>';
+        if (data.report2 && render) html += render(data.report2, { title: 'Nhận xét AI · Part 2' });
+        else if (data.essay2) html += '<div class="rev-plain">' + escHtml(data.essay2) + '</div>';
+        mount.innerHTML = html;
+      } else {
+        if (data.report && render) {
+          mount.innerHTML = render(data.report, { title: data.isTask1 ? 'Kết quả chấm IELTS Writing Task 1' : 'Kết quả chấm IELTS Writing Task 2' });
+        } else {
+          mount.innerHTML = '<div class="rev-plain">' + escHtml(data.essay || 'Chưa có nội dung bài viết.') + '</div>';
+        }
+      }
+    })();
+  <\/script>
+</body>
+</html>`);
+    win.document.close();
+  }
+
   function openHistoryReview(idx) {
     const hist = getPracticeHist();
     const h = hist[Number(idx) || 0];
@@ -5481,54 +5595,72 @@
     const dt = h.completedAt ? new Date(h.completedAt).toLocaleString('vi-VN') : '';
     const modeLbl = h.mode === 'exam' ? 'Thi thật' : 'Luyện tập';
     const critHtml = h.criteria ? `
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+      <div style="display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center;">
         <span class="ws-pill tabular">${h.isTask1 ? 'TA' : 'TR'} ${Number(h.criteria.tr || 0).toFixed(1)}</span>
         <span class="ws-pill tabular">CC ${Number(h.criteria.cc || 0).toFixed(1)}</span>
         <span class="ws-pill tabular">LR ${Number(h.criteria.lr || 0).toFixed(1)}</span>
         <span class="ws-pill tabular">GRA ${Number(h.criteria.gra || 0).toFixed(1)}</span>
       </div>` : '';
 
+    const hasRender = Boolean(window.IeltsGrader?.renderExaminerReportHtml);
     let bodyHtml = '';
     if (h.isFull) {
       bodyHtml = `
-        <div style="display:flex;flex-direction:column;gap:14px;">
-          <div style="padding:14px;border-radius:12px;border:1px solid var(--border);background:var(--surface-item);">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+        <div style="max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:18px;">
+          <div style="padding:16px 18px;border-radius:14px;border:1px solid var(--border);background:var(--surface);">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
               <strong>Part 1 · Academic Task 1 ${h.part1Title ? `— ${esc(h.part1Title)}` : ''}</strong>
               <span class="ws-pill ok tabular">${h.b1 ? `Band ${Number(h.b1).toFixed(1)} · ` : ''}${h.wc1 || 0} words</span>
             </div>
-            <div style="white-space:pre-wrap;font-size:13.6px;line-height:1.68;color:var(--ink);">${h.essay1 ? esc(h.essay1) : '<em style="color:var(--ink-3);">Chưa lưu nội dung bài viết (lượt nộp cũ).</em>'}</div>
-            ${h.report1 && window.IeltsGrader?.renderExaminerReportHtml ? `<div style="margin-top:12px;">${window.IeltsGrader.renderExaminerReportHtml(h.report1, { title: 'Nhận xét AI · Part 1' })}</div>` : ''}
+            ${h.report1 && hasRender
+              ? window.IeltsGrader.renderExaminerReportHtml(h.report1, { title: 'Nhận xét AI · Part 1' })
+              : `<div style="white-space:pre-wrap;font-family:Georgia,serif;font-size:15.5px;line-height:1.85;color:var(--ink);">${h.essay1 ? esc(h.essay1) : '<em style="color:var(--ink-3);">Chưa lưu nội dung bài viết (lượt nộp cũ).</em>'}</div>`}
           </div>
-          <div style="padding:14px;border-radius:12px;border:1px solid var(--border);background:var(--surface-item);">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+          <div style="padding:16px 18px;border-radius:14px;border:1px solid var(--border);background:var(--surface);">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
               <strong>Part 2 · Academic Task 2</strong>
               <span class="ws-pill ok tabular">${h.b2 ? `Band ${Number(h.b2).toFixed(1)} · ` : ''}${h.wc2 || 0} words</span>
             </div>
-            ${h.part2Prompt ? `<div style="font-size:12.5px;color:var(--ink-2);margin-bottom:8px;">${esc(h.part2Prompt)}</div>` : ''}
-            <div style="white-space:pre-wrap;font-size:13.6px;line-height:1.68;color:var(--ink);">${h.essay2 ? esc(h.essay2) : '<em style="color:var(--ink-3);">Chưa lưu nội dung bài viết (lượt nộp cũ).</em>'}</div>
-            ${h.report2 && window.IeltsGrader?.renderExaminerReportHtml ? `<div style="margin-top:12px;">${window.IeltsGrader.renderExaminerReportHtml(h.report2, { title: 'Nhận xét AI · Part 2' })}</div>` : ''}
+            ${h.part2Prompt ? `<div style="font-size:13.5px;color:var(--ink-2);margin-bottom:10px;">${esc(h.part2Prompt)}</div>` : ''}
+            ${h.report2 && hasRender
+              ? window.IeltsGrader.renderExaminerReportHtml(h.report2, { title: 'Nhận xét AI · Part 2' })
+              : `<div style="white-space:pre-wrap;font-family:Georgia,serif;font-size:15.5px;line-height:1.85;color:var(--ink);">${h.essay2 ? esc(h.essay2) : '<em style="color:var(--ink-3);">Chưa lưu nội dung bài viết (lượt nộp cũ).</em>'}</div>`}
           </div>
         </div>`;
     } else {
       const t1Obj = (h.isTask1 || /^Task 1/i.test(String(h.type || '')))
         ? (DATA_T1().TASK1_PROMPTS || []).find((x) => x.id === h.promptId)
         : null;
-      bodyHtml = `
-        <div style="display:flex;flex-direction:column;gap:14px;">
-          ${t1Obj ? `
-            <div style="padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--surface);">
-              <div style="font-size:12.5px;color:var(--ink-2);line-height:1.55;margin-bottom:8px;">${esc(t1Obj.prompt || '')}</div>
-              <div style="max-width:560px;margin:0 auto;">${renderTask1VisualHtml(t1Obj, true)}</div>
-            </div>
-          ` : ''}
-          <div style="padding:14px 16px;border-radius:12px;border:1px solid var(--border);background:var(--surface-item);">
-            <div style="font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:var(--accent);margin-bottom:6px;">Bài viết của bạn (${h.wordCount || 0} words)</div>
-            <div style="white-space:pre-wrap;font-size:13.8px;line-height:1.72;color:var(--ink);">${h.essay ? esc(h.essay) : '<em style="color:var(--ink-3);">Lượt nộp cũ trước khi nâng cấp lưu bài viết chi tiết — các bài nộp mới từ nay sẽ lưu đầy đủ toàn văn bài viết &amp; nhận xét AI.</em>'}</div>
-          </div>
-          ${h.report && window.IeltsGrader?.renderExaminerReportHtml ? window.IeltsGrader.renderExaminerReportHtml(h.report, { title: h.isTask1 ? 'Nhận xét AI · Task 1' : 'Nhận xét AI · Task 2' }) : ''}
-          ${t1Obj ? renderTask1GuideHtml(t1Obj) : ''}
-        </div>`;
+      const reportRendered = h.report && hasRender
+        ? window.IeltsGrader.renderExaminerReportHtml(h.report, { title: h.isTask1 ? 'Kết quả chấm IELTS Writing Task 1' : 'Kết quả chấm IELTS Writing Task 2' })
+        : '';
+      const fallbackPlainEssay = !reportRendered
+        ? `
+          <div style="padding:20px 24px;border-radius:14px;border:1px solid var(--border);background:var(--surface);">
+            <div style="font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:var(--accent);margin-bottom:8px;">Bài viết của bạn (${h.wordCount || 0} words)</div>
+            <div style="white-space:pre-wrap;font-family:Georgia,serif;font-size:16px;line-height:1.88;text-align:justify;color:var(--ink);">${h.essay ? esc(h.essay) : '<em style="color:var(--ink-3);">Lượt nộp cũ trước khi nâng cấp lưu bài viết chi tiết.</em>'}</div>
+          </div>`
+        : '';
+
+      if (t1Obj) {
+        bodyHtml = `
+          <div style="display:grid;grid-template-columns:minmax(320px,36%) minmax(0,1fr);gap:16px;max-width:1620px;margin:0 auto;align-items:start;">
+            <aside style="position:sticky;top:0;padding:16px 18px;border-radius:14px;border:1px solid var(--border);background:var(--surface);max-height:calc(100vh - 96px);overflow-y:auto;">
+              <div style="font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:0.05em;color:var(--accent);margin-bottom:6px;">Đề bài · ${esc(t1Obj.source || h.type || 'Task 1')}</div>
+              <div style="font-size:13.8px;color:var(--ink);font-weight:600;line-height:1.62;margin-bottom:12px;">${esc(t1Obj.prompt || '')}</div>
+              <div>${renderTask1VisualHtml(t1Obj, true)}</div>
+            </aside>
+            <section style="min-width:0;display:flex;flex-direction:column;gap:14px;">
+              ${reportRendered || fallbackPlainEssay}
+            </section>
+          </div>`;
+      } else {
+        bodyHtml = `
+          <div style="max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:14px;">
+            ${h.prompt ? `<div style="padding:14px 18px;border-radius:12px;border:1px solid var(--border);background:var(--surface);font-size:14.2px;font-weight:600;line-height:1.62;color:var(--ink);">${esc(h.prompt)}</div>` : ''}
+            ${reportRendered || fallbackPlainEssay}
+          </div>`;
+      }
     }
 
     const retryCall = h.isFull
@@ -5537,28 +5669,23 @@
 
     const overlay = document.createElement('div');
     overlay.id = 'ws-hist-review-modal';
-    overlay.style.cssText = 'position:fixed;inset:0;z-index:10050;background:rgba(18,24,20,0.52);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:18px;';
-    overlay.onclick = (e) => { if (e.target === overlay) closeHistoryReview(); };
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:10050;background:var(--bg, #F8F6F1);display:flex;flex-direction:column;overflow:hidden;';
     overlay.innerHTML = `
-      <div style="width:min(860px,96vw);max-height:88vh;background:var(--surface);border:1px solid var(--border);border-radius:18px;box-shadow:0 24px 64px rgba(0,0,0,0.22);display:flex;flex-direction:column;overflow:hidden;">
-        <div style="padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;justify-content:space-between;gap:14px;">
-          <div style="min-width:0;">
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
-              <span class="ws-pill warm">${esc(h.type || 'Writing')}</span>
-              <span class="ws-pill ok tabular">${h.band ? `Band ${Number(h.band).toFixed(1)}` : `${h.wordCount || 0}w`}</span>
-              <span style="font-size:12px;color:var(--ink-3);">${modeLbl} · ${h.wordCount || 0} words${dt ? ` · ${dt}` : ''}</span>
-            </div>
-            <div style="font-size:15.5px;font-weight:800;color:var(--ink);line-height:1.4;">${esc(h.prompt || 'Bài viết IELTS Writing')}</div>
-            ${critHtml}
-          </div>
-          <button type="button" class="btn" style="padding:6px 12px;flex-shrink:0;" onclick="WritingStudio.closeHistoryReview()">Đóng ✕</button>
+      <header style="padding:10px 18px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;flex-shrink:0;">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0;flex:1;">
+          <button type="button" class="btn" style="padding:6px 11px;font-size:12.5px;flex-shrink:0;" onclick="WritingStudio.closeHistoryReview()">← Quay lại</button>
+          <span class="ws-pill warm">${esc(h.type || 'Writing')}</span>
+          <span class="ws-pill ok tabular">${h.band ? `Band ${Number(h.band).toFixed(1)}` : `${h.wordCount || 0}w`}</span>
+          <strong style="font-size:14.5px;font-weight:800;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:440px;" title="${esc(h.prompt || '')}">${esc(h.prompt || 'Bài viết IELTS Writing')}</strong>
+          <span style="font-size:12px;color:var(--ink-3);">${modeLbl} · ${h.wordCount || 0} từ${dt ? ` · ${dt}` : ''}</span>
+          ${critHtml}
         </div>
-        <div style="padding:18px 20px;overflow-y:auto;flex:1;">${bodyHtml}</div>
-        <div style="padding:12px 20px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--surface-item);">
-          <button type="button" class="btn" onclick="WritingStudio.closeHistoryReview()">Quay lại</button>
-          <button type="button" class="btn btn-primary" onclick="${retryCall}">Viết lại đề này →</button>
+        <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+          <button type="button" class="btn" style="padding:6px 12px;font-size:12.5px;" onclick="WritingStudio.openHistoryReviewInNewTab(${Number(idx) || 0})" title="Mở toàn màn hình ở một tab trình duyệt mới">↗ Mở tab mới</button>
+          <button type="button" class="btn btn-primary" style="padding:6px 13px;font-size:12.5px;" onclick="${retryCall}">Viết lại đề này →</button>
         </div>
-      </div>`;
+      </header>
+      <div style="padding:14px 18px 28px;overflow-y:auto;flex:1;">${bodyHtml}</div>`;
     document.body.appendChild(overlay);
   }
 
@@ -5895,6 +6022,7 @@
     applyPromptHighlight,
     clearPromptHighlights,
     getPracticeHistory: getPracticeHist,
+    openHistoryReviewInNewTab,
     closePracticeRoom,
     togglePracTimerExact,
     togglePracPause,
