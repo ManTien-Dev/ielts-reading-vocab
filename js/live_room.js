@@ -85,11 +85,13 @@
         permission: meta.permission === 'watch' ? 'watch' : 'collab',
         syncAnswers: meta.syncAnswers !== false,
         revealAnswers: !!meta.revealAnswers,
+        antiCheat: meta.antiCheat !== false,
         createdAt: meta.createdAt || Date.now()
       },
       highlights: {},
       drawings: {},
       laser: null,
+      timer: null,
       notes: [],
       answers: {},
       focus: null,
@@ -119,6 +121,9 @@
       }
       if (raw.laser && typeof raw.laser === 'object') {
         base.laser = { ...raw.laser };
+      }
+      if (raw.timer && typeof raw.timer === 'object') {
+        base.timer = { ...raw.timer };
       }
       if (Array.isArray(raw.notes)) {
         base.notes = raw.notes.filter(Boolean);
@@ -342,7 +347,7 @@
     room.hbTimer = setInterval(beat, HEARTBEAT_MS);
   }
 
-  function joinRoom({ roomId, passageId, isFull, isHost, dbUrl, user, initialHighlights, initialNotes, initialAnswers, onUpdate, onStatus }) {
+  function joinRoom({ roomId, passageId, isFull, isHost, dbUrl, user, initialHighlights, initialNotes, initialAnswers, initialTimer, onUpdate, onStatus }) {
     leaveRoom();
     const cleanRoomId = String(roomId || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32) || generateRoomId();
     const resolvedDb = normalizeDbUrl(dbUrl) || getConfiguredDbUrl();
@@ -381,6 +386,17 @@
             initState.answers[qid] = { val: v, by: uObj.name, byId: uObj.uid, byClientId: clientId, ts: Date.now() };
           }
         });
+      }
+      if (initialTimer && typeof initialTimer === 'object' && Number.isFinite(Number(initialTimer.remainingSec))) {
+        initState.timer = {
+          remainingSec: Math.max(0, Math.round(Number(initialTimer.remainingSec))),
+          paused: Boolean(initialTimer.paused),
+          updatedAt: Date.now(),
+          by: uObj.name,
+          byId: uObj.uid,
+          byRole: uObj.role,
+          byClientId: clientId
+        };
       }
     }
 
@@ -424,11 +440,14 @@
       } catch (_) {}
     }
 
-    // 2. If host created a brand new room, publish initial state
-    if (isHost && !existingSnap) {
-      writeRemote('', room.state, 'PUT');
-    } else if (existingSnap) {
+    // 2. Publish initial state ONLY when local-only (no Firebase) — if Firebase dbUrl is set,
+    // let startFirebaseStream's initial SSE event decide (hydrate existing room on F5 instead of wiping timer/drawings!)
+    if (existingSnap) {
       notifyUpdate('/');
+    } else if (isHost && !room.dbUrl) {
+      writeRemote('', room.state, 'PUT');
+    } else {
+      persistLocalSnap(room);
     }
 
     // 3. Connect Firebase RTDB SSE stream if URL configured
@@ -610,6 +629,18 @@
         byRole: active.user.role,
         byClientId: clientId,
         ts: Date.now()
+      }, 'PUT');
+    },
+    pushTimer(timerPayload) {
+      if (!active || !timerPayload || !canLocalUserEdit()) return;
+      return writeRemote('timer', {
+        remainingSec: Math.max(0, Math.round(Number(timerPayload.remainingSec || 0))),
+        paused: Boolean(timerPayload.paused),
+        updatedAt: Date.now(),
+        by: active.user.name,
+        byId: active.user.uid,
+        byRole: active.user.role,
+        byClientId: clientId
       }, 'PUT');
     },
     pushNotes(notesArray) {

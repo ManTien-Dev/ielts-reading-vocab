@@ -11957,7 +11957,8 @@ body.rp-exam-fullscreen {
   overflow: hidden;
 }
 .prac-sheet-right {
-  flex: 1 1 auto;
+  flex: 1 1 0%;
+  min-width: 0;
 }
 .prac-sheet-shell > .ins-pane {
   flex: 1 1 100%;
@@ -15037,9 +15038,11 @@ html[data-theme="dark"] .lp-mode-pill.active {
 .ins-mode-practice.ins-size-regular {
   --ins-fs: 15.8px;
 }
-.ins-mode-practice .ins-passage-inner {
-  max-width: 68ch;
-  margin: 0 auto;
+.ins-mode-practice .ins-passage-inner,
+.ins-mode-practice .ins-questions-inner {
+  max-width: none;
+  width: 100%;
+  margin: 0;
 }
 .prac-sheet-meta-bar {
   display: flex;
@@ -17051,9 +17054,11 @@ html[data-skill="listening"] #screen-tasks-hub .tot-task-card:active {
   }
 }
 
-/* Readable measure for long exam instructions & floor >= 11px for functional micro-labels */
+/* Full-width exam instruction box matching CD-IELTS right pane edges cleanly */
 .ins-group-inst {
-  max-width: 72ch;
+  max-width: none;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 
