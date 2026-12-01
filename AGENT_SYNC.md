@@ -1,6 +1,6 @@
 # Totoro IELTS Master — Live Multi-Chat Handoff Board (`AGENT_SYNC.md`)
 
-> **Last updated:** 2026-12-01 12:37 (+07) | **Current `origin/main` HEAD:** `52b64ce`
+> **Last updated:** 2026-12-01 12:41 (+07) | **Current `origin/main` HEAD:** `3f62a40`
 > Keep this file short & up to date (2–3 lines per push). Always check `git status -s` alongside this board.
 
 ---
@@ -26,6 +26,8 @@
 ---
 
 ## 3. Handoff Log (Newest First — Keep Last ~15 Entries)
+
+- **2026-12-01 12:41 — Track D (`a046d3d7`):** Pushed `3f62a40` — **Full-Screen 2-Column Writing History Review + New Browser Tab Popout** (`js/writing_studio.js`, `index.html?v=20261201v56` hunk-only). Replaced the cramped 860px history review modal with a full-viewport (`100vw × 100vh`) workspace (sticky left prompt/chart column + full-width interactive V5 report on the right, no duplicate plain-text essay box, no bottom footer) plus a 1-click `↗ Mở tab mới` button (`openHistoryReviewInNewTab`) that opens the full interactive report in a standalone browser tab.
 
 - **2026-12-01 12:37 — Track D (`a046d3d7`):** Pushed `52b64ce` — **Maximize Writing Practice Viewport** (`js/writing_studio.js`, `index.html?v=20261201v55` hunk-only). In Practice mode only (keeping Exam mode authentic CD-IELTS), removed the full-width top `Part 1/2` green banner (folded as a compact 1-line badge inside the left prompt pane) and removed the bottom footer bar (moved `#ws-prac-submit` right into the top header bar), reclaiming ~135px vertical height for prompt + writing/grading split view.
 
