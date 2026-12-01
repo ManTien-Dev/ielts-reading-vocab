@@ -745,17 +745,29 @@
       `;
     }).join('');
 
-    const fullHistHtml = hist.length
-      ? hist.slice(0, 10).map((h, idx) => {
-          const dt = h.at ? new Date(h.at).toLocaleDateString('vi-VN') : '';
-          const pTag = h.part === 'full' ? 'Full Test' : (h.part === 1 ? 'Part 1' : (h.part === 3 ? 'Part 3' : 'Part 2'));
-          const bandNum = Number(h.band || 0);
-          if (OV?.histRow) {
-            return OV.histRow({
+    const emptySpHistHtml = `<div class="tot-empty-illustrated is-compact">
+           <img class="tot-empty-mascot" src="assets/images/totoro_sitting_branch.webp" alt="" loading="lazy" decoding="async" draggable="false">
+           <div class="tot-empty-copy">
+             <strong>Chưa có lượt nói nào</strong>
+             <span>Thử Part 1, Cue Card Part 2 hoặc Full Test 14p phía trên nhé.</span>
+           </div>
+         </div>`;
+    const fullHistHtml = OV?.paginatedHistory
+      ? OV.paginatedHistory({
+          key: 'speaking_hist',
+          pageSize: 5,
+          placeholder: 'Tìm chủ đề Speaking, Part 1/2/3...',
+          emptyHtml: emptySpHistHtml,
+          items: hist.map((h, idx) => {
+            const dt = h.at ? new Date(h.at).toLocaleDateString('vi-VN') : '';
+            const pTag = h.part === 'full' ? 'Full Test' : (h.part === 1 ? 'Part 1' : (h.part === 3 ? 'Part 3' : 'Part 2'));
+            const bandNum = Number(h.band || 0);
+            return {
               badgeVal: bandNum ? bandNum.toFixed(1) : `${h.words || 0}w`,
               badgeSub: bandNum ? 'Band' : 'Từ',
               tone: bandNum ? OV.bandTone(bandNum) : '',
               title: h.cueTitle || 'Speaking Practice',
+              searchText: `${h.cueTitle || ''} ${pTag} ${dt} ${bandNum || ''}`,
               chips: [
                 { ico: 'mic', text: pTag },
                 { ico: 'clock', text: fmtMmSs(h.durationSec) },
@@ -764,28 +776,28 @@
               ],
               btnText: 'Xem bài',
               onClick: `SpeakingStudio.openHistoryReview(${idx})`,
-            });
-          }
-          return `
-            <div class="rh-hist-row lh-flat-row" onclick="SpeakingStudio.openHistoryReview(${idx})" role="button" tabindex="0">
-              <div style="flex:1;min-width:0;">
-                <div class="rh-hist-title" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(h.cueTitle)}</div>
-                <div class="rh-hist-meta">${pTag} · ${h.mode === 'exam' ? 'Thi thật' : 'Luyện tập'} · ${fmtMmSs(h.durationSec)} · ${h.wpm || 0} WPM${dt ? ` · ${dt}` : ''}</div>
-              </div>
-              <div class="rh-hist-right">
-                <span class="tot-hist-badge tabular">${bandNum ? `B${bandNum.toFixed(1)}` : `${h.words || 0}w`}</span>
-                <button type="button" class="tot-foot-btn" onclick="event.stopPropagation(); SpeakingStudio.openHistoryReview(${idx})">Xem bài</button>
-              </div>
-            </div>
-          `;
-        }).join('')
-      : `<div class="tot-empty-illustrated is-compact">
-           <img class="tot-empty-mascot" src="assets/images/totoro_sitting_branch.webp" alt="" loading="lazy" decoding="async" draggable="false">
-           <div class="tot-empty-copy">
-             <strong>Chưa có lượt nói nào</strong>
-             <span>Thử Part 1, Cue Card Part 2 hoặc Full Test 14p phía trên nhé.</span>
-           </div>
-         </div>`;
+            };
+          }),
+        })
+      : (hist.length
+          ? hist.slice(0, 5).map((h, idx) => {
+              const dt = h.at ? new Date(h.at).toLocaleDateString('vi-VN') : '';
+              const pTag = h.part === 'full' ? 'Full Test' : (h.part === 1 ? 'Part 1' : (h.part === 3 ? 'Part 3' : 'Part 2'));
+              const bandNum = Number(h.band || 0);
+              return `
+                <div class="rh-hist-row lh-flat-row" onclick="SpeakingStudio.openHistoryReview(${idx})" role="button" tabindex="0">
+                  <div style="flex:1;min-width:0;">
+                    <div class="rh-hist-title" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(h.cueTitle)}</div>
+                    <div class="rh-hist-meta">${pTag} · ${h.mode === 'exam' ? 'Thi thật' : 'Luyện tập'} · ${fmtMmSs(h.durationSec)} · ${h.wpm || 0} WPM${dt ? ` · ${dt}` : ''}</div>
+                  </div>
+                  <div class="rh-hist-right">
+                    <span class="tot-hist-badge tabular">${bandNum ? `B${bandNum.toFixed(1)}` : `${h.words || 0}w`}</span>
+                    <button type="button" class="tot-foot-btn" onclick="event.stopPropagation(); SpeakingStudio.openHistoryReview(${idx})">Xem bài</button>
+                  </div>
+                </div>
+              `;
+            }).join('')
+          : emptySpHistHtml);
 
     const storyPct = Math.round((tasksDoneCnt / 4) * 100);
     const quickTiles = [

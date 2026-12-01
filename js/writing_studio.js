@@ -6105,16 +6105,28 @@
       `;
     }).join('') : '';
 
-    const fullHistHtml = hist.length
-      ? hist.slice(0, 10).map((h, idx) => {
-          const dt = h.completedAt ? new Date(h.completedAt).toLocaleDateString('vi-VN') : '';
-          const bandNum = Number(h.band || 0);
-          if (OV?.histRow) {
-            return OV.histRow({
+    const emptyHistHtml = `<div class="tot-empty-illustrated is-compact">
+           <img class="tot-empty-mascot" src="assets/images/totoro_sitting_branch.webp" alt="" loading="lazy" decoding="async" draggable="false">
+           <div class="tot-empty-copy">
+             <strong>Chưa có bài Writing nào</strong>
+             <span>Chọn Task 1, Task 2 hoặc Full Test 60p phía trên để chấm AI.</span>
+           </div>
+         </div>`;
+    const fullHistHtml = OV?.paginatedHistory
+      ? OV.paginatedHistory({
+          key: 'writing_hist',
+          pageSize: 5,
+          placeholder: 'Tìm đề Writing, Task 1/2...',
+          emptyHtml: emptyHistHtml,
+          items: hist.map((h, idx) => {
+            const dt = h.completedAt ? new Date(h.completedAt).toLocaleDateString('vi-VN') : '';
+            const bandNum = Number(h.band || 0);
+            return {
               badgeVal: bandNum ? bandNum.toFixed(1) : `${h.wordCount || 0}w`,
               badgeSub: bandNum ? 'Band' : 'Từ',
               tone: bandNum ? OV.bandTone(bandNum) : '',
               title: h.prompt || 'Writing Practice',
+              searchText: `${h.prompt || ''} ${h.type || ''} ${dt} ${bandNum || ''}`,
               chips: [
                 { ico: 'pen', text: h.type || 'Writing' },
                 { ico: 'book', text: `${h.wordCount || 0}w` },
@@ -6123,28 +6135,27 @@
               ],
               btnText: 'Xem bài',
               onClick: `WritingStudio.openHistoryReview(${idx})`,
-            });
-          }
-          return `
-            <div class="rh-hist-row lh-flat-row" onclick="WritingStudio.openHistoryReview(${idx})" role="button" tabindex="0">
-              <div style="flex:1;min-width:0;">
-                <div class="rh-hist-title" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(h.prompt)}</div>
-                <div class="rh-hist-meta">${esc(h.type)} · ${h.wordCount || 0} words · ${h.mode === 'exam' ? 'Thi thật' : 'Luyện tập'}${dt ? ` · ${dt}` : ''}</div>
-              </div>
-              <div class="rh-hist-right">
-                <span class="tot-hist-badge tabular">${bandNum ? `B${bandNum.toFixed(1)}` : `${h.wordCount || 0}w`}</span>
-                <button type="button" class="tot-foot-btn" onclick="event.stopPropagation(); WritingStudio.openHistoryReview(${idx})">Xem bài</button>
-              </div>
-            </div>
-          `;
-        }).join('')
-      : `<div class="tot-empty-illustrated is-compact">
-           <img class="tot-empty-mascot" src="assets/images/totoro_sitting_branch.webp" alt="" loading="lazy" decoding="async" draggable="false">
-           <div class="tot-empty-copy">
-             <strong>Chưa có bài Writing nào</strong>
-             <span>Chọn Task 1, Task 2 hoặc Full Test 60p phía trên để chấm AI.</span>
-           </div>
-         </div>`;
+            };
+          }),
+        })
+      : (hist.length
+          ? hist.slice(0, 5).map((h, idx) => {
+              const dt = h.completedAt ? new Date(h.completedAt).toLocaleDateString('vi-VN') : '';
+              const bandNum = Number(h.band || 0);
+              return `
+                <div class="rh-hist-row lh-flat-row" onclick="WritingStudio.openHistoryReview(${idx})" role="button" tabindex="0">
+                  <div style="flex:1;min-width:0;">
+                    <div class="rh-hist-title" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(h.prompt)}</div>
+                    <div class="rh-hist-meta">${esc(h.type)} · ${h.wordCount || 0} words · ${h.mode === 'exam' ? 'Thi thật' : 'Luyện tập'}${dt ? ` · ${dt}` : ''}</div>
+                  </div>
+                  <div class="rh-hist-right">
+                    <span class="tot-hist-badge tabular">${bandNum ? `B${bandNum.toFixed(1)}` : `${h.wordCount || 0}w`}</span>
+                    <button type="button" class="tot-foot-btn" onclick="event.stopPropagation(); WritingStudio.openHistoryReview(${idx})">Xem bài</button>
+                  </div>
+                </div>
+              `;
+            }).join('')
+          : emptyHistHtml);
 
     const wQuickTiles = [
       { name: `Task 1 · Biểu đồ`, meta: `${t1Count} đề Cam 14–20`, tag: '20p · TA', tone: 'is-teal', stroke: 'var(--ov-teal)', glyph: 'bars', ico: OV?.ICONS?.chart || '', act: "window.TotoroUI.enterSkillMode('Writing', 'practice'); window.WritingStudio?.setPracView?.('task1')" },

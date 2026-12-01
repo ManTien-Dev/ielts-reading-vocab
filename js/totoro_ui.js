@@ -986,7 +986,99 @@
       `;
     }
 
-    return { ICONS, bandTone, microGlyph, semicircleGauge, sparkline, skillRadarSvg, histRow, trendOverlaySvg };
+    const _pagerState = {};
+    const _pagerRegistry = {};
+
+    function renderPagerInner(key) {
+      const cfg = _pagerRegistry[key];
+      if (!cfg) return '';
+      const st = _pagerState[key] || { page: 1, query: '' };
+      const allItems = cfg.items || [];
+      const pageSize = cfg.pageSize || 5;
+      const q = String(st.query || '').trim().toLowerCase();
+      const filtered = q
+        ? allItems.filter((it) => String(it.searchText || it.title || '').toLowerCase().includes(q))
+        : allItems;
+      const total = filtered.length;
+      const totalPages = Math.max(1, Math.ceil(total / pageSize));
+      const page = Math.min(Math.max(1, st.page || 1), totalPages);
+      st.page = page;
+      _pagerState[key] = st;
+
+      if (!allItems.length) return cfg.emptyHtml || '';
+
+      const startIdx = (page - 1) * pageSize;
+      const slice = filtered.slice(startIdx, startIdx + pageSize);
+      const showSearch = allItems.length > pageSize || Boolean(q);
+      const searchBarHtml = showSearch ? `
+        <div class="ov-hist-toolbar">
+          <div class="ov-hist-search-wrap">
+            <svg class="ov-hist-search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input type="search" class="ov-hist-search" data-ov-search="${_esc(key)}" value="${_esc(st.query || '')}" placeholder="${_esc(cfg.placeholder || 'Tìm tên bài, nguồn...')}" aria-label="Tìm trong lịch sử" oninput="window.TotoroUI?.OverviewVisual?.setHistQuery('${_esc(key)}', this.value)">
+            ${q ? `<button type="button" class="ov-hist-search-clear" aria-label="Xóa tìm kiếm" onclick="window.TotoroUI?.OverviewVisual?.setHistQuery('${_esc(key)}', '')">×</button>` : ''}
+          </div>
+          <span class="ov-hist-range tabular">${q ? `<strong>${total}</strong> kết quả` : `Hiển thị <strong>${slice.length ? `${startIdx + 1}–${startIdx + slice.length}` : 0}</strong> / ${total}`}</span>
+        </div>
+      ` : '';
+
+      const rowsHtml = slice.length
+        ? slice.map((it) => (typeof cfg.renderRow === 'function' ? cfg.renderRow(it) : histRow(it))).join('')
+        : `<div class="rh-empty-clean" style="padding:14px 4px;">Không tìm thấy bài phù hợp với “${_esc(st.query)}”.</div>`;
+
+      const pagerHtml = totalPages > 1 ? `
+        <div class="ov-hist-pager">
+          <span class="ov-hist-range tabular"><strong>${startIdx + 1}–${startIdx + slice.length}</strong> / ${total} bài</span>
+          <div class="ov-hist-nav">
+            <button type="button" class="ov-hist-pg-btn" ${page <= 1 ? 'disabled' : ''} aria-label="Trang trước" onclick="window.TotoroUI?.OverviewVisual?.setHistPage('${_esc(key)}', ${page - 1})">‹</button>
+            <span class="ov-hist-pg-ind tabular">${page} / ${totalPages}</span>
+            <button type="button" class="ov-hist-pg-btn" ${page >= totalPages ? 'disabled' : ''} aria-label="Trang sau" onclick="window.TotoroUI?.OverviewVisual?.setHistPage('${_esc(key)}', ${page + 1})">›</button>
+          </div>
+        </div>
+      ` : '';
+
+      return `${searchBarHtml}<div class="ov-hist-rows-slot">${rowsHtml}</div>${pagerHtml}`;
+    }
+
+    function paginatedHistory(cfg) {
+      const key = String(cfg?.key || 'hist');
+      _pagerRegistry[key] = cfg;
+      if (!_pagerState[key]) _pagerState[key] = { page: 1, query: '' };
+      return `<div class="ov-hist-paged" id="ov-hist-box-${_esc(key)}">${renderPagerInner(key)}</div>`;
+    }
+
+    function refreshPagerDom(key, restoreFocus = false) {
+      const box = document.getElementById(`ov-hist-box-${key}`);
+      if (!box) return;
+      let selStart = null;
+      if (restoreFocus) {
+        const active = box.querySelector(`[data-ov-search="${key}"]`);
+        if (active && document.activeElement === active) selStart = active.selectionStart;
+      }
+      box.innerHTML = renderPagerInner(key);
+      if (restoreFocus) {
+        const nextInput = box.querySelector(`[data-ov-search="${key}"]`);
+        if (nextInput) {
+          nextInput.focus();
+          const pos = selStart != null ? selStart : nextInput.value.length;
+          try { nextInput.setSelectionRange(pos, pos); } catch (_) {}
+        }
+      }
+    }
+
+    function setHistPage(key, nextPage) {
+      if (!_pagerState[key]) _pagerState[key] = { page: 1, query: '' };
+      _pagerState[key].page = Math.max(1, Number(nextPage) || 1);
+      refreshPagerDom(key, false);
+    }
+
+    function setHistQuery(key, q) {
+      if (!_pagerState[key]) _pagerState[key] = { page: 1, query: '' };
+      _pagerState[key].query = String(q || '');
+      _pagerState[key].page = 1;
+      refreshPagerDom(key, true);
+    }
+
+    return { ICONS, bandTone, microGlyph, semicircleGauge, sparkline, skillRadarSvg, histRow, trendOverlaySvg, paginatedHistory, setHistPage, setHistQuery };
   })();
 
   function renderHomePlanAndMonitor(snap, plan) {
@@ -1639,7 +1731,7 @@
       // 2. Listening Practice & Dictation Studio
       try {
         const lpRaw = JSON.parse(localStorage.getItem(`ielts_listening_practice_v1_${uid}`) || 'null');
-        (lpRaw?.history || []).slice(0, 12).forEach((h, idx) => {
+        (lpRaw?.history || []).forEach((h, idx) => {
           const tsVal = Number(h.ts || h.completedAt || h.submittedAt || 0);
           allEntries.push({
             skill: 'listening',
@@ -1673,7 +1765,7 @@
       } catch (_) {}
 
       // 3. Writing Practice (Task 1 · Task 2 · Full Test)
-      (window.WritingStudio?.getPracticeHistory?.() || []).slice(0, 15).forEach((h, idx) => {
+      (window.WritingStudio?.getPracticeHistory?.() || []).forEach((h, idx) => {
         allEntries.push({
           skill: 'writing',
           skillLbl: 'Writing',
@@ -1688,7 +1780,7 @@
       // 4. Speaking Practice (Part 1 · Part 2 · Part 3 · Full Test)
       try {
         const spHist = JSON.parse(localStorage.getItem(`totoro_speaking_prac_hist_v1_${uid}`) || '[]');
-        (Array.isArray(spHist) ? spHist : []).slice(0, 12).forEach((h, idx) => {
+        (Array.isArray(spHist) ? spHist : []).forEach((h, idx) => {
           allEntries.push({
             skill: 'speaking',
             skillLbl: 'Speaking',
@@ -1710,26 +1802,34 @@
         b.classList.toggle('active', b.getAttribute('data-hist-sk') === filterSk);
       });
 
-      histEl.innerHTML = filteredHist.length
-        ? filteredHist.slice(0, 5).map((row) => `
-            <button type="button" class="tot-hist-row tot-hist-row-btn" onclick="${row.action}">
-              <div style="min-width:0;overflow:hidden;text-align:left;">
-                <div style="font-size:12.8px;font-weight:750;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-                  <span class="tot-hist-sk-tag is-${row.skill}">${esc(row.skillLbl)}</span> ${esc(row.title)}
-                </div>
-                <div style="font-size:11px;color:var(--ink-3);font-weight:500;margin-top:2px;">${esc(row.sub)}</div>
+      histEl.innerHTML = OverviewVisual.paginatedHistory({
+        key: `home_all_${filterSk}`,
+        pageSize: 5,
+        placeholder: 'Tìm tên bài, nguồn đề...',
+        items: filteredHist.map((row) => ({
+          ...row,
+          searchText: `${row.skillLbl} ${row.title} ${row.sub} ${row.badge}`,
+        })),
+        renderRow: (row) => `
+          <button type="button" class="tot-hist-row tot-hist-row-btn" onclick="${row.action}">
+            <div style="min-width:0;overflow:hidden;text-align:left;">
+              <div style="font-size:12.8px;font-weight:750;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                <span class="tot-hist-sk-tag is-${row.skill}">${esc(row.skillLbl)}</span> ${esc(row.title)}
               </div>
-              <span class="tot-hist-badge tabular">${esc(row.badge)}</span>
-            </button>
-          `).join('')
-        : `<div class="tot-empty-illustrated">
+              <div style="font-size:11px;color:var(--ink-3);font-weight:500;margin-top:2px;">${esc(row.sub)}</div>
+            </div>
+            <span class="tot-hist-badge tabular">${esc(row.badge)}</span>
+          </button>
+        `,
+        emptyHtml: `<div class="tot-empty-illustrated">
              <img class="tot-empty-mascot" src="assets/images/totoro_sitting_branch.webp" alt="" loading="lazy" decoding="async" draggable="false">
              <div class="tot-empty-copy">
                <strong>Chưa có bài nộp ở mục này</strong>
                <span>Thử làm 1 đề ngắn 15–20 phút để lưu Band &amp; tiến độ đầu tiên nhé.</span>
              </div>
              <button type="button" class="tot-foot-btn" onclick="window.TotoroUI?.enterSkillMode('${filterSk === 'all' ? 'Reading' : filterSk.charAt(0).toUpperCase() + filterSk.slice(1)}', 'practice')">Mở Practice →</button>
-           </div>`;
+           </div>`,
+      });
       setTxt('home-history-total', `${allEntries.length} bài (4 kỹ năng)`);
     }
 
@@ -1870,35 +1970,40 @@
       .reverse()
       .map((h) => Number(h.band || 0))
       .filter((b) => b > 0);
-    const rpHistHtml = allRpHist.length
-      ? allRpHist.slice(0, 10).map((h, idx) => {
-          const tsVal = h.submittedAt || h.completedAt || 0;
-          const dt = tsVal ? new Date(tsVal).toLocaleDateString('vi-VN') : '';
-          const srcLabel = h.source === 'cambridge' ? 'Cambridge' : h.source === 'volume' ? 'Volume' : h.source === 'actual' ? 'Actual' : 'News';
-          const isMastered = !!(h.mastered || (h.total > 0 && h.score === h.total));
-          const reviewCall = `window.ReadingPracticeApp?.openHistoryReview?.(${idx})`;
-          const bandNum = Number(h.band || 0);
-          return OverviewVisual.histRow({
-            badgeVal: bandNum ? bandNum.toFixed(1) : `${h.score}/${h.total}`,
-            badgeSub: bandNum ? 'Band' : 'Đúng',
-            tone: bandNum ? OverviewVisual.bandTone(bandNum) : '',
-            title: h.title,
-            chips: [
-              { ico: 'book', text: srcLabel },
-              { ico: 'check', text: `${h.score}/${h.total}` },
-              dt ? { ico: 'cal', text: dt } : null,
-            ],
-            btnText: isMastered ? 'Xem giải' : 'Xem bài',
-            onClick: reviewCall,
-          });
-        }).join('')
-      : `<div class="tot-empty-illustrated">
+    const rpHistHtml = OverviewVisual.paginatedHistory({
+      key: 'reading_hist',
+      pageSize: 5,
+      placeholder: 'Tìm tên bài đọc, Cambridge/Volume...',
+      emptyHtml: `<div class="tot-empty-illustrated">
            <img class="tot-empty-mascot" src="assets/images/totoro_sitting_branch.webp" alt="" loading="lazy" decoding="async" draggable="false">
            <div class="tot-empty-copy">
              <strong>Chưa có bài luyện đề nào</strong>
              <span>Chọn một kho đề phía trên để bắt đầu làm bài ngay.</span>
            </div>
-         </div>`;
+         </div>`,
+      items: allRpHist.map((h, idx) => {
+        const tsVal = h.submittedAt || h.completedAt || 0;
+        const dt = tsVal ? new Date(tsVal).toLocaleDateString('vi-VN') : '';
+        const srcLabel = h.source === 'cambridge' ? 'Cambridge' : h.source === 'volume' ? 'Volume' : h.source === 'actual' ? 'Actual' : 'News';
+        const isMastered = !!(h.mastered || (h.total > 0 && h.score === h.total));
+        const reviewCall = `window.ReadingPracticeApp?.openHistoryReview?.(${idx})`;
+        const bandNum = Number(h.band || 0);
+        return {
+          badgeVal: bandNum ? bandNum.toFixed(1) : `${h.score}/${h.total}`,
+          badgeSub: bandNum ? 'Band' : 'Đúng',
+          tone: bandNum ? OverviewVisual.bandTone(bandNum) : '',
+          title: h.title || 'Reading Practice',
+          searchText: `${h.title || ''} ${srcLabel} ${dt} ${bandNum || ''}`,
+          chips: [
+            { ico: 'book', text: srcLabel },
+            { ico: 'check', text: `${h.score}/${h.total}` },
+            dt ? { ico: 'cal', text: dt } : null,
+          ],
+          btnText: isMastered ? 'Xem giải' : 'Xem bài',
+          onClick: reviewCall,
+        };
+      }),
+    });
 
     const recentTasks = snap.completedTasks
       .slice()
@@ -2170,35 +2275,40 @@
       .reverse()
       .map((h) => Number(h.band || 0))
       .filter((b) => b > 0);
-    const lpHistHtml = lpHist.length
-      ? lpHist.slice(0, 10).map((h, idx) => {
-          const tsVal = h.ts || h.completedAt || h.submittedAt || 0;
-          const dt = tsVal ? new Date(tsVal).toLocaleDateString('vi-VN') : '';
-          const srcLbl = h.source === 'volume' ? 'Volume' : (h.source === 'actual' ? 'Actual' : 'Cambridge');
-          const title = h.title || (h.itemId ? `Listening · ${String(h.itemId).toUpperCase()}` : 'Listening Practice');
-          const bandNum = Number(h.band || 0);
-          return OverviewVisual.histRow({
-            badgeVal: bandNum ? bandNum.toFixed(1) : `${h.score || 0}/${h.total || 10}`,
-            badgeSub: bandNum ? 'Band' : 'Đúng',
-            tone: bandNum ? OverviewVisual.bandTone(bandNum) : '',
-            title,
-            chips: [
-              { ico: 'headphones', text: srcLbl },
-              { ico: 'check', text: `${h.score || 0}/${h.total || 10}` },
-              { ico: 'clock', text: h.mode === 'exam' ? 'Thi thật' : 'Luyện tập' },
-              dt ? { ico: 'cal', text: dt } : null,
-            ],
-            btnText: 'Xem bài',
-            onClick: `window.ListeningPracticeApp?.openHistoryReview?.(${idx})`,
-          });
-        }).join('')
-      : `<div class="tot-empty-illustrated is-compact">
+    const lpHistHtml = OverviewVisual.paginatedHistory({
+      key: 'listening_hist',
+      pageSize: 5,
+      placeholder: 'Tìm đề nghe, Cambridge/Volume...',
+      emptyHtml: `<div class="tot-empty-illustrated is-compact">
            <img class="tot-empty-mascot" src="assets/images/totoro_sitting_branch.webp" alt="" loading="lazy" decoding="async" draggable="false">
            <div class="tot-empty-copy">
              <strong>Chưa có bài Listening nào</strong>
              <span>Chọn một kho đề phía trên để luyện nghe &amp; lưu Band.</span>
            </div>
-         </div>`;
+         </div>`,
+      items: lpHist.map((h, idx) => {
+        const tsVal = h.ts || h.completedAt || h.submittedAt || 0;
+        const dt = tsVal ? new Date(tsVal).toLocaleDateString('vi-VN') : '';
+        const srcLbl = h.source === 'volume' ? 'Volume' : (h.source === 'actual' ? 'Actual' : 'Cambridge');
+        const title = h.title || (h.itemId ? `Listening · ${String(h.itemId).toUpperCase()}` : 'Listening Practice');
+        const bandNum = Number(h.band || 0);
+        return {
+          badgeVal: bandNum ? bandNum.toFixed(1) : `${h.score || 0}/${h.total || 10}`,
+          badgeSub: bandNum ? 'Band' : 'Đúng',
+          tone: bandNum ? OverviewVisual.bandTone(bandNum) : '',
+          title,
+          searchText: `${title} ${srcLbl} ${dt} ${bandNum || ''}`,
+          chips: [
+            { ico: 'headphones', text: srcLbl },
+            { ico: 'check', text: `${h.score || 0}/${h.total || 10}` },
+            { ico: 'clock', text: h.mode === 'exam' ? 'Thi thật' : 'Luyện tập' },
+            dt ? { ico: 'cal', text: dt } : null,
+          ],
+          btnText: 'Xem bài',
+          onClick: `window.ListeningPracticeApp?.openHistoryReview?.(${idx})`,
+        };
+      }),
+    });
 
     const parts = [
       { label: 'Part 1 · Dịch vụ', list: lv.part1 || [], ico: OverviewVisual.ICONS.headphones, tone: 'is-sage', key: 'l_part1' },

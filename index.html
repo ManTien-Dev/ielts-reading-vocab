@@ -42,8 +42,8 @@
   <link rel="stylesheet" href="css/style.css?v=20261127b">
   <link rel="stylesheet" href="css/motion.css?v=20261127b">
   <link rel="stylesheet" href="css/enhancements.css?v=20261128e">
-  <link rel="stylesheet" href="css/totoro_theme.css?v=20261130b">
-  <link rel="stylesheet" href="css/overview_visual.css?v=20261201a">
+  <link rel="stylesheet" href="css/totoro_theme.css?v=20261201a">
+  <link rel="stylesheet" href="css/overview_visual.css?v=20261201b">
 </head>
 <body>
 
@@ -624,9 +624,9 @@
               <svg class="chrono-svg totoro-chrono-svg" viewBox="0 0 160 160" aria-hidden="true">
                 <defs>
                   <linearGradient id="chronoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stop-color="#C89B54" />
-                    <stop offset="48%" stop-color="#4E8A5B" />
-                    <stop offset="100%" stop-color="#275D38" />
+                    <stop offset="0%" stop-color="var(--streak, #C89B54)" />
+                    <stop offset="48%" stop-color="var(--accent-2, #4E8A5B)" />
+                    <stop offset="100%" stop-color="var(--accent, #275D38)" />
                   </linearGradient>
                   <linearGradient id="totBezelMetal" x1="15%" y1="0%" x2="85%" y2="100%">
                     <stop offset="0%" stop-color="#536857" />
@@ -1077,8 +1077,8 @@
                 <svg class="tot-donut-svg" viewBox="0 0 80 80" aria-hidden="true">
                   <defs>
                     <linearGradient id="donutOkGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                      <stop offset="0%" stop-color="#3F8E59"/>
-                      <stop offset="100%" stop-color="#22683E"/>
+                      <stop offset="0%" stop-color="var(--accent-2, #5D8C70)"/>
+                      <stop offset="100%" stop-color="var(--accent, #22683E)"/>
                     </linearGradient>
                   </defs>
                   <circle cx="40" cy="40" r="37.5" fill="none" stroke="var(--border-strong)" stroke-width="1.2" stroke-dasharray="1.5 4.2" opacity=".75"/>
@@ -2356,7 +2356,7 @@
   <script src="data/ipa_dict.js?v=20261119t"></script>
   <script src="js/motion.js?v=20261121c"></script>
   <script src="js/core/EventBus.js?v=20261119t"></script>
-  <script src="js/core/LazyDataLoader.js?v=20261201c"></script>
+  <script src="js/core/LazyDataLoader.js?v=20261201d"></script>
   <script src="js/core/AccessPolicy.js?v=20261128r"></script>
   <script src="js/core/AudioEngine.js?v=20261125b"></script>
   <script src="js/core/MyVocabStore.js?v=20261127f"></script>
@@ -2371,6 +2371,6 @@
   <script src="js/voice_lab.js?v=20261123c"></script>
   <script src="js/app.js?v=20261129a"></script>
   <script src="js/tasks.js?v=20261128s"></script>
-  <script src="js/totoro_ui.js?v=20261201ov1"></script>
+  <script src="js/totoro_ui.js?v=20261201ov2"></script>
 </body>
 </html>
