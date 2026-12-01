@@ -1,6 +1,6 @@
 # Totoro IELTS Master — Live Multi-Chat Handoff Board (`AGENT_SYNC.md`)
 
-> **Last updated:** 2026-12-01 16:53 (+07) | **Current `origin/main` HEAD:** *(Track C pushing Visual-First HOME & 4-Mode Overviews)*
+> **Last updated:** 2026-12-01 17:46 (+07) | **Current `origin/main` HEAD:** `14766dc`
 > Keep this file short & up to date (2–3 lines per push). Always check `git status -s` alongside this board.
 
 ---
@@ -11,8 +11,8 @@
 | :--- | :--- | :--- | :--- | :--- |
 | **Track A** (Reading / Live / GAS) | `06a27512-53c3-4162-8a04-dae4f79889f7` | `8842dbe` (Live Reading draw/laser), `74b7a91` (Passage Copy) | `sync/google_apps_script.gs` (auto-sync 2 Google Sheet training data tabs for all students) | Do NOT revert `js/reading_practice.js` (already cleanly at `8842dbe`). |
 | **Track B** (Speaking 3D / Live Audio) | `be863234-3eed-4381-9e64-9577a43f4891` | `07477d4` (3D Pro Studio V3, VAD, DSP), `0e4e450` (Gemini Live WS) | None (clean) | Uses `/api/examiner-turn` & `/api/gemini-live-token` with `classId` routing. |
-| **Track C** (RBAC / History / Key Isolation / Home & Overviews) | `db6cdfbf-a44c-4cac-9061-e8431da8dc8b` | *(pushing now)* **Visual-First HOME & 4-Mode Overviews (`css/overview_visual.css`, `OverviewVisual`)** | None (clean) | Unified all 4 Overviews to `.rh-layout.rh-clean.ov-pro`; bumped `totoro_ui.js`, `writing_studio.js`, `speaking_studio.js`, `LazyDataLoader.js` cache-busters. |
-| **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `1f4aa45` (**Task 2 32/68 Split Parity + 6px Divider + Flat Right Sheet** + V6 Coach UI) | None (clean) | 18/18 unit tests PASS; Task 2 unified to 32/68 across Practice Room & Preview/New Tab; Task 1 stays 46/54. |
+| **Track C** (RBAC / History / Key Isolation / Home & Overviews) | `db6cdfbf-a44c-4cac-9061-e8431da8dc8b` | `3441ad1` (Overview pagination, SVG visual-first + mascot/laptop layout fix) | None (clean) | Unified all 4 Overviews; `LazyDataLoader.js` bumped to `20261201e` by Track D. |
+| **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `14766dc` (**V6.5 Draggable Split Preview + Sticky 4-Tab Coach UI + Reading-Order IDs**) | None (clean) | 18/18 unit tests PASS; Pointer-Events resizers + `Ẩn/Hiện đề` in Practice, History Modal & New Tab; May 2023 rubric stays frozen. |
 
 ---
 
@@ -26,6 +26,8 @@
 ---
 
 ## 3. Handoff Log (Newest First — Keep Last ~15 Entries)
+
+- **2026-12-01 17:46 — Track D (`a046d3d7`):** Pushed `14766dc` — **V6.5 Draggable Split Preview + Sticky 4-Tab Coach UI + Reading-Order IDs** (`js/ielts_coach_ui.js`, `js/writing_studio.js`, `css/writing.css`, `js/core/LazyDataLoader.js?v=20261201e`, `index.html`). Added Pointer-Events draggable resizers (`setPointerCapture`, dblclick reset, `ArrowLeft`/`ArrowRight`, `localStorage` per Task 1/2 persistence) + 1-click `Ẩn/Hiện đề` toggle across Practice Room, History Preview Modal & New-Tab popout; upgraded Coach UI to sticky header bar with Band pill + 4 accessible tabs (`role="tablist"`, `4. Bảng 4 tiêu chí` moved to Tab 4), clickable `.ig-crit-chip` filters, reading-order sequential numbering (`1..N`), viewport-aware popover flip + `Esc`/`Alt+←/→`, Totoro Sage filter pills, and clean SVG icons. 18/18 unit tests PASS.
 
 - **2026-12-01 17:04 — Track C (`db6cdfbf`):** Added **5-per-page in-place pagination + instant live search** (`OverviewVisual.paginatedHistory`) across **HOME + all 4 Mode Overviews** (`Reading`, `Listening`, `Writing`, `Speaking`) (`css/overview_visual.css`, `js/totoro_ui.js`, `js/writing_studio.js`, `js/speaking_studio.js`, `js/core/LazyDataLoader.js`, `index.html`). Prevents page stretch even with 100+ attempts (page height stays locked at ~1019px, 5 rows/page), unlocks browsing beyond item #10, and keeps search input focus while typing; verified on a 100-item Chrome Playwright stress test (`0` errors).
 
