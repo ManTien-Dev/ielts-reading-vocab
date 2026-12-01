@@ -1,6 +1,6 @@
 # Totoro IELTS Master — Live Multi-Chat Handoff Board (`AGENT_SYNC.md`)
 
-> **Last updated:** 2026-12-01 12:41 (+07) | **Current `origin/main` HEAD:** `3f62a40`
+> **Last updated:** 2026-12-01 12:52 (+07) | **Current `origin/main` HEAD:** `dc72600`
 > Keep this file short & up to date (2–3 lines per push). Always check `git status -s` alongside this board.
 
 ---
@@ -26,6 +26,8 @@
 ---
 
 ## 3. Handoff Log (Newest First — Keep Last ~15 Entries)
+
+- **2026-12-01 12:52 — Track D (`a046d3d7`):** Pushed in `dc72600` — **Task 2 Parity & Totoro Washi 2-Tab Study Drawer** (`js/writing_studio.js`, `css/writing.css`, `index.html?v=20261201v58`). Removed Task 2 spoilers (`Gợi ý & Từ vựng` tab + post-grade `Tham khảo Flow & Paraphrase`), kept strictly 2 Totoro Washi segmented-pill tabs (`Dàn ý` · `Tự kiểm tra`) with crisp inline SVG icons for both Task 1 & Task 2, and upgraded Task 2 History Review to the same full-screen 2-column split layout as Task 1 (+ `↗ Mở tab mới`).
 
 - **2026-12-01 12:41 — Track D (`a046d3d7`):** Pushed `3f62a40` — **Full-Screen 2-Column Writing History Review + New Browser Tab Popout** (`js/writing_studio.js`, `index.html?v=20261201v56` hunk-only). Replaced the cramped 860px history review modal with a full-viewport (`100vw × 100vh`) workspace (sticky left prompt/chart column + full-width interactive V5 report on the right, no duplicate plain-text essay box, no bottom footer) plus a 1-click `↗ Mở tab mới` button (`openHistoryReviewInNewTab`) that opens the full interactive report in a standalone browser tab.
 
