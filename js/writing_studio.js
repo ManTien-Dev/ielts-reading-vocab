@@ -4680,8 +4680,9 @@
       <button type="button" class="ins-hdr-exit" onclick="WritingStudio.requestExitPractice()">Thoát</button>
     `;
 
+    const hideEditorAfterGrade = Boolean(pracState.submitted && pracState.lastResultHtml && !pracState.showSubmittedEditor);
     const rightEditorHtml = `
-      <div class="ws-ins-editor-wrap">
+      <div class="ws-ins-editor-wrap" id="ws-ins-editor-wrap" style="${hideEditorAfterGrade ? 'display:none;' : ''}">
         <textarea class="ws-ins-editor" id="ws-prac-editor" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"
           aria-label="IELTS Writing Task ${activePart} response"
           ${pracState.submitted ? 'readonly' : ''}
@@ -4961,6 +4962,15 @@
     syncPracDrawerDom();
   }
 
+  function toggleSubmittedEditor(forceShow) {
+    if (!pracState || !pracState.submitted) return;
+    pracState.showSubmittedEditor = typeof forceShow === 'boolean' ? forceShow : !pracState.showSubmittedEditor;
+    const wrap = document.getElementById('ws-ins-editor-wrap');
+    if (wrap) wrap.style.display = pracState.showSubmittedEditor ? '' : 'none';
+    const btn = document.getElementById('ws-toggle-raw-ed-btn');
+    if (btn) btn.textContent = pracState.showSubmittedEditor ? 'Ẩn khung gõ gốc' : 'Hiện khung gõ gốc';
+  }
+
   function clearPracPlan() {
     const isTask1 = (pracState?.activePart || 2) === 1;
     const tpl = getPlanTemplateForPart(isTask1);
@@ -5001,7 +5011,15 @@
     const midWords = isTask1 ? 100 : 160;
     const v = raw.trim();
     const wc = v ? v.split(/\s+/).length : 0;
-    const paras = v ? v.split(/\n+/).map((x) => x.trim()).filter(Boolean).length : 0;
+    const normLines = v ? v.replace(/\r\n/g, '\n').split('\n').map((x) => x.trim()).filter(Boolean) : [];
+    const midLineWraps = normLines.length > 1
+      ? normLines.slice(0, -1).filter((l) => !/[.!?]["')\]”’]*$/.test(l)).length
+      : 0;
+    const paras = !v ? 0 : (
+      midLineWraps >= 1 && (midLineWraps / Math.max(1, normLines.length - 1)) >= 0.35
+        ? v.replace(/\r\n/g, '\n').split(/\n\s*\n+/).map((x) => x.trim()).filter(Boolean).length
+        : normLines.length
+    );
     const sents = v ? v.split(/[.!?]+/).map((x) => x.trim()).filter(Boolean).length : 0;
     const avgLen = sents ? Math.round(wc / sents) : 0;
     const pct = Math.min(100, Math.round((wc / minWords) * 100));
@@ -5155,6 +5173,8 @@
       `;
       activePracRef.lastResultHtml = fullHtml;
       if (pracState === activePracRef && document.getElementById('ws-prac-result')) {
+        const edWrap = document.getElementById('ws-ins-editor-wrap');
+        if (edWrap && !pracState.showSubmittedEditor) edWrap.style.display = 'none';
         const curBox = document.getElementById('ws-prac-result');
         curBox.style.display = 'block';
         curBox.innerHTML = fullHtml;
@@ -5232,24 +5252,44 @@
       savePracticeHist(hist);
     }
 
-    const submittedEssayBannerHtml = `
-      <div style="margin-bottom:12px;padding:12px 14px;border-radius:11px;border:1px solid var(--border);background:var(--surface);">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-          <strong style="font-size:12.5px;color:var(--accent);text-transform:uppercase;letter-spacing:0.04em;">Bài viết của bạn (${wc} words · Band ${finalBand.toFixed(1)})</strong>
-          <button type="button" class="btn" style="padding:5px 10px;font-size:12px;" onclick="WritingStudio.openHistoryReview(0)">Mở bảng xem chi tiết</button>
+    const hasInteractiveReport = Boolean(report && window.IeltsGrader?.renderExaminerReportHtml);
+    const submittedEssayBannerHtml = hasInteractiveReport
+      ? `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface);">
+          <span style="font-size:12.5px;font-weight:700;color:var(--accent);">✓ Đã nộp &amp; chấm xong (${wc} từ · Band ${finalBand.toFixed(1)})</span>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn" id="ws-toggle-raw-ed-btn" style="padding:5px 10px;font-size:12px;" onclick="WritingStudio.toggleSubmittedEditor()">Hiện khung gõ gốc</button>
+            <button type="button" class="btn" style="padding:5px 10px;font-size:12px;" onclick="WritingStudio.openHistoryReview(0)">Mở bảng xem chi tiết</button>
+          </div>
         </div>
-        <div style="white-space:pre-wrap;font-size:13.6px;line-height:1.72;color:var(--ink);">${esc(essay)}</div>
-      </div>
-    `;
-    const reportHtml = report && window.IeltsGrader?.renderExaminerReportHtml
+      `
+      : `
+        <div style="margin-bottom:12px;padding:12px 14px;border-radius:11px;border:1px solid var(--border);background:var(--surface);">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+            <strong style="font-size:12.5px;color:var(--accent);text-transform:uppercase;letter-spacing:0.04em;">Bài viết của bạn (${wc} words · Band ${finalBand.toFixed(1)})</strong>
+            <button type="button" class="btn" style="padding:5px 10px;font-size:12px;" onclick="WritingStudio.openHistoryReview(0)">Mở bảng xem chi tiết</button>
+          </div>
+          <div style="white-space:pre-wrap;font-size:13.6px;line-height:1.72;color:var(--ink);">${esc(essay)}</div>
+        </div>
+      `;
+    const reportHtml = hasInteractiveReport
       ? window.IeltsGrader.renderExaminerReportHtml(report, { title: isTask1 ? 'Kết quả chấm IELTS Writing Task 1' : 'Kết quả chấm IELTS Writing Task 2' })
       : `<div class="ws-ins-res-title">Đã nộp bài (${wc} words · Band ${finalBand.toFixed(1)})</div>`;
     activePracRef.lastResultHtml = submittedEssayBannerHtml + reportHtml + guideHtml;
 
     if (pracState === activePracRef) {
+      const edWrap = document.getElementById('ws-ins-editor-wrap');
+      if (edWrap && hasInteractiveReport && !pracState.showSubmittedEditor) {
+        edWrap.style.display = 'none';
+      }
       const curBox = document.getElementById('ws-prac-result');
       if (curBox) {
         curBox.style.display = 'block';
+        if (hasInteractiveReport && !pracState.showSubmittedEditor) {
+          curBox.style.marginTop = '0';
+          curBox.style.paddingTop = '0';
+          curBox.style.borderTop = 'none';
+        }
         curBox.innerHTML = activePracRef.lastResultHtml;
         curBox.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
       }
@@ -5842,6 +5882,7 @@
     setPracDrawerTab,
     copyVocabChip,
     togglePracPlan,
+    toggleSubmittedEditor,
     clearPracPlan,
     startPracResize,
     updatePracWC,
