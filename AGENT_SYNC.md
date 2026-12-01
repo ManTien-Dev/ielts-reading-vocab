@@ -1,6 +1,6 @@
 # Totoro IELTS Master — Live Multi-Chat Handoff Board (`AGENT_SYNC.md`)
 
-> **Last updated:** 2026-12-01 17:46 (+07) | **Current `origin/main` HEAD:** `14766dc`
+> **Last updated:** 2026-12-01 18:55 (+07) | **Current `origin/main` HEAD:** *(Track C pushing Table Completion fix for cam_13_t1_p1)*
 > Keep this file short & up to date (2–3 lines per push). Always check `git status -s` alongside this board.
 
 ---
@@ -26,6 +26,8 @@
 ---
 
 ## 3. Handoff Log (Newest First — Keep Last ~15 Entries)
+
+- **2026-12-01 18:55 — Track C (`db6cdfbf`):** Fixed Cambridge 13 Test 1 Passage 1 (`cam_13_t1_p1` — *Case Study: Tourism New Zealand website*) Table Completion & added native `renderTableCompletionGroup()` in `js/reading_practice.js` (bumped `BANK_VERSION = '20261201a'`) + `.ins-table-frame` / `.ins-q-table` styles in `css/overview_visual.css` + restored missing `NOT GIVEN` instruction in `data/bank_cambridge.js` (`Q8–13`). Verified live in Chrome (`13/13` Practice & Review modes, `0` page errors). Note: `overview_visual.css` & `reading_practice.js` URL cache-busters left for `LazyDataLoader.js` owner when clean.
 
 - **2026-12-01 17:46 — Track D (`a046d3d7`):** Pushed `14766dc` — **V6.5 Draggable Split Preview + Sticky 4-Tab Coach UI + Reading-Order IDs** (`js/ielts_coach_ui.js`, `js/writing_studio.js`, `css/writing.css`, `js/core/LazyDataLoader.js?v=20261201e`, `index.html`). Added Pointer-Events draggable resizers (`setPointerCapture`, dblclick reset, `ArrowLeft`/`ArrowRight`, `localStorage` per Task 1/2 persistence) + 1-click `Ẩn/Hiện đề` toggle across Practice Room, History Preview Modal & New-Tab popout; upgraded Coach UI to sticky header bar with Band pill + 4 accessible tabs (`role="tablist"`, `4. Bảng 4 tiêu chí` moved to Tab 4), clickable `.ig-crit-chip` filters, reading-order sequential numbering (`1..N`), viewport-aware popover flip + `Esc`/`Alt+←/→`, Totoro Sage filter pills, and clean SVG icons. 18/18 unit tests PASS.
 

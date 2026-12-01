@@ -992,7 +992,7 @@
     }
   }
 
-  const BANK_VERSION = '20261126a';
+  const BANK_VERSION = '20261201a';
   const SOL_VERSION = '20261125a';
   const _loadedBanks = {};
   const _bankPromises = {};
@@ -4530,6 +4530,99 @@
     `;
   }
 
+  function renderTableCompletionGroup(group, passage, isReview) {
+    const s = state.session;
+    const isPractice = s?.studyMode === 'practice';
+    const qs = group.questions || [];
+    const tbl = group.table || {};
+    const qByNum = {};
+    qs.forEach((q) => { qByNum[String(q.num)] = q; });
+
+    const renderCellContent = (rawText, rowQs) => {
+      const replacePlaceholders = (str) => esc(str).replace(/\{\{q(\d+)\}\}/g, (_m, numStr) => {
+        const q = qByNum[String(numStr)];
+        if (!q) return `(${esc(numStr)})`;
+        if (rowQs && !rowQs.some((x) => x.num === q.num)) rowQs.push(q);
+        return buildGapInlineBlankHtml(q, passage, isReview, true);
+      });
+      const lines = String(rawText || '')
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter(Boolean);
+      if (!lines.length) return '';
+      const allBullets = lines.every((l) => /^[•●○▪▸◦]\s*/.test(l));
+      if (allBullets) {
+        return `<ul class="ins-table-bullets">${lines.map((l) => `<li>${replacePlaceholders(l.replace(/^[•●○▪▸◦]\s*/, ''))}</li>`).join('')}</ul>`;
+      }
+      return `<div class="ins-table-cell-text">${lines.map((l) => `<div>${replacePlaceholders(l)}</div>`).join('')}</div>`;
+    };
+
+    const headers = Array.isArray(tbl.headers) ? tbl.headers : [];
+    const theadHtml = headers.length
+      ? `<thead><tr>${headers.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead>`
+      : '';
+
+    const tbodyHtml = (tbl.rows || []).map((row) => {
+      const cells = Array.isArray(row) ? row : (Array.isArray(row?.cells) ? row.cells : []);
+      const rowQs = [];
+      const renderedCells = cells.map((c) => renderCellContent(c, rowQs));
+      const anyCur = !isReview && rowQs.some((cq) => s.activeQid === `${passage.id}__q${cq.num}`);
+      const firstQid = rowQs.length ? `${passage.id}__q${rowQs[0].num}` : '';
+      const anyFlagged = rowQs.some((cq) => !!s.flagged[`${passage.id}__q${cq.num}`]);
+      const allReadOnly = isReview || !rowQs.length || rowQs.every((cq) => !!s.lockedCorrect?.[`${passage.id}__q${cq.num}`]);
+      const bookmarkBtn = !allReadOnly && firstQid ? `
+        <button type="button" class="ins-bookmark-btn ${anyFlagged ? 'active' : ''}"
+          onclick="event.stopPropagation(); ReadingPracticeApp.toggleFlag('${esc(firstQid)}')" title="Đánh dấu xem lại (Bookmark)">
+          <svg viewBox="0 0 24 24" fill="${anyFlagged ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+        </button>
+      ` : '';
+
+      const tdsHtml = renderedCells.map((cellHtml, colIdx) => {
+        const cls = colIdx === 0 ? ' class="ins-table-col-key"' : '';
+        if (colIdx === renderedCells.length - 1 && bookmarkBtn) {
+          return `<td${cls}><div class="ins-table-cell-wrap"><div class="ins-table-cell-main">${cellHtml}</div><div class="prac-q-inline-acts">${bookmarkBtn}</div></div></td>`;
+        }
+        return `<td${cls}>${cellHtml}</td>`;
+      }).join('');
+      return `<tr class="${anyCur ? 'is-current' : ''}">${tdsHtml}</tr>`;
+    }).join('');
+
+    const reviewsHtml = isReview ? `
+      <div class="ins-table-reviews">
+        ${qs.map((cq) => {
+          const cqid = `${passage.id}__q${cq.num}`;
+          const cOk = isAnswerCorrect(cq, String(s.answers[cqid] ?? ''));
+          const cDisp = Array.isArray(cq.answer) ? cq.answer[0] : cq.answer;
+          return renderReviewBlock(cq, cOk, cDisp, passage, true);
+        }).join('')}
+      </div>
+    ` : '';
+
+    return `
+      <div class="ins-q-group ins-q-group-table">
+        <div class="ins-group-head">
+          ${isPractice ? `
+            <span class="prac-group-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            </span>
+          ` : ''}
+          <h3 class="ins-group-title">${esc(group.title)}</h3>
+        </div>
+        ${renderGroupInstructionBlock(group.instruction, group)}
+        <div class="ins-table-frame">
+          ${tbl.title ? `<div class="ins-table-title">${esc(tbl.title)}</div>` : ''}
+          <div class="ins-table-scroll">
+            <table class="ins-q-table">
+              ${theadHtml}
+              <tbody>${tbodyHtml}</tbody>
+            </table>
+          </div>
+          ${reviewsHtml}
+        </div>
+      </div>
+    `;
+  }
+
   function renderQuestionGroup(group, passage, isReview) {
     const s = state.session;
     const isPractice = s?.studyMode === 'practice';
@@ -4571,6 +4664,10 @@
           ${reviewRowsHtml}
         </div>
       `;
+    }
+
+    if (group.table && Array.isArray(group.table.rows) && group.table.rows.length) {
+      return renderTableCompletionGroup(group, passage, isReview);
     }
 
     const frameKind = getGapGroupFrameKind(group);
