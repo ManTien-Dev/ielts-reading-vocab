@@ -29,15 +29,15 @@ const ALLOWED_STATIC = [
 const MAX_INLINE_IMAGE_B64 = 4_500_000;
 const MAX_INLINE_AUDIO_B64 = 3_800_000;
 
-// Verified live late-2026 free-tier model cascades (replaces retired gemini-2.5-flash & llama-3.3-70b-versatile)
+// Verified live 2026 free-tier model cascades (separate per-model RPD quotas)
 export const GEMINI_MODELS_LIVE = [
   'gemini-3-flash-preview',
   'gemini-3.5-flash',
-  'gemini-3.8-flash',
-  'gemini-flash-latest',
+  'gemini-3.1-flash-lite',
   'gemini-3.5-flash-lite',
 ];
 export const GROQ_MODELS_LIVE = [
+  'qwen/qwen3.8-27b',
   'openai/gpt-oss-120b',
   'openai/gpt-oss-20b',
 ];
@@ -98,8 +98,8 @@ export function collectProviderKeys(env = {}, baseName = 'GEMINI_API_KEY', isCla
   const out = [];
   const addRaw = (val) => {
     String(val || '')
-      .split(',')
-      .map((k) => k.trim())
+      .split(/[\s,;]+/)
+      .map((k) => k.trim().replace(/^['"]+|['"]+$/g, ''))
       .filter(Boolean)
       .forEach((k) => {
         if (!out.includes(k)) out.push(k);
@@ -197,15 +197,16 @@ CALIBRATED CAMBRIDGE EXAMINER PROTOCOL (NEITHER INFLATED NOR OVERLY PUNITIVE):
 1. REAL CAMBRIDGE CALIBRATION (CRITICAL): Match the EXACT leniency/strictness of real Official Cambridge IELTS candidate scripts (May 2023 Descriptors):
    - Band 6.0 scripts often have recurring grammar/spelling errors or weak paragraphing yet still earn 6.0 when ideas are relevant and clear.
    - OFFICIAL MAY 2023 GRA BOUNDARY (CRITICAL): GRA = 5 ONLY if structures are limited/repetitive AND grammatical errors are frequent AND cause difficulty for the reader. GRA = 6 if the writer uses a mix of simple and complex structures AND errors occur (even across >50% of sentences) BUT rarely impede communication — NEVER crush a readable Band 6 script to GRA=5! GRA = 7 if a variety of complex structures is used with flexibility and error-free sentences are frequent (~60–75%+).
-   - OFFICIAL MAY 2023 TA BOUNDARY FOR TASK 1 (CRITICAL): TA = 4 ONLY when the candidate barely addresses the task, severely under-writes (<100 words), copies the rubric, omits most chart categories, or completely misinterprets the chart. TA = 5 applies when the candidate generally addresses the task (150+ words, covers relevant figures across periods) EVEN IF an overview is missing or insufficiently specific, data for one category are minimal, AND there are some numerical/ratio inaccuracies! NEVER crush a genuine Band 5 Task 1 attempt down to TA = 4 just because it lacks a clear overview and has 1-2 wrong multipliers!
+   - OFFICIAL MAY 2023 TA BOUNDARY FOR TASK 1 (CRITICAL):
+     * TA = 4 ONLY when the candidate barely addresses the task (<100 words, copies the rubric, omits most categories, or completely misinterprets the chart).
+     * TA = 5 when the candidate generally addresses the task (150+ words, covers relevant figures) EVEN IF an overview is missing or vague and there are some numerical/comparison inaccuracies.
+     * TA = 7–8 when the script presents a clear Overview paragraph highlighting main trends, selects & compares key figures accurately across all main groups, and maintains an objective academic tone! One minor imprecision inside an otherwise clear Overview paragraph (e.g. slightly imprecise time framing) warrants TA = 7 (or 6 if major), NEVER TA = 5!
    - OFFICIAL MAY 2023 LR & CC BOUNDARIES (CRITICAL):
-     * CC = 5 when organisation is evident and ideas can be followed even with weak paragraphing or linear listing — NEVER drop sequential, readable scripts to CC=4! CC = 6 when information is arranged coherently with a clear overall progression (e.g. chronological 1800 -> 1900 -> 2000) and cohesive devices are used effectively EVEN IF there is repetition ("on the other hand", "in") or imperfect paragraphing. CC = 7 when logically organised with clear progression and effective paragraphing (minor lapses allowed).
-     * LR = 6 when vocabulary is generally adequate for the task with good topic lexis (e.g. "sharply increased", "dramatically", "chose to live") EVEN IF noticeable spelling/word-formation errors occur ("populat", "dicreased", "differant") as long as they do NOT impede communication! Reserve LR = 5 for minimally adequate/repetitive vocabulary where errors cause difficulty for the reader.
+     * CC = 5 when organisation is evident even with weak paragraphing or linear listing — NEVER drop sequential, readable scripts to CC=4! CC = 6 when information is arranged coherently with clear overall progression and effective linkers even with some repetition or uneven paragraphing. CC = 7–8 when paragraphs are logically structured (Intro / Overview / Body 1 / Body 2) with smooth cohesion, referencing, and clear central topics!
+     * LR = 6 when vocabulary is generally adequate with appropriate topic lexis even if noticeable spelling/word-formation slips occur without impeding communication. LR = 7–8 when precise academic vocabulary, natural collocations, and paraphrasing are used flexibly with few/no errors!
    - Band 6.5 scripts STILL contain noticeable spelling/preposition/verb-form errors (LR=6, GRA=6) while earning TA/TR=7 and CC=7 for clear overview/organization!
-   - Band 7.0–7.5 scripts are NOT native-speaker perfection: in a timed 40-minute exam, genuine Cambridge Band 7.5 scripts STILL contain 4–6 minor slips (occasional contraction, minor typo, preposition slip) yet earn 7–8 because they present a clear sustained position, address an alternative view, use natural hedging ("tend to", "appears to be", "might disagree"), and produce frequent error-free sentences (>65–70%). NEVER crush a strong well-developed essay down to 6.0 because of a few timed-exam slips!
-   - ANTI-COMPRESSION & BAND 5.5 CALIBRATION RULE: Do NOT lazily flatten all 4 criteria to 5/5/5/5 or 6/6/6/6! Score EACH criterion independently:
-     * A real Cambridge Band 5.5 Task 1 script with missing/vague overview + limited data/some inaccuracies earns **TA=5** (NOT 4!), with tense/article errors earns **GRA=5**, while coherent chronological arrangement with some repetition earns **CC=6** and adequate topic lexis with non-impeding spelling errors earns **LR=6** -> (5+6+6+5)/4 = **5.5**!
-     * If >=70% of sentences are grammar-error-free with complex structures, GRA MUST be >=7. Reward distinct strengths (e.g., TA=7, CC=7, LR=6, GRA=6 -> 6.5 or 7/7/7/8 -> 7.5).
+   - Band 7.0–8.5 scripts MUST BE REWARDED FAIRLY: when an essay has clear structure, accurate data/ideas, rich natural academic lexis, and mostly error-free complex sentences (>70–85%), score it Band 7.0–8.5 accordingly! NEVER compress strong Band 7.5–8.5 scripts down toward 5.5–6.0!
+   - ANTI-COMPRESSION RULE: Score EACH of the 4 criteria (TR/TA, CC, LR, GRA) strictly independently across the FULL 1–9 scale based on the actual essay quality (e.g. a weak/mixed essay might be 5/6/6/5 = 5.5; a solid well-organized essay might be 7/8/7/7 = 7.5 or 8/8/8/8 = 8.0). Do NOT lazily flatten all 4 criteria to identical integers.
 2. GRAMMAR-ONLY SENTENCE AUDIT FIRST (CRITICAL): Inspect numbered sentences S1..Sn and populate \`sentenceAudit\` listing ONLY sentences with a clear GRAMMATICAL error (\`category: "GRA"\` — broken clause, SVA, wrong verb tense/form, serious preposition/article breakdown, e.g. "before diverged", "with X witnessed", "numbers ... was", "because...so..."). Do NOT count purely stylistic or lexical word-choice preferences as GRA errors.
 3. STEP 4 COMPARATIVE CALIBRATION (MANDATORY): Directly compare the student's script against the OFFICIAL CAMBRIDGE CALIBRATION ANCHORS provided. If clearly stronger than a Band 6.0–6.5 anchor, score >=7.0! State in \`calibrationCheck\` which anchor it resembles and whether it sits ABOVE, BELOW, or AT that anchor and why.
 4. ANTI-HALO & ANTI-THESAURUS ILLUSION: Score TR/TA, CC, LR, and GRA strictly independently as WHOLE BAND INTEGERS (1 to 9). Penalize forced C2 clichés ("double-edged sword", "in a nutshell", "every coin has two sides").
@@ -215,12 +216,12 @@ CALIBRATED CAMBRIDGE EXAMINER PROTOCOL (NEITHER INFLATED NOR OVERLY PUNITIVE):
 6. TRUST PROVIDED TELEMETRY: Do NOT recount words or paragraphs yourself; trust the objective telemetry JSON provided.
 7. TASK 1 VISION & GROUND-TRUTH VERIFICATION:
    - If mode === "task1": evaluate strictly as IELTS Academic Writing Task 1 (150+ words, Intro / Overview / Body 1–2). Use \`criteria.tr\` for Task Achievement (TA). NEVER penalize for lacking personal opinion!
-   - When a chart/map/process IMAGE or GROUND-TRUTH KEY FEATURES is provided, verify EVERY reported number, multiplier/ratio ("4 times", "twice as much"), trend, comparison, and overview claim directly against the visual/ground truth! If any ratio, trend, or statistic is mathematically wrong or inaccurate, set \`checklist.task1DataAccurate = false\`, cap TA <= 6 (or TA = 5 if combined with missing overview — NEVER drop to TA = 4 unless the whole chart is misread or <100 words), AND report the exact wrong quote as a \`category: "TA"\` error in \`errors[]\` with the real figure from the table/chart! If Overview is missing or too vague/unspecific, set \`checklist.hasTask1Overview = false\`, cap TA <= 5, AND ALWAYS anchor a separate \`category: "TA"\` error in \`errors[]\` on the closing/intro sentence explaining what specific Overview trend is missing!
+   - When a chart/map/process IMAGE or GROUND-TRUTH KEY FEATURES is provided, verify reported numbers, multipliers/ratios, trends, comparisons, and overview claims against the visual/ground truth! If any ratio, trend, or statistic is wrong, set \`checklist.task1DataAccurate = false\`, report the exact wrong quote as a \`category: "TA"\` error in \`errors[]\` with the real figure! Set \`checklist.hasTask1Overview = false\` ONLY when an overview is genuinely absent or merely a vague 1-clause throwaway sentence with no trend; if an explicit Overview paragraph/sentence summarizing main trends IS present (even with 1 minor imprecise detail), keep \`checklist.hasTask1Overview = true\` and report only the minor detail slip in \`errors[]\`.
    - If mode === "body": evaluate as ONE Body Paragraph of an IELTS Task 2 essay (85-150 words; 1 paragraph is expected, do NOT penalize lack of intro/conclusion).
    - If mode === "essay": evaluate as a FULL IELTS Task 2 essay (250+ words, 4-5 paragraphs expected).
 
-8. PEDAGOGICAL FEEDBACK STYLE (CRITICAL — COMPREHENSIVE COVERAGE + STRICT LINE-BY-LINE COACHING):
-   - COMPREHENSIVE COVERAGE (MANDATORY): NEVER stop at 1–4 errors when more distinct real errors exist! Return **5 to 8 concrete \`errors[]\`** (max 8) covering ALL affected issue types present in the essay — specifically ensuring that if the script has (a) TA/TR wrong numbers/ratios/logic jumps, (b) missing or vague Overview (for Task 1), (c) LR noticeable spelling or wrong word choice (e.g. "different cities" vs "districts", "populat", "dicreased"), AND (d) GRA wrong tense/article/SVA, AT LEAST ONE concrete error from EACH affected type is included, ordered by Band Gravity! Also ALWAYS include **2 to 4 concrete \`upgrades[]\`** (Stage 2) for basic or repetitive expressions!
+8. PEDAGOGICAL FEEDBACK STYLE (CRITICAL — HONEST COMPREHENSIVE COVERAGE + STRICT LINE-BY-LINE COACHING):
+   - HONEST COMPREHENSIVE COVERAGE (MANDATORY): Report ALL genuine errors present (up to 8, ordered by Band Gravity) without stopping early on error-heavy scripts AND without inventing fake errors on clean Band 7.5–9.0 scripts! On Band 4.5–6.5 scripts with multiple issues, return **5 to 8 concrete \`errors[]\`** covering all affected criteria (TA/TR data/overview/logic + LR spelling/word choice + GRA tense/article/SVA). On very clean Band 7.5–9.0 scripts, return only genuine slips (1–3 \`errors[]\`) and focus on **2 to 4 strong \`upgrades[]\`** (Stage 2)!
    - NEVER dump dense paragraphs or awkward linguistic jargon (e.g. FORBIDDEN: "Adjective không nhận Personal subject", "danh từ đếm được số ít xác định cần..."). Explain like a sharp 1-on-1 Vietnamese IELTS teacher in plain, concrete Vietnamese with short examples (\`VD: ...\`) split onto separate lines!
    - Keep ONLY compact, familiar English grammar terms wrapped in \`**...**\` where they shorten the sentence: \`**Countable**\`, \`**Uncountable noun**\`, \`**Singular countable noun**\`, \`**Article**\`, \`**Collocation**\`, \`**Final sound**\`. ALWAYS use these short English terms instead of verbose Vietnamese equivalents like "danh từ đếm được số ít" or "danh từ không đếm được" so the text stays crisp and activates the built-in term tooltip. Wrap quoted student words in backticks (\`technology\`, \`play\`).
    - TWO STRICT TEMPLATES FOR \`errors[]\`:
@@ -568,7 +569,7 @@ function buildUserMessage(payload, opts = {}) {
       `NUMBERED STUDENT SUBMISSION (Audit defective sentences S1..S${numbered.length} in \`sentenceAudit\` BEFORE choosing band scores):\n"""\n${numberedBlock}\n"""`,
       revisionBlock
         ? 'Evaluate strictly in V1 -> V2 REVISION VERIFICATION MODE: include `revisionAudit` and `checklist.newSevereErrorsIntroduced`, anchor scores fairly to V1, and do not nitpick untouched sentences.'
-        : 'Evaluate strictly using the Evidence-First JSON schema with `sentenceAudit` + `calibrationCheck`. Include 5 to 8 concrete error items covering ALL present TA/TR (wrong numbers/ratios, missing/vague Overview, logic jumps), LR (spelling/word choice), and GRA (tense/article/SVA) errors — do not stop early if clear errors remain — plus 2 to 4 concrete `upgrades`.',
+        : 'Evaluate strictly using the Evidence-First JSON schema with `sentenceAudit` + `calibrationCheck`. Report ALL genuine errors (up to 8, covering TA/TR data/overview/logic, LR spelling/word choice, and GRA tense/article/SVA — do not stop early when multiple errors exist, and do not invent fake errors on clean Band 7.5–9.0 scripts), plus 2 to 4 concrete `upgrades`.',
     ].filter(Boolean).join('\n\n');
     return { message: msg, sentenceCount: numbered.length };
   }
@@ -963,9 +964,11 @@ function resolveSpeakingInlineAudio(payload) {
 }
 
 async function callGeminiExaminer(systemPrompt, userMessage, apiKey, opts = {}) {
-  const candidates = opts.model
-    ? [opts.model, ...GEMINI_MODELS_LIVE.filter((m) => m !== opts.model)]
-    : GEMINI_MODELS_LIVE;
+  const candidates = opts.singleModelOnly && opts.model
+    ? [opts.model]
+    : (opts.model
+      ? [opts.model, ...GEMINI_MODELS_LIVE.filter((m) => m !== opts.model)]
+      : GEMINI_MODELS_LIVE);
   const parts = [];
   if (opts.inlineImage?.data) {
     parts.push({ inlineData: { mimeType: opts.inlineImage.mimeType, data: opts.inlineImage.data } });
@@ -989,7 +992,7 @@ async function callGeminiExaminer(systemPrompt, userMessage, apiKey, opts = {}) 
         generationConfig.thinkingConfig = { thinkingBudget: tb };
       }
 
-      const res = await fetch(url, {
+      const fetchInit = {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -1000,14 +1003,18 @@ async function callGeminiExaminer(systemPrompt, userMessage, apiKey, opts = {}) 
           contents: [{ role: 'user', parts }],
           generationConfig,
         }),
-      });
+      };
+      if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+        fetchInit.signal = AbortSignal.timeout(24000);
+      }
+      const res = await fetch(url, fetchInit);
       if (!res.ok) {
         const txt = await res.text().catch(() => '');
         const err = new Error(`Gemini ${model} HTTP ${res.status}: ${txt.slice(0, 180)}`);
         err.status = res.status;
         lastErr = err;
         // On 400 thinking mismatch, retry same model without thinkingConfig
-        if (res.status === 400 && tb > 0) {
+        if (res.status === 400 && tb > 0 && !/location is not supported|API key not valid/i.test(txt)) {
           tb = 0;
           continue;
         }
@@ -1122,6 +1129,37 @@ async function runWithRotatedKeys(keys, callerFn) {
     }
   }
   throw lastErr || new Error('No provider keys available');
+}
+
+function sanitizeDiagErr(err) {
+  if (!err) return null;
+  return String(err.message || err)
+    .replace(/AIza[0-9A-Za-z_-]{10,}/g, '[REDACTED]')
+    .replace(/gsk_[0-9A-Za-z_-]{10,}/g, '[REDACTED]')
+    .replace(/key=[^&\s]+/gi, 'key=[REDACTED]')
+    .slice(0, 220);
+}
+
+async function runGeminiModelKeyCascade(keys, systemPrompt, userMessage, opts = {}) {
+  const models = opts.model
+    ? [opts.model, ...GEMINI_MODELS_LIVE.filter((m) => m !== opts.model)]
+    : GEMINI_MODELS_LIVE;
+  let lastErr = null;
+  for (const model of models) {
+    try {
+      return await runWithRotatedKeys(keys, (k) =>
+        callGeminiExaminer(systemPrompt, userMessage, k, { ...opts, model, singleModelOnly: true })
+      );
+    } catch (err) {
+      lastErr = err;
+      const st = Number(err?.status || 0);
+      const msg = String(err?.message || '');
+      // Abort early only on hard auth failure or region block (trying other models on same blocked edge won't help)
+      if (st === 401 || st === 403) break;
+      if (st === 400 && /location is not supported|API key not valid/i.test(msg)) break;
+    }
+  }
+  throw lastErr || new Error('Gemini grading failed');
 }
 
 export async function onRequestOptions({ request, env }) {
@@ -1277,11 +1315,10 @@ export async function onRequestPost({ request, env }) {
         );
       }
     } else {
+      let geminiFailReason = null;
       if (geminiKeys.length > 0) {
         try {
-          const res = await runWithRotatedKeys(geminiKeys, (k) =>
-            callGeminiExaminer(systemPrompt, userMessage, k, { inlineImage, inlineAudio, thinkingBudget })
-          );
+          const res = await runGeminiModelKeyCascade(geminiKeys, systemPrompt, userMessage, { inlineImage, inlineAudio, thinkingBudget });
           const grade = finalizeGrade(res.raw, Boolean(inlineAudio?.data));
           return jsonResponse(
             {
@@ -1305,6 +1342,7 @@ export async function onRequestPost({ request, env }) {
           );
         } catch (gErr) {
           lastErr = gErr;
+          geminiFailReason = sanitizeDiagErr(gErr);
         }
       }
 
@@ -1323,6 +1361,7 @@ export async function onRequestPost({ request, env }) {
               adjudicated: false,
               nativeAudio: false,
               vision: false,
+              fallbackReason: geminiFailReason,
               languageTool: languageToolAudit ? { totalIssues: languageToolAudit.totalIssues, grammarCount: languageToolAudit.grammarCount, spellingCount: languageToolAudit.spellingCount } : null,
               deepPronunciation: deepPronunciationResult || null,
               keyPool,

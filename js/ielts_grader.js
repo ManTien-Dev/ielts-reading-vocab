@@ -979,7 +979,10 @@
       tr = capCrit('TR', tr, 6, 'TR ≤ 6.0: Quan điểm (position) chưa rõ ràng xuyên suốt bài.');
     }
     if (isTask1 && tel.wordCount >= 90 && ck.hasTask1Overview === false) {
-      tr = capCrit('TA', tr, 5, 'TA ≤ 5.0: Task 1 Academic bắt buộc có câu/đoạn Overview khái quát xu hướng nổi bật (ví dụ "Overall, ...").', true);
+      const hasExplicitOverviewMarker = /(?:^|\n)\s*(?:overall|in\s+general|in\s+summary|to\s+sum\s+up|to\s+summari[sz]e|it\s+is\s+(?:clear|evident)\s+that)\b[^.\n]{35,}/i.test(tel.rawText || '');
+      if (!hasExplicitOverviewMarker) {
+        tr = capCrit('TA', tr, 5, 'TA ≤ 5.0: Task 1 Academic bắt buộc có câu/đoạn Overview khái quát xu hướng nổi bật (ví dụ "Overall, ...").', true);
+      }
     }
 
     // 3. Length evidence ceilings (May 2023: insufficient evidence caps TA/TR/LR/GRA)
