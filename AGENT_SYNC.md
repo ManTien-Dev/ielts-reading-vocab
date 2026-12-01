@@ -1,6 +1,6 @@
 # Totoro IELTS Master — Live Multi-Chat Handoff Board (`AGENT_SYNC.md`)
 
-> **Last updated:** 2026-12-01 13:39 (+07) | **Current `origin/main` HEAD:** `a18a265`
+> **Last updated:** 2026-12-01 13:57 (+07) | **Current `origin/main` HEAD:** `277d5ff`
 > Keep this file short & up to date (2–3 lines per push). Always check `git status -s` alongside this board.
 
 ---
@@ -12,7 +12,7 @@
 | **Track A** (Reading / Live / GAS) | `06a27512-53c3-4162-8a04-dae4f79889f7` | `8842dbe` (Live Reading draw/laser), `74b7a91` (Passage Copy) | `sync/google_apps_script.gs` (auto-sync 2 Google Sheet training data tabs for all students) | Do NOT revert `js/reading_practice.js` (already cleanly at `8842dbe`). |
 | **Track B** (Speaking 3D / Live Audio) | `be863234-3eed-4381-9e64-9577a43f4891` | `07477d4` (3D Pro Studio V3, VAD, DSP), `0e4e450` (Gemini Live WS) | None (clean) | Uses `/api/examiner-turn` & `/api/gemini-live-token` with `classId` routing. |
 | **Track C** (RBAC / History / Key Isolation) | `db6cdfbf-a44c-4cac-9061-e8431da8dc8b` | `ab599a5` (Per-class key isolation), `85ed9a4` (4-skill history), `b43543e` (AccessPolicy) | `AGENTS.md`, `AGENT_SYNC.md` (being pushed now) | Strict Class 1 vs Class 2 key isolation verified on both `ab599a5` & Track D's V2 code. |
-| **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `abc10e1` (V5.3/V5.4 Gemini HKG geo-block diagnostics, per-model 429 cascade, `GEMINI_API_BASE` relay support, Qwen3.8 fallback & explicit-Overview guard) | None (clean) | Diagnosed Cloudflare HKG POP geo-blocking Google Gemini API (`HTTP 400 User location is not supported`); upgraded Groq fallback to `qwen/qwen3.8-27b` (`reasoning_effort:'none'`, `max_tokens:2400`), de-overfit prompt, added `GEMINI_API_BASE` support & `fallbackReason` diagnostics; 18/18 unit tests PASS. |
+| **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `277d5ff` (**RUBRIC FROZEN — May 2023 Synced** + Singapore `sin1` Vercel Gemini Relay + V5.4 UI) | None (clean) | Both Class 1 & Class 2 live on `gemini:gemini-3-flash-preview:vision` via Singapore `sin1` relay; all 8 Writing+Speaking criteria aligned strictly to official May 2023 PDFs & frozen (18/18 unit tests PASS). |
 
 ---
 
@@ -26,6 +26,8 @@
 ---
 
 ## 3. Handoff Log (Newest First — Keep Last ~15 Entries)
+
+- **2026-12-01 13:57 — Track D (`a046d3d7`):** Pushed `277d5ff` — **Final May 2023 Rubric Sync & Freeze** (`js/ielts_grader.js`, `index.html?v=20261201v64`). Aligned the last 3 legacy V1 frontend caps in `applyWritingExaminerCaps` strictly with the official May 2023 IELTS.org PDF (`ielts-writing-band-descriptors_extracted.txt`): LR spelling/lexical thresholds (`>=5` → ≤5, `>=3` → ≤6, `>=2` → ≤7; `aiLrErrs >= 5` → ≤6), length-proportional GRA `efRatio` gates (`<30%` → ≤5, `<50%` → ≤6, `<72%` → ≤7) + 3-tier punctuation ceiling, and removed rigid 147/244-word cliffs (`<130` T1 / `<225` T2 only). All 8 Writing+Speaking criteria now 100% synced & frozen; 18/18 unit tests PASS.
 
 - **2026-12-01 13:39 — Track D (`a046d3d7`):** Pushed `a18a265` — **May 2023 Tiered Punctuation & Capitalization GRA Ceilings** (`js/ielts_grader.js`, `index.html?v=20261201v63`). Replaced the binary ignore rule with official May 2023 Best-Fit thresholds: 1–3 slips = coaching-only (no band cap), 4–5 slips = `GRA ≤ 6.0` (matches Cambridge Band 6.5 Clean Water exact score & examiner comment), `>= 6` slips or `>= 45%` sentence density = `GRA ≤ 5.0` (*punctuation is often faulty; causes strain for the reader*). 18/18 unit tests PASS.
 
