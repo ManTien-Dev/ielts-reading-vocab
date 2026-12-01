@@ -969,6 +969,7 @@ async function callGeminiExaminer(systemPrompt, userMessage, apiKey, opts = {}) 
     : (opts.model
       ? [opts.model, ...GEMINI_MODELS_LIVE.filter((m) => m !== opts.model)]
       : GEMINI_MODELS_LIVE);
+  const apiBase = String(opts.geminiApiBase || 'https://generativelanguage.googleapis.com').replace(/\/+$/, '');
   const parts = [];
   if (opts.inlineImage?.data) {
     parts.push({ inlineData: { mimeType: opts.inlineImage.mimeType, data: opts.inlineImage.data } });
@@ -983,7 +984,7 @@ async function callGeminiExaminer(systemPrompt, userMessage, apiKey, opts = {}) 
     const isLite = model.includes('lite');
     let tb = isLite ? 0 : (Number(opts.thinkingBudget) || 0);
     for (let attempt = 0; attempt < 2; attempt++) {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const url = `${apiBase}/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
       const generationConfig = {
         temperature: 0.05,
         responseMimeType: 'application/json',
@@ -1043,10 +1044,11 @@ async function callGeminiExaminer(systemPrompt, userMessage, apiKey, opts = {}) 
 async function callGroqExaminer(systemPrompt, userMessage, apiKey) {
   let lastErr = null;
   for (const model of GROQ_MODELS_LIVE) {
+    const isQwen = model.includes('qwen');
     const bodyObj = {
       model,
       temperature: 0.05,
-      max_tokens: 2000,
+      max_tokens: 2400,
       response_format: { type: 'json_object' },
       messages: [
         { role: 'system', content: systemPrompt },
@@ -1055,6 +1057,8 @@ async function callGroqExaminer(systemPrompt, userMessage, apiKey) {
     };
     if (model.includes('gpt-oss')) {
       bodyObj.reasoning_effort = 'low';
+    } else if (isQwen) {
+      bodyObj.reasoning_effort = 'none';
     }
     const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST',
@@ -1070,6 +1074,10 @@ async function callGroqExaminer(systemPrompt, userMessage, apiKey) {
       const err = new Error(`Groq ${model} HTTP ${res.status}: ${txt.slice(0, 180)}`);
       err.status = res.status;
       lastErr = err;
+      // On 429 request-too-large / OTPM model limit, cascade to next Groq model instead of aborting!
+      if (res.status === 429 && /Request too large|OTPM|TPM/i.test(txt)) {
+        continue;
+      }
       // On 429/401/403 (key-level quota/auth), bubble immediately so caller rotates to next key in SAME class pool!
       if (res.status === 429 || res.status === 401 || res.status === 403) {
         throw err;
@@ -1233,12 +1241,13 @@ export async function onRequestPost({ request, env }) {
 
     const dualJudgeActive = isDualJudgeEnabled(env, skill, mode) && !revisionContext && geminiKeys.length > 0 && groqKeys.length > 0;
     const thinkingBudget = mode === 'body' ? 0 : 1024;
+    const geminiApiBase = String(env.GEMINI_API_BASE || '').trim();
     let lastErr = null;
 
     if (dualJudgeActive) {
       const [gemSettled, groqSettled] = await Promise.allSettled([
         runWithRotatedKeys(geminiKeys, (k) =>
-          callGeminiExaminer(systemPrompt, userMessage, k, { inlineImage, thinkingBudget })
+          callGeminiExaminer(systemPrompt, userMessage, k, { inlineImage, thinkingBudget, geminiApiBase })
         ),
         runWithRotatedKeys(groqKeys, (k) =>
           callGroqExaminer(systemPrompt, userMessage, k)
@@ -1262,7 +1271,7 @@ export async function onRequestPost({ request, env }) {
           try {
             const adjMsg = `${userMessage}\n\nADJUDICATION REQUIRED: Judge A (${gemOk.engine}) scored TR=${g1.criteria.tr.band}, CC=${g1.criteria.cc.band}, LR=${g1.criteria.lr.band}, GRA=${g1.criteria.gra.band} (Overall ${merged.pOverall}). Judge B (${groqOk.engine}) scored TR=${g2.criteria.tr.band}, CC=${g2.criteria.cc.band}, LR=${g2.criteria.lr.band}, GRA=${g2.criteria.gra.band} (Overall ${merged.sOverall}). Resolve this >=1.0 band discrepancy strictly using the Official Cambridge Calibration Anchors and sentenceAudit error count.`;
             const adjRes = await runWithRotatedKeys(geminiKeys, (k) =>
-              callGeminiExaminer(systemPrompt, adjMsg, k, { inlineImage, thinkingBudget: 1536 })
+              callGeminiExaminer(systemPrompt, adjMsg, k, { inlineImage, thinkingBudget: 1536, geminiApiBase })
             );
             finalGrade = finalizeGrade(adjRes.raw, false);
             adjudicated = true;
@@ -1318,7 +1327,7 @@ export async function onRequestPost({ request, env }) {
       let geminiFailReason = null;
       if (geminiKeys.length > 0) {
         try {
-          const res = await runGeminiModelKeyCascade(geminiKeys, systemPrompt, userMessage, { inlineImage, inlineAudio, thinkingBudget });
+          const res = await runGeminiModelKeyCascade(geminiKeys, systemPrompt, userMessage, { inlineImage, inlineAudio, thinkingBudget, geminiApiBase });
           const grade = finalizeGrade(res.raw, Boolean(inlineAudio?.data));
           return jsonResponse(
             {
