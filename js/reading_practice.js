@@ -221,11 +221,12 @@
         if (parsed && typeof parsed === 'object') {
           return {
             history: Array.isArray(parsed.history) ? parsed.history : [],
-            inProgress: parsed.inProgress && typeof parsed.inProgress === 'object' ? parsed.inProgress : null
+            inProgress: parsed.inProgress && typeof parsed.inProgress === 'object' ? parsed.inProgress : null,
+            drafts: parsed.drafts && typeof parsed.drafts === 'object' ? parsed.drafts : {}
           };
         }
       } catch (_) {}
-      return { history: [], inProgress: null };
+      return { history: [], inProgress: null, drafts: {} };
     },
 
     save(stateObj) {
@@ -713,6 +714,7 @@
   let _acCountdownId = null;
   let _applyingLiveRemote = false;
   let _lastLiveFocusTs = 0;
+  let _lastLiveTimerTs = 0;
   let _liveFocusToastTimer = null;
 
   function isTeacherBypass() {
@@ -730,8 +732,12 @@
 
   function isReadingAntiCheatActive() {
     const s = state.session;
-    if (state.view !== 'exam' || !s || s.mode !== 'exam' || s.isNews || s.liveRoomId) return false;
+    if (state.view !== 'exam' || !s || s.mode !== 'exam' || s.isNews) return false;
     if (isTeacherBypass()) return false;
+    if (s.liveRoomId) {
+      const live = window.LiveReadingRoom?.getActive?.();
+      return live ? live.state?.meta?.antiCheat !== false : true;
+    }
     return true;
   }
 
@@ -932,7 +938,7 @@
 
   function isReadingPracticeExamOpen() {
     const s = state.session;
-    return state.view === 'exam' && !!s && s.mode === 'exam' && !s.isNews && !s.liveRoomId;
+    return state.view === 'exam' && !!s && s.mode === 'exam' && !s.isNews && (!s.liveRoomId || isReadingAntiCheatActive());
   }
 
   function bindGlobalReadingAntiCheatDom() {
@@ -992,8 +998,8 @@
     }
   }
 
-  const BANK_VERSION = '20261201a';
-  const SOL_VERSION = '20261125a';
+  const BANK_VERSION = '20261201b';
+  const SOL_VERSION = '20261201b';
   const _loadedBanks = {};
   const _bankPromises = {};
   const _loadedSolutions = {};
@@ -1194,7 +1200,7 @@
     const getParaLetter = (para) => {
       const explicit = String(para?.label || '').trim().toUpperCase();
       if (/^[A-L]$/.test(explicit)) return explicit;
-      const m = String(para?.en || '').trim().match(/^([A-L])(?:[\s.:)\-–]+)(?=[A-Z“"‘'(])/);
+      const m = String(para?.en || '').trim().match(/^[\{\(]?([A-L])[\}\)]?(?:[\s.:)\-–]+)(?=[A-Z“"‘'(])/);
       return m ? m[1] : '';
     };
 
@@ -1395,13 +1401,13 @@
   function getRoot() { return document.getElementById('rp-app-root'); }
 
   function isAnswerCorrect(q, userVal) {
-    const raw = String(userVal ?? '').trim();
-    if (!raw) return false;
+    const norm = (v) => String(v ?? '').trim().toLowerCase().replace(/\s+/g, ' ').replace(/\.+$/, '');
+    const low = norm(userVal);
+    if (!low) return false;
     if (Array.isArray(q.answer)) {
-      const low = raw.toLowerCase().replace(/\s+/g, ' ');
-      return q.answer.some((a) => String(a).trim().toLowerCase() === low);
+      return q.answer.some((a) => norm(a) === low);
     }
-    return raw.toLowerCase() === String(q.answer).trim().toLowerCase();
+    return low === norm(q.answer);
   }
 
   function getAllQuestionsInPassage(p) {
@@ -1585,7 +1591,6 @@
   }
 
   function buildResumeBannerHtml() {
-    ReadingPracticeStore.clearInProgress();
     if (isTeacherBypass()) {
       ReadingPracticeStore.clearLockout();
       return '';
@@ -2399,9 +2404,16 @@
       optionsOpen: false,
       showBilingual: !!config.openInReview && isNews,
       totalSec,
-      remainingSec: hasSavedDraft && Number.isFinite(Number(savedDraft.remainingSec)) ? Number(savedDraft.remainingSec) : (config.remainingSec ?? totalSec),
+      remainingSec: (() => {
+        if (!hasSavedDraft || !Number.isFinite(Number(savedDraft.remainingSec))) return (config.remainingSec ?? totalSec);
+        const baseRem = Math.max(0, Math.round(Number(savedDraft.remainingSec)));
+        if (savedDraft.paused) return baseRem;
+        const savedAt = Number(savedDraft.updatedAt || 0);
+        const gapSec = savedAt > 0 ? Math.max(0, Math.floor((Date.now() - savedAt) / 1000)) : 0;
+        return gapSec <= 1800 ? Math.max(0, baseRem - gapSec) : baseRem;
+      })(),
       elapsedSec: hasSavedDraft && Number.isFinite(Number(savedDraft.elapsedSec)) ? Number(savedDraft.elapsedSec) : (config.elapsedSec ?? 0),
-      paused: false,
+      paused: Boolean(hasSavedDraft && savedDraft.paused),
       answers: hasSavedDraft && savedDraft.answers ? { ...savedDraft.answers } : (config.answers ? { ...config.answers } : {}),
       flagged: hasSavedDraft && savedDraft.flagged ? { ...savedDraft.flagged } : (config.flagged ? { ...config.flagged } : {}),
       struck: hasSavedDraft && savedDraft.struck ? { ...savedDraft.struck } : (config.struck ? { ...config.struck } : {}),
@@ -2415,6 +2427,7 @@
       setTimeout(() => window.__VOCAB_BRIDGE__?.showToast?.('Đã khôi phục tiến trình bài làm trước đó — tiếp tục làm bài nhé!'), 120);
     }
     state.view = 'exam';
+    state.splitRatio = 50;
     state.mobilePane = 'passage';
     state.dictTarget = null;
     state.selectedHeadingKey = null;
@@ -2437,12 +2450,28 @@
     state.timerId = setInterval(() => {
       if (!state.session || state.session.mode !== 'exam' || state.session.paused) return;
       state.session.elapsedSec += 1;
-      if (state.session.remainingSec > 0) state.session.remainingSec -= 1;
+      const liveTimer = state.session.liveRoomId ? window.LiveReadingRoom?.getActive?.()?.state?.timer : null;
+      if (liveTimer && typeof liveTimer === 'object' && Number.isFinite(Number(liveTimer.remainingSec))) {
+        if (liveTimer.paused) {
+          state.session.paused = true;
+          state.session.remainingSec = Math.max(0, Math.round(Number(liveTimer.remainingSec)));
+        } else {
+          const updatedAt = Number(liveTimer.updatedAt || 0);
+          const sinceSec = updatedAt > 0 ? Math.max(0, Math.floor((Date.now() - updatedAt) / 1000)) : 0;
+          state.session.remainingSec = Math.max(0, Math.round(Number(liveTimer.remainingSec)) - sinceSec);
+        }
+      } else if (state.session.remainingSec > 0) {
+        state.session.remainingSec -= 1;
+      }
       const el = document.getElementById('rp-timer-display');
       if (el) el.textContent = formatMinsRemaining(state.session.remainingSec);
       const exactEl = document.getElementById('rp-timer-exact');
-      if (exactEl) exactEl.textContent = formatDuration(state.session.remainingSec);
-      if (state.session.elapsedSec % 10 === 0) persistDraft();
+      if (exactEl) {
+        exactEl.textContent = state.session.studyMode === 'practice'
+          ? formatDuration(state.session.remainingSec)
+          : `(${formatDuration(state.session.remainingSec)})`;
+      }
+      if (state.session.elapsedSec % 2 === 0) persistDraft();
     }, 1000);
   }
 
@@ -2462,6 +2491,7 @@
       activePassageIdx: Number(s.activePassageIdx || 0),
       remainingSec: Number(s.remainingSec || 0),
       elapsedSec: Number(s.elapsedSec || 0),
+      paused: Boolean(s.paused),
       attemptCount: Number(s.attemptCount || 0),
       firstAttemptResult: s.firstAttemptResult || null,
       lockedCorrect: s.lockedCorrect ? { ...s.lockedCorrect } : {},
@@ -2834,6 +2864,11 @@
             title="Bật/tắt chế độ Hiện đáp án &amp; Locate cho cả lớp cùng lúc">
             ${meta.revealAnswers ? '✓ Đang hiện đáp án lớp' : 'Hiện đáp án lớp'}
           </button>
+          <button type="button" class="rp-live-chip ${meta.antiCheat !== false ? 'is-on' : ''}" id="rp-live-ac-btn"
+            onclick="ReadingPracticeApp.toggleLiveAntiCheat()"
+            title="Bật/tắt Chống gian lận (chặn Ctrl+F &amp; cảnh báo rời tab) cho học sinh trong phòng Live">
+            ${meta.antiCheat !== false ? '🛡️ Anti-Cheat: Bật' : '🛡️ Anti-Cheat: Tắt'}
+          </button>
         ` : `
           <span class="rp-live-chip is-static">${isCollab ? '✏️ Cùng làm chung' : '👁 Chỉ xem Thầy chữa'}</span>
         `}
@@ -3044,6 +3079,65 @@
         }
       }
 
+      // 6. Sync Live Shared Timer (pause/resume + exact remaining seconds, zero drift!)
+      const tm = roomData.timer;
+      if (tm && typeof tm === 'object' && Number.isFinite(Number(tm.remainingSec))) {
+        const nextPaused = Boolean(tm.paused);
+        const baseSec = Math.max(0, Math.round(Number(tm.remainingSec)));
+        const updatedAt = Number(tm.updatedAt || 0);
+        const elapsedSince = (!nextPaused && updatedAt > 0)
+          ? Math.max(0, Math.floor((Date.now() - updatedAt) / 1000))
+          : 0;
+        const syncedSec = Math.max(0, baseSec - elapsedSince);
+        const pausedChanged = Boolean(s.paused) !== nextPaused;
+        const secDiff = Math.abs(Number(s.remainingSec || 0) - syncedSec);
+        const isNewRemoteEvent = updatedAt > _lastLiveTimerTs && tm.byClientId !== window.LiveReadingRoom.getClientId();
+        if (updatedAt > _lastLiveTimerTs) _lastLiveTimerTs = updatedAt;
+
+        if (pausedChanged || secDiff >= 2 || isNewRemoteEvent) {
+          s.remainingSec = syncedSec;
+          s.paused = nextPaused;
+          if (!needsFullRerender) {
+            const el = document.getElementById('rp-timer-display');
+            if (el) el.textContent = formatMinsRemaining(s.remainingSec);
+            const exactEl = document.getElementById('rp-timer-exact');
+            if (exactEl) {
+              exactEl.textContent = s.studyMode === 'practice'
+                ? formatDuration(s.remainingSec)
+                : `(${formatDuration(s.remainingSec)})`;
+            }
+            const dot = document.querySelector('.prac-timer-pill .prac-live-dot');
+            if (dot) dot.classList.toggle('is-paused', s.paused);
+            const btn = exactEl?.closest('button.ins-hdr-timer');
+            if (btn) {
+              let tag = btn.querySelector('.ins-paused-tag');
+              if (s.paused && !tag) {
+                tag = document.createElement('span');
+                tag.className = 'ins-paused-tag';
+                tag.textContent = 'PAUSED';
+                btn.appendChild(tag);
+              } else if (!s.paused && tag) {
+                tag.remove();
+              }
+            }
+          }
+          if (isNewRemoteEvent && pausedChanged) {
+            showLiveFocusToast(nextPaused
+              ? `⏸ ${tm.by || 'Phòng Live'} đã tạm dừng đồng hồ (${formatDuration(s.remainingSec)})`
+              : `▶ ${tm.by || 'Phòng Live'} đã tiếp tục đồng hồ (${formatDuration(s.remainingSec)})`);
+          }
+        }
+      }
+
+      // 7. Sync Live Anti-Cheat setting for students (starts or stops guard live!)
+      if (!isTeacherBypass()) {
+        if (meta.antiCheat !== false && s.mode === 'exam' && !s.isNews) {
+          if (!_acGuard || !_acGuard.running) startReadingAntiCheat();
+        } else {
+          stopReadingAntiCheat();
+        }
+      }
+
       window.LiveReadingDraw?.applyRemoteState?.(roomData);
 
       if (needsFullRerender) {
@@ -3061,7 +3155,7 @@
     if (!s || !window.LiveReadingRoom) return null;
     s.liveRoomId = roomId;
     s.liveHlFilter = s.liveHlFilter || 'all';
-    stopReadingAntiCheat();
+    _lastLiveTimerTs = 0;
     const room = window.LiveReadingRoom.joinRoom({
       roomId,
       passageId: s.itemId,
@@ -3072,9 +3166,12 @@
       initialHighlights: s.highlights || {},
       initialNotes: s.notes || [],
       initialAnswers: s.answers || {},
+      initialTimer: { remainingSec: s.remainingSec, paused: !!s.paused },
       onUpdate: (roomData, changedPath) => applyLiveRoomRemoteUpdate(roomData, changedPath),
       onStatus: () => refreshLiveRoomBarInPlace()
     });
+    if (isReadingAntiCheatActive()) startReadingAntiCheat();
+    else stopReadingAntiCheat();
     renderExamWorkspace();
     return room;
   }
@@ -3209,7 +3306,12 @@
     const solSrc = curPassage.source || s.source;
     if (isReview && !s.isNews && !_loadedSolutions[solSrc]) {
       ensureSourceSolutionsLoaded(solSrc).then(() => {
-        if (state.session === s && state.session.mode === 'review') renderExamWorkspace();
+        if (state.session === s && state.session.mode === 'review') {
+          const wasResOpen = document.getElementById('rp-presubmit-modal')?.classList.contains('open')
+            && !!document.getElementById('rp-res-answer-grid');
+          renderExamWorkspace();
+          if (wasResOpen) ReadingPracticeApp.openResultModal();
+        }
       });
     }
     const isPractice = s.studyMode === 'practice';
@@ -3541,8 +3643,9 @@
       </div>
     ` : '';
 
-    // Anti-Cheat Shield Status Pill (active in solo Practice & Exam; hidden in collaborative Live Room)
-    const antiCheatPillHtml = (!isReview && !s.isNews && !s.liveRoomId) ? `
+    // Anti-Cheat Shield Status Pill (active in solo Practice/Exam AND in Live Room when Anti-Cheat is ON)
+    const liveAcOn = !s.liveRoomId || (window.LiveReadingRoom?.getActive?.()?.state?.meta?.antiCheat !== false);
+    const antiCheatPillHtml = (!isReview && !s.isNews && liveAcOn) ? `
       <span class="rp-ac-shield ${s.antiCheatStrikes > 0 ? 'is-warn' : ''}" id="rp-ac-shield"
         title="Chống gian lận đang bật: khóa Ctrl+F, khóa từ điển &amp; cảnh báo chuyển tab (tối đa 2 lần) · Cho phép Copy/Paste chuẩn CD-IELTS">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
@@ -4472,7 +4575,8 @@
       const isSubBullet = /^\s*[○◦\-–—]\s*/.test(rawPrompt);
       const cleanPrompt = rawPrompt
         .replace(/^\s*(?:[•●○▪▸◦·\-–—]\s*)+/, '')
-        .replace(/(?:…|\.{3,})\s*\.?\s*_{3,}/g, '_____');
+        .replace(/(?:…|\.{3,})\s*\.?\s*_{3,}/g, '_____')
+        .replace(/(?:…|\.{4,})\.?/g, '_____');
 
       const stem = /_{3,}/.test(cleanPrompt)
         ? esc(cleanPrompt).replace(/_{3,}/, inlineBlankHtml)
@@ -4844,7 +4948,8 @@
       const inlineBox = `<span class="ins-note-blank-wrap"><span class="ins-note-qnum ${gapCls || (isCur ? 'is-current' : '')}">${q.num}</span><input type="text" class="ins-gap-input ins-note-input ${gapCls}" value="${esc(userVal)}" ${isReadOnly ? 'readonly' : ''} aria-label="Question ${q.num}" onfocus="ReadingPracticeApp.focusQuestion('${esc(qid)}')" oninput="ReadingPracticeApp.setAnswer('${esc(qid)}', this.value, true)" autocomplete="off"></span>`;
       const cleanPrompt = String(q.prompt || '')
         .replace(/^\s*(?:[•●○▪▸◦·\-–—]\s*)+/, '')
-        .replace(/(?:…|\.{3,})\s*\.?\s*_{3,}/g, '_____');
+        .replace(/(?:…|\.{3,})\s*\.?\s*_{3,}/g, '_____')
+        .replace(/(?:…|\.{4,})\.?/g, '_____');
       const stem = /_{3,}/.test(cleanPrompt) ? esc(cleanPrompt).replace(/_{3,}/, inlineBox) : `${esc(cleanPrompt)} ${inlineBox}`;
       const correctDisplay = Array.isArray(q.answer) ? q.answer[0] : q.answer;
       return `
@@ -5263,6 +5368,13 @@
             this.copySelectionText();
           }
         }
+      });
+
+      window.addEventListener('beforeunload', () => {
+        if (state.session && state.session.mode === 'exam' && !state.session.liveRoomId) persistDraft();
+      });
+      window.addEventListener('pagehide', () => {
+        if (state.session && state.session.mode === 'exam' && !state.session.liveRoomId) persistDraft();
       });
 
       document.addEventListener('copy', (e) => {
@@ -5808,7 +5920,20 @@
 
     togglePauseTimer() {
       if (!state.session || state.session.mode !== 'exam') return;
+      const inLive = Boolean(state.session.liveRoomId && window.LiveReadingRoom?.isActive?.());
+      if (inLive && !window.LiveReadingRoom.canLocalUserEdit()) {
+        toast('Phòng đang ở chế độ Chỉ xem Thầy chữa — đồng hồ đồng bộ theo Giáo viên.');
+        return;
+      }
       state.session.paused = !state.session.paused;
+      if (inLive) {
+        window.LiveReadingRoom.pushTimer({
+          remainingSec: state.session.remainingSec,
+          paused: state.session.paused
+        });
+      } else {
+        persistDraft();
+      }
       renderExamWorkspace();
     },
 
@@ -6066,6 +6191,10 @@
       if (!modal) return;
       if (!ev || ev.target === modal) {
         modal.classList.remove('open');
+        const cardEl = modal.querySelector('.rp-presubmit-card');
+        if (cardEl) {
+          cardEl.classList.remove('is-single-sheet', 'is-full-sheet');
+        }
         if (state.session?.endedEarly) {
           this.finishExitToHub();
         }
@@ -6196,7 +6325,16 @@
       const modal = document.getElementById('rp-presubmit-modal');
       const body = document.getElementById('rp-presubmit-body');
       if (!modal || !body) return;
-      modal.querySelector('.rp-presubmit-card')?.classList.add('is-result-view');
+      const cardEl = modal.querySelector('.rp-presubmit-card');
+      const rowCount = (report.rows || []).length;
+      const isFullSheet = rowCount > 16;
+      const cols = isFullSheet ? 4 : 2;
+      const rowsPerCol = Math.max(1, Math.ceil(rowCount / cols));
+      if (cardEl) {
+        cardEl.classList.add('is-result-view');
+        cardEl.classList.toggle('is-single-sheet', !isFullSheet);
+        cardEl.classList.toggle('is-full-sheet', isFullSheet);
+      }
 
       const titleEl = document.getElementById('rp-presubmit-title');
       const pct = report.total > 0 ? Math.round((report.score / report.total) * 100) : 0;
@@ -6227,8 +6365,7 @@
         `;
       }).join('');
 
-      const rowCount = (report.rows || []).length;
-      const gridColsCls = rowCount > 20 ? 'is-cols-5' : (rowCount >= 9 ? 'is-cols-4' : 'is-cols-3');
+      const gridColsCls = `is-vflow is-cols-${cols}`;
 
       const noteHtml = report.isMastered
         ? `<div class="rp-res-note">Xuất sắc! Bạn đã hoàn thành đúng <strong>100%</strong>. Bấm <strong>Xem giải &amp; Locate</strong> để xem đáp án chi tiết, dịch song ngữ và tra từ.</div>`
@@ -6273,9 +6410,9 @@
             <strong class="rp-res-kpi-val tabular">${Number(report.band || 0).toFixed(1)}</strong>
             <span class="rp-res-kpi-sub">Band IELTS Reading</span>
           </div>
-          <div class="rp-res-kpi">
+          <div class="rp-res-kpi is-status ${report.isMastered ? 'is-ok' : 'is-warn'}">
             <span class="rp-res-kpi-lbl">Trạng thái</span>
-            <strong class="rp-res-kpi-val tabular" style="font-size:18px;padding-top:4px;color:${report.isMastered ? '#15803d' : '#b91c1c'};">${report.isMastered ? '✓ Đạt 100%' : `Còn ${wrongCnt} câu`}</strong>
+            <strong class="rp-res-kpi-val tabular">${report.isMastered ? '✓ Đạt 100%' : `Còn ${wrongCnt} câu`}</strong>
             <span class="rp-res-kpi-sub">${report.isMastered ? 'Đã mở Solution' : 'Đúng 100% mới mở giải'}</span>
           </div>
         </div>
@@ -6288,7 +6425,8 @@
               <span class="rp-res-leg-bad">✕ Sai (${wrongCnt})</span>
             </span>
           </div>
-          <div class="rp-res-grid ${gridColsCls}" id="rp-res-answer-grid">
+          <div class="rp-res-progress-track"><div class="rp-res-progress-fill" style="width:${pct}%"></div></div>
+          <div class="rp-res-grid ${gridColsCls}" id="rp-res-answer-grid" style="--res-rows:${rowsPerCol};">
             ${rowsHtml}
           </div>
         </div>
@@ -6947,6 +7085,15 @@
         this.openLiveShareModal();
       }
       toast(perm === 'watch' ? 'Đã chuyển sang: Chỉ xem Thầy chữa (Viewer).' : 'Đã chuyển sang: Cùng làm chung (Editor).');
+    },
+
+    toggleLiveAntiCheat(forceVal) {
+      const live = window.LiveReadingRoom?.getActive?.();
+      if (!live || !live.isHost) return;
+      const next = typeof forceVal === 'boolean' ? forceVal : !(live.state?.meta?.antiCheat !== false);
+      window.LiveReadingRoom.patchMeta({ antiCheat: next });
+      refreshLiveRoomBarInPlace();
+      toast(next ? '🛡️ Đã BẬT Anti-Cheat cho học sinh trong phòng Live!' : 'Đã TẮT Anti-Cheat trong phòng Live.');
     },
 
     toggleLiveSyncAnswers(forceVal) {

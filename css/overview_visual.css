@@ -1288,3 +1288,156 @@ html[data-theme="dark"] .ins-q-table td.ins-table-col-key {
     transform: none !important;
   }
 }
+
+/* ==========================================================================
+   READING RESULT PREVIEW MODAL — BALANCED IELTS ANSWER SHEET POLISH
+   ========================================================================== */
+.rp-presubmit-card.is-result-view.is-single-sheet {
+  max-width: 720px;
+  width: min(720px, 94vw);
+}
+
+.rp-presubmit-card.is-result-view.is-full-sheet {
+  max-width: 920px;
+  width: min(920px, 95vw);
+}
+
+.rp-presubmit-card.is-result-view .rp-res-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+  align-items: stretch;
+}
+
+.rp-presubmit-card.is-result-view .rp-res-kpi {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 11px 14px;
+  border-radius: 12px;
+  gap: 3px;
+}
+
+.rp-presubmit-card.is-result-view .rp-res-kpi.is-status.is-ok {
+  border-color: color-mix(in srgb, #15803d 28%, var(--border));
+  background: color-mix(in srgb, #15803d 6%, var(--surface-panel, #ffffff));
+}
+
+.rp-presubmit-card.is-result-view .rp-res-kpi.is-status.is-warn {
+  border-color: color-mix(in srgb, #b91c1c 24%, var(--border));
+  background: color-mix(in srgb, #b91c1c 4%, var(--surface-panel, #ffffff));
+}
+
+.rp-presubmit-card.is-result-view .rp-res-kpi-val {
+  font-size: 22px;
+  line-height: 1.15;
+  font-weight: 850;
+  padding-top: 0;
+}
+
+.rp-presubmit-card.is-result-view .rp-res-kpi.is-status.is-ok .rp-res-kpi-val {
+  color: #15803d;
+}
+
+.rp-presubmit-card.is-result-view .rp-res-kpi.is-status.is-warn .rp-res-kpi-val {
+  color: #b91c1c;
+}
+
+html[data-theme="dark"] .rp-presubmit-card.is-result-view .rp-res-kpi.is-status.is-ok .rp-res-kpi-val {
+  color: #6ee7b7;
+}
+
+html[data-theme="dark"] .rp-presubmit-card.is-result-view .rp-res-kpi.is-status.is-warn .rp-res-kpi-val {
+  color: #fca5a5;
+}
+
+.rp-presubmit-card.is-result-view .rp-res-sheet {
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.rp-presubmit-card.is-result-view .rp-res-sheet-head {
+  padding: 8px 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.rp-res-progress-track {
+  height: 3px;
+  width: 100%;
+  background: rgba(44, 52, 46, 0.08);
+  overflow: hidden;
+}
+
+html[data-theme="dark"] .rp-res-progress-track {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.rp-res-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #2d7a4f, #49a870);
+  border-radius: 0 999px 999px 0;
+  transition: width 240ms var(--ov-ease-out);
+}
+
+.rp-res-grid.is-vflow {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(var(--res-rows, 7), minmax(0, 1fr));
+  padding: 10px 12px;
+}
+
+.rp-res-grid.is-vflow.is-cols-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px 10px;
+}
+
+.rp-res-grid.is-vflow.is-cols-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px 8px;
+}
+
+.rp-presubmit-card.is-result-view .rp-res-grid.is-vflow .rp-res-row {
+  min-height: 36px;
+  padding: 6px 10px;
+  gap: 8px;
+  border-radius: 9px;
+  font-size: 12.8px;
+  align-items: center;
+}
+
+.rp-presubmit-card.is-result-view .rp-res-grid.is-vflow .rp-res-ans {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rp-presubmit-card.is-result-view .rp-res-foot {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  .rp-res-grid.is-vflow,
+  .rp-res-grid.is-vflow.is-cols-2,
+  .rp-res-grid.is-vflow.is-cols-4 {
+    grid-auto-flow: row;
+    grid-template-rows: none;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 420px) {
+  .rp-res-grid.is-vflow,
+  .rp-res-grid.is-vflow.is-cols-2,
+  .rp-res-grid.is-vflow.is-cols-4 {
+    grid-template-columns: 1fr;
+  }
+}
