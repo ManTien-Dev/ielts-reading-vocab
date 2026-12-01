@@ -1,6 +1,6 @@
 # Totoro IELTS Master — Live Multi-Chat Handoff Board (`AGENT_SYNC.md`)
 
-> **Last updated:** 2026-12-01 12:55 (+07) | **Current `origin/main` HEAD:** `9b327e6`
+> **Last updated:** 2026-12-01 13:03 (+07) | **Current `origin/main` HEAD:** `1c56ee3`
 > Keep this file short & up to date (2–3 lines per push). Always check `git status -s` alongside this board.
 
 ---
@@ -26,6 +26,8 @@
 ---
 
 ## 3. Handoff Log (Newest First — Keep Last ~15 Entries)
+
+- **2026-12-01 13:03 — Track D (`a046d3d7`):** Pushed `1c56ee3` — **Declutter Writing Practice Header & Post-Grade Bar + 1-Click `↻ Viết lại` + Task 2 46/54 Parity** (`js/writing_studio.js`, `index.html?v=20261201v60`). Removed `Hiện khung gõ gốc` / `Mở bảng xem chi tiết` banner above V5 report, removed redundant header word-count pill & `Chấm nhanh` button, turned post-submit Practice header CTA into `↻ Viết lại` (`retryCurrentPracticePrompt()`), and unified Task 2 History Review to exact `46% / 54%` split.
 
 - **2026-12-01 12:55 — Track D (`a046d3d7`):** Pushed `9b327e6` — **Unified 46/54 History Review Layout Matching Practice Room** (`js/writing_studio.js`, `index.html?v=20261201v59`). Replaced compact thumbnail (`renderTask1VisualHtml(..., true)`) with full-size `.wt1-room-chart-card` (`false` + zoom button), matched exact `46% / 54%` full-viewport independent-scroll split panes, and removed duplicate 2nd-row criteria pills from the review header (both in-app and in `openHistoryReviewInNewTab`).
 
