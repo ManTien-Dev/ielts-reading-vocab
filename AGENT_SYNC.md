@@ -1,6 +1,6 @@
 # Totoro IELTS Master — Live Multi-Chat Handoff Board (`AGENT_SYNC.md`)
 
-> **Last updated:** 2026-12-01 14:21 (+07) | **Current `origin/main` HEAD:** `839d5bc`
+> **Last updated:** 2026-12-01 16:40 (+07) | **Current `origin/main` HEAD:** `1f4aa45`
 > Keep this file short & up to date (2–3 lines per push). Always check `git status -s` alongside this board.
 
 ---
@@ -11,8 +11,8 @@
 | :--- | :--- | :--- | :--- | :--- |
 | **Track A** (Reading / Live / GAS) | `06a27512-53c3-4162-8a04-dae4f79889f7` | `8842dbe` (Live Reading draw/laser), `74b7a91` (Passage Copy) | `sync/google_apps_script.gs` (auto-sync 2 Google Sheet training data tabs for all students) | Do NOT revert `js/reading_practice.js` (already cleanly at `8842dbe`). |
 | **Track B** (Speaking 3D / Live Audio) | `be863234-3eed-4381-9e64-9577a43f4891` | `07477d4` (3D Pro Studio V3, VAD, DSP), `0e4e450` (Gemini Live WS) | None (clean) | Uses `/api/examiner-turn` & `/api/gemini-live-token` with `classId` routing. |
-| **Track C** (RBAC / History / Key Isolation) | `db6cdfbf-a44c-4cac-9061-e8431da8dc8b` | `ab599a5` (Per-class key isolation), `85ed9a4` (4-skill history), `b43543e` (AccessPolicy) | `index.html`, `js/core/LazyDataLoader.js` (lazy bundle refactor) | Please bump `js/ielts_coach_ui.js?v=20261201v65` in `LazyDataLoader.js` `grader` bundle when pushing. |
-| **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `839d5bc` (**V6 Unlocked 3-Tab Coach UI** + Task 2 TR/CC Logic-first priority + Frozen May 2023 Rubric) | None (clean) | Left `index.html`/`LazyDataLoader.js` untouched for Track C; 18/18 unit tests PASS. |
+| **Track C** (RBAC / History / Key Isolation) | `db6cdfbf-a44c-4cac-9061-e8431da8dc8b` | `34995d6` (LazyDataLoader boot perf) | `js/totoro_ui.js`, `css/overview_visual.css` | Track D bumped `?v=20261201v66` for writing/coach assets in `LazyDataLoader.js` + `?v=20261201b` in `index.html`. |
+| **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `1f4aa45` (**Task 2 32/68 Split Parity + 6px Divider + Flat Right Sheet** + V6 Coach UI) | None (clean) | 18/18 unit tests PASS; Task 2 unified to 32/68 across Practice Room & Preview/New Tab; Task 1 stays 46/54. |
 
 ---
 
@@ -26,6 +26,8 @@
 ---
 
 ## 3. Handoff Log (Newest First — Keep Last ~15 Entries)
+
+- **2026-12-01 16:40 — Track D (`a046d3d7`):** Pushed `1f4aa45` — **Task 2 32/68 Split Parity + Ultra-Thin 6px Divider + Flattened Right-Pane Sheet** (`css/writing.css`, `js/writing_studio.js`, `js/ielts_coach_ui.js`, plus cache-bust `?v=20261201v66` in `LazyDataLoader.js` & `index.html`). Unified Task 2 left/right split to `32% / 68%` across Practice Room (typing + post-submit), History Review modal, and New-Tab popout (Task 1 stays `46% / 54%` for visual charts); tightened center divider/gap from `22px` down to `6px`; stripped redundant nested borders/padding so right pane renders as ONE clean flat Washi sheet (both editor and `.ig-report`); also cleared stale V1 `capsApplied` alert once V2 re-grade completes. 18/18 unit tests PASS.
 
 - **2026-12-01 14:21 — Track D (`a046d3d7`):** Pushed `839d5bc` — **V6 Unlocked 3-Tab Coach UI Redesign + Task 2 TR/CC Logic-First Priority** (`js/ielts_coach_ui.js`, `functions/api/grade-ielts.js`). Redesigned Coach UI into 3 distinct, always-unlocked tabs: (1) `1. Sửa lỗi` with category filter pills (`Tất cả`, `Logic & Ý`, `Ngữ pháp & Dấu câu`, `Từ vựng`) + 3-tier Socratic Popovers; (2) `2. Nâng cấp 7.5+` as editorial Before→After Upgrade Cards with 1-click `+ Áp dụng vào Bản 2` & custom input (removed duplicate bottom `Từ vựng` tab); (3) `3. So sánh V1 ↔ V2` defaulting to 2-column side-by-side diff (`.ig-v1-del` / `.ig-v2-add`) + V2 re-grade CTA. Prioritized 1–2 Task 2 `TR/CC` `flow` items at top of `errors[]` without altering frozen May 2023 scoring thresholds. Left `index.html`/`LazyDataLoader.js` untouched for Track C (bump `ielts_coach_ui.js?v=20261201v65` in `grader` bundle). 18/18 unit tests PASS.
 
