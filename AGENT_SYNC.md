@@ -1,6 +1,6 @@
 # Totoro IELTS Master — Live Multi-Chat Handoff Board (`AGENT_SYNC.md`)
 
-> **Last updated:** 2026-12-01 12:52 (+07) | **Current `origin/main` HEAD:** `dc72600`
+> **Last updated:** 2026-12-01 12:55 (+07) | **Current `origin/main` HEAD:** `9b327e6`
 > Keep this file short & up to date (2–3 lines per push). Always check `git status -s` alongside this board.
 
 ---
@@ -26,6 +26,8 @@
 ---
 
 ## 3. Handoff Log (Newest First — Keep Last ~15 Entries)
+
+- **2026-12-01 12:55 — Track D (`a046d3d7`):** Pushed `9b327e6` — **Unified 46/54 History Review Layout Matching Practice Room** (`js/writing_studio.js`, `index.html?v=20261201v59`). Replaced compact thumbnail (`renderTask1VisualHtml(..., true)`) with full-size `.wt1-room-chart-card` (`false` + zoom button), matched exact `46% / 54%` full-viewport independent-scroll split panes, and removed duplicate 2nd-row criteria pills from the review header (both in-app and in `openHistoryReviewInNewTab`).
 
 - **2026-12-01 12:52 — Track D (`a046d3d7`):** Pushed in `dc72600` — **Task 2 Parity & Totoro Washi 2-Tab Study Drawer** (`js/writing_studio.js`, `css/writing.css`, `index.html?v=20261201v58`). Removed Task 2 spoilers (`Gợi ý & Từ vựng` tab + post-grade `Tham khảo Flow & Paraphrase`), kept strictly 2 Totoro Washi segmented-pill tabs (`Dàn ý` · `Tự kiểm tra`) with crisp inline SVG icons for both Task 1 & Task 2, and upgraded Task 2 History Review to the same full-screen 2-column split layout as Task 1 (+ `↗ Mở tab mới`).
 
