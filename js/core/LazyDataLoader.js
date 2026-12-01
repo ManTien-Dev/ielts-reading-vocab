@@ -160,7 +160,7 @@
       styles: [],
       deps: [],
       scripts: [
-        'js/ielts_coach_ui.js?v=20261201v67',
+        'js/ielts_coach_ui.js?v=20261201v81',
         'js/ielts_grader.js?v=20261201v64',
       ],
     },
@@ -194,16 +194,16 @@
       ],
     },
     writing: {
-      styles: ['css/writing.css?v=20261201v67'],
+      styles: ['css/writing.css?v=20261201v68'],
       deps: ['grader'],
       scripts: [
         'data/writing_task2_public.js?v=20261128n',
         'data/writing_task1_data.js?v=20261128g',
-        'js/writing_studio.js?v=20261201v67',
+        'js/writing_studio.js?v=20261201v81',
       ],
     },
     speaking: {
-      styles: ['css/speaking.css?v=20261129a'],
+      styles: ['css/speaking.css?v=20261201v68'],
       deps: ['grader'],
       scripts: [
         'data/speaking_part13_data.js?v=20261128q',
@@ -211,11 +211,11 @@
         'js/speaking_vad_engine.js?v=20261128l',
         'js/speaking_gemini_live.js?v=20261129b',
         'js/speaking_examiner_cinema.js?v=20261129a',
-        'js/speaking_studio.js?v=20261201ov2',
+        'js/speaking_studio.js?v=20261201v68',
       ],
     },
     teacher: {
-      styles: ['css/teacher_studio.css?v=20261127e'],
+      styles: ['css/teacher_studio.css?v=20261201v68'],
       deps: [],
       scripts: [
         'js/teacher_studio.js?v=20261201a',

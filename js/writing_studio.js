@@ -1237,7 +1237,7 @@
                     <stop offset="0%" stop-color="#243128"/><stop offset="75%" stop-color="#18221B"/><stop offset="100%" stop-color="#101812"/>
                   </radialGradient>
                   <linearGradient id="wsChronoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stop-color="#C89B54"/><stop offset="48%" stop-color="#4E8A5B"/><stop offset="100%" stop-color="#275D38"/>
+                    <stop offset="0%" style="stop-color:var(--streak)"/><stop offset="48%" style="stop-color:var(--accent)"/><stop offset="100%" style="stop-color:var(--accent-hover)"/>
                   </linearGradient>
                 </defs>
                 <rect x="74" y="1.5" width="12" height="5" rx="2" fill="url(#wsGoldTrim)" opacity="0.92"/>
@@ -1316,12 +1316,14 @@
           </div>
         </aside>
 
+        <div class="study-col-resizer" data-resizer="left" role="separator" aria-orientation="vertical" aria-label="Kéo để chỉnh độ rộng cột trái và Flashcard" tabindex="0" title="Kéo qua lại để chỉnh độ rộng · Nhấn đúp để đặt lại"><span class="study-col-resizer-grip" aria-hidden="true"></span></div>
+
         <!-- CENTER COLUMN: EXACT READING 3D FLASHCARD + STACKED GHOST CARDS + CONTROLS -->
         <div class="study-center-col">
           <div class="fc-scene" id="ws-fc-scene" onclick="WritingStudio.flipCard()">
             <div class="deck-ghost-2" aria-hidden="true"></div>
             <div class="deck-ghost-1" aria-hidden="true"></div>
-            <div class="fc-motion-wrap">
+            <div class="fc-motion-wrap" id="ws-fc-motion-wrap">
               <div class="card-progress-bar">
                 <div class="card-progress-fill" style="width:${pctCard}%;"></div>
               </div>
@@ -1495,6 +1497,8 @@
           <div class="keyboard-hint">Phím tắt: <strong>Space</strong> Lật thẻ · <strong>← / →</strong> Chuyển thẻ · <strong>1 / 2 / 3</strong> Chấm điểm · <strong>R</strong> Nghe lại</div>
         </div>
 
+        <div class="study-col-resizer" data-resizer="right" role="separator" aria-orientation="vertical" aria-label="Kéo để chỉnh độ rộng Flashcard và cột phải" tabindex="0" title="Kéo qua lại để chỉnh độ rộng · Nhấn đúp để đặt lại"><span class="study-col-resizer-grip" aria-hidden="true"></span></div>
+
         <!-- RIGHT DECK: Donut Progress Widget + Unified Card Playlist -->
         <aside class="study-deck study-deck-right" aria-label="Tiến độ và danh sách thẻ">
           <div class="deck-widget widget-theme-teal ink-brackets has-stamp" id="ws-widget-progress">
@@ -1527,7 +1531,7 @@
                 <svg class="tot-donut-svg" viewBox="0 0 80 80" aria-hidden="true">
                   <defs>
                     <linearGradient id="wsDonutOkGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                      <stop offset="0%" stop-color="#3F8E59"/><stop offset="100%" stop-color="#22683E"/>
+                      <stop offset="0%" style="stop-color:var(--accent-2)"/><stop offset="100%" style="stop-color:var(--accent)"/>
                     </linearGradient>
                   </defs>
                   <circle cx="40" cy="40" r="37.5" fill="none" stroke="var(--border-strong)" stroke-width="1.2" stroke-dasharray="1.5 4.2" opacity=".75"/>
@@ -1611,6 +1615,12 @@
     syncLiveWidgets();
     ensureCooldownTicker();
     if (isTaskMode) ensureTaskIdleTicker();
+    window.TotoroStudySplitters?.wireStage(root.querySelector('.study-stage-row'));
+    window.TotoroStudySwipe?.wireScene(document.getElementById('ws-fc-scene'), {
+      motionWrap: document.getElementById('ws-fc-motion-wrap'),
+      onPrev: () => stepCard(-1),
+      onNext: () => stepCard(1)
+    });
   }
 
   function ensureCooldownTicker() {
@@ -1684,6 +1694,7 @@
     autoSpeakFrontCard(getVisibleCards(mod)[state.cardIdx]);
   }
   function flipCard() {
+    if (window.TotoroStudySwipe?.isClickSuppressed?.()) return;
     const mod = getActiveMod();
     const card = getVisibleCards(mod)[state.cardIdx];
     const isAnyFlow = card?.kind === 'flow' || card?.kind === 'branch_flow';
@@ -5731,8 +5742,15 @@
           <div style="white-space:pre-wrap;font-size:13.6px;line-height:1.72;color:var(--ink);">${esc(essay)}</div>
         </div>
       `;
+    const promptTextVal = isTask1 ? (p.prompt || p.title || '') : (p.prompt || '');
+    const task1ChartHtmlVal = isTask1 && (p.imageUrl || p.chartData) ? renderTask1VisualHtml(p, false) : '';
     const reportHtml = hasInteractiveReport
-      ? window.IeltsGrader.renderExaminerReportHtml(report, { title: isTask1 ? 'Kết quả chấm IELTS Writing Task 1' : 'Kết quả chấm IELTS Writing Task 2' })
+      ? window.IeltsGrader.renderExaminerReportHtml(report, {
+          title: isTask1 ? 'Kết quả chấm IELTS Writing Task 1' : 'Kết quả chấm IELTS Writing Task 2',
+          promptText: promptTextVal,
+          task1Id: isTask1 ? (p.id || '') : '',
+          task1ChartHtml: task1ChartHtmlVal,
+        })
       : `<div class="ws-ins-res-title">Đã nộp bài (${wc} words · Band ${finalBand.toFixed(1)})</div>`;
     activePracRef.lastResultHtml = submittedEssayBannerHtml + reportHtml + guideHtml;
 
@@ -5740,6 +5758,22 @@
       const edWrap = document.getElementById('ws-ins-editor-wrap');
       if (edWrap && hasInteractiveReport) {
         edWrap.style.display = 'none';
+      }
+      if (hasInteractiveReport) {
+        const splitEl = document.getElementById('ws-ins-split');
+        if (splitEl) {
+          splitEl.classList.add('is-prompt-collapsed');
+          splitEl.style.padding = '0';
+        }
+        const tBtn = document.getElementById('ws-prac-toggle-prompt');
+        if (tBtn) tBtn.style.display = 'none';
+        const rightPane = document.getElementById('ws-ins-right');
+        if (rightPane) {
+          rightPane.style.padding = '0';
+          rightPane.style.border = 'none';
+          rightPane.style.borderRadius = '0';
+          rightPane.style.background = 'var(--bg, #f3f1ea)';
+        }
       }
       const curBox = document.getElementById('ws-prac-result');
       if (curBox) {
@@ -5939,21 +5973,26 @@
     const isRevT1 = Boolean(t1Obj);
     const revBounds = getSplitBounds(isRevT1);
     const revRatio = getSavedSplitRatio(isRevT1);
-    const hasLeftPrompt = Boolean(t1Obj || (!h.isFull && h.prompt));
-    const promptBlockHtml = t1Obj
-      ? `
-        <aside id="rev-left" class="rev-left" style="flex:0 0 ${revRatio}%;">
-          <div class="rev-lbl">Part 1 · ${esc(t1Obj.source || h.type || 'Academic Task 1')}</div>
-          <p class="rev-prompt">${esc(t1Obj.prompt || h.prompt || '')}</p>
-          <div class="rev-visual">${renderTask1VisualHtml(t1Obj, false)}</div>
-        </aside>`
-      : (!h.isFull && h.prompt
-        ? `<aside id="rev-left" class="rev-left" style="flex:0 0 ${revRatio}%;"><div class="rev-lbl">Part 2 · ${esc(h.type || 'Academic Task 2')}</div><p class="rev-prompt">${esc(h.prompt)}</p></aside>`
-        : '');
+    const useV8FullScreen = Boolean(!h.isFull && h.report);
+    const hasLeftPrompt = Boolean(!useV8FullScreen && (t1Obj || (!h.isFull && h.prompt)));
+    const revPromptText = t1Obj ? (t1Obj.prompt || h.prompt || '') : (h.prompt || '');
+    const revChartHtml = t1Obj && (t1Obj.imageUrl || t1Obj.chartData) ? renderTask1VisualHtml(t1Obj, false) : '';
+    const promptBlockHtml = !hasLeftPrompt
+      ? ''
+      : (t1Obj
+        ? `
+          <aside id="rev-left" class="rev-left" style="flex:0 0 ${revRatio}%;">
+            <div class="rev-lbl">Part 1 · ${esc(t1Obj.source || h.type || 'Academic Task 1')}</div>
+            <p class="rev-prompt">${esc(t1Obj.prompt || h.prompt || '')}</p>
+            <div class="rev-visual">${revChartHtml}</div>
+          </aside>`
+        : `<aside id="rev-left" class="rev-left" style="flex:0 0 ${revRatio}%;"><div class="rev-lbl">Part 2 · ${esc(h.type || 'Academic Task 2')}</div><p class="rev-prompt">${esc(h.prompt)}</p></aside>`);
 
     const payloadJson = JSON.stringify({
       isFull: Boolean(h.isFull),
       isTask1: Boolean(h.isTask1),
+      promptText: revPromptText,
+      task1ChartHtml: revChartHtml,
       essay: h.essay || '',
       essay1: h.essay1 || '',
       essay2: h.essay2 || '',
@@ -6018,14 +6057,14 @@
       <button type="button" class="rev-btn" onclick="window.close()">${WS_UI_SVG.close}<span>Đóng tab</span></button>
     </div>
   </header>
-  <main class="rev-main">
+  <main class="rev-main" style="${useV8FullScreen ? 'padding:0;' : ''}">
     <div class="rev-split" id="rev-split">
       ${promptBlockHtml}
       ${hasLeftPrompt ? `<div class="rev-resizer" id="rev-resizer" role="separator" aria-orientation="vertical" aria-label="Kéo để chỉnh tỉ lệ khung đề và bài chấm" aria-valuemin="${revBounds.min}" aria-valuemax="${revBounds.max}" aria-valuenow="${Math.round(revRatio)}" tabindex="0" title="Kéo qua lại · Nhấp đúp để đặt lại tỉ lệ chuẩn"><span class="rev-resizer-bar" aria-hidden="true"></span></div>` : ''}
-      <section class="rev-right" id="rev-mount"></section>
+      <section class="rev-right" id="rev-mount" style="${useV8FullScreen ? 'border:none;border-radius:0;background:var(--bg);' : ''}"></section>
     </div>
   </main>
-  <script src="js/ielts_coach_ui.js?v=20261201v67"><\/script>
+  <script src="js/ielts_coach_ui.js?v=20261201v81"><\/script>
   <script src="js/ielts_grader.js?v=20261201v64"><\/script>
   <script>
     (function(){
@@ -6042,7 +6081,11 @@
           else if (data.essay2) html += '<div class="rev-plain">' + escHtml(data.essay2) + '</div>';
           mount.innerHTML = html;
         } else if (data.report && render) {
-          mount.innerHTML = render(data.report, { title: data.isTask1 ? 'Kết quả chấm IELTS Writing Task 1' : 'Kết quả chấm IELTS Writing Task 2' });
+          mount.innerHTML = render(data.report, {
+            title: data.isTask1 ? 'Kết quả chấm IELTS Writing Task 1' : 'Kết quả chấm IELTS Writing Task 2',
+            promptText: data.promptText || '',
+            task1ChartHtml: data.task1ChartHtml || ''
+          });
         } else {
           mount.innerHTML = '<div class="rev-plain">' + escHtml(data.essay || 'Chưa có nội dung bài viết.') + '</div>';
         }
@@ -6120,7 +6163,10 @@
     const isRevT1 = Boolean(t1Obj);
     const revBounds = getSplitBounds(isRevT1);
     const revRatio = getSavedSplitRatio(isRevT1);
-    const hasLeftPrompt = Boolean(!h.isFull && (t1Obj || h.prompt));
+    const useV8FullScreen = Boolean(!h.isFull && h.report && hasRender);
+    const hasLeftPrompt = Boolean(!useV8FullScreen && !h.isFull && (t1Obj || h.prompt));
+    const revPromptText = t1Obj ? (t1Obj.prompt || h.prompt || '') : (h.prompt || '');
+    const revChartHtml = t1Obj && (t1Obj.imageUrl || t1Obj.chartData) ? renderTask1VisualHtml(t1Obj, false) : '';
 
     let bodyHtml = '';
     let hasInteractiveReport = false;
@@ -6134,7 +6180,7 @@
               <span class="ws-pill ok tabular">${h.b1 ? `Band ${Number(h.b1).toFixed(1)} · ` : ''}${h.wc1 || 0} words</span>
             </div>
             ${h.report1 && hasRender
-              ? window.IeltsGrader.renderExaminerReportHtml(h.report1, { title: 'Nhận xét AI · Part 1' })
+              ? window.IeltsGrader.renderExaminerReportHtml(h.report1, { title: 'Nhận xét AI · Part 1', promptText: h.part1Title || '' })
               : `<div style="white-space:pre-wrap;font-family:Georgia,serif;font-size:15.5px;line-height:1.85;color:var(--ink);">${h.essay1 ? esc(h.essay1) : '<em style="color:var(--ink-3);">Chưa lưu nội dung bài viết (lượt nộp cũ).</em>'}</div>`}
           </div>
           <div style="padding:16px 18px;border-radius:14px;border:1px solid var(--border);background:var(--surface);">
@@ -6142,15 +6188,19 @@
               <strong>Part 2 · Academic Task 2</strong>
               <span class="ws-pill ok tabular">${h.b2 ? `Band ${Number(h.b2).toFixed(1)} · ` : ''}${h.wc2 || 0} words</span>
             </div>
-            ${h.part2Prompt ? `<div style="font-size:13.5px;color:var(--ink-2);margin-bottom:10px;">${esc(h.part2Prompt)}</div>` : ''}
             ${h.report2 && hasRender
-              ? window.IeltsGrader.renderExaminerReportHtml(h.report2, { title: 'Nhận xét AI · Part 2' })
+              ? window.IeltsGrader.renderExaminerReportHtml(h.report2, { title: 'Nhận xét AI · Part 2', promptText: h.part2Prompt || '' })
               : `<div style="white-space:pre-wrap;font-family:Georgia,serif;font-size:15.5px;line-height:1.85;color:var(--ink);">${h.essay2 ? esc(h.essay2) : '<em style="color:var(--ink-3);">Chưa lưu nội dung bài viết (lượt nộp cũ).</em>'}</div>`}
           </div>
         </div>`;
     } else {
       const reportRendered = h.report && hasRender
-        ? window.IeltsGrader.renderExaminerReportHtml(h.report, { title: h.isTask1 ? 'Kết quả chấm IELTS Writing Task 1' : 'Kết quả chấm IELTS Writing Task 2' })
+        ? window.IeltsGrader.renderExaminerReportHtml(h.report, {
+            title: h.isTask1 ? 'Kết quả chấm IELTS Writing Task 1' : 'Kết quả chấm IELTS Writing Task 2',
+            promptText: revPromptText,
+            task1Id: t1Obj ? (t1Obj.id || '') : '',
+            task1ChartHtml: revChartHtml,
+          })
         : '';
       hasInteractiveReport = Boolean(reportRendered);
       const fallbackPlainEssay = !reportRendered
@@ -6161,51 +6211,55 @@
           </div>`
         : '';
 
-      const leftPaneHtml = t1Obj
-        ? `
-          <aside id="ws-rev-left" class="ws-ins-left ws-rev-left" style="flex:0 0 ${revRatio}%;">
-            <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;padding-bottom:7px;border-bottom:1px dashed var(--border);font-size:12px;color:var(--ink-2);">
-              <strong style="padding:2px 8px;border-radius:6px;background:rgba(47,107,74,0.11);color:var(--accent);font-size:11.5px;">Part 1</strong>
-              <span>${esc(t1Obj.source || h.type || 'Academic Task 1')}</span>
-            </div>
-            <p class="ws-ins-lead" style="margin-bottom:8px;">Summarise the visual information below:</p>
-            <div class="ws-ins-prompt-text" style="margin-bottom:12px;">${esc(t1Obj.prompt || h.prompt || '')}</div>
-            ${(t1Obj.imageUrl || t1Obj.chartData) ? `
-              <div class="wt1-room-chart-card">
-                <div class="wt1-room-chart-head">
-                  <strong>${t1Obj.source ? `${esc(t1Obj.source)} · ` : ''}${esc(t1Obj.type || 'Task 1')} · ${esc(t1Obj.title || '')}</strong>
-                  <button type="button" class="ws-ins-plan-btn" onclick="WritingStudio.openTask1ChartZoom('${esc(t1Obj.id)}')">${WS_UI_SVG.zoomIn}<span>Phóng to biểu đồ</span></button>
-                </div>
-                ${renderTask1VisualHtml(t1Obj, false)}
+      if (useV8FullScreen) {
+        bodyHtml = `<div id="ws-rev-v8-full" style="height:100%;overflow-y:auto;scrollbar-gutter:stable;overscroll-behavior:contain;">${reportRendered}</div>`;
+      } else {
+        const leftPaneHtml = t1Obj
+          ? `
+            <aside id="ws-rev-left" class="ws-ins-left ws-rev-left" style="flex:0 0 ${revRatio}%;">
+              <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;padding-bottom:7px;border-bottom:1px dashed var(--border);font-size:12px;color:var(--ink-2);">
+                <strong style="padding:2px 8px;border-radius:6px;background:rgba(47,107,74,0.11);color:var(--accent);font-size:11.5px;">Part 1</strong>
+                <span>${esc(t1Obj.source || h.type || 'Academic Task 1')}</span>
               </div>
-            ` : ''}
-          </aside>
-        `
-        : (h.prompt ? `
-          <aside id="ws-rev-left" class="ws-ins-left ws-rev-left" style="flex:0 0 ${revRatio}%;">
-            <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;padding-bottom:7px;border-bottom:1px dashed var(--border);font-size:12px;color:var(--ink-2);">
-              <strong style="padding:2px 8px;border-radius:6px;background:rgba(47,107,74,0.11);color:var(--accent);font-size:11.5px;">Part 2</strong>
-              <span>${esc(h.type || 'Academic Task 2')}</span>
-            </div>
-            <p class="ws-ins-lead" style="margin-bottom:8px;">Write about the following topic:</p>
-            <div class="ws-ins-prompt-text">${esc(h.prompt)}</div>
-          </aside>
-        ` : '');
+              <p class="ws-ins-lead" style="margin-bottom:8px;">Summarise the visual information below:</p>
+              <div class="ws-ins-prompt-text" style="margin-bottom:12px;">${esc(t1Obj.prompt || h.prompt || '')}</div>
+              ${(t1Obj.imageUrl || t1Obj.chartData) ? `
+                <div class="wt1-room-chart-card">
+                  <div class="wt1-room-chart-head">
+                    <strong>${t1Obj.source ? `${esc(t1Obj.source)} · ` : ''}${esc(t1Obj.type || 'Task 1')} · ${esc(t1Obj.title || '')}</strong>
+                    <button type="button" class="ws-ins-plan-btn" onclick="WritingStudio.openTask1ChartZoom('${esc(t1Obj.id)}')">${WS_UI_SVG.zoomIn}<span>Phóng to biểu đồ</span></button>
+                  </div>
+                  ${revChartHtml}
+                </div>
+              ` : ''}
+            </aside>
+          `
+          : (h.prompt ? `
+            <aside id="ws-rev-left" class="ws-ins-left ws-rev-left" style="flex:0 0 ${revRatio}%;">
+              <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;padding-bottom:7px;border-bottom:1px dashed var(--border);font-size:12px;color:var(--ink-2);">
+                <strong style="padding:2px 8px;border-radius:6px;background:rgba(47,107,74,0.11);color:var(--accent);font-size:11.5px;">Part 2</strong>
+                <span>${esc(h.type || 'Academic Task 2')}</span>
+              </div>
+              <p class="ws-ins-lead" style="margin-bottom:8px;">Write about the following topic:</p>
+              <div class="ws-ins-prompt-text">${esc(h.prompt)}</div>
+            </aside>
+          ` : '');
 
-      const resizerHtml = hasLeftPrompt ? `
-        <div id="ws-rev-resizer" class="ws-split-resizer" role="separator" aria-orientation="vertical" aria-label="Kéo để chỉnh tỉ lệ khung đề và bài chấm" aria-valuemin="${revBounds.min}" aria-valuemax="${revBounds.max}" aria-valuenow="${Math.round(revRatio)}" tabindex="0" title="Kéo qua lại · Nhấp đúp để đặt lại tỉ lệ chuẩn" onpointerdown="WritingStudio.startRevResize(event, ${isRevT1 ? 'true' : 'false'})" ondblclick="WritingStudio.resetRevSplit(${isRevT1 ? 'true' : 'false'})" onkeydown="WritingStudio.onRevResizerKey(event, ${isRevT1 ? 'true' : 'false'})">
-          <span class="ws-split-resizer-bar" aria-hidden="true"></span>
-        </div>
-      ` : '';
+        const resizerHtml = hasLeftPrompt ? `
+          <div id="ws-rev-resizer" class="ws-split-resizer" role="separator" aria-orientation="vertical" aria-label="Kéo để chỉnh tỉ lệ khung đề và bài chấm" aria-valuemin="${revBounds.min}" aria-valuemax="${revBounds.max}" aria-valuenow="${Math.round(revRatio)}" tabindex="0" title="Kéo qua lại · Nhấp đúp để đặt lại tỉ lệ chuẩn" onpointerdown="WritingStudio.startRevResize(event, ${isRevT1 ? 'true' : 'false'})" ondblclick="WritingStudio.resetRevSplit(${isRevT1 ? 'true' : 'false'})" onkeydown="WritingStudio.onRevResizerKey(event, ${isRevT1 ? 'true' : 'false'})">
+            <span class="ws-split-resizer-bar" aria-hidden="true"></span>
+          </div>
+        ` : '';
 
-      bodyHtml = `
-        <div id="ws-rev-split" class="ws-rev-split">
-          ${leftPaneHtml}
-          ${resizerHtml}
-          <section class="ws-rev-right">
-            ${reportRendered || fallbackPlainEssay}
-          </section>
-        </div>`;
+        bodyHtml = `
+          <div id="ws-rev-split" class="ws-rev-split">
+            ${leftPaneHtml}
+            ${resizerHtml}
+            <section class="ws-rev-right">
+              ${reportRendered || fallbackPlainEssay}
+            </section>
+          </div>`;
+      }
     }
 
     const retryCall = h.isFull
@@ -6215,7 +6269,7 @@
     const overlay = document.createElement('div');
     overlay.id = 'ws-hist-review-modal';
     overlay.className = 'ws-rev-modal';
-    overlay.style.cssText = 'position:fixed;inset:0;z-index:10050;background:var(--bg, #F8F6F1);display:flex;flex-direction:column;overflow:hidden;';
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:10050;background:var(--bg, #F3F1EA);display:flex;flex-direction:column;overflow:hidden;';
     overlay.innerHTML = `
       <header style="padding:8px 14px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:nowrap;flex-shrink:0;">
         <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;overflow:hidden;">
@@ -6231,7 +6285,7 @@
           <button type="button" class="btn btn-primary ws-hdr-ico-btn" style="padding:5px 13px;" onclick="${retryCall}">Viết lại đề này →</button>
         </div>
       </header>
-      <div style="padding:6px;overflow:${h.isFull ? 'auto' : 'hidden'};flex:1;min-height:0;">${bodyHtml}</div>`;
+      <div style="padding:${useV8FullScreen ? '0' : '6px'};overflow:${h.isFull ? 'auto' : 'hidden'};flex:1;min-height:0;">${bodyHtml}</div>`;
     document.body.appendChild(overlay);
   }
 
