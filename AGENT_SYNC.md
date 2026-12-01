@@ -1,6 +1,6 @@
 # Totoro IELTS Master — Live Multi-Chat Handoff Board (`AGENT_SYNC.md`)
 
-> **Last updated:** 2026-12-01 13:36 (+07) | **Current `origin/main` HEAD:** `5af6925`
+> **Last updated:** 2026-12-01 13:39 (+07) | **Current `origin/main` HEAD:** `a18a265`
 > Keep this file short & up to date (2–3 lines per push). Always check `git status -s` alongside this board.
 
 ---
@@ -26,6 +26,8 @@
 ---
 
 ## 3. Handoff Log (Newest First — Keep Last ~15 Entries)
+
+- **2026-12-01 13:39 — Track D (`a046d3d7`):** Pushed `a18a265` — **May 2023 Tiered Punctuation & Capitalization GRA Ceilings** (`js/ielts_grader.js`, `index.html?v=20261201v63`). Replaced the binary ignore rule with official May 2023 Best-Fit thresholds: 1–3 slips = coaching-only (no band cap), 4–5 slips = `GRA ≤ 6.0` (matches Cambridge Band 6.5 Clean Water exact score & examiner comment), `>= 6` slips or `>= 45%` sentence density = `GRA ≤ 5.0` (*punctuation is often faulty; causes strain for the reader*). 18/18 unit tests PASS.
 
 - **2026-12-01 13:36 — Track D (`a046d3d7`):** Pushed `5af6925` — **Preserve Verbatim Student Essay Formatting in Coach UI** (`js/ielts_grader.js`, `js/ielts_coach_ui.js`, `index.html?v=20261201v62`). Added `telemetry.originalText` so `.ig-paper` & `.ig-cmp-body` render the student's exact verbatim typed text with `white-space: pre-wrap` and natural left alignment (no `text-align: justify`, no newline stripping — students see their own real paragraph/line-break layout), while keeping `rawText` unwrapped under the hood for accurate AI/telemetry analysis and flexible `\s+` highlight matching.
 
