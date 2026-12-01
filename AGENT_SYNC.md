@@ -1,6 +1,6 @@
 # Totoro IELTS Master — Live Multi-Chat Handoff Board (`AGENT_SYNC.md`)
 
-> **Last updated:** 2026-12-01 13:03 (+07) | **Current `origin/main` HEAD:** `1c56ee3`
+> **Last updated:** 2026-12-01 13:29 (+07) | **Current `origin/main` HEAD:** `795f5c8`
 > Keep this file short & up to date (2–3 lines per push). Always check `git status -s` alongside this board.
 
 ---
@@ -26,6 +26,8 @@
 ---
 
 ## 3. Handoff Log (Newest First — Keep Last ~15 Entries)
+
+- **2026-12-01 13:29 — Track D (`a046d3d7`):** Pushed `795f5c8` — **Punctuation & Capitalization Self-Repair Coaching (Zero Band Deflation)** (`functions/api/_languagetool.js`, `functions/api/grade-ielts.js`, `js/ielts_grader.js`, `index.html?v=20261201v61`). Re-enabled `UPPERCASE_SENTENCE_START`, `DOUBLE_PUNCTUATION`, `CASING` in LanguageTool, raised `errors[]` cap `8 -> 12` with explicit punctuation/capitalization instructions in Gemini prompt, and added 5 instant client-side V5 Socratic mechanics detectors (lowercase paragraph start, lowercase after `.`, missing comma after opening linkers, repeated consecutive words `is is`, direct question missing `?`) excluded from hard GRA band deflation ceilings; verified all 5 catches + Band `6.5` preserved on Cambridge Clean Water script + 18/18 unit tests PASS.
 
 - **2026-12-01 13:03 — Track D (`a046d3d7`):** Pushed `1c56ee3` — **Declutter Writing Practice Header & Post-Grade Bar + 1-Click `↻ Viết lại` + Task 2 46/54 Parity** (`js/writing_studio.js`, `index.html?v=20261201v60`). Removed `Hiện khung gõ gốc` / `Mở bảng xem chi tiết` banner above V5 report, removed redundant header word-count pill & `Chấm nhanh` button, turned post-submit Practice header CTA into `↻ Viết lại` (`retryCurrentPracticePrompt()`), and unified Task 2 History Review to exact `46% / 54%` split.
 
