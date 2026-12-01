@@ -814,6 +814,7 @@
 
     return {
       mode: opts.mode === 'body' ? 'body' : (opts.mode === 'task1' ? 'task1' : 'essay'),
+      originalText: String(text || '').replace(/\r\n?/g, '\n').trim().slice(0, 5000),
       rawText: raw.slice(0, 5000),
       wordCount,
       paragraphCount,

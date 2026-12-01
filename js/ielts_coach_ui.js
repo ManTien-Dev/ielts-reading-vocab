@@ -138,8 +138,8 @@
 
       /* 3. Original Paper Canvas */
       .ig-paper-wrap{position:relative;overflow:visible;}
-      .ig-paper{padding:28px 32px;font-family:Georgia,"Times New Roman",Cambria,serif;font-size:16.6px;line-height:1.94;color:var(--ig-ink);text-align:justify;text-justify:inter-word;hyphens:auto;word-break:break-word;background:linear-gradient(180deg,color-mix(in srgb,var(--ig-sub) 36%,var(--ig-bg)) 0%,var(--ig-bg) 100%);}
-      .ig-paper p{margin:0 0 18px;letter-spacing:.004em;}
+      .ig-paper{padding:24px 26px;font-family:Georgia,"Times New Roman",Cambria,serif;font-size:16.8px;line-height:1.95;color:var(--ig-ink);white-space:pre-wrap;word-break:break-word;}
+      .ig-paper p{margin:0 0 16px;}
       .ig-paper p:last-child{margin-bottom:0;}
       .ig-hl{cursor:pointer;padding:2px 4px;border-radius:4px;box-decoration-break:clone;-webkit-box-decoration-break:clone;transition:background-color 140ms var(--ig-ease),box-shadow 140ms var(--ig-ease);}
       .ig-hl-GRA{background:var(--ig-gra-bg);border-bottom:1.6px solid color-mix(in srgb,var(--ig-gra) 72%,transparent);}
@@ -166,9 +166,7 @@
       @media(max-width:700px){.ig-cmp-col + .ig-cmp-col{border-left:none;border-top:1px solid var(--ig-bd);}}
       .ig-cmp-lbl{font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ig-ink3);margin-bottom:10px;}
       .ig-cmp-col.is-new .ig-cmp-lbl{color:var(--ig-acc);}
-      .ig-cmp-body{font-family:Georgia,"Times New Roman",Cambria,serif;font-size:15.8px;line-height:1.88;color:var(--ig-ink);text-align:justify;text-justify:inter-word;hyphens:auto;}
-      .ig-cmp-body p{margin:0 0 14px;}
-      .ig-cmp-body p:last-child{margin-bottom:0;}
+      .ig-cmp-body{font-family:Georgia,"Times New Roman",Cambria,serif;font-size:15.8px;line-height:1.9;color:var(--ig-ink);white-space:pre-wrap;word-break:break-word;}
 
       /* Unmatched edge-case items */
       .ig-unmatched{padding:0 26px 16px;display:flex;flex-direction:column;gap:6px;}
@@ -398,12 +396,17 @@
     ];
   }
 
+  function getDisplayText(report) {
+    return String(report?.telemetry?.originalText || report?.telemetry?.rawText || '').replace(/\r\n?/g, '\n').trim();
+  }
+
   function buildItems(report) {
-    const rawText = String(report?.telemetry?.rawText || '').trim();
+    const rawText = getDisplayText(report);
     const lowText = rawText.toLowerCase();
     const items = [];
     const used = [];
     const overlaps = (s, e) => used.some((r) => !(e <= r.s || s >= r.e));
+    const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
     const pushItem = (spec) => {
       const needle = String(spec.original || '').trim();
@@ -416,6 +419,21 @@
           start = idx;
           end = idx + needle.length;
           used.push({ s: start, e: end });
+        } else if (/\s/.test(needle)) {
+          try {
+            const flexRe = new RegExp(escRe(needle).replace(/\s+/g, '\\s+'), 'gi');
+            let fm;
+            while ((fm = flexRe.exec(rawText)) !== null) {
+              const s = fm.index;
+              const e = s + fm[0].length;
+              if (!overlaps(s, e)) {
+                start = s;
+                end = e;
+                used.push({ s, e });
+                break;
+              }
+            }
+          } catch (_) {}
         }
       }
       items.push({
@@ -521,7 +539,7 @@
   }
 
   function rebuildRepairedText(st) {
-    const raw = String(st.report?.telemetry?.rawText || '').trim();
+    const raw = getDisplayText(st.report);
     if (!raw) return '';
     const spans = st.items
       .filter((it) => !it.isGood && st.repaired[it.id] && it.start >= 0 && st.fixes[it.id])
@@ -598,28 +616,21 @@
   }
 
   function renderPaper(st) {
-    const raw = String(st.report?.telemetry?.rawText || '').trim();
+    const raw = getDisplayText(st.report);
     const isSpeaking = st.report?.skill === 'speaking';
     const stamps = Array.isArray(st.report?.telemetry?.wordStamps) ? st.report.telemetry.wordStamps : [];
 
     if (st.stage === 3 && st.compareMode === 'side') {
       const v2Text = rebuildRepairedText(st) || raw;
-      const toParas = (txt) => String(txt || '')
-        .replace(/\r\n/g, '\n')
-        .split(/\n{2,}/)
-        .map((p) => p.replace(/\n+/g, ' ').replace(/\s{2,}/g, ' ').trim())
-        .filter(Boolean)
-        .map((p) => `<p>${esc(p)}</p>`)
-        .join('');
       return `
         <div class="ig-cmp-grid">
           <div class="ig-cmp-col">
             <div class="ig-cmp-lbl">Bài gốc (V1)</div>
-            <div class="ig-cmp-body">${toParas(raw)}</div>
+            <div class="ig-cmp-body">${esc(raw)}</div>
           </div>
           <div class="ig-cmp-col is-new">
             <div class="ig-cmp-lbl">Bài em tự sửa (V2)</div>
-            <div class="ig-cmp-body">${toParas(v2Text)}</div>
+            <div class="ig-cmp-body">${esc(v2Text)}</div>
           </div>
         </div>
       `;
@@ -638,7 +649,7 @@
     let cur = 0;
     for (const sp of vis) {
       if (sp.start < cur) continue;
-      if (sp.start > cur) out += esc(raw.slice(cur, sp.start)).replace(/\n/g, '<br>');
+      if (sp.start > cur) out += esc(raw.slice(cur, sp.start));
       const orig = raw.slice(sp.start, sp.end);
       const fx = !sp.isGood && Boolean(st.repaired[sp.id]);
       const op = st.openId === sp.id;
@@ -649,14 +660,8 @@
       out += `<span id="ig-hl-${st.rid}-${sp.id}" class="ig-hl ig-hl-${esc(sp.category)}${fx ? ' fixed' : ''}${op ? ' open' : ''}" onclick="window.IeltsCoachUI._ui.open('${st.rid}',${sp.id},event)">${inner}<sup class="ig-hl-num" style="color:${fx ? 'var(--ig-acc)' : catColor(sp.category)};">${sp.id}</sup></span>`;
       cur = sp.end;
     }
-    if (cur < raw.length) out += esc(raw.slice(cur)).replace(/\n/g, '<br>');
-    const parasHtml = out
-      .split(/(?:<br>\s*){2,}/)
-      .map((p) => p.replace(/<br\s*\/?>/gi, ' ').replace(/\s{2,}/g, ' ').trim())
-      .filter(Boolean)
-      .map((p) => `<p>${p}</p>`)
-      .join('');
-    return `<div class="ig-paper">${parasHtml}</div>`;
+    if (cur < raw.length) out += esc(raw.slice(cur));
+    return `<div class="ig-paper">${out}</div>`;
   }
 
   function renderUnmatched(st) {
