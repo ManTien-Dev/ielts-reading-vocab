@@ -528,10 +528,185 @@
         issues.push({
           original: hit.trim(),
           category: 'GRA',
+          titleVi: 'Dấu câu (Comma splice)',
+          questionLines: [
+            `Cụm \`${hit.trim()}\` đang dùng dấu phẩy (,) để nối 2 mệnh đề độc lập.`,
+            'Trước từ nối như `however / therefore` ở giữa 2 mệnh đề cần đổi thành dấu gì?',
+          ],
+          ruleLines: [
+            'Các trạng từ nối (`however, therefore, moreover, consequently`) không thể nối 2 câu chỉ bằng dấu phẩy.',
+            'VD: `...is essential; however, many...` hoặc `...is essential. However, many...`',
+            '→ Dùng dấu chấm (.) hoặc dấu chấm phẩy (;) trước từ nối, rồi thêm dấu phẩy (,) ngay sau nó.',
+          ],
+          formula: 'Clause 1; however, Clause 2  |  Clause 1. However, Clause 2',
           issueVi: 'Lỗi dấu câu (comma splice): trước "however / therefore / consequently..." nối 2 mệnh đề độc lập cần dấu chấm (.) hoặc chấm phẩy (;).',
           fix: hit.replace(',', ';'),
+          isMechanics: true,
         });
       });
+
+      const srcTxt = String(text || '').replace(/\r\n?/g, '\n');
+
+      // 2b. Lowercase paragraph start (e.g. "to pure clean water...")
+      const paraStarts = srcTxt.split(/\n\s*\n+/);
+      let lcParaHits = 0;
+      paraStarts.forEach((p) => {
+        if (lcParaHits >= 2) return;
+        const m = p.trim().match(/^([a-z][a-z']*(?:\s+[a-zA-Z']+){0,3})/);
+        if (m && m[1]) {
+          const orig = m[1].trim();
+          const fixed = orig.charAt(0).toUpperCase() + orig.slice(1);
+          const key = `CAP_PARA:${orig.toLowerCase()}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            lcParaHits++;
+            issues.push({
+              original: orig,
+              category: 'GRA',
+              titleVi: 'Viết hoa đầu câu',
+              questionLines: [
+                `Đầu đoạn đang viết thường \`${orig}\` (và kiểm tra xem có bị sót chủ ngữ trước \`${orig.split(' ')[0]}\` không?).`,
+                'Chữ cái đầu tiên của câu/đoạn cần sửa lại thế nào?',
+              ],
+              ruleLines: [
+                'Mọi câu và đoạn văn trong IELTS Writing bắt buộc viết hoa chữ cái đầu tiên.',
+                'VD: `Access to clean water...` (không viết `to pure clean water...`).',
+                '→ Kiểm tra kỹ chữ đầu đoạn để tránh mất điểm lỗi cơ bản ở tiêu chí GRA.',
+              ],
+              formula: 'Đầu câu / Đầu đoạn → Viết hoa chữ cái đầu (A–Z)',
+              issueVi: `Chữ đầu câu/đoạn "${orig}" chưa viết hoa.`,
+              fix: fixed,
+              isMechanics: true,
+            });
+          }
+        }
+      });
+
+      // 2c. Lowercase word right after a period (broken fragment / missing capitalization: "...clean. can result")
+      const afterDotRe = /\b([a-z]{2,})\.\s+([a-z][a-z']*(?:\s+[a-zA-Z']+){0,2})/g;
+      const ABBREV_OK = new Set(['etc', 'eg', 'ie', 'vs', 'dr', 'mr', 'mrs', 'ms', 'st', 'no', 'fig', 'approx']);
+      let afterDotHits = 0;
+      let dm;
+      while ((dm = afterDotRe.exec(srcTxt)) !== null && afterDotHits < 2) {
+        if (ABBREV_OK.has(dm[1].toLowerCase())) continue;
+        const orig = dm[0].trim();
+        const capNext = dm[2].charAt(0).toUpperCase() + dm[2].slice(1);
+        const key = `CAP_DOT:${orig.toLowerCase()}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          afterDotHits++;
+          issues.push({
+            original: orig,
+            category: 'GRA',
+            titleVi: 'Dấu câu & Viết hoa',
+            questionLines: [
+              `Ngay sau dấu chấm trong \`${orig}\` đang viết thường \`${dm[2].split(' ')[0]}\`.`,
+              'Đây là câu mới (cần viết hoa) hay vế nối tiếp bị chấm đứt giữa chừng (cần đổi dấu chấm thành dấu phẩy / mệnh đề quan hệ)?',
+            ],
+            ruleLines: [
+              'Sau dấu chấm (.) bắt buộc bắt đầu một câu hoàn chỉnh (có S + V) và viết hoa chữ cái đầu.',
+              'Nếu vế sau thiếu chủ ngữ (VD: `. can result...`), đừng ngắt bằng dấu chấm — hãy nối trực tiếp bằng mệnh đề quan hệ (`which can...`) hoặc dấu phẩy.',
+              '→ Chấm ngắt giữa chừng + không viết hoa sẽ tạo câu cụt (fragment), kéo tụt GRA.',
+            ],
+            formula: '...clean, which can...  |  ...clean. This can...',
+            issueVi: `Lỗi dấu câu / không viết hoa sau dấu chấm ("${orig}").`,
+            fix: `${dm[1]}. ${capNext}`,
+            isMechanics: true,
+          });
+        }
+      }
+
+      // 2d. Missing comma after sentence-opening linking adverb (e.g. "However all this debate")
+      const openLinkerRe = /(?:^|[.!?]\s+|\n\s*\n+)(However|Moreover|Furthermore|Therefore|Nevertheless|Consequently|In addition|For example|For instance|On the other hand|In contrast|Overall|First of all|Secondly|Finally)\s+([a-zA-Z][a-z']*(?:\s+[a-zA-Z']+){0,2})/g;
+      let linkerHits = 0;
+      let lm;
+      while ((lm = openLinkerRe.exec(srcTxt)) !== null && linkerHits < 2) {
+        const orig = `${lm[1]} ${lm[2]}`.trim();
+        const key = `COMMA_LNK:${orig.toLowerCase()}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          linkerHits++;
+          issues.push({
+            original: orig,
+            category: 'GRA',
+            titleVi: 'Dấu câu — Thiếu dấu phẩy',
+            questionLines: [
+              `Sau từ nối mở đầu câu \`${lm[1]}\` trong \`${orig}\` đang thiếu dấu gì?`,
+              'Thêm dấu câu ở vị trí nào để tách rõ trạng từ nối với mệnh đề chính?',
+            ],
+            ruleLines: [
+              'Khi các từ nối (`However, Therefore, Moreover, Overall, In addition...`) đứng đầu câu, bắt buộc có dấu phẩy (,) ngay phía sau.',
+              `VD: \`${lm[1]}, ${lm[2]}...\``,
+              '→ Thói quen đặt dấu phẩy chuẩn sau từ nối giúp bài đọc mạch lạc và giữ điểm GRA.',
+            ],
+            formula: `${lm[1]}, + S + V`,
+            issueVi: `Thiếu dấu phẩy (,) ngay sau từ nối đầu câu "${lm[1]}".`,
+            fix: `${lm[1]}, ${lm[2]}`,
+            isMechanics: true,
+          });
+        }
+      }
+
+      // 2e. Accidental consecutive word duplication (e.g. "is is", "the the")
+      const dupWordRe = /\b(is|are|was|were|the|a|an|to|of|in|on|for|and|that|it|they|we|he|she)\s+\1\b/gi;
+      let dupHits = 0;
+      let wm;
+      while ((wm = dupWordRe.exec(srcTxt)) !== null && dupHits < 2) {
+        const orig = wm[0];
+        const key = `DUP_W:${orig.toLowerCase()}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          dupHits++;
+          issues.push({
+            original: orig,
+            category: 'GRA',
+            titleVi: 'Lặp từ đánh máy',
+            questionLines: [
+              `Cụm \`${orig}\` đang bị gõ lặp 2 lần liên tiếp.`,
+              'Sửa lại thành cụm đúng nào (kiểm tra xem có phải gõ nhầm từ \`it is\` không)?',
+            ],
+            ruleLines: [
+              'Lỗi gõ lặp từ liên tiếp (`is is`, `the the`) thường xảy ra khi viết nhanh dưới áp lực thời gian.',
+              '→ Luôn rà lại 2 phút cuối bài để xóa từ gõ lặp hoặc sửa `is is` → `it is`.',
+            ],
+            formula: orig.toLowerCase() === 'is is' ? 'it is + ...' : `Xóa 1 từ \`${wm[1]}\` bị lặp`,
+            issueVi: `Gõ lặp từ liên tiếp ("${orig}").`,
+            fix: orig.toLowerCase() === 'is is' ? 'it is' : wm[1],
+            isMechanics: true,
+          });
+        }
+      }
+
+      // 2f. Direct question ending with period "." instead of "?" (e.g. "; what will happen if ... lives.")
+      const qDotRe = /(?:^|[.!?;]\s+)((?:what|why|how|who|where|when)\s+(?:will|would|can|could|should|do|does|did|is|are|was|were)\b[^.!?\n]{8,240})\./gi;
+      const qm = qDotRe.exec(srcTxt);
+      if (qm && qm[1]) {
+        const fullQ = `${qm[1].trim()}.`;
+        const shortSnippet = fullQ.length > 90 ? fullQ.slice(-52).replace(/^\S*\s+/, '') : fullQ;
+        const targetText = fullQ.length <= 120 ? fullQ : shortSnippet;
+        const key = `QMARK:${targetText.toLowerCase()}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          issues.push({
+            original: targetText,
+            category: 'GRA',
+            titleVi: 'Dấu câu — Thiếu dấu ?',
+            questionLines: [
+              'Đây là một câu hỏi trực tiếp nhưng cuối câu lại đang kết thúc bằng dấu chấm (.).',
+              'Cuối câu hỏi trực tiếp cần đổi dấu chấm thành dấu gì?',
+            ],
+            ruleLines: [
+              'Câu hỏi trực tiếp (bắt đầu bằng `what will / why do / how can / who are...`) phải kết thúc bằng dấu chấm hỏi `?`.',
+              'VD: `What will happen if someone forces us to pay for the air we breathe?`',
+              '→ Nếu đứng sau dấu `;`, viết thành câu riêng bắt đầu viết hoa và kết thúc bằng `?`.',
+            ],
+            formula: 'Wh-word + aux + S + V ... ?',
+            issueVi: 'Câu hỏi trực tiếp kết thúc bằng dấu chấm (.) thay vì dấu chấm hỏi (?).',
+            fix: targetText.replace(/\.$/, '?'),
+            isMechanics: true,
+          });
+        }
+      }
     }
 
     return issues;
@@ -1049,16 +1224,21 @@
       lr = capCrit('LR', lr, 7, `LR ≤ 7.0: Còn lỗi chính tả (${tel.spellingTypos.join(', ')}).`);
     }
 
-    // 6. Grammatical Range & Accuracy ratio ceilings (combines BOTH code-detected AND AI-detected errors!)
+    // 6. Grammatical Range & Accuracy ratio ceilings (exclude pure punctuation/capitalization coaching highlights from hard band deflation)
+    const isMechErr = (e) => Boolean(e?.isMechanics) || /dấu câu|viết hoa|lặp từ|punctuation|capital/i.test(String(e?.titleVi || ''));
     const aiGraErrs = Array.isArray(grade.errors)
-      ? grade.errors.filter((e) => String(e?.category || '').toUpperCase() === 'GRA').length
+      ? grade.errors.filter((e) => String(e?.category || '').toUpperCase() === 'GRA' && !isMechErr(e)).length
       : 0;
     const aiLrErrs = Array.isArray(grade.errors)
       ? grade.errors.filter((e) => String(e?.category || '').toUpperCase() === 'LR').length
       : 0;
-    const codeGraErrs = (tel.grammarIssues || []).filter((i) => i.category === 'GRA').length;
+    const codeGraErrs = (tel.grammarIssues || []).filter((i) => i.category === 'GRA' && !i.isMechanics).length;
+    const codeSubstantiveErrs = (tel.grammarIssues || []).filter((i) => !i.isMechanics).length;
+    const aiSubstantiveErrs = Array.isArray(grade.errors)
+      ? grade.errors.filter((e) => !isMechErr(e)).length
+      : 0;
     const totalGraErrs = Math.max(codeGraErrs, aiGraErrs);
-    const totalAllErrs = Math.max(tel.detectedIssueCount, Array.isArray(grade.errors) ? grade.errors.length : 0);
+    const totalAllErrs = Math.max(codeSubstantiveErrs, aiSubstantiveErrs);
     const derivedEfFromErrs = tel.sentenceCount > 0
       ? Math.max(0, (tel.sentenceCount - Math.min(tel.sentenceCount, totalGraErrs)) / tel.sentenceCount)
       : 0;
@@ -1092,7 +1272,7 @@
     (tel.grammarIssues || []).forEach((gi) => {
       const giKey = String(gi?.original || '').toLowerCase().slice(0, 12);
       const dup = giKey && mergedErrors.some((e) => String(e?.original || e?.quote || '').toLowerCase().includes(giKey));
-      if (!dup && mergedErrors.length < 8) mergedErrors.push(gi);
+      if (!dup && mergedErrors.length < 12) mergedErrors.push(gi);
     });
 
     const overall = roundIeltsBand((tr + cc + lr + gra) / 4);
@@ -1333,7 +1513,7 @@
     const mergedErrors = [...(grade.errors || [])];
     (tel.grammarIssues || []).forEach((gi) => {
       const dup = mergedErrors.some((e) => e.original.toLowerCase().includes(gi.original.toLowerCase().slice(0, 12)));
-      if (!dup && mergedErrors.length < 8) mergedErrors.push(gi);
+      if (!dup && mergedErrors.length < 12) mergedErrors.push(gi);
     });
 
     const scoredVals = pr != null ? [fc, lr, gra, pr] : [fc, lr, gra];

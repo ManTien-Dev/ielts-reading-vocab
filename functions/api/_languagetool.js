@@ -18,13 +18,11 @@ const IGNORED_RULE_IDS = new Set([
   'COMMA_PARENTHESIS_WHITESPACE',
   'UNPAIRED_BRACKETS',
   'DASH_RULE',
-  'UPPERCASE_SENTENCE_START',
   'MULTIPLICATION_SIGN',
   'ELLIPSIS',
   'EXTREME_ADJECTIVES',
   'ENGLISH_WORD_REPEAT_BEGINNING_RULE',
   'SENTENCE_WHITESPACE',
-  'DOUBLE_PUNCTUATION',
 ]);
 
 // Common valid US/UK spelling pairs so IELTS candidates are never penalized for choosing US or UK spelling
@@ -62,7 +60,7 @@ export async function runLanguageToolPreAudit(text, opts = {}) {
     const params = new URLSearchParams({
       text: cleanText,
       language: 'en-GB',
-      disabledRules: 'WHITESPACE_RULE,EN_QUOTES,COMMA_PARENTHESIS_WHITESPACE,UNPAIRED_BRACKETS,DASH_RULE,UPPERCASE_SENTENCE_START',
+      disabledRules: 'WHITESPACE_RULE,EN_QUOTES,COMMA_PARENTHESIS_WHITESPACE,UNPAIRED_BRACKETS,DASH_RULE',
     });
 
     const res = await fetch(opts.endpoint || LT_ENDPOINT, {
@@ -86,7 +84,7 @@ export async function runLanguageToolPreAudit(text, opts = {}) {
     for (const m of matches) {
       const ruleId = String(m?.rule?.id || '');
       const catId = String(m?.rule?.category?.id || '').toUpperCase();
-      if (IGNORED_RULE_IDS.has(ruleId) || catId === 'TYPOGRAPHY' || catId === 'CASING') continue;
+      if (IGNORED_RULE_IDS.has(ruleId) || catId === 'TYPOGRAPHY') continue;
 
       const offset = Number(m?.offset || 0);
       const len = Number(m?.length || 0);
@@ -116,7 +114,7 @@ export async function runLanguageToolPreAudit(text, opts = {}) {
         message: String(m?.shortMessage || m?.message || '').slice(0, 140),
       });
 
-      if (issues.length >= 12) break;
+      if (issues.length >= 16) break;
     }
 
     return {

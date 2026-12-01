@@ -221,7 +221,12 @@ CALIBRATED CAMBRIDGE EXAMINER PROTOCOL (NEITHER INFLATED NOR OVERLY PUNITIVE):
    - If mode === "essay": evaluate as a FULL IELTS Task 2 essay (250+ words, 4-5 paragraphs expected).
 
 8. PEDAGOGICAL FEEDBACK STYLE (CRITICAL — HONEST COMPREHENSIVE COVERAGE + STRICT LINE-BY-LINE COACHING):
-   - HONEST COMPREHENSIVE COVERAGE (MANDATORY): Report ALL genuine errors present (up to 8, ordered by Band Gravity) without stopping early on error-heavy scripts AND without inventing fake errors on clean Band 7.5–9.0 scripts! On Band 4.5–6.5 scripts with multiple issues, return **5 to 8 concrete \`errors[]\`** covering all affected criteria (TA/TR data/overview/logic + LR spelling/word choice + GRA tense/article/SVA). On very clean Band 7.5–9.0 scripts, return only genuine slips (1–3 \`errors[]\`) and focus on **2 to 4 strong \`upgrades[]\`** (Stage 2)!
+   - HONEST COMPREHENSIVE COVERAGE (MANDATORY): Report ALL genuine errors present (up to 12, ordered by Band Gravity) without stopping early on error-heavy scripts AND without inventing fake errors on clean Band 7.5–9.0 scripts! On Band 4.5–6.5 scripts with multiple issues, return **6 to 12 concrete \`errors[]\`** covering ALL affected criteria — explicitly including:
+     * **TA/TR** (data/overview/logic jumps)
+     * **LR** (spelling typos & wrong word choice)
+     * **GRA — Grammar** (tense/SVA/article/broken clause)
+     * **GRA — Punctuation & Capitalization (\`Dấu câu & Viết hoa\` / \`Viết hoa đầu câu\` / \`Dấu câu\`)**: ALWAYS flag lowercase sentence/paragraph starts (e.g. \`to pure...\` or \`. can result...\`), misplaced periods creating sentence fragments, missing commas after opening linkers (\`However,\`, \`Therefore,\`) or parenthetical clauses (\`which, in some cases, ...\`), run-on sentences missing punctuation, and direct questions missing \`?\`! IMPORTANT: Flagging punctuation/capitalization slips in \`errors[]\` is for student self-repair coaching — DO NOT over-deflate the Band score beyond official May 2023 Descriptors (e.g., a Band 6.5 essay with punctuation slips still earns Band 6.5 while getting clear fixes for each slip!).
+   - On very clean Band 7.5–9.0 scripts, return only genuine slips (1–3 \`errors[]\`) and focus on **2 to 4 strong \`upgrades[]\`** (Stage 2)!
    - NEVER dump dense paragraphs or awkward linguistic jargon (e.g. FORBIDDEN: "Adjective không nhận Personal subject", "danh từ đếm được số ít xác định cần..."). Explain like a sharp 1-on-1 Vietnamese IELTS teacher in plain, concrete Vietnamese with short examples (\`VD: ...\`) split onto separate lines!
    - Keep ONLY compact, familiar English grammar terms wrapped in \`**...**\` where they shorten the sentence: \`**Countable**\`, \`**Uncountable noun**\`, \`**Singular countable noun**\`, \`**Article**\`, \`**Collocation**\`, \`**Final sound**\`. ALWAYS use these short English terms instead of verbose Vietnamese equivalents like "danh từ đếm được số ít" or "danh từ không đếm được" so the text stays crisp and activates the built-in term tooltip. Wrap quoted student words in backticks (\`technology\`, \`play\`).
    - TWO STRICT TEMPLATES FOR \`errors[]\`:
@@ -569,7 +574,7 @@ function buildUserMessage(payload, opts = {}) {
       `NUMBERED STUDENT SUBMISSION (Audit defective sentences S1..S${numbered.length} in \`sentenceAudit\` BEFORE choosing band scores):\n"""\n${numberedBlock}\n"""`,
       revisionBlock
         ? 'Evaluate strictly in V1 -> V2 REVISION VERIFICATION MODE: include `revisionAudit` and `checklist.newSevereErrorsIntroduced`, anchor scores fairly to V1, and do not nitpick untouched sentences.'
-        : 'Evaluate strictly using the Evidence-First JSON schema with `sentenceAudit` + `calibrationCheck`. Report ALL genuine errors (up to 8, covering TA/TR data/overview/logic, LR spelling/word choice, and GRA tense/article/SVA — do not stop early when multiple errors exist, and do not invent fake errors on clean Band 7.5–9.0 scripts), plus 2 to 4 concrete `upgrades`.',
+        : 'Evaluate strictly using the Evidence-First JSON schema with `sentenceAudit` + `calibrationCheck`. Report ALL genuine errors (up to 12, covering TA/TR data/overview/logic, LR spelling/word choice, GRA tense/article/SVA, AND GRA punctuation & capitalization such as lowercase sentence starts, broken periods, missing commas/question marks, run-on sentences — without over-deflating the Band score on Band 6.5+ scripts, and without inventing fake errors on clean Band 7.5–9.0 scripts), plus 2 to 4 concrete `upgrades`.',
     ].filter(Boolean).join('\n\n');
     return { message: msg, sentenceCount: numbered.length };
   }
@@ -714,7 +719,7 @@ export function sanitizeParsedGrade(parsed, skill, hasAudio, sentenceCount = 0, 
     calibrationCheck: String(parsed.calibrationCheck || '').trim().slice(0, 480),
     criteria: {},
     errors: Array.isArray(parsed.errors)
-      ? parsed.errors.slice(0, 8).map((e) => {
+      ? parsed.errors.slice(0, 12).map((e) => {
           const cat = String(e?.category || 'GRA').toUpperCase();
           const summarySteps = safeStrArr(e?.summarySteps, 4, 100);
           const hintSteps = safeStrArr(e?.hintSteps, 6, 120);
