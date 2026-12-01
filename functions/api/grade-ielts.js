@@ -993,12 +993,16 @@ async function callGeminiExaminer(systemPrompt, userMessage, apiKey, opts = {}) 
         generationConfig.thinkingConfig = { thinkingBudget: tb };
       }
 
+      const reqHeaders = {
+        'Content-Type': 'application/json',
+        'User-Agent': 'TotoroIeltsGrader/2.1',
+      };
+      if (opts.geminiRelayToken) {
+        reqHeaders['X-Relay-Token'] = String(opts.geminiRelayToken).trim();
+      }
       const fetchInit = {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'User-Agent': 'TotoroIeltsGrader/2.1',
-        },
+        headers: reqHeaders,
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: systemPrompt }] },
           contents: [{ role: 'user', parts }],
@@ -1242,12 +1246,13 @@ export async function onRequestPost({ request, env }) {
     const dualJudgeActive = isDualJudgeEnabled(env, skill, mode) && !revisionContext && geminiKeys.length > 0 && groqKeys.length > 0;
     const thinkingBudget = mode === 'body' ? 0 : 1024;
     const geminiApiBase = String(env.GEMINI_API_BASE || '').trim();
+    const geminiRelayToken = String(env.GEMINI_RELAY_TOKEN || '').trim();
     let lastErr = null;
 
     if (dualJudgeActive) {
       const [gemSettled, groqSettled] = await Promise.allSettled([
         runWithRotatedKeys(geminiKeys, (k) =>
-          callGeminiExaminer(systemPrompt, userMessage, k, { inlineImage, thinkingBudget, geminiApiBase })
+          callGeminiExaminer(systemPrompt, userMessage, k, { inlineImage, thinkingBudget, geminiApiBase, geminiRelayToken })
         ),
         runWithRotatedKeys(groqKeys, (k) =>
           callGroqExaminer(systemPrompt, userMessage, k)
@@ -1271,7 +1276,7 @@ export async function onRequestPost({ request, env }) {
           try {
             const adjMsg = `${userMessage}\n\nADJUDICATION REQUIRED: Judge A (${gemOk.engine}) scored TR=${g1.criteria.tr.band}, CC=${g1.criteria.cc.band}, LR=${g1.criteria.lr.band}, GRA=${g1.criteria.gra.band} (Overall ${merged.pOverall}). Judge B (${groqOk.engine}) scored TR=${g2.criteria.tr.band}, CC=${g2.criteria.cc.band}, LR=${g2.criteria.lr.band}, GRA=${g2.criteria.gra.band} (Overall ${merged.sOverall}). Resolve this >=1.0 band discrepancy strictly using the Official Cambridge Calibration Anchors and sentenceAudit error count.`;
             const adjRes = await runWithRotatedKeys(geminiKeys, (k) =>
-              callGeminiExaminer(systemPrompt, adjMsg, k, { inlineImage, thinkingBudget: 1536, geminiApiBase })
+              callGeminiExaminer(systemPrompt, adjMsg, k, { inlineImage, thinkingBudget: 1536, geminiApiBase, geminiRelayToken })
             );
             finalGrade = finalizeGrade(adjRes.raw, false);
             adjudicated = true;
@@ -1327,7 +1332,7 @@ export async function onRequestPost({ request, env }) {
       let geminiFailReason = null;
       if (geminiKeys.length > 0) {
         try {
-          const res = await runGeminiModelKeyCascade(geminiKeys, systemPrompt, userMessage, { inlineImage, inlineAudio, thinkingBudget, geminiApiBase });
+          const res = await runGeminiModelKeyCascade(geminiKeys, systemPrompt, userMessage, { inlineImage, inlineAudio, thinkingBudget, geminiApiBase, geminiRelayToken });
           const grade = finalizeGrade(res.raw, Boolean(inlineAudio?.data));
           return jsonResponse(
             {

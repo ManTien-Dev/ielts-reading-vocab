@@ -1,0 +1,14 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": ["sin1"],
+  "functions": {
+    "api/relay.js": {
+      "maxDuration": 60
+    }
+  },
+  "rewrites": [
+    { "source": "/v1beta/(.*)", "destination": "/api/relay?vpath=/v1beta/$1" },
+    { "source": "/health", "destination": "/api/relay?health=1" },
+    { "source": "/", "destination": "/api/relay?health=1" }
+  ]
+}

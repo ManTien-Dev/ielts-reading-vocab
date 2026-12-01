@@ -77,6 +77,7 @@ export async function onRequestGet({ request, env }) {
       service: 'totoro-ieltsmaster-stt',
       gradingEngine: 'v2-unified',
       dualJudgeEnabled,
+      geminiRelayConfigured: Boolean(String(env.GEMINI_API_BASE || '').trim()),
       groqKeysConfigured: c1Groq,
       class1: {
         groqKeys: c1Groq,
