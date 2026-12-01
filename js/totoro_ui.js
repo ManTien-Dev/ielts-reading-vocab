@@ -617,8 +617,14 @@
     if (!u) return;
     const upperId = String(u.id || '').toUpperCase();
     const initials = upperId.slice(0, 2) || 'HV';
-    const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+    const setTxt = (id, v) => { const el = document.getElementById(id); if (el && el.textContent !== v) el.textContent = v; };
+    const rawName = String(u.name || '').trim();
+    const nameParts = rawName ? rawName.split(/\s+/) : [];
+    const shortHeaderName = u.role === 'teacher'
+      ? (rawName || upperId)
+      : (nameParts.length >= 2 ? nameParts.slice(-2).join(' ') : (rawName || upperId));
     setTxt('hdr-acc-av', initials);
+    setTxt('header-user-id', shortHeaderName);
     setTxt('pop-acc-av', initials);
     setTxt('pop-acc-name', u.name || upperId);
     const clsInfo = B?.getActiveClassInfo?.();
@@ -1007,8 +1013,8 @@
             sub: isRestricted ? 'MY LIST · Task tự tạo' : '4.489 từ · 110 Tasks',
             metricA: isRestricted ? `${pTaskStats.done}/${pTaskStats.total}` : `${snap.completedTasks.length}/110`,
             lblA: isRestricted ? 'Task tự tạo' : 'Tasks',
-            metricB: rpStats.avgBand ? `Band ${rpStats.avgBand.toFixed(1)}` : `${rpStats.completedUnique} đề`,
-            lblB: 'Practice',
+            metricB: rpStats.avgBand ? `Band ${rpStats.avgBand.toFixed(1)}` : `${rpStats.completedUnique}/578`,
+            lblB: 'Đề đọc',
             ringTxt: rpStats.avgBand ? rpStats.avgBand.toFixed(1) : `${isRestricted ? myTaskPct : readCombinedPct}%`,
             pct: isRestricted ? myTaskPct : readRingPct,
             stroke: '#2F6E44',
@@ -1079,7 +1085,7 @@
           {
             key: 'speaking',
             name: 'Speaking',
-            sub: isRestricted ? 'Part 1–3 & Full · Cam 15–20' : 'Part 1–3 & Full · Story 01',
+            sub: isRestricted ? '24 Full · Part 1–3 Cam 15–20' : '24 Full · Part 1–3 · Story 01',
             metricA: isRestricted ? `${(window.SPEAKING_PART13_DATA?.FULL_TESTS?.length || 24)} Full` : `${spStats.tasksDone}/${spStats.tasksTotal}`,
             lblA: isRestricted ? 'Cam 15–20' : 'Bước',
             metricB: isRestricted
@@ -1159,7 +1165,7 @@
     const subEl = document.getElementById('home-hero-sub');
     if (subEl) {
       const rankTxt = snap.meWeek
-        ? `Xếp <strong>#${snap.meWeek.rank} lớp</strong> tuần này (${(snap.meWeek.score || 0).toLocaleString('vi-VN')}${getChestnutUnitHtml()}).`
+        ? `Xếp <strong>#${snap.meWeek.rank} lớp</strong> tuần này <span style="white-space:nowrap;">(${(snap.meWeek.score || 0).toLocaleString('vi-VN')}${getChestnutUnitHtml()}).</span>`
         : 'Hoàn thành từ vựng & Task để ghi điểm xếp hạng lớp.';
       subEl.innerHTML = `Còn <strong style="color:var(--streak)">${snap.due} từ đến hạn ôn</strong> · ${rankTxt}`;
     }

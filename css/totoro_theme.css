@@ -18195,3 +18195,75 @@ body.is-teacher-preview header.app-header .tot-nav-tab {
   body.is-teacher-preview header.app-header .tot-streak-pill,
   body.is-teacher-preview header.app-header .tot-hdr-btn { padding-left: 8px !important; padding-right: 8px !important; }
 }
+
+/* ==========================================================================
+   PHASE 2 QUICK VISUAL POLISH — Clean Header Account Name, Non-Blocking
+   Toast (Desktop + Mobile), & 40px+ Mobile Targets (Original Typography Kept)
+   ========================================================================== */
+
+/* Prevent awkward mid-word uppercase clipping ("THANHNG") in Header Account Pill */
+#btn-account-pop .header-user-id {
+  text-transform: none !important;
+  letter-spacing: -0.01em !important;
+  max-width: 136px !important;
+  font-weight: 700 !important;
+  font-size: 13px !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+/* Sleek, compact non-blocking Toast on Desktop (bottom-right) & Mobile (above bottom nav) */
+@media (min-width: 768px) {
+  .toast-notice,
+  #app-toast.toast-notice {
+    top: auto !important;
+    left: auto !important;
+    right: 18px !important;
+    bottom: 18px !important;
+    padding: 9px 15px !important;
+    font-size: 13.5px !important;
+    font-weight: 600 !important;
+    border-radius: 12px !important;
+    max-width: 340px !important;
+  }
+}
+
+@media (max-width: 767px) {
+  .toast-notice,
+  #app-toast.toast-notice {
+    top: auto !important;
+    bottom: calc(74px + env(safe-area-inset-bottom, 0px)) !important;
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%) translateY(10px) !important;
+    padding: 9px 14px !important;
+    font-size: 13.2px !important;
+    font-weight: 600 !important;
+    border-radius: 12px !important;
+    max-width: calc(100vw - 24px) !important;
+  }
+  .toast-notice.show,
+  #app-toast.toast-notice.show {
+    transform: translateX(-50%) translateY(0) !important;
+  }
+
+  /* Comfortable >= 40px touch targets on Mobile header & dropdown menus */
+  .app-header .tot-skill-trigger,
+  .app-header .tot-hdr-btn,
+  .app-header .tot-account-trigger,
+  .app-header .tot-task-mascot-btn {
+    min-height: 40px !important;
+  }
+  .app-header .tot-hdr-btn.tot-hdr-ghost,
+  .app-header #btn-appearance-pop,
+  .app-header .tot-task-mascot-btn {
+    min-width: 40px !important;
+  }
+  .tot-popover .tot-skill-opt,
+  .tot-popover .tot-acc-item {
+    min-height: 42px !important;
+    padding-top: 8px !important;
+    padding-bottom: 8px !important;
+  }
+}

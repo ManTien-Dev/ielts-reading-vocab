@@ -114,6 +114,7 @@
     reportStudentId: '',
     reportIncludeName: true,
     reportIncludeClassDetails: false,
+    reportIncludePartial: false,
   };
 
   function B() { return window.__VOCAB_BRIDGE__ || null; }
@@ -1081,7 +1082,7 @@
       const localArr = readJson(`totoro_writing_prac_hist_v1_${uid}`, []);
       const remoteArr = Array.isArray(sd.writingPracticeHistory) ? sd.writingPracticeHistory : [];
       const all = [...(Array.isArray(localArr) ? localArr : []), ...remoteArr];
-      const hits = all.filter((h) => h && h.promptId === pm.itemId);
+      const hits = all.filter((h) => h && (h.promptId === pm.itemId || h.id === pm.itemId || h.itemId === pm.itemId));
       if (!hits.length) return null;
       hits.sort((a, b) => Number(b.completedAt || 0) - Number(a.completedAt || 0));
       const latest = hits[0];
@@ -1096,7 +1097,7 @@
       const localArr = readJson(`totoro_speaking_prac_hist_v1_${uid}`, []);
       const remoteArr = Array.isArray(sd.speakingPracticeHistory) ? sd.speakingPracticeHistory : [];
       const all = [...(Array.isArray(localArr) ? localArr : []), ...remoteArr];
-      const hits = all.filter((h) => h && h.cueId === pm.itemId);
+      const hits = all.filter((h) => h && (h.cueId === pm.itemId || h.topicId === pm.itemId || h.id === pm.itemId || h.itemId === pm.itemId));
       if (!hits.length) return null;
       hits.sort((a, b) => Number(b.at || b.completedAt || 0) - Number(a.at || a.completedAt || 0));
       const latest = hits[0];
@@ -2287,10 +2288,50 @@
     return `${dt.getFullYear()}-${p(dt.getMonth() + 1)}-${p(dt.getDate())}`;
   }
 
+  function formatShortDm(dt) {
+    const p = (n) => String(n).padStart(2, '0');
+    return `${p(dt.getDate())}/${p(dt.getMonth() + 1)}`;
+  }
+
+  /**
+   * Calendar Mon–Sun week info anchored to Thursday (ISO majority-month rule).
+   * Example: Mon 23/11 – Sun 29/11/2026 -> THÁNG 11 TUẦN 4 (2026-11-W4)
+   *          Mon 30/11 – Sun 06/12/2026 -> THÁNG 12 TUẦN 1 (2026-12-W1)
+   */
+  function getCalendarWeekInfo(dateObj) {
+    const base = (dateObj && !Number.isNaN(dateObj.getTime())) ? dateObj : new Date();
+    const diffToMon = (base.getDay() + 6) % 7; // Mon=0 .. Sun=6
+    const mon = new Date(base.getFullYear(), base.getMonth(), base.getDate() - diffToMon, 0, 0, 0, 0);
+    const sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6, 23, 59, 59, 999);
+    const thu = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 3, 12, 0, 0, 0);
+    const year = thu.getFullYear();
+    const month = thu.getMonth() + 1;
+    const weekNum = Math.min(5, Math.max(1, Math.ceil(thu.getDate() / 7)));
+    const weekKey = `${year}-${String(month).padStart(2, '0')}-W${weekNum}`;
+    const title = `THÁNG ${month} TUẦN ${weekNum}`;
+    const rangeLabel = `${formatShortDm(mon)} – ${formatShortDm(sun)}`;
+    return {
+      weekKey,
+      title,
+      year,
+      month,
+      weekNum,
+      startMs: mon.getTime(),
+      endMs: sun.getTime(),
+      monDate: mon,
+      sunDate: sun,
+      rangeLabel,
+    };
+  }
+
+  function getPreviousCalendarWeekInfo(dateObj) {
+    const cur = getCalendarWeekInfo(dateObj);
+    const prevMon = new Date(cur.monDate.getFullYear(), cur.monDate.getMonth(), cur.monDate.getDate() - 7, 12, 0, 0, 0);
+    return getCalendarWeekInfo(prevMon);
+  }
+
   function computeAutoWeeklyTitle(dateObj) {
-    const d = (dateObj && !Number.isNaN(dateObj.getTime())) ? dateObj : new Date();
-    const weekNum = Math.min(5, Math.max(1, Math.ceil(d.getDate() / 7)));
-    return `THÁNG ${d.getMonth() + 1} TUẦN ${weekNum}`;
+    return getCalendarWeekInfo(dateObj).title;
   }
 
   function ensureWeeklyMetaDefaults(nowTs = Date.now()) {
@@ -2719,9 +2760,7 @@
   }
 
   function computeWeekKeyFromDate(dateObj) {
-    const d = (dateObj && !Number.isNaN(dateObj.getTime())) ? dateObj : new Date();
-    const weekNum = Math.min(5, Math.max(1, Math.ceil(d.getDate() / 7)));
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-W${weekNum}`;
+    return getCalendarWeekInfo(dateObj).weekKey;
   }
 
   function recordWeeklyBatch(ids, titleOverride = '', issuedDateIso = '', deadlineMs = 0) {
@@ -3181,46 +3220,187 @@
      9B. WEEKLY 4-SKILL COMPLETION REPORT MODAL (1% - 100%)
      ========================================================= */
   function getAvailableWeeklyBatches(nowMs = Date.now()) {
+    const nowDt = new Date(nowMs);
+    const curWeek = getCalendarWeekInfo(nowDt);
+    const prevWeek = getPreviousCalendarWeekInfo(nowDt);
+    const weekMap = new Map();
+
+    const ensureWeekEntry = (wInfo, customTitle = '', updatedAt = 0) => {
+      if (!weekMap.has(wInfo.weekKey)) {
+        weekMap.set(wInfo.weekKey, {
+          weekKey: wInfo.weekKey,
+          title: (customTitle || wInfo.title).trim().toUpperCase(),
+          rangeLabel: wInfo.rangeLabel,
+          startMs: wInfo.startMs,
+          endMs: wInfo.endMs,
+          taskIds: new Set(),
+          updatedAt: Number(updatedAt || 0),
+          isPreviousWeek: wInfo.weekKey === prevWeek.weekKey,
+          isCurrentWeek: wInfo.weekKey === curWeek.weekKey,
+        });
+      } else {
+        const entry = weekMap.get(wInfo.weekKey);
+        if (customTitle && !entry.customTitleApplied) {
+          entry.title = customTitle.trim().toUpperCase();
+          entry.customTitleApplied = true;
+        }
+        entry.updatedAt = Math.max(entry.updatedAt, Number(updatedAt || 0));
+      }
+      return weekMap.get(wInfo.weekKey);
+    };
+
+    // Always create slots for Tuần trước (default report week) & Tuần này
+    ensureWeekEntry(prevWeek);
+    ensureWeekEntry(curWeek);
+
+    // 1. Merge stored weekly batches (normalize legacy keys using issuedDate when available)
     const stored = loadWeeklyBatches();
-    const list = Object.values(stored)
-      .filter((b) => b && Array.isArray(b.taskIds) && b.taskIds.length > 0)
-      .sort((a, b) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0));
+    Object.values(stored).forEach((b) => {
+      if (!b || !Array.isArray(b.taskIds) || !b.taskIds.length) return;
+      const dt = parseIsoDateLocal(b.issuedDate) || (b.updatedAt ? new Date(Number(b.updatedAt)) : null);
+      const wInfo = dt ? getCalendarWeekInfo(dt) : null;
+      const validIds = b.taskIds.map(normalizeAnyTaskId).filter((id) => id && getTaskById(id));
+      if (!validIds.length) return;
+      if (wInfo) {
+        const entry = ensureWeekEntry(wInfo, b.title || '', b.updatedAt || 0);
+        validIds.forEach((id) => entry.taskIds.add(id));
+      } else {
+        const fallbackKey = String(b.weekKey || 'legacy');
+        if (!weekMap.has(fallbackKey)) {
+          weekMap.set(fallbackKey, {
+            weekKey: fallbackKey,
+            title: String(b.title || fallbackKey).trim().toUpperCase(),
+            rangeLabel: '',
+            startMs: Number(b.updatedAt || 0),
+            endMs: Number(b.updatedAt || 0),
+            taskIds: new Set(),
+            updatedAt: Number(b.updatedAt || 0),
+            isPreviousWeek: false,
+            isCurrentWeek: false,
+          });
+        }
+        const entry = weekMap.get(fallbackKey);
+        validIds.forEach((id) => entry.taskIds.add(id));
+      }
+    });
 
-    // Also synthesize a "Tất cả bài đang giao / hết hạn gần nhất" batch if not already represented or as fallback
+    // 2. Also auto-bucket active & expired monitored tasks by their issuedAt / deadlineAt
+    const liveMap = loadLiveDeadlines();
+    const sentMap = loadSentMap();
+    const dismissedMap = loadDismissedMap();
+    const allMonitoredIds = new Set([
+      ...Object.keys(liveMap || {}),
+      ...Object.keys(sentMap || {}),
+    ]);
+    const prevDeadlineGraceEndMs = prevWeek.endMs + 12 * 3600 * 1000; // Allow Mon morning deadline for last week's homework
+    allMonitoredIds.forEach((rawId) => {
+      const tid = normalizeAnyTaskId(rawId);
+      if (!tid || !getTaskById(tid)) return;
+      const dlRec = liveMap[tid] || null;
+      const sentTs = Number(sentMap[tid] || 0);
+      const issuedAt = Math.max(Number(dlRec?.issuedAt || 0), sentTs);
+      const deadlineAt = Number(dlRec?.deadlineAt || 0);
+      const dismissedAt = Number(dismissedMap[tid] || 0);
+      const lastEventTs = Math.max(issuedAt, deadlineAt > 0 && deadlineAt <= nowMs ? deadlineAt : 0);
+      if (dismissedAt > 0 && dismissedAt >= lastEventTs) return;
+
+      // Determine true owning week:
+      // - If issued within prevWeek OR (deadline fell in prevWeek..Mon+12h AND issued before curWeek started) -> prevWeek
+      // - Else anchor to issuedAt (or deadlineAt - 24h if no issuedAt)
+      let targetInfo = null;
+      if (
+        (issuedAt >= prevWeek.startMs && issuedAt <= prevWeek.endMs)
+        || (deadlineAt >= prevWeek.startMs && deadlineAt <= prevDeadlineGraceEndMs && (issuedAt === 0 || issuedAt <= prevWeek.endMs))
+      ) {
+        targetInfo = prevWeek;
+      } else if (issuedAt > 0) {
+        targetInfo = getCalendarWeekInfo(new Date(issuedAt));
+      } else if (deadlineAt > 0) {
+        targetInfo = getCalendarWeekInfo(new Date(deadlineAt - 24 * 3600 * 1000));
+      }
+      if (!targetInfo) return;
+      const entry = ensureWeekEntry(targetInfo, '', Math.max(issuedAt, deadlineAt));
+      entry.taskIds.add(tid);
+    });
+
+    const finalize = (e, prefix = '') => {
+      const ids = [...e.taskIds];
+      const compactTitle = e.title.replace(/^THÁNG\s+(\d+)\s+TUẦN\s+(\d+)$/i, 'T$1 Tuần $2');
+      const compactRange = e.rangeLabel ? e.rangeLabel.replace(/\s*–\s*/g, '–') : '';
+      const meta = [compactRange, `${ids.length} bài`].filter(Boolean).join(' · ');
+      return {
+        weekKey: e.weekKey,
+        title: e.title,
+        rangeLabel: e.rangeLabel,
+        startMs: e.startMs,
+        endMs: e.endMs,
+        taskIds: ids,
+        updatedAt: e.updatedAt,
+        isPreviousWeek: e.isPreviousWeek,
+        isCurrentWeek: e.isCurrentWeek,
+        label: `${prefix ? `${prefix} · ` : ''}${compactTitle}${meta ? ` (${meta})` : ''}`,
+      };
+    };
+
+    const prevEntry = finalize(weekMap.get(prevWeek.weekKey), 'Tuần trước');
+    const curEntry = finalize(weekMap.get(curWeek.weekKey), 'Tuần này');
+    const olderEntries = [...weekMap.values()]
+      .filter((e) => e.weekKey !== prevWeek.weekKey && e.weekKey !== curWeek.weekKey && e.taskIds.size > 0)
+      .sort((a, b) => (b.startMs - a.startMs) || (b.updatedAt - a.updatedAt))
+      .map((e) => finalize(e));
+
+    // Order: Tuần trước FIRST (default Monday/early-week reporting), then Tuần này, then older weeks
+    const out = [prevEntry, curEntry, ...olderEntries];
+
+    // Optional combined monitor bucket at the bottom if teacher tracks tasks across multiple weeks
     const buckets = getMonitorBuckets(nowMs);
-    const monitorIds = [...buckets.activeList, ...buckets.expiredList].map((x) => x.task.id);
-    const curWeekKey = computeWeekKeyFromDate(new Date(nowMs));
-    const curTitle = computeAutoWeeklyTitle(new Date(nowMs));
-
-    if (!list.length) {
-      return [{
+    const monitorIds = [...new Set([...buckets.activeList, ...buckets.expiredList].map((x) => x.task.id))];
+    if (monitorIds.length && monitorIds.length !== prevEntry.taskIds.length && monitorIds.length !== curEntry.taskIds.length) {
+      out.push({
         weekKey: '__monitor__',
-        title: curTitle,
+        title: prevWeek.title,
+        rangeLabel: 'Tất cả bài đang theo dõi',
         taskIds: monitorIds,
         isFallback: true,
-        label: `${curTitle} (${monitorIds.length} bài đang theo dõi)`,
-      }];
-    }
-
-    const out = list.map((b) => ({
-      ...b,
-      label: `${b.title || b.weekKey} (${b.taskIds.length} bài)`,
-    }));
-    if (monitorIds.length && !out.some((b) => b.weekKey === curWeekKey)) {
-      out.unshift({
-        weekKey: '__monitor__',
-        title: curTitle,
-        taskIds: monitorIds,
-        isFallback: true,
-        label: `Bài đang theo dõi · ${curTitle} (${monitorIds.length} bài)`,
+        label: `Tất cả bài đang theo dõi (${monitorIds.length} bài)`,
       });
     }
     return out;
   }
 
-  function computeWeeklyReportMetrics(taskIds, nowMs = Date.now()) {
+  function getTaskCompletionCredit(taskObj, row, includePartial = false) {
+    if (!row) return 0;
+    if (row.completed) return 1;
+    if (!includePartial) return 0;
+    const totalU = Math.max(1, Number(row.totalUnits || 1));
+    const doneU = Math.max(0, Math.min(totalU, Number(row.doneUnits || 0)));
+    if (taskObj?.isPractice) return 0;
+    if (taskObj?.skill === 'reading') {
+      const stage = Number(row.rec?.stage || 0);
+      if (stage >= 2) return 0.85;
+      if (stage >= 1) return 0.7;
+      return Math.min(0.6, (doneU / totalU) * 0.6);
+    }
+    if (taskObj?.skill === 'listening' || taskObj?.skill === 'writing') {
+      return Math.min(0.9, doneU / totalU);
+    }
+    return 0;
+  }
+
+  function computeWeeklyReportMetrics(taskIds, nowMs = Date.now(), opts = {}) {
+    const includePartial = Boolean(opts.includePartial ?? state.reportIncludePartial);
     const students = B()?.getStudentAccounts?.() || [];
-    const tasks = (taskIds || []).map(getTaskById).filter(Boolean);
+    const seenIds = new Set();
+    const tasks = [];
+    (taskIds || []).forEach((rawId) => {
+      const tid = normalizeAnyTaskId(rawId);
+      if (!tid || seenIds.has(tid)) return;
+      const t = getTaskById(tid);
+      if (!t) return;
+      seenIds.add(tid);
+      tasks.push(t);
+    });
+
     const bySkill = { listening: [], speaking: [], reading: [], writing: [] };
     tasks.forEach((t) => {
       if (bySkill[t.skill]) bySkill[t.skill].push(t);
@@ -3228,24 +3408,50 @@
 
     const studentStats = students.map((st) => {
       const skills = {};
-      let assignedSkills = 0;
-      let pctSum = 0;
+      let overallDone = 0;
+      let overallCredit = 0;
+      let overallTotal = 0;
       REPORT_4_SKILLS.forEach((sk) => {
         const list = bySkill[sk.key];
         const total = list.length;
-        const done = total ? list.filter((t) => getStudentHomeworkRow(t, st, nowMs).completed).length : 0;
-        const pct = total ? Math.round((done / total) * 100) : null;
-        skills[sk.key] = { done, total, pct };
-        if (pct !== null) {
-          assignedSkills += 1;
-          pctSum += pct;
-        }
+        let done = 0;
+        let creditSum = 0;
+        let inProgress = 0;
+        list.forEach((t) => {
+          const row = getStudentHomeworkRow(t, st, nowMs);
+          if (row.completed) {
+            done += 1;
+            creditSum += 1;
+          } else {
+            const cr = getTaskCompletionCredit(t, row, includePartial);
+            creditSum += cr;
+            if (row.bucket === 'progress' || row.doneUnits > 0) inProgress += 1;
+          }
+        });
+        const pct = total ? Math.round((creditSum / total) * 100) : null;
+        skills[sk.key] = { done, total, inProgress, credit: +creditSum.toFixed(2), pct };
+        overallDone += done;
+        overallCredit += creditSum;
+        overallTotal += total;
       });
-      const avgPct = assignedSkills ? Math.round(pctSum / assignedSkills) : null;
-      return { student: st, skills, avgPct };
+      // TRUE weighted completion percentage across ALL assigned tasks (never unweighted average of skill %!)
+      const overallPct = overallTotal ? Math.round((overallCredit / overallTotal) * 100) : null;
+      return {
+        student: st,
+        skills,
+        overallDone,
+        overallTotal,
+        overallCredit: +overallCredit.toFixed(2),
+        overallPct,
+        avgPct: overallPct,
+      };
     });
 
     const classSkills = {};
+    let classTotalTasks = 0;
+    let classTotalSlots = 0;
+    let classDoneSlots = 0;
+    let classCreditSlots = 0;
     REPORT_4_SKILLS.forEach((sk) => {
       const list = bySkill[sk.key];
       const totalTasks = list.length;
@@ -3253,50 +3459,91 @@
       const doneSlots = totalSlots
         ? studentStats.reduce((acc, s) => acc + s.skills[sk.key].done, 0)
         : 0;
-      const pct = totalSlots ? Math.round((doneSlots / totalSlots) * 100) : null;
-      classSkills[sk.key] = { totalTasks, doneSlots, totalSlots, pct };
+      const creditSlots = totalSlots
+        ? studentStats.reduce((acc, s) => acc + s.skills[sk.key].credit, 0)
+        : 0;
+      const pct = totalSlots ? Math.round((creditSlots / totalSlots) * 100) : null;
+      classSkills[sk.key] = { totalTasks, doneSlots, creditSlots: +creditSlots.toFixed(2), totalSlots, pct };
+      classTotalTasks += totalTasks;
+      classTotalSlots += totalSlots;
+      classDoneSlots += doneSlots;
+      classCreditSlots += creditSlots;
     });
+    const classOverallPct = classTotalSlots ? Math.round((classCreditSlots / classTotalSlots) * 100) : null;
 
-    return { tasks, bySkill, students, studentStats, classSkills };
+    return {
+      tasks,
+      bySkill,
+      students,
+      studentStats,
+      classSkills,
+      classOverall: {
+        totalTasks: classTotalTasks,
+        doneSlots: classDoneSlots,
+        totalSlots: classTotalSlots,
+        pct: classOverallPct,
+      },
+      includePartial,
+    };
   }
 
-  function formatReportPctValue(pct) {
-    return pct === null ? 'Chưa giao' : `${pct}%`;
+  function formatReportPctValue(pct, done = null, total = null) {
+    if (pct === null) return 'Chưa giao';
+    if (total != null && total > 0 && done != null) {
+      return `${pct}% (${done}/${total} bài)`;
+    }
+    return `${pct}%`;
   }
 
   function buildWeeklyReportText(titleRaw, metrics, opts = {}) {
-    const title = String(titleRaw || computeAutoWeeklyTitle(new Date())).trim().toUpperCase();
+    const prevDef = getPreviousCalendarWeekInfo(new Date());
+    const title = String(titleRaw || prevDef.title).trim().toUpperCase();
+    const rangeLabel = String(opts.rangeLabel || '').trim();
     const mode = opts.mode || state.reportMode;
     const includeName = opts.includeName ?? state.reportIncludeName;
     const includeDetails = opts.includeDetails ?? state.reportIncludeClassDetails;
+    const scaleNote = metrics.includePartial
+      ? 'Tỉ lệ hoàn thành (0% - 100%, tính cả tiến độ đang làm)'
+      : 'Tỉ lệ hoàn thành (0% - 100% theo số bài đã nộp)';
+    const headerLine = rangeLabel
+      ? `BÁO CÁO BÀI TẬP HOÀN THÀNH ${title} (${rangeLabel})`
+      : `BÁO CÁO BÀI TẬP HOÀN THÀNH ${title}`;
 
     if (mode === 'student') {
       const stRow = metrics.studentStats.find((s) => String(s.student.id) === String(opts.studentId || state.reportStudentId))
         || metrics.studentStats[0]
         || null;
-      const lines = [`BÁO CÁO BÀI TẬP HOÀN THÀNH ${title}`];
+      const lines = [headerLine];
       if (includeName && stRow) lines.push(`Học viên: ${stRow.student.name}`);
-      lines.push('Tỉ lệ hoàn thành (thang đo 1% - 100% theo số bài)');
+      lines.push(scaleNote);
       REPORT_4_SKILLS.forEach((sk) => {
-        const pct = stRow ? stRow.skills[sk.key].pct : null;
-        lines.push(`${sk.num}- ${sk.label}: ${formatReportPctValue(pct)}`);
+        const info = stRow ? stRow.skills[sk.key] : null;
+        lines.push(`${sk.num}- ${sk.label}: ${formatReportPctValue(info ? info.pct : null, info?.done, info?.total)}`);
       });
+      if (stRow && stRow.overallPct !== null) {
+        lines.push(`=> Tổng hoàn thành: ${stRow.overallPct}% (${stRow.overallDone}/${stRow.overallTotal} bài)`);
+      }
       return lines.join('\n');
     }
 
-    const lines = [
-      `BÁO CÁO BÀI TẬP HOÀN THÀNH ${title}`,
-      'Tỉ lệ hoàn thành (thang đo 1% - 100% theo số bài)',
-    ];
+    const lines = [headerLine, scaleNote];
     REPORT_4_SKILLS.forEach((sk) => {
-      lines.push(`${sk.num}- ${sk.label}: ${formatReportPctValue(metrics.classSkills[sk.key].pct)}`);
+      const c = metrics.classSkills[sk.key];
+      const val = c.pct === null ? 'Chưa giao' : `${c.pct}% (${c.doneSlots}/${c.totalSlots} lượt nộp)`;
+      lines.push(`${sk.num}- ${sk.label}: ${val}`);
     });
+    if (metrics.classOverall && metrics.classOverall.pct !== null) {
+      lines.push(`=> Tổng cả lớp: ${metrics.classOverall.pct}% (${metrics.classOverall.doneSlots}/${metrics.classOverall.totalSlots} lượt nộp · ${metrics.classOverall.totalTasks} bài)`);
+    }
     if (includeDetails && metrics.studentStats.length) {
       lines.push('');
       lines.push('Chi tiết từng học viên:');
       metrics.studentStats.forEach((s) => {
-        const parts = REPORT_4_SKILLS.map((sk) => `${sk.label} ${formatReportPctValue(s.skills[sk.key].pct)}`);
-        lines.push(`• ${s.student.name}: ${parts.join(' · ')}`);
+        const parts = REPORT_4_SKILLS
+          .filter((sk) => s.skills[sk.key].pct !== null)
+          .map((sk) => `${sk.label} ${s.skills[sk.key].pct}%`);
+        const totalTag = s.overallPct !== null ? ` [Tổng ${s.overallPct}% · ${s.overallDone}/${s.overallTotal}]` : '';
+        lines.push(`• ${s.student.name}: ${parts.length ? parts.join(' · ') : 'Chưa có bài giao'}${totalTag}`);
       });
     }
     return lines.join('\n');
@@ -3307,8 +3554,9 @@
       return '<span class="ts-wr-pct is-none">—</span>';
     }
     const cls = info.pct >= 100 ? 'is-full' : (info.pct > 0 ? 'is-mid' : 'is-zero');
-    const sub = info.total > 1 ? ` <small style="opacity:.75;font-weight:650;">(${info.done}/${info.total})</small>` : '';
-    return `<span class="ts-wr-pct tabular ${cls}">${info.pct}%${sub}</span>`;
+    const sub = info.total > 0 ? ` <small style="opacity:.75;font-weight:650;">(${info.done}/${info.total})</small>` : '';
+    const titleAttr = info.inProgress > 0 ? ` title="Có ${info.inProgress} bài đang làm dở"` : '';
+    return `<span class="ts-wr-pct tabular ${cls}"${titleAttr}>${info.pct}%${sub}</span>`;
   }
 
   function ensureWeeklyReportModal() {
@@ -3343,7 +3591,7 @@
     let activeBatch = batches.find((b) => b.weekKey === state.reportBatchKey) || batches[0];
     state.reportBatchKey = activeBatch.weekKey;
     if (!state.reportCustomTitle) {
-      state.reportCustomTitle = activeBatch.title || computeAutoWeeklyTitle(new Date(nowMs));
+      state.reportCustomTitle = activeBatch.title || getPreviousCalendarWeekInfo(new Date(nowMs)).title;
     }
 
     const metrics = computeWeeklyReportMetrics(activeBatch.taskIds, nowMs);
@@ -3351,13 +3599,23 @@
       state.reportStudentId = metrics.studentStats[0]?.student?.id || '';
     }
 
-    const previewText = buildWeeklyReportText(state.reportCustomTitle, metrics);
-    const previewRows = Math.min(14, Math.max(6, previewText.split('\n').length + 1));
+    const subEl = document.getElementById('ts-wr-subtitle');
+    if (subEl) {
+      const periodTag = activeBatch.isPreviousWeek ? 'Tuần trước (mặc định báo cáo)' : (activeBatch.isCurrentWeek ? 'Tuần hiện tại' : 'Kỳ đã chọn');
+      const rng = activeBatch.rangeLabel ? ` · ${activeBatch.rangeLabel}` : '';
+      const ov = metrics.classOverall?.pct !== null ? ` · Tổng lớp ${metrics.classOverall.pct}% (${metrics.classOverall.doneSlots}/${metrics.classOverall.totalSlots} lượt nộp)` : '';
+      subEl.textContent = `${periodTag}${rng} · ${metrics.tasks.length} bài giao${ov}`;
+    }
+
+    const previewText = buildWeeklyReportText(state.reportCustomTitle, metrics, {
+      rangeLabel: activeBatch.isFallback ? '' : (activeBatch.rangeLabel || ''),
+    });
+    const previewRows = Math.min(15, Math.max(7, previewText.split('\n').length + 1));
 
     const kpiHtml = REPORT_4_SKILLS.map((sk) => {
       const c = metrics.classSkills[sk.key];
       const val = c.pct === null ? '—' : `${c.pct}%`;
-      const sub = c.totalTasks ? `${c.totalTasks} bài · ${c.doneSlots}/${c.totalSlots} lượt nộp` : 'Chưa giao bài tuần này';
+      const sub = c.totalTasks ? `${c.totalTasks} bài · ${c.doneSlots}/${c.totalSlots} lượt nộp` : 'Chưa giao bài kỳ này';
       return `
         <div class="ts-wr-kpi is-${sk.key}">
           <span class="ts-wr-kpi-lbl">${sk.num}- ${sk.label}</span>
@@ -3369,6 +3627,7 @@
 
     const rowsHtml = metrics.studentStats.map((s, idx) => {
       const isSel = state.reportMode === 'student' && String(s.student.id) === String(state.reportStudentId);
+      const totalInfo = s.overallPct === null ? null : { pct: s.overallPct, done: s.overallDone, total: s.overallTotal };
       return `
         <tr class="${isSel ? 'is-selected' : ''}" onclick="TeacherStudio.selectWeeklyReportStudent('${esc(s.student.id)}')">
           <td>
@@ -3381,24 +3640,26 @@
           <td>${renderPctPillHtml(s.skills.speaking)}</td>
           <td>${renderPctPillHtml(s.skills.reading)}</td>
           <td>${renderPctPillHtml(s.skills.writing)}</td>
+          <td>${renderPctPillHtml(totalInfo)}</td>
           <td onclick="event.stopPropagation()">
             <button type="button" class="btn-subtle ts-wr-copy-btn" onclick="TeacherStudio.copyWeeklyReportForStudent('${esc(s.student.id)}')" title="Copy báo cáo Zalo cho ${esc(s.student.name)}">Copy</button>
           </td>
         </tr>
       `;
-    }).join('') || '<tr><td colspan="6" style="text-align:center; padding:16px; color:var(--ink-3);">Chưa có dữ liệu học viên.</td></tr>';
+    }).join('') || '<tr><td colspan="7" style="text-align:center; padding:16px; color:var(--ink-3);">Chưa có dữ liệu học viên.</td></tr>';
 
+    const partialCheckHtml = `<label class="ts-empty-sec-toggle" title="Mặc định chỉ tính bài đã nộp hoàn chỉnh; bật tùy chọn này để cộng thêm tỉ lệ bài đang làm dở"><input type="checkbox" ${state.reportIncludePartial ? 'checked' : ''} onchange="TeacherStudio.setWeeklyReportOption('includePartial', this.checked)"><span>Tính cả bài đang làm</span></label>`;
     const optCheckHtml = state.reportMode === 'student'
-      ? `<label class="ts-empty-sec-toggle"><input type="checkbox" ${state.reportIncludeName ? 'checked' : ''} onchange="TeacherStudio.setWeeklyReportOption('includeName', this.checked)"><span>Kèm tên học viên</span></label>`
-      : `<label class="ts-empty-sec-toggle"><input type="checkbox" ${state.reportIncludeClassDetails ? 'checked' : ''} onchange="TeacherStudio.setWeeklyReportOption('includeDetails', this.checked)"><span>Kèm chi tiết từng bạn</span></label>`;
+      ? `${partialCheckHtml}<label class="ts-empty-sec-toggle"><input type="checkbox" ${state.reportIncludeName ? 'checked' : ''} onchange="TeacherStudio.setWeeklyReportOption('includeName', this.checked)"><span>Kèm tên học viên</span></label>`
+      : `${partialCheckHtml}<label class="ts-empty-sec-toggle"><input type="checkbox" ${state.reportIncludeClassDetails ? 'checked' : ''} onchange="TeacherStudio.setWeeklyReportOption('includeDetails', this.checked)"><span>Kèm chi tiết từng bạn</span></label>`;
 
     bodyEl.innerHTML = `
       <div class="ts-wr-toolbar">
         <div class="ts-wr-toolbar-left">
-          <select class="scope-select" id="ts-wr-batch-sel" onchange="TeacherStudio.setWeeklyReportBatch(this.value)" title="Chọn tuần giao bài">
+          <select class="scope-select" id="ts-wr-batch-sel" onchange="TeacherStudio.setWeeklyReportBatch(this.value)" title="Chọn tuần báo cáo (mặc định: Tuần trước)">
             ${batches.map((b) => `<option value="${esc(b.weekKey)}" ${b.weekKey === activeBatch.weekKey ? 'selected' : ''}>${esc(b.label)}</option>`).join('')}
           </select>
-          <input type="text" class="task-link-input ts-wr-title-inp" id="ts-wr-title-input" value="${esc(state.reportCustomTitle)}" placeholder="VD: THÁNG 11 TUẦN 2" oninput="TeacherStudio.setWeeklyReportTitle(this.value)">
+          <input type="text" class="task-link-input ts-wr-title-inp" id="ts-wr-title-input" value="${esc(state.reportCustomTitle)}" placeholder="VD: THÁNG 11 TUẦN 4" oninput="TeacherStudio.setWeeklyReportTitle(this.value)">
         </div>
         <div class="ts-mode-seg" role="tablist" aria-label="Phạm vi báo cáo tuần">
           <button type="button" class="ts-mode-btn ${state.reportMode === 'student' ? 'active' : ''}" onclick="TeacherStudio.setWeeklyReportMode('student')">Từng học viên</button>
@@ -3418,6 +3679,7 @@
                 <th>Nói</th>
                 <th>Đọc</th>
                 <th>Viết</th>
+                <th>Tổng</th>
                 <th style="text-align:right;">Zalo</th>
               </tr>
             </thead>
@@ -3441,6 +3703,8 @@
 
   function openWeeklyReportModal() {
     if (!B()?.isTeacherUser?.()) return;
+    // Always default to Tuần trước (previous completed Mon–Sun week) when opening report!
+    state.reportBatchKey = '';
     state.reportCustomTitle = '';
     const ov = ensureWeeklyReportModal();
     renderWeeklyReportModal();
@@ -3460,6 +3724,7 @@
       mode: 'student',
       studentId: st.student.id,
       includeName: state.reportIncludeName,
+      rangeLabel: activeBatch.isFallback ? '' : (activeBatch.rangeLabel || ''),
     });
     copySafe(txt, () => {
       B()?.showToast?.(`Đã copy báo cáo tuần của ${shortName(st.student.name)} — dán thẳng vào Zalo!`);
@@ -4168,7 +4433,11 @@
       const activeBatch = batches.find((b) => b.weekKey === state.reportBatchKey) || batches[0];
       const metrics = computeWeeklyReportMetrics(activeBatch.taskIds, nowMs);
       const box = document.getElementById('ts-wr-preview-box');
-      if (box) box.value = buildWeeklyReportText(state.reportCustomTitle, metrics);
+      if (box) {
+        box.value = buildWeeklyReportText(state.reportCustomTitle, metrics, {
+          rangeLabel: activeBatch.isFallback ? '' : (activeBatch.rangeLabel || ''),
+        });
+      }
     },
     setWeeklyReportMode: (mode) => {
       state.reportMode = mode === 'class' ? 'class' : 'student';
@@ -4182,6 +4451,7 @@
     setWeeklyReportOption: (key, val) => {
       if (key === 'includeName') state.reportIncludeName = Boolean(val);
       if (key === 'includeDetails') state.reportIncludeClassDetails = Boolean(val);
+      if (key === 'includePartial') state.reportIncludePartial = Boolean(val);
       renderWeeklyReportModal();
     },
     copyWeeklyReportForStudent,
