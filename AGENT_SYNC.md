@@ -1,6 +1,6 @@
 # Totoro IELTS Master — Live Multi-Chat Handoff Board (`AGENT_SYNC.md`)
 
-> **Last updated:** 2026-12-01 13:29 (+07) | **Current `origin/main` HEAD:** `795f5c8`
+> **Last updated:** 2026-12-01 13:36 (+07) | **Current `origin/main` HEAD:** `5af6925`
 > Keep this file short & up to date (2–3 lines per push). Always check `git status -s` alongside this board.
 
 ---
@@ -26,6 +26,8 @@
 ---
 
 ## 3. Handoff Log (Newest First — Keep Last ~15 Entries)
+
+- **2026-12-01 13:36 — Track D (`a046d3d7`):** Pushed `5af6925` — **Preserve Verbatim Student Essay Formatting in Coach UI** (`js/ielts_grader.js`, `js/ielts_coach_ui.js`, `index.html?v=20261201v62`). Added `telemetry.originalText` so `.ig-paper` & `.ig-cmp-body` render the student's exact verbatim typed text with `white-space: pre-wrap` and natural left alignment (no `text-align: justify`, no newline stripping — students see their own real paragraph/line-break layout), while keeping `rawText` unwrapped under the hood for accurate AI/telemetry analysis and flexible `\s+` highlight matching.
 
 - **2026-12-01 13:29 — Track D (`a046d3d7`):** Pushed `795f5c8` — **Punctuation & Capitalization Self-Repair Coaching (Zero Band Deflation)** (`functions/api/_languagetool.js`, `functions/api/grade-ielts.js`, `js/ielts_grader.js`, `index.html?v=20261201v61`). Re-enabled `UPPERCASE_SENTENCE_START`, `DOUBLE_PUNCTUATION`, `CASING` in LanguageTool, raised `errors[]` cap `8 -> 12` with explicit punctuation/capitalization instructions in Gemini prompt, and added 5 instant client-side V5 Socratic mechanics detectors (lowercase paragraph start, lowercase after `.`, missing comma after opening linkers, repeated consecutive words `is is`, direct question missing `?`) excluded from hard GRA band deflation ceilings; verified all 5 catches + Band `6.5` preserved on Cambridge Clean Water script + 18/18 unit tests PASS.
 
