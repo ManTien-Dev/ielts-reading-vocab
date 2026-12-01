@@ -3597,9 +3597,308 @@
     return '';
   }
 
+  /* ================= CUSTOM PROMPT (TỰ NHẬP ĐỀ NGOÀI TASK 1 & 2) ================= */
+  const CUSTOM_PROMPTS_KEY_BASE = 'totoro_writing_custom_prompts_v1_';
+  const CUSTOM_T2_TYPES = ['Opinion', 'Discussion', 'Advantages & Disadvantages', 'Problem & Solution', 'Two-Part Question'];
+  const CUSTOM_T1_TYPES = ['Line Graph', 'Bar Chart', 'Pie Chart', 'Table', 'Process', 'Map', 'Mixed Chart'];
+
+  let customModalState = {
+    isTask1: false,
+    type: 'Opinion',
+    title: '',
+    prompt: '',
+    imageUrl: '',
+    imageMime: '',
+    imageName: ''
+  };
+  let customPasteBound = false;
+
+  function getCustomPrompts() {
+    const arr = readJson(`${CUSTOM_PROMPTS_KEY_BASE}${getUid()}`, []);
+    return Array.isArray(arr) ? arr : [];
+  }
+
+  function saveCustomPromptsList(arr) {
+    const clean = (Array.isArray(arr) ? arr : []).slice(0, 12);
+    try {
+      localStorage.setItem(`${CUSTOM_PROMPTS_KEY_BASE}${getUid()}`, JSON.stringify(clean));
+    } catch (_) {
+      // If quota exceeded due to large chart images, trim oldest entries and retry
+      try {
+        localStorage.setItem(`${CUSTOM_PROMPTS_KEY_BASE}${getUid()}`, JSON.stringify(clean.slice(0, 4)));
+      } catch (__) {}
+    }
+  }
+
+  function findCustomPromptById(id) {
+    if (!id) return null;
+    return getCustomPrompts().find((x) => x && x.id === id) || null;
+  }
+
+  function compressChartImageFile(file) {
+    return new Promise((resolve, reject) => {
+      if (!file || !String(file.type || '').startsWith('image/')) {
+        reject(new Error('Vui lòng chọn đúng file ảnh (.png, .jpg, .webp).'));
+        return;
+      }
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Không đọc được file ảnh.'));
+      reader.onload = () => {
+        const rawUrl = String(reader.result || '');
+        const img = new Image();
+        img.onerror = () => resolve({ dataUrl: rawUrl, mime: file.type || 'image/png' });
+        img.onload = () => {
+          try {
+            const maxDim = 1280;
+            let w = img.naturalWidth || img.width || 800;
+            let h = img.naturalHeight || img.height || 600;
+            if (w > maxDim || h > maxDim) {
+              const scale = maxDim / Math.max(w, h);
+              w = Math.round(w * scale);
+              h = Math.round(h * scale);
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
+            let dataUrl = canvas.toDataURL('image/jpeg', 0.86);
+            let mime = 'image/jpeg';
+            if (dataUrl.length > 1100000) {
+              dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+            }
+            resolve({ dataUrl, mime });
+          } catch (_) {
+            resolve({ dataUrl: rawUrl, mime: file.type || 'image/png' });
+          }
+        };
+        img.src = rawUrl;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function ensureCustomPromptModal() {
+    let ov = document.getElementById('ws-custom-prompt-modal');
+    if (ov) return ov;
+    ov = document.createElement('div');
+    ov.id = 'ws-custom-prompt-modal';
+    ov.className = 'modal-overlay';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:10060;background:rgba(18,24,20,0.52);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:16px;';
+    ov.onclick = (e) => { if (e.target === ov) closeCustomPromptModal(); };
+    ov.innerHTML = `<div class="modal-card" id="ws-custom-prompt-card" style="max-width:680px;width:100%;max-height:92vh;overflow-y:auto;background:var(--surface,#fffdf8);border:1px solid var(--border);border-radius:18px;padding:20px 22px;box-shadow:0 24px 60px rgba(0,0,0,0.28);" onclick="event.stopPropagation()"></div>`;
+    document.body.appendChild(ov);
+
+    if (!customPasteBound) {
+      customPasteBound = true;
+      document.addEventListener('paste', (e) => {
+        const modal = document.getElementById('ws-custom-prompt-modal');
+        if (!modal || modal.style.display === 'none') return;
+        const items = e.clipboardData?.items || [];
+        for (let i = 0; i < items.length; i++) {
+          if (items[i].type && items[i].type.startsWith('image/')) {
+            const file = items[i].getAsFile();
+            if (file) {
+              e.preventDefault();
+              if (!customModalState.isTask1) {
+                customModalState.isTask1 = true;
+                customModalState.type = CUSTOM_T1_TYPES[0];
+              }
+              handleCustomChartFile(file, 'Ảnh dán từ Clipboard');
+              break;
+            }
+          }
+        }
+      });
+    }
+    return ov;
+  }
+
+  function renderCustomPromptModalBody() {
+    const card = document.getElementById('ws-custom-prompt-card');
+    if (!card) return;
+    const isT1 = Boolean(customModalState.isTask1);
+    const types = isT1 ? CUSTOM_T1_TYPES : CUSTOM_T2_TYPES;
+    if (!types.includes(customModalState.type)) customModalState.type = types[0];
+    const recent = getCustomPrompts().slice(0, 5);
+
+    card.innerHTML = `
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px;">
+        <div>
+          <div style="font-size:17px;font-weight:800;color:var(--ink);">Tự nhập đề Writing ngoài</div>
+          <div style="font-size:12.5px;color:var(--ink-2);margin-top:2px;">Dán đề bất kỳ (Task 1 có hỗ trợ <strong>Ctrl + V dán ảnh biểu đồ</strong> cho AI Vision chấm chuẩn số liệu).</div>
+        </div>
+        <button type="button" class="btn" style="padding:5px 10px;font-size:12px;" onclick="WritingStudio.closeCustomPromptModal()" aria-label="Đóng">✕</button>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;">
+        <button type="button" class="btn ${!isT1 ? 'btn-primary' : ''}" style="padding:9px 12px;font-size:13px;font-weight:700;" onclick="WritingStudio.setCustomPromptTask(false)">Task 2 · Bài luận (40p · 250+ từ)</button>
+        <button type="button" class="btn ${isT1 ? 'btn-primary' : ''}" style="padding:9px 12px;font-size:13px;font-weight:700;" onclick="WritingStudio.setCustomPromptTask(true)">Task 1 · Biểu đồ / Map (20p · 150+ từ)</button>
+      </div>
+
+      <div style="margin-bottom:12px;">
+        <div style="font-size:12px;font-weight:700;color:var(--ink-2);margin-bottom:6px;">Dạng đề</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;">
+          ${types.map((tp) => `
+            <button type="button" class="ws-pill ${customModalState.type === tp ? 'ok' : ''}" style="cursor:pointer;border:1px solid ${customModalState.type === tp ? 'var(--accent)' : 'var(--border)'};font-weight:${customModalState.type === tp ? '800' : '600'};" onclick="WritingStudio.setCustomPromptType('${esc(tp)}')">${esc(tp)}</button>
+          `).join('')}
+        </div>
+      </div>
+
+      <div style="margin-bottom:12px;">
+        <label for="ws-cp-prompt" style="display:block;font-size:12px;font-weight:700;color:var(--ink-2);margin-bottom:5px;">Nội dung đề bài tiếng Anh *</label>
+        <textarea id="ws-cp-prompt" rows="4" style="width:100%;padding:10px 12px;border-radius:11px;border:1px solid var(--border-strong,var(--border));background:var(--bg-soft,var(--surface));color:var(--ink);font-size:13.5px;line-height:1.55;resize:vertical;" placeholder="${isT1 ? 'VD: The chart below shows the percentage of households in owned and rented accommodation in England and Wales between 1918 and 2011. Summarise the information...' : 'VD: Some people think that governments should invest more in public transport than building new roads. To what extent do you agree or disagree?'}" oninput="WritingStudio.updateCustomPromptField('prompt', this.value)">${esc(customModalState.prompt)}</textarea>
+      </div>
+
+      ${isT1 ? `
+        <div style="margin-bottom:14px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+            <span style="font-size:12px;font-weight:700;color:var(--ink-2);">Ảnh biểu đồ / bản đồ / quy trình (Khuyên đính kèm để AI Vision chấm TA chính xác)</span>
+            ${customModalState.imageUrl ? `<button type="button" class="btn" style="padding:3px 9px;font-size:11.5px;" onclick="WritingStudio.clearCustomChartImage()">Xóa ảnh</button>` : ''}
+          </div>
+          ${customModalState.imageUrl ? `
+            <div style="border:1px solid var(--border);border-radius:12px;padding:10px;background:var(--bg-soft,#f6f4ee);text-align:center;">
+              <img src="${esc(customModalState.imageUrl)}" alt="Biểu đồ tự tải lên" style="max-width:100%;max-height:220px;border-radius:8px;display:block;margin:0 auto;object-fit:contain;" />
+              <div style="font-size:11.5px;color:var(--accent);font-weight:700;margin-top:6px;">✓ Đã gắn ảnh (${esc(customModalState.imageName || 'Biểu đồ Task 1')}) — sẵn sàng chấm bằng Gemini Vision</div>
+            </div>
+          ` : `
+            <label for="ws-cp-file" id="ws-cp-dropzone" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:16px 14px;border:1.8px dashed var(--border-strong,#b9b4a8);border-radius:12px;background:var(--bg-soft,rgba(0,0,0,0.02));cursor:pointer;text-align:center;" ondragover="event.preventDefault();" ondrop="event.preventDefault(); if(event.dataTransfer?.files?.[0]) WritingStudio.handleCustomChartFile(event.dataTransfer.files[0]);">
+              <span style="font-size:13px;font-weight:700;color:var(--ink);">📷 Chọn ảnh biểu đồ hoặc bấm <strong>Ctrl + V</strong> để dán ảnh chụp màn hình</span>
+              <span style="font-size:11.5px;color:var(--ink-3);">Hỗ trợ PNG, JPG, WEBP · Tự nén gọn để chấm nhanh bằng AI Vision</span>
+              <input id="ws-cp-file" type="file" accept="image/*" style="display:none;" onchange="if(this.files?.[0]) WritingStudio.handleCustomChartFile(this.files[0]);" />
+            </label>
+          `}
+        </div>
+      ` : ''}
+
+      <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;padding-top:10px;border-top:1px solid var(--border);">
+        <button type="button" class="btn" style="padding:9px 14px;font-size:13px;" onclick="WritingStudio.closeCustomPromptModal()">Hủy</button>
+        <button type="button" class="btn" style="padding:9px 14px;font-size:13px;font-weight:700;" onclick="WritingStudio.launchCustomPrompt('practice')">Vào Luyện tập</button>
+        <button type="button" class="btn btn-primary" style="padding:9px 16px;font-size:13px;font-weight:700;" onclick="WritingStudio.launchCustomPrompt('exam')">Thi thật (${isT1 ? '20p' : '40p'}) →</button>
+      </div>
+
+      ${recent.length ? `
+        <div style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--border);">
+          <div style="font-size:12px;font-weight:750;color:var(--ink-2);margin-bottom:8px;">Đề tự nhập gần đây (${recent.length})</div>
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            ${recent.map((cp) => `
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:10px;border:1px solid var(--border);background:var(--bg-soft,rgba(0,0,0,0.02));">
+                <div style="min-width:0;flex:1;">
+                  <span class="ws-pill ${cp.isTask1 ? 'info' : ''}" style="font-size:10.5px;padding:2px 7px;">${cp.isTask1 ? 'Task 1' : 'Task 2'} · ${esc(cp.type)}</span>
+                  <div style="font-size:12.5px;font-weight:650;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px;">${esc(cp.prompt)}</div>
+                </div>
+                <div style="display:flex;gap:5px;flex-shrink:0;">
+                  <button type="button" class="btn" style="padding:4px 8px;font-size:11.5px;" onclick="WritingStudio.closeCustomPromptModal(); WritingStudio.startPracticePrompt('${esc(cp.id)}', 'practice')">Luyện</button>
+                  <button type="button" class="btn btn-primary" style="padding:4px 8px;font-size:11.5px;" onclick="WritingStudio.closeCustomPromptModal(); WritingStudio.startPracticePrompt('${esc(cp.id)}', 'exam')">Thi</button>
+                  <button type="button" class="btn" style="padding:4px 7px;font-size:11.5px;" onclick="WritingStudio.deleteCustomPrompt('${esc(cp.id)}')" title="Xóa đề này">✕</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      ` : ''}
+    `;
+  }
+
+  function openCustomPromptModal(defaultTask1 = false) {
+    customModalState = {
+      isTask1: Boolean(defaultTask1),
+      type: defaultTask1 ? CUSTOM_T1_TYPES[0] : CUSTOM_T2_TYPES[0],
+      title: '',
+      prompt: '',
+      imageUrl: '',
+      imageMime: '',
+      imageName: ''
+    };
+    const ov = ensureCustomPromptModal();
+    renderCustomPromptModalBody();
+    ov.style.display = 'flex';
+    setTimeout(() => document.getElementById('ws-cp-prompt')?.focus(), 50);
+  }
+
+  function closeCustomPromptModal() {
+    const ov = document.getElementById('ws-custom-prompt-modal');
+    if (ov) ov.style.display = 'none';
+  }
+
+  function setCustomPromptTask(isT1) {
+    customModalState.isTask1 = Boolean(isT1);
+    customModalState.type = isT1 ? CUSTOM_T1_TYPES[0] : CUSTOM_T2_TYPES[0];
+    renderCustomPromptModalBody();
+  }
+
+  function setCustomPromptType(tp) {
+    customModalState.type = String(tp || '');
+    renderCustomPromptModalBody();
+  }
+
+  function updateCustomPromptField(field, val) {
+    customModalState[field] = String(val || '');
+  }
+
+  async function handleCustomChartFile(file, labelOverride = '') {
+    try {
+      const { dataUrl, mime } = await compressChartImageFile(file);
+      customModalState.imageUrl = dataUrl;
+      customModalState.imageMime = mime;
+      customModalState.imageName = labelOverride || file.name || 'Biểu đồ Task 1';
+      renderCustomPromptModalBody();
+      toast('Đã gắn ảnh biểu đồ Task 1 (hỗ trợ AI Vision chấm số liệu).');
+    } catch (err) {
+      toast(err?.message || 'Không thể tải ảnh biểu đồ.');
+    }
+  }
+
+  function clearCustomChartImage() {
+    customModalState.imageUrl = '';
+    customModalState.imageMime = '';
+    customModalState.imageName = '';
+    renderCustomPromptModalBody();
+  }
+
+  function deleteCustomPrompt(id) {
+    const next = getCustomPrompts().filter((x) => x && x.id !== id);
+    saveCustomPromptsList(next);
+    renderCustomPromptModalBody();
+    renderPracticeHub();
+  }
+
+  function launchCustomPrompt(mode) {
+    const rawPrompt = String(document.getElementById('ws-cp-prompt')?.value ?? customModalState.prompt ?? '').trim();
+    if (rawPrompt.length < 15) {
+      toast('Vui lòng dán nội dung đề bài tiếng Anh (tối thiểu 15 ký tự).');
+      document.getElementById('ws-cp-prompt')?.focus();
+      return;
+    }
+    const isT1 = Boolean(customModalState.isTask1);
+    const id = `custom_${isT1 ? 't1' : 't2'}_${Date.now().toString(36)}`;
+    const shortTitle = rawPrompt.length > 72 ? `${rawPrompt.slice(0, 70).replace(/\s+\S*$/, '')}…` : rawPrompt;
+    const item = {
+      id,
+      isCustom: true,
+      isTask1: isT1,
+      source: 'Đề tự nhập',
+      type: customModalState.type || (isT1 ? 'Bar Chart' : 'Opinion'),
+      title: shortTitle,
+      topic: 'Đề tự nhập',
+      prompt: rawPrompt,
+      imageUrl: isT1 ? (customModalState.imageUrl || '') : '',
+      imageMime: isT1 ? (customModalState.imageMime || '') : '',
+      createdAt: Date.now()
+    };
+    const existing = getCustomPrompts().filter((x) => x && x.prompt !== rawPrompt);
+    existing.unshift(item);
+    saveCustomPromptsList(existing);
+    closeCustomPromptModal();
+    renderPracticeHub();
+    startPracticePrompt(item.id, mode || 'practice');
+  }
+
   function openTask1ChartZoom(promptId) {
     ensureOverlays();
-    const p = (DATA_T1().TASK1_PROMPTS || []).find((x) => x.id === promptId);
+    const p = (DATA_T1().TASK1_PROMPTS || []).find((x) => x.id === promptId) || findCustomPromptById(promptId);
     const modal = document.getElementById('ws-chart-zoom-modal');
     const body = document.getElementById('ws-chart-zoom-body');
     if (!p || !modal || !body) return;
@@ -3673,12 +3972,14 @@
     const randIcoSvg = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>';
     const zoomIcoSvg = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>';
 
+    const customCount = getCustomPrompts().length;
     const topNavHtml = `
-      <div class="wp-view-tabs" role="tablist" aria-label="Chọn khu luyện đề Writing">
+      <div class="wp-view-tabs" role="tablist" aria-label="Chọn khu luyện đề Writing" style="align-items:center;">
         <button type="button" class="wp-view-tab ${view === 'portal' ? 'active' : ''}" onclick="WritingStudio.setPracView('portal')">Tổng quan kho đề</button>
         <button type="button" class="wp-view-tab ${view === 'task1' ? 'active' : ''}" onclick="WritingStudio.setPracView('task1')">Task 1 · Biểu đồ (${t1Prompts.length})</button>
         <button type="button" class="wp-view-tab ${view === 'task2' ? 'active' : ''}" onclick="WritingStudio.setPracView('task2')">Task 2 · Luận (${t2Prompts.length})</button>
         <button type="button" class="wp-view-tab ${view === 'full' ? 'active' : ''}" onclick="WritingStudio.setPracView('full')">Full Test 60p (${fullTests.length})</button>
+        <button type="button" class="btn btn-primary" id="ws-btn-custom-prompt" style="margin-left:auto;padding:7px 13px;font-size:12.5px;font-weight:750;" onclick="WritingStudio.openCustomPromptModal(${view === 'task1' ? 'true' : 'false'})" title="Tự dán đề Writing Task 1 (kèm ảnh biểu đồ) hoặc Task 2 bất kỳ để luyện tập & chấm AI">＋ Tự nhập đề ngoài${customCount ? ` (${customCount})` : ''}</button>
       </div>
     `;
 
@@ -4232,9 +4533,10 @@
     }
     const t1 = (DATA_T1().TASK1_PROMPTS || []).find((x) => x.id === promptId);
     const t2 = !t1 ? (DATA().PRACTICE_PROMPTS || []).find((x) => x.id === promptId) : null;
-    const p = t1 || t2;
+    const customP = (!t1 && !t2) ? findCustomPromptById(promptId) : null;
+    const p = t1 || t2 || customP;
     if (!p) return;
-    const isTask1 = Boolean(t1);
+    const isTask1 = Boolean(t1 || customP?.isTask1);
 
     window.TotoroUI?.recordLastSession?.({
       skill: 'Writing',
@@ -4532,33 +4834,34 @@
     const curWc = wcOf(currentDraft);
     const progPct = Math.min(100, Math.round((curWc / minWords) * 100));
 
+    const activeDrawerTab = activeTab === 'check' ? 'check' : 'plan';
+    const icoOutline = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6"/><path d="M9 16h4"/></svg>';
+    const icoCheck = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg>';
     const studyDrawerHtml = isPractice ? `
       <div class="ws-prac-studio-drawer" id="ws-ins-plan-card">
         <div class="ws-stu-head">
           <div class="ws-stu-tabs" role="tablist" aria-label="Công cụ trợ học Writing">
-            <button type="button" role="tab" class="ws-stu-tab ${activeTab === 'plan' && pracState.planningOpen ? 'active' : ''}" data-drawer-tab="plan" onclick="WritingStudio.setPracDrawerTab('plan')">📝 Dàn ý</button>
-            ${!isTask1 ? `<button type="button" role="tab" class="ws-stu-tab ${activeTab === 'guide' && pracState.planningOpen ? 'active' : ''}" data-drawer-tab="guide" onclick="WritingStudio.setPracDrawerTab('guide')">💡 Gợi ý &amp; Từ vựng</button>` : ''}
-            <button type="button" role="tab" class="ws-stu-tab ${activeTab === 'check' && pracState.planningOpen ? 'active' : ''}" data-drawer-tab="check" onclick="WritingStudio.setPracDrawerTab('check')">🎯 Tự kiểm tra</button>
+            <button type="button" role="tab" class="ws-stu-tab ${activeDrawerTab === 'plan' && pracState.planningOpen ? 'active' : ''}" data-drawer-tab="plan" onclick="WritingStudio.setPracDrawerTab('plan')">${icoOutline}<span>Dàn ý</span></button>
+            <button type="button" role="tab" class="ws-stu-tab ${activeDrawerTab === 'check' && pracState.planningOpen ? 'active' : ''}" data-drawer-tab="check" onclick="WritingStudio.setPracDrawerTab('check')">${icoCheck}<span>Tự kiểm tra</span></button>
           </div>
           <button type="button" class="ws-stu-toggle" id="ws-ins-plan-toggle" onclick="WritingStudio.togglePracPlan()">${pracState.planningOpen ? 'Thu gọn ▴' : 'Mở trợ học ▾'}</button>
         </div>
         <div class="ws-stu-body ${pracState.planningOpen ? '' : 'is-collapsed'}" id="ws-ins-plan-body">
-          <div class="ws-stu-pane ${activeTab === 'plan' ? 'active' : ''}" data-drawer-pane="plan">
+          <div class="ws-stu-pane ${activeDrawerTab === 'plan' ? 'active' : ''}" data-drawer-pane="plan">
             <div class="ws-stu-plan-bar">
               <span>Khung dàn ý nhanh (${isTask1 ? 'Task 1 · 150+ từ' : 'Task 2 · 250+ từ'})</span>
               <button type="button" class="ws-ins-plan-btn" onclick="WritingStudio.clearPracPlan()">Đặt lại khung</button>
             </div>
             <textarea class="ws-ins-plan-ta ws-plan-single-ta" id="ws-plan-notes" spellcheck="false" oninput="WritingStudio.savePracPlanDraft(this.value)">${esc(currentPlan)}</textarea>
           </div>
-          ${!isTask1 ? `<div class="ws-stu-pane ${activeTab === 'guide' ? 'active' : ''}" data-drawer-pane="guide">${buildPracStudyGuideHtml(p, isTask1)}</div>` : ''}
-          <div class="ws-stu-pane ${activeTab === 'check' ? 'active' : ''}" data-drawer-pane="check">
+          <div class="ws-stu-pane ${activeDrawerTab === 'check' ? 'active' : ''}" data-drawer-pane="check">
             <div class="ws-stu-checks" id="ws-prac-live-checks">${computePracLiveChecksHtml(currentDraft, isTask1)}</div>
           </div>
         </div>
       </div>
     ` : '';
 
-    const task1ChartBlockHtml = isTask1 ? `
+    const task1ChartBlockHtml = (isTask1 && (p.imageUrl || p.chartData)) ? `
       <div class="wt1-room-chart-card">
         <div class="wt1-room-chart-head">
           <strong>${p.source ? `${esc(p.source)} · ` : ''}${esc(p.type)} · ${esc(p.title)}</strong>
@@ -5212,15 +5515,7 @@
     const essay = isTask1 ? essay1 : essay2;
     const wc = isTask1 ? wc1 : wc2;
     const paras = isTask1 ? [] : cleanPromptParaphrases(p);
-    const guideHtml = isTask1
-      ? renderTask1GuideHtml(p)
-      : `
-        <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);">
-          <div class="ws-ins-res-title" style="margin-bottom:6px;">Tham khảo Flow &amp; Paraphrase chuẩn giáo trình</div>
-          ${p.bodyGuide?.length ? `<div style="margin-bottom:8px;"><strong>Hướng dẫn ráp Body:</strong><ul class="ws-exam-hint-list">${p.bodyGuide.map((g) => `<li>${esc(g)}</li>`).join('')}</ul></div>` : ''}
-          ${paras.length ? `<div><strong>Paraphrase đề thi:</strong><ul class="ws-exam-hint-list">${paras.map((g) => `<li>${esc(g)}</li>`).join('')}</ul></div>` : ''}
-        </div>
-      `;
+    const guideHtml = '';
 
     if (box) {
       box.style.display = 'block';
@@ -5230,12 +5525,15 @@
 
     let report = null;
     if (wc > 0 && window.IeltsGrader?.gradeWriting) {
+      const isInlineDataImg = isTask1 && /^data:image\//i.test(String(p.imageUrl || ''));
       try {
         report = await window.IeltsGrader.gradeWriting({
           mode: isTask1 ? 'task1' : 'essay',
           essayType: p.type || (isTask1 ? 'Task 1' : 'Task 2'),
           prompt: p.prompt || '',
-          imageUrl: isTask1 ? (p.imageUrl || '') : '',
+          imageUrl: (isTask1 && !isInlineDataImg) ? (p.imageUrl || '') : '',
+          imageBase64: isInlineDataImg ? p.imageUrl : '',
+          imageMime: isInlineDataImg ? (p.imageMime || 'image/jpeg') : '',
           curriculumContext: isTask1
             ? [
                 p.modelOverview ? `GROUND-TRUTH OVERVIEW: ${p.modelOverview}` : '',
@@ -5486,7 +5784,7 @@
     const dt = h.completedAt ? new Date(h.completedAt).toLocaleString('vi-VN') : '';
     const modeLbl = h.mode === 'exam' ? 'Thi thật' : 'Luyện tập';
     const t1Obj = (!h.isFull && (h.isTask1 || /^Task 1/i.test(String(h.type || ''))))
-      ? (DATA_T1().TASK1_PROMPTS || []).find((x) => x.id === h.promptId)
+      ? ((DATA_T1().TASK1_PROMPTS || []).find((x) => x.id === h.promptId) || findCustomPromptById(h.promptId))
       : null;
     const promptBlockHtml = t1Obj
       ? `
@@ -5656,9 +5954,16 @@
           </div>`;
       } else {
         bodyHtml = `
-          <div style="max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:14px;">
-            ${h.prompt ? `<div style="padding:14px 18px;border-radius:12px;border:1px solid var(--border);background:var(--surface);font-size:14.2px;font-weight:600;line-height:1.62;color:var(--ink);">${esc(h.prompt)}</div>` : ''}
-            ${reportRendered || fallbackPlainEssay}
+          <div style="display:grid;grid-template-columns:${h.prompt ? 'minmax(290px,33%) minmax(0,1fr)' : 'minmax(0,1fr)'};gap:16px;max-width:1620px;margin:0 auto;align-items:start;">
+            ${h.prompt ? `
+              <aside style="position:sticky;top:0;padding:16px 18px;border-radius:14px;border:1px solid var(--border);background:var(--surface);max-height:calc(100vh - 96px);overflow-y:auto;">
+                <div style="font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:0.05em;color:var(--accent);margin-bottom:8px;">Đề bài · ${esc(h.type || 'Task 2')}</div>
+                <div style="font-size:14.2px;font-weight:600;line-height:1.68;color:var(--ink);">${esc(h.prompt)}</div>
+              </aside>
+            ` : ''}
+            <section style="min-width:0;display:flex;flex-direction:column;gap:14px;">
+              ${reportRendered || fallbackPlainEssay}
+            </section>
           </div>`;
       }
     }
@@ -6011,6 +6316,15 @@
     setPracQuery,
     resetPracFilters,
     openRandomWritingPrompt,
+    openCustomPromptModal,
+    closeCustomPromptModal,
+    setCustomPromptTask,
+    setCustomPromptType,
+    updateCustomPromptField,
+    handleCustomChartFile,
+    clearCustomChartImage,
+    deleteCustomPrompt,
+    launchCustomPrompt,
     launchPracticeFromTask,
     startPracticePrompt,
     startFullWritingTest,

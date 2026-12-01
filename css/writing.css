@@ -4926,72 +4926,98 @@ mark.ws-cd-hl {
   background: var(--prac-accent-soft);
 }
 
-/* 3-in-1 Student Study Drawer (Collapsed by default inside Left Folio) */
+/* 2-Tab Totoro Washi Student Study Drawer (Dàn ý · Tự kiểm tra) */
 .ws-prac-studio-drawer {
   margin-top: 14px;
-  border-radius: 12px;
+  border-radius: 14px;
   border: 1px solid var(--prac-bd);
-  background: var(--prac-sheet-sub);
+  background: var(--prac-sheet);
+  box-shadow: 0 1px 2px rgba(34, 42, 36, 0.04);
   overflow: hidden;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+.ws-prac-studio-drawer:hover {
+  border-color: color-mix(in srgb, var(--prac-accent) 26%, var(--prac-bd));
 }
 .ws-stu-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 7px 10px;
-  background: var(--prac-sand);
+  padding: 7px 9px;
+  background: linear-gradient(180deg, var(--prac-sand) 0%, color-mix(in srgb, var(--prac-sand) 72%, var(--prac-sheet)) 100%);
   border-bottom: 1px solid transparent;
   flex-wrap: wrap;
 }
 .ws-stu-tabs {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  flex-wrap: wrap;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--prac-bd) 48%, transparent);
 }
 .ws-stu-tab {
   height: 28px;
-  padding: 0 10px;
-  border-radius: 8px;
+  padding: 0 11px;
+  border-radius: 7.5px;
   border: 1px solid transparent;
   background: transparent;
   color: var(--prac-ink-2);
   font-family: inherit;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
+  letter-spacing: -0.005em;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   cursor: pointer;
-  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+.ws-stu-tab svg {
+  width: 13.5px;
+  height: 13.5px;
+  flex-shrink: 0;
+  opacity: 0.78;
 }
 .ws-stu-tab:hover {
-  background: var(--prac-sheet);
   color: var(--prac-ink);
+  background: color-mix(in srgb, var(--prac-sheet) 60%, transparent);
 }
 .ws-stu-tab.active {
   background: var(--prac-sheet);
   color: var(--prac-accent);
-  border-color: color-mix(in srgb, var(--prac-accent) 34%, transparent);
-  box-shadow: 0 1px 0 var(--prac-lip);
+  border-color: color-mix(in srgb, var(--prac-accent) 24%, var(--prac-bd));
+  box-shadow: 0 1px 3px rgba(30, 29, 26, 0.08);
+}
+.ws-stu-tab.active svg {
+  opacity: 1;
 }
 .ws-stu-toggle {
-  height: 26px;
-  padding: 0 9px;
-  border-radius: 7px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
   border: 1px solid var(--prac-bd);
   background: var(--prac-sheet);
   color: var(--prac-ink-2);
   font-family: inherit;
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   cursor: pointer;
+  transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
 }
 .ws-stu-toggle:hover {
   color: var(--prac-accent);
-  border-color: var(--prac-accent);
+  border-color: color-mix(in srgb, var(--prac-accent) 45%, var(--prac-bd));
+  background: var(--prac-accent-soft);
 }
 .ws-stu-body {
-  padding: 12px 13px;
+  padding: 12px 13px 13px;
   border-top: 1px solid var(--prac-bd);
+  background: var(--prac-sheet-sub);
 }
 .ws-stu-body.is-collapsed {
   display: none;
@@ -5007,7 +5033,7 @@ mark.ws-cd-hl {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 7px;
+  margin-bottom: 8px;
   font-size: 11.5px;
   font-weight: 700;
   color: var(--prac-ink-2);
@@ -5015,15 +5041,21 @@ mark.ws-cd-hl {
 .ws-prac-studio-drawer .ws-plan-single-ta {
   width: 100%;
   min-height: 118px;
-  border-radius: 9px;
+  border-radius: 10px;
   border: 1px solid var(--prac-bd);
   background: var(--prac-sheet);
   color: var(--prac-ink);
-  padding: 9px 11px;
+  padding: 10px 12px;
   font-family: inherit;
-  font-size: 12.5px;
-  line-height: 1.55;
+  font-size: 12.8px;
+  line-height: 1.62;
   resize: vertical;
+  outline: none;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+.ws-prac-studio-drawer .ws-plan-single-ta:focus {
+  border-color: var(--prac-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--prac-accent) 12%, transparent);
 }
 .ws-stu-guide {
   display: flex;
