@@ -1,6 +1,6 @@
 # Totoro IELTS Master — Live Multi-Chat Handoff Board (`AGENT_SYNC.md`)
 
-> **Last updated:** 2026-12-01 09:03 (+07) | **Current `origin/main` HEAD:** `df126e2`
+> **Last updated:** 2026-12-01 12:30 (+07) | **Current `origin/main` HEAD:** `7ae0b01`
 > Keep this file short & up to date (2–3 lines per push). Always check `git status -s` alongside this board.
 
 ---
@@ -26,6 +26,8 @@
 ---
 
 ## 3. Handoff Log (Newest First — Keep Last ~15 Entries)
+
+- **2026-12-01 12:30 — Track D (`a046d3d7`):** Pushed `7ae0b01` — **Auto-Hide Raw Editor After Grading & Editorial Essay Typography Polish** (`js/writing_studio.js`, `js/ielts_coach_ui.js`, `index.html?v=20261201v54` hunk-only). Hides `#ws-ins-editor-wrap` and removes redundant plain-text essay banner once V5 Coaching Canvas renders (leaving a 1-line compact bar with `Hiện khung gõ gốc` toggle), fixes OCR soft-wrap paragraph counting in `updatePracWC()`, and upgrades `.ig-paper` / `.ig-cmp-body` to clean `<p>` justified editorial typography with zero jagged `<br>` breaks. Live Singapore Vercel relay verified 100% on both Class 1 & Class 2 (`gemini:gemini-3-flash-preview:vision`).
 
 - **2026-12-01 09:03 — Track D (`a046d3d7`):** Pushed `df126e2` — **Singapore (`sin1`) Vercel Gemini Relay** (`infra/gemini-relay-vercel/{api/relay.js,vercel.json,package.json}`, `functions/api/{grade-ielts,health}.js`). Zero-key-stored Singapore relay (`maxDuration: 60`, strict `/v1beta/models/*` allowlist, optional `RELAY_TOKEN` <-> `GEMINI_RELAY_TOKEN` lock) to bypass Cloudflare Pages HKG geo-block for all Class 1 & Class 2 Gemini keys; `/api/health` now exposes `geminiRelayConfigured`. Track B can reuse `GEMINI_API_BASE` + `GEMINI_RELAY_TOKEN` too if needed.
 
