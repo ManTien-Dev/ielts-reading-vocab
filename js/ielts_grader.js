@@ -1250,11 +1250,20 @@
       ? Math.min(serverAuditEfr, derivedEfFromErrs + 0.08)
       : derivedEfFromErrs;
 
-    // V2.1 Cambridge-calibrated GRA ceilings (aligned with benchmarked real Cambridge Band 6.5-7.5 scripts)
+    // V2.1 + May 2023 Cambridge-calibrated GRA ceilings (Best-Fit + Impede Communication / Strain on Reader)
+    const aiMechErrs = Array.isArray(grade.errors) ? grade.errors.filter((e) => isMechErr(e)).length : 0;
+    const codeMechErrs = (tel.grammarIssues || []).filter((i) => i.isMechanics).length;
+    const totalMechErrs = Math.max(codeMechErrs, aiMechErrs);
+    const mechDensity = tel.sentenceCount > 0 ? (totalMechErrs / tel.sentenceCount) : 0;
+
     if (efRatio < 0.25 || totalGraErrs >= 6 || totalAllErrs >= 9) {
       gra = capCrit('GRA', gra, 5, `GRA ≤ 5.0: Mật độ lỗi ngữ pháp dày (${totalGraErrs} lỗi GRA / ${tel.sentenceCount} câu — dưới 25% câu sạch lỗi).`);
+    } else if (totalMechErrs >= 6 || (tel.sentenceCount >= 5 && mechDensity >= 0.45)) {
+      gra = capCrit('GRA', gra, 5, `GRA ≤ 5.0: Lỗi dấu câu & viết hoa dày đặc (${totalMechErrs} lỗi / ${tel.sentenceCount} câu — gây khó đọc theo May 2023 Band 5).`);
     } else if (efRatio < 0.40 || totalGraErrs >= 4) {
       gra = capCrit('GRA', gra, 6, `GRA ≤ 6.0: Tỷ lệ câu sạch lỗi chưa đạt chuẩn Band 7 (${totalGraErrs} lỗi GRA / ${tel.sentenceCount} câu).`);
+    } else if (totalMechErrs >= 4) {
+      gra = capCrit('GRA', gra, 6, `GRA ≤ 6.0: Còn nhiều lỗi dấu câu & viết hoa (${totalMechErrs} lỗi — chưa đạt "good control of punctuation" ở Band 7).`);
     } else if (efRatio < 0.65 || totalGraErrs >= 2) {
       gra = capCrit('GRA', gra, 7, 'GRA ≤ 7.0: Còn lỗi ngữ pháp tồn đọng nên chưa lên được Band 8.');
     }
