@@ -722,19 +722,26 @@
     const scoredHist = hist.filter((h) => Number(h.band) > 0);
     const avgBand = scoredHist.length ? (scoredHist.reduce((a, b) => a + Number(b.band), 0) / scoredHist.length) : 0;
 
+    const OV = window.TotoroUI?.OverviewVisual;
+    const spBandSeries = scoredHist.slice(0, 6).reverse().map((h) => Number(h.band));
+
     const partBars = [
-      { label: 'Part 1 · Phỏng vấn', done: p1Done, total: p1Topics.length, part: 1 },
-      { label: 'Part 2 · Cue Card', done: p2Done, total: allCues.length, part: 2 },
-      { label: 'Part 3 · Thảo luận', done: p3Done, total: p3Topics.length, part: 3 },
-      { label: 'Full Test · 14p', done: fullDone, total: fullTests.length, part: "'full'" }
+      { label: 'Part 1', done: p1Done, total: p1Topics.length, part: 1, tone: 'is-sage', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>' },
+      { label: 'Part 2', done: p2Done, total: allCues.length, part: 2, tone: 'is-teal', ico: OV?.ICONS?.mic || '' },
+      { label: 'Part 3', done: p3Done, total: p3Topics.length, part: 3, tone: 'is-indigo', ico: OV?.ICONS?.spark || '' },
+      { label: 'Full 14p', done: fullDone, total: fullTests.length, part: "'full'", tone: 'is-warm', ico: OV?.ICONS?.clock || '' }
     ];
     const barsHtml = partBars.map((g) => {
       const pct = Math.round((g.done / Math.max(1, g.total)) * 100);
       return `
-        <div class="rh-deck-row" style="cursor:pointer;" onclick="SpeakingStudio.openPracticePart(${g.part})" title="Mở kho đề ${esc(g.label)}">
-          <div class="rh-deck-meta"><span>${esc(g.label)}</span><strong class="tabular">${g.done}/${g.total}</strong></div>
+        <button type="button" class="ov-prog-tile" onclick="SpeakingStudio.openPracticePart(${g.part})" title="Mở kho đề ${esc(g.label)}">
+          <div class="ov-prog-tile-top">
+            <span class="ov-prog-tile-ico ${g.tone}">${g.ico}</span>
+            <strong class="ov-prog-tile-val tabular">${g.done}/${g.total}</strong>
+          </div>
+          <span class="ov-prog-tile-lbl">${esc(g.label)}</span>
           <div class="tot-mastery-bar"><div class="tot-seg-ok" style="width:${pct}%"></div></div>
-        </div>
+        </button>
       `;
     }).join('');
 
@@ -742,6 +749,23 @@
       ? hist.slice(0, 10).map((h, idx) => {
           const dt = h.at ? new Date(h.at).toLocaleDateString('vi-VN') : '';
           const pTag = h.part === 'full' ? 'Full Test' : (h.part === 1 ? 'Part 1' : (h.part === 3 ? 'Part 3' : 'Part 2'));
+          const bandNum = Number(h.band || 0);
+          if (OV?.histRow) {
+            return OV.histRow({
+              badgeVal: bandNum ? bandNum.toFixed(1) : `${h.words || 0}w`,
+              badgeSub: bandNum ? 'Band' : 'Từ',
+              tone: bandNum ? OV.bandTone(bandNum) : '',
+              title: h.cueTitle || 'Speaking Practice',
+              chips: [
+                { ico: 'mic', text: pTag },
+                { ico: 'clock', text: fmtMmSs(h.durationSec) },
+                h.wpm ? { ico: 'spark', text: `${h.wpm} WPM` } : null,
+                dt ? { ico: 'cal', text: dt } : null,
+              ],
+              btnText: 'Xem bài',
+              onClick: `SpeakingStudio.openHistoryReview(${idx})`,
+            });
+          }
           return `
             <div class="rh-hist-row lh-flat-row" onclick="SpeakingStudio.openHistoryReview(${idx})" role="button" tabindex="0">
               <div style="flex:1;min-width:0;">
@@ -749,7 +773,7 @@
                 <div class="rh-hist-meta">${pTag} · ${h.mode === 'exam' ? 'Thi thật' : 'Luyện tập'} · ${fmtMmSs(h.durationSec)} · ${h.wpm || 0} WPM${dt ? ` · ${dt}` : ''}</div>
               </div>
               <div class="rh-hist-right">
-                <span class="tot-hist-badge tabular">${h.band ? `B${Number(h.band).toFixed(1)}` : `${h.words || 0}w`}</span>
+                <span class="tot-hist-badge tabular">${bandNum ? `B${bandNum.toFixed(1)}` : `${h.words || 0}w`}</span>
                 <button type="button" class="tot-foot-btn" onclick="event.stopPropagation(); SpeakingStudio.openHistoryReview(${idx})">Xem bài</button>
               </div>
             </div>
@@ -758,63 +782,78 @@
       : `<div class="tot-empty-illustrated is-compact">
            <img class="tot-empty-mascot" src="assets/images/totoro_sitting_branch.webp" alt="" loading="lazy" decoding="async" draggable="false">
            <div class="tot-empty-copy">
-             <strong>Chưa có bài Speaking nào được nộp</strong>
-             <span>Thử 1 bộ Part 1 (4 câu), 1 Cue Card Part 2 hoặc Full Test 14 phút Cambridge 15–20 nhé.</span>
+             <strong>Chưa có lượt nói nào</strong>
+             <span>Thử Part 1, Cue Card Part 2 hoặc Full Test 14p phía trên nhé.</span>
            </div>
          </div>`;
 
     const storyPct = Math.round((tasksDoneCnt / 4) * 100);
     const quickTiles = [
-      { name: `Part 1 · Phỏng vấn (${p1Topics.length})`, meta: '96 câu thi thật Cam 15–20 · Khung A.R.E.', tag: 'Part 1', tone: 'is-sage', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>', act: 'SpeakingStudio.openPracticePart(1)' },
-      { name: `Part 2 · Cue Card (${allCues.length})`, meta: hasStoryAccess ? `24 Cam 15–20 + ${(story?.cueCards || []).length} Story 01 Bẻ lái` : '24 Cue Card Cam 15–20 · 1p chuẩn bị + 2p nói', tag: 'Part 2', tone: 'is-teal', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>', act: 'SpeakingStudio.openPracticePart(2)' },
-      { name: `Part 3 · Thảo luận (${p3Topics.length})`, meta: '144 câu thảo luận Cam 15–20 · Khung P.E.E.C.', tag: 'Part 3', tone: 'is-indigo', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="18" r="2"/><path d="M9.6 10.2 6.6 7.4M14.4 10.2 17.4 7.4M9.6 13.8 6.6 16.6M14.4 13.8 17.4 16.6"/></svg>', act: 'SpeakingStudio.openPracticePart(3)' },
-      { name: `Full Test · 14p (${fullTests.length})`, meta: 'Thi trọn bộ Part 1 → Part 2 → Part 3 · Cam 15–20', tag: 'Full 14p', tone: 'is-warm', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>', act: "SpeakingStudio.openPracticePart('full')" }
+      { name: `Part 1 · Phỏng vấn`, meta: `${p1Topics.length} chủ đề · 96 câu`, tag: '4–5p · A.R.E', tone: 'is-sage', stroke: 'var(--ov-sage)', glyph: 'chat', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>', act: 'SpeakingStudio.openPracticePart(1)' },
+      { name: `Part 2 · Cue Card`, meta: hasStoryAccess ? `${allCues.length} thẻ · Cam + Story` : `${allCues.length} thẻ Cam 15–20`, tag: '1p + 2p', tone: 'is-teal', stroke: 'var(--ov-teal)', glyph: 'cue', ico: OV?.ICONS?.mic || '', act: 'SpeakingStudio.openPracticePart(2)' },
+      { name: `Part 3 · Thảo luận`, meta: `${p3Topics.length} bộ · 144 câu`, tag: '4–5p · P.E.E.C', tone: 'is-indigo', stroke: 'var(--ov-indigo)', glyph: 'network', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="18" r="2"/><path d="M9.6 10.2 6.6 7.4M14.4 10.2 17.4 7.4M9.6 13.8 6.6 16.6M14.4 13.8 17.4 16.6"/></svg>', act: 'SpeakingStudio.openPracticePart(3)' },
+      { name: `Full Test · 14p`, meta: `${fullTests.length} đề P1 → P2 → P3`, tag: 'Thi thật', tone: 'is-warm', stroke: 'var(--ov-amber)', glyph: 'full', ico: OV?.ICONS?.clock || '', act: "SpeakingStudio.openPracticePart('full')" }
     ];
     const quickTilesHtml = quickTiles.map((q) => `
-      <button type="button" class="rh-quick-tile is-visual ${q.tone}" onclick="${q.act}">
-        <div class="rh-quick-head-row">
-          <span class="rh-quick-ico ${q.tone}" aria-hidden="true">${q.ico}</span>
-          <span class="rh-quick-tag">${esc(q.tag)}</span>
+      <button type="button" class="ov-quick-card" onclick="${q.act}">
+        <div class="ov-quick-top">
+          <span class="ov-quick-ico ${q.tone}">${q.ico}</span>
+          <div class="ov-quick-glyph">
+            ${OV ? OV.microGlyph(q.glyph, q.stroke) : ''}
+            <span class="ov-quick-tag">${esc(q.tag)}</span>
+          </div>
         </div>
-        <div class="rh-quick-name">${esc(q.name)}</div>
-        <div class="rh-quick-meta-row">
-          <span class="rh-quick-meta">${esc(q.meta)}</span>
-          <span class="rh-quick-arr" aria-hidden="true">→</span>
+        <div class="ov-quick-title">${esc(q.name)}</div>
+        <div class="ov-quick-foot">
+          <span class="ov-quick-meta tabular">${esc(q.meta)}</span>
+          <span class="ov-quick-arr">${OV?.ICONS?.arrow || '→'}</span>
         </div>
       </button>
     `).join('');
 
-    const ringValPct = hasStoryAccess ? (mStats.pct || 0) : pracPct;
-    const spRingOff = (176 * (1 - ringValPct / 100)).toFixed(1);
+    const spGaugePct = avgBand > 0
+      ? Math.min(100, Math.round((avgBand / 9) * 100))
+      : (hasStoryAccess ? (mStats.pct || 0) : pracPct);
 
     el.innerHTML = `
-      <div class="rh-layout rh-clean">
+      <div class="rh-layout rh-clean ov-pro">
         <div class="rh-top-asym">
           <div class="tot-hero-card rh-main-hero has-mascot is-speaking">
             <div class="rh-hero-copy">
               <div class="rh-head-row">
-                <span class="tot-icon-tile" aria-hidden="true" style="width:36px;height:36px;">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+                <span class="tot-icon-tile" aria-hidden="true" style="width:40px;height:40px;">
+                  ${OV?.ICONS?.mic || '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>'}
                 </span>
                 <div>
-                  <h2 class="tot-shell-title" style="margin:0;">IELTS Speaking · Full 3 Parts</h2>
-                  <div class="tot-shell-sub tabular">${hasStoryAccess
-                    ? `${mStats.done} / ${mStats.total} thẻ · ${tasksDoneCnt} / 4 Bước Task · ${totalDoneTopics} / ${totalAllTopics} Đề &amp; Full Test`
-                    : `Cambridge IELTS 15–20 · ${totalDoneTopics} / ${totalAllTopics} Đề P1–P3 &amp; Full Test 14p`}</div>
+                  <h2 class="tot-shell-title" style="margin:0;">IELTS Speaking</h2>
+                  <div class="ov-stat-pills tabular">
+                    ${hasStoryAccess ? `
+                      <span class="ov-stat-pill">${OV?.ICONS?.cards || ''}<strong>${mStats.done}</strong>/${mStats.total} thẻ</span>
+                      <span class="ov-stat-pill">${OV?.ICONS?.check || ''}<strong>${tasksDoneCnt}</strong>/4 bước</span>
+                      <span class="ov-stat-pill">${OV?.ICONS?.mic || ''}<strong>${totalAllTopics}</strong> đề Cam</span>
+                    ` : `
+                      <span class="ov-stat-pill">${OV?.ICONS?.mic || ''}<strong>${totalAllTopics}</strong> đề Cam 15–20</span>
+                      <span class="ov-stat-pill">${OV?.ICONS?.clock || ''}<strong>${fullTests.length}</strong> Full 14p</span>
+                      <span class="ov-stat-pill">${OV?.ICONS?.check || ''}<strong>${hist.length}</strong> lượt nói</span>
+                    `}
+                  </div>
                 </div>
               </div>
-              <div class="rh-decks-grid-4">${barsHtml}</div>
-              <div class="sp-home-flow-strip" aria-label="Cấu trúc thi IELTS Speaking">
-                <span>Part 1 (4–5p)</span><span aria-hidden="true">→</span>
-                <span>Part 2 (1p+2p)</span><span aria-hidden="true">→</span>
-                <span>Part 3 (4–5p)</span><span aria-hidden="true">→</span>
-                <span>Chấm 4 tiêu chí AI</span>
+              <div class="ov-prog-grid">${barsHtml}</div>
+              <div class="ov-sp-stepper" aria-label="Cấu trúc thi IELTS Speaking">
+                <span class="ov-sp-step"><span class="ov-sp-step-dot" style="background:var(--ov-sage);"></span>P1 · 4–5p</span>
+                <span class="ov-sp-step-arr" aria-hidden="true">→</span>
+                <span class="ov-sp-step"><span class="ov-sp-step-dot" style="background:var(--ov-teal);"></span>P2 · 3p</span>
+                <span class="ov-sp-step-arr" aria-hidden="true">→</span>
+                <span class="ov-sp-step"><span class="ov-sp-step-dot" style="background:var(--ov-indigo);"></span>P3 · 4–5p</span>
+                <span class="ov-sp-step-arr" aria-hidden="true">→</span>
+                <span class="ov-sp-step"><span class="ov-sp-step-dot" style="background:var(--ov-amber);"></span>AI 4 tiêu chí</span>
               </div>
-              <div class="rh-hero-actions" style="margin-top:12px;">
-                <button type="button" class="btn btn-primary tot-demo-btn" onclick="SpeakingStudio.openPracticePart('full')">Thi Full Test 14p →</button>
-                <button type="button" class="tot-demo-btn" onclick="SpeakingStudio.openPracticePart(1)">Part 1</button>
-                <button type="button" class="tot-demo-btn" onclick="SpeakingStudio.openPracticePart(2)">Part 2 Cue Card</button>
-                <button type="button" class="tot-demo-btn" onclick="SpeakingStudio.openPracticePart(3)">Part 3</button>
+              <div class="rh-hero-actions">
+                <button type="button" class="btn btn-primary tot-demo-btn" onclick="SpeakingStudio.openPracticePart('full')">${OV?.ICONS?.mic || ''}<span>Thi Full 14p</span>${OV?.ICONS?.arrow || ''}</button>
+                <button type="button" class="tot-demo-btn" onclick="SpeakingStudio.openPracticePart(1)"><span>Part 1</span></button>
+                <button type="button" class="tot-demo-btn" onclick="SpeakingStudio.openPracticePart(2)"><span>Part 2</span></button>
+                <button type="button" class="tot-demo-btn" onclick="SpeakingStudio.openPracticePart(3)"><span>Part 3</span></button>
               </div>
             </div>
             <div class="rh-hero-mascot-stage" aria-hidden="true">
@@ -822,55 +861,58 @@
             </div>
           </div>
 
-          <div class="tot-home-panel rh-band-panel">
-            <div class="tot-panel-head" style="margin-bottom:10px;">
+          <div class="tot-home-panel rh-band-panel ov-score-panel">
+            <div class="tot-panel-head" style="margin-bottom:0;">
               <div>
-                <div class="tot-panel-title">Tiến độ Speaking</div>
-                <div class="tot-panel-sub tabular">${hasStoryAccess ? `${tasksDoneCnt} / 4 bước Task · ${totalDoneTopics} / ${totalAllTopics} đề` : `${totalDoneTopics} / ${totalAllTopics} đề Cambridge 15–20`}</div>
+                <div class="tot-panel-title">Bảng điểm Speaking</div>
               </div>
-              <div class="rh-ring-wrap is-indigo" aria-label="Tiến độ Speaking">
-                <svg viewBox="0 0 64 64">
-                  <circle cx="32" cy="32" r="28" fill="none" stroke="var(--bg-subtle)" stroke-width="5.5"/>
-                  <circle cx="32" cy="32" r="28" fill="none" stroke="#4D5C8C" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="176" stroke-dashoffset="${spRingOff}" transform="rotate(-90 32 32)"/>
-                </svg>
-                <span class="rh-ring-val tabular">${avgBand > 0 && !hasStoryAccess ? avgBand.toFixed(1) : `${ringValPct}%`}</span>
-              </div>
+              <span class="ov-quick-tag tabular">${hist.length} lượt</span>
             </div>
-            <div class="rh-kpi-strip tabular">
+            <div class="ov-score-visual-row">
+              ${OV ? OV.semicircleGauge({
+                pct: spGaugePct,
+                valueText: avgBand > 0 ? avgBand.toFixed(1) : `${spGaugePct}%`,
+                labelText: avgBand > 0 ? 'Band TB' : 'Tiến độ',
+                stroke: 'var(--ov-indigo)',
+                ariaLabel: 'Điểm trung bình Speaking'
+              }) : ''}
+              ${OV ? OV.sparkline({
+                values: spBandSeries,
+                stroke: 'var(--ov-indigo)',
+                title: 'Chuỗi Band nói',
+                emptyHint: 'Nộp 1 lượt nói để vẽ biểu đồ'
+              }) : ''}
+            </div>
+            <div class="ov-kpi-strip tabular">
               ${hasStoryAccess ? `
-                <div class="rh-kpi-cell"><span class="rh-kpi-num">${mStats.done}/${mStats.total}</span><span class="rh-kpi-lbl">Thẻ thuộc</span></div>
-                <div class="rh-kpi-cell"><span class="rh-kpi-num">${tasksDoneCnt}/4</span><span class="rh-kpi-lbl">Bước Task</span></div>
-                <div class="rh-kpi-cell"><span class="rh-kpi-num">${hist.length}</span><span class="rh-kpi-lbl">Lượt nói</span></div>
+                <div class="ov-kpi-cell"><span class="ov-kpi-ico">${OV?.ICONS?.cards || ''}</span><span class="ov-kpi-num">${mStats.done}/${mStats.total}</span><span class="ov-kpi-lbl">Thẻ thuộc</span></div>
+                <div class="ov-kpi-cell"><span class="ov-kpi-ico">${OV?.ICONS?.check || ''}</span><span class="ov-kpi-num">${tasksDoneCnt}/4</span><span class="ov-kpi-lbl">Bước Task</span></div>
+                <div class="ov-kpi-cell"><span class="ov-kpi-ico">${OV?.ICONS?.mic || ''}</span><span class="ov-kpi-num">${hist.length}</span><span class="ov-kpi-lbl">Lượt nói</span></div>
               ` : `
-                <div class="rh-kpi-cell"><span class="rh-kpi-num">${p1Done + p2Done + p3Done}</span><span class="rh-kpi-lbl">Đề P1–P3</span></div>
-                <div class="rh-kpi-cell"><span class="rh-kpi-num">${fullDone}/${fullTests.length}</span><span class="rh-kpi-lbl">Full Test</span></div>
-                <div class="rh-kpi-cell"><span class="rh-kpi-num">${hist.length}</span><span class="rh-kpi-lbl">Lượt nộp</span></div>
+                <div class="ov-kpi-cell"><span class="ov-kpi-ico">${OV?.ICONS?.mic || ''}</span><span class="ov-kpi-num">${p1Done + p2Done + p3Done}</span><span class="ov-kpi-lbl">Đề P1–P3</span></div>
+                <div class="ov-kpi-cell"><span class="ov-kpi-ico">${OV?.ICONS?.clock || ''}</span><span class="ov-kpi-num">${fullDone}/${fullTests.length}</span><span class="ov-kpi-lbl">Full 14p</span></div>
+                <div class="ov-kpi-cell"><span class="ov-kpi-ico">${OV?.ICONS?.check || ''}</span><span class="ov-kpi-num">${hist.length}</span><span class="ov-kpi-lbl">Lượt nộp</span></div>
               `}
-            </div>
-            <div class="tot-panel-foot" style="margin-top:auto;padding-top:10px;">
-              <span class="tot-foot-meta">P1 (${p1Topics.length}) · P2 (${allCues.length}) · P3 (${p3Topics.length}) · Full (${fullTests.length})</span>
-              <button type="button" class="tot-foot-btn" onclick="window.TotoroUI.enterSkillMode('Speaking', 'practice')">Kho đề →</button>
             </div>
           </div>
         </div>
 
         <section class="rh-quick-section" aria-label="Mở nhanh Speaking Studio">
           <div class="rh-quick-head">
-            <h3 class="rh-section-lbl">Mở nhanh Speaking Studio</h3>
+            <h3 class="rh-section-lbl">Kho đề Speaking</h3>
             ${hasStoryAccess
-              ? `<button type="button" class="rh-text-link" onclick="window.TotoroUI.enterSkillMode('Speaking', 'task')">Vào Task 4 Bước →</button>`
-              : `<button type="button" class="rh-text-link" onclick="window.TotoroUI.enterSkillMode('Speaking', 'practice')">Xem tất cả 96 đề →</button>`}
+              ? `<button type="button" class="rh-text-link" onclick="window.TotoroUI.enterSkillMode('Speaking', 'task')">Task 4 Bước →</button>`
+              : `<button type="button" class="rh-text-link" onclick="window.TotoroUI.enterSkillMode('Speaking', 'practice')">Tất cả 96 đề →</button>`}
           </div>
-          <div class="rh-quick-grid">${quickTilesHtml}</div>
+          <div class="rh-quick-grid ov-cards-grid">${quickTilesHtml}</div>
         </section>
 
         <div class="tot-home-panel">
           <div class="tot-panel-head">
             <div>
               <div class="tot-panel-title">Lịch sử làm bài Speaking</div>
-              <div class="tot-panel-sub">Bấm vào từng lượt nói đã nộp để đọc lại transcript, điểm 4 tiêu chí &amp; nhận xét AI</div>
             </div>
-            <span class="ws-pill tabular">${hist.length} lượt đã lưu</span>
+            <span class="ov-quick-tag tabular">${hist.length} lượt</span>
           </div>
           <div class="rh-hist-list is-flat">${fullHistHtml}</div>
         </div>

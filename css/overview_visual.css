@@ -1,0 +1,984 @@
+/* ==========================================================================
+   Totoro IELTS Master — Visual-First HOME & 4-Mode Overview System
+   Modern CSS: @container size queries, CSS subgrid, custom easing motion,
+   tabular data typography, light & dark palette parity, reduced-motion safe.
+   ========================================================================== */
+
+:root {
+  --ov-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ov-ease-inout: cubic-bezier(0.77, 0, 0.175, 1);
+  --ov-sage: #2F6E44;
+  --ov-teal: #216E7C;
+  --ov-amber: #B27229;
+  --ov-indigo: #4A5B94;
+}
+
+html[data-theme="dark"] {
+  --ov-sage: #6EC487;
+  --ov-teal: #6FC4D2;
+  --ov-amber: #E5B468;
+  --ov-indigo: #9FB1E6;
+}
+
+/* --------------------------------------------------------------------------
+   1. GLOBAL HOME — Compact Visual Hero Chips & Filter Icons
+   -------------------------------------------------------------------------- */
+.ov-hero-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.ov-hero-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--surface-item, rgba(47, 110, 68, 0.06));
+  border: 1px solid var(--border);
+  font-size: 12.2px;
+  font-weight: 650;
+  color: var(--ink-2);
+  line-height: 1.2;
+}
+
+.ov-hero-chip strong {
+  color: var(--ink);
+  font-weight: 800;
+}
+
+.ov-hero-chip.is-due {
+  background: var(--streak-soft);
+  border-color: color-mix(in srgb, var(--streak) 26%, var(--border));
+  color: var(--streak);
+}
+
+.ov-hero-chip.is-due strong {
+  color: var(--streak);
+}
+
+.ov-hero-chip svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+/* Skill filter tabs with crisp inline icons */
+.tot-hist-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.tot-hist-tab svg {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+  opacity: 0.82;
+}
+
+.tot-hist-tab.active svg {
+  opacity: 1;
+}
+
+/* --------------------------------------------------------------------------
+   2. GLOBAL HOME — 4-Skill Bento Showcase (Subgrid + @container)
+   -------------------------------------------------------------------------- */
+.tot-home-skills-showcase {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 13px;
+}
+
+@media (max-width: 1080px) {
+  .tot-home-skills-showcase {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 540px) {
+  .tot-home-skills-showcase {
+    grid-template-columns: 1fr;
+  }
+}
+
+.tot-sk-card.is-pro {
+  container-type: inline-size;
+  position: relative;
+  display: grid;
+  grid-template-rows: auto auto auto;
+  gap: 11px;
+  padding: 15px 15px 12px;
+  border-radius: 15px;
+  background: var(--surface-panel);
+  border: 1px solid var(--border);
+  box-shadow: 0 2px 0 var(--lip-card);
+  cursor: pointer;
+  transition: transform 180ms var(--ov-ease-out), border-color 160ms ease, box-shadow 180ms ease;
+}
+
+.tot-sk-card.is-pro:focus-visible {
+  outline: 2.5px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.tot-sk-card.is-pro:active {
+  transform: scale(0.985);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tot-sk-card.is-pro:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+    box-shadow: 0 4px 0 var(--lip-card), 0 14px 24px -18px rgba(28, 30, 26, 0.28);
+  }
+}
+
+/* Mini SVG Visual Telemetry Strip inside each 4-skill card */
+.ov-sk-visual-bar {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 9px;
+  border-radius: 10px;
+  background: var(--bg-subtle);
+}
+
+.ov-sk-spark-svg {
+  width: 58px;
+  height: 20px;
+  flex-shrink: 0;
+  display: block;
+}
+
+.ov-sk-bar-track {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ov-sk-bar-track-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--ink-3);
+  line-height: 1;
+}
+
+.ov-sk-bar-track-head strong {
+  color: var(--ink);
+  font-weight: 800;
+}
+
+.ov-sk-micro-track {
+  height: 5px;
+  width: 100%;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+  overflow: hidden;
+}
+
+.ov-sk-micro-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 420ms var(--ov-ease-out);
+}
+
+@container (max-width: 220px) {
+  .ov-sk-spark-svg {
+    display: none;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   3. GLOBAL HOME — 4-Axis Skill Radar + Compact Telemetry Monitor
+   -------------------------------------------------------------------------- */
+.ov-monitor-split {
+  display: grid;
+  grid-template-columns: 186px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+}
+
+@media (max-width: 720px) {
+  .ov-monitor-split {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ov-radar-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 8px 6px;
+  border-radius: 13px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+}
+
+.ov-radar-svg {
+  width: 166px;
+  height: 158px;
+  display: block;
+  overflow: visible;
+}
+
+.ov-radar-grid {
+  fill: none;
+  stroke: color-mix(in srgb, var(--ink) 12%, transparent);
+  stroke-width: 1;
+}
+
+.ov-radar-axis {
+  stroke: color-mix(in srgb, var(--ink) 14%, transparent);
+  stroke-width: 1;
+  stroke-dasharray: 2 2;
+}
+
+.ov-radar-poly {
+  fill: color-mix(in srgb, var(--accent) 22%, transparent);
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  transition: d 380ms var(--ov-ease-out);
+}
+
+.ov-radar-dot {
+  stroke: var(--surface-panel);
+  stroke-width: 2;
+}
+
+.ov-radar-lbl {
+  font-size: 9.8px;
+  font-weight: 800;
+  fill: var(--ink-2);
+  letter-spacing: -0.01em;
+}
+
+.ov-radar-val {
+  font-size: 9.2px;
+  font-weight: 800;
+  fill: var(--accent);
+}
+
+.ov-radar-cap {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--ink-3);
+  margin-top: 2px;
+  letter-spacing: 0.01em;
+}
+
+/* --------------------------------------------------------------------------
+   4. GLOBAL HOME — Study Rhythm SVG Trendline Enhancement
+   -------------------------------------------------------------------------- */
+.tot-chart-wrap {
+  position: relative;
+}
+
+.ov-chart-trend-layer {
+  position: absolute;
+  inset: 22px 10px 26px 10px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.ov-chart-trend-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+.ov-chart-trend-line {
+  fill: none;
+  stroke: var(--streak);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.72;
+}
+
+.ov-chart-dot-pin {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--surface-panel);
+  border: 2px solid var(--streak);
+  transform: translate(-50%, -50%);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
+}
+
+/* --------------------------------------------------------------------------
+   5. ALL 4 MODE OVERVIEWS — Unified Clean Visual Bento Architecture
+   -------------------------------------------------------------------------- */
+.rh-layout.ov-pro {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.rh-layout.ov-pro .rh-top-asym {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(290px, 1fr);
+  gap: 15px;
+  align-items: stretch;
+}
+
+@media (max-width: 960px) {
+  .rh-layout.ov-pro .rh-top-asym {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Compact visual pill strip replacing verbose subtitles */
+.ov-stat-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 5px;
+}
+
+.ov-stat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-2);
+  line-height: 1.25;
+}
+
+.ov-stat-pill strong {
+  color: var(--ink);
+  font-weight: 850;
+}
+
+.ov-stat-pill svg {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+  opacity: 0.85;
+}
+
+/* Visual Deck/Part Progress Cards inside Hero (Responsive 4-col or 3-col) */
+.ov-prog-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 9px;
+  margin-top: 13px;
+}
+
+.ov-prog-grid.ov-cols-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 720px) {
+  .ov-prog-grid,
+  .ov-prog-grid.ov-cols-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.ov-prog-tile {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 9px 10px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--surface-panel) 84%, var(--bg-subtle));
+  border: 1px solid var(--border);
+  text-align: left;
+  transition: transform 160ms var(--ov-ease-out), border-color 150ms ease, background-color 150ms ease;
+}
+
+button.ov-prog-tile {
+  cursor: pointer;
+  font-family: inherit;
+}
+
+button.ov-prog-tile:active {
+  transform: scale(0.975);
+}
+
+button.ov-prog-tile:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  button.ov-prog-tile:hover {
+    transform: translateY(-1.5px);
+    border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+    background: var(--surface-panel);
+  }
+}
+
+.ov-prog-tile-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.ov-prog-tile-ico {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.ov-prog-tile-ico svg {
+  width: 13px;
+  height: 13px;
+}
+
+.ov-prog-tile-ico.is-teal { background: color-mix(in srgb, var(--ov-teal) 14%, transparent); color: var(--ov-teal); }
+.ov-prog-tile-ico.is-warm { background: var(--streak-soft); color: var(--streak); }
+.ov-prog-tile-ico.is-indigo { background: color-mix(in srgb, var(--ov-indigo) 14%, transparent); color: var(--ov-indigo); }
+
+.ov-prog-tile-val {
+  font-size: 12px;
+  font-weight: 850;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.ov-prog-tile-lbl {
+  font-size: 11.2px;
+  font-weight: 700;
+  color: var(--ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Visual Action Buttons inside Hero */
+.rh-layout.ov-pro .rh-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 13px;
+}
+
+.rh-layout.ov-pro .rh-hero-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+}
+
+.rh-layout.ov-pro .rh-hero-actions button svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+/* --------------------------------------------------------------------------
+   6. SCOREBOARD CARD — Semicircular Band Gauge + Real Trend Sparkline
+   -------------------------------------------------------------------------- */
+.ov-score-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ov-score-visual-row {
+  display: grid;
+  grid-template-columns: 118px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  padding: 10px 11px;
+  border-radius: 13px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+}
+
+@media (max-width: 460px) {
+  .ov-score-visual-row {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+}
+
+.ov-gauge-box {
+  position: relative;
+  width: 116px;
+  height: 70px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.ov-gauge-svg {
+  width: 116px;
+  height: 70px;
+  display: block;
+}
+
+.ov-gauge-center {
+  position: absolute;
+  bottom: 2px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+}
+
+.ov-gauge-num {
+  font-size: 21px;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+
+.ov-gauge-lbl {
+  font-size: 9.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-3);
+  margin-top: 2px;
+}
+
+.ov-spark-wrap {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ov-spark-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10.8px;
+  font-weight: 750;
+  color: var(--ink-3);
+}
+
+.ov-spark-delta {
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.ov-spark-delta.is-down {
+  background: color-mix(in srgb, #C85242 14%, transparent);
+  color: #B44233;
+}
+
+html[data-theme="dark"] .ov-spark-delta.is-down {
+  color: #F28B7D;
+}
+
+.ov-spark-svg {
+  width: 100%;
+  height: 44px;
+  display: block;
+  overflow: visible;
+}
+
+/* Unified 3-cell KPI Strip with Icons across ALL 4 modes */
+.ov-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.ov-kpi-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 9px 6px;
+  border-radius: 11px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  text-align: center;
+}
+
+.ov-kpi-ico {
+  width: 15px;
+  height: 15px;
+  color: var(--ink-3);
+  margin-bottom: 1px;
+}
+
+.ov-kpi-num {
+  font-size: 15.5px;
+  font-weight: 900;
+  color: var(--ink);
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.ov-kpi-lbl {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--ink-3);
+  line-height: 1.15;
+}
+
+/* --------------------------------------------------------------------------
+   7. QUICK-LAUNCH VISUAL CARDS (Subgrid + @container + Custom Micro-SVG)
+   -------------------------------------------------------------------------- */
+.rh-quick-grid.ov-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.rh-quick-grid.ov-cards-grid.ov-cols-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 960px) {
+  .rh-quick-grid.ov-cards-grid,
+  .rh-quick-grid.ov-cards-grid.ov-cols-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 540px) {
+  .rh-quick-grid.ov-cards-grid,
+  .rh-quick-grid.ov-cards-grid.ov-cols-3 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ov-quick-card {
+  container-type: inline-size;
+  position: relative;
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  gap: 7px;
+  padding: 14px 15px 13px;
+  border-radius: 14px;
+  background: var(--surface-panel);
+  border: 1px solid var(--border);
+  box-shadow: 0 2px 0 var(--lip-card);
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 180ms var(--ov-ease-out), border-color 160ms ease, box-shadow 180ms ease;
+}
+
+.ov-quick-card:active {
+  transform: scale(0.975);
+}
+
+.ov-quick-card:focus-visible {
+  outline: 2.5px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ov-quick-card:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--accent) 44%, var(--border));
+    box-shadow: 0 4px 0 var(--lip-card), 0 12px 22px -16px rgba(32, 34, 30, 0.24);
+  }
+  .ov-quick-card:hover .ov-quick-arr {
+    transform: translateX(3px);
+    color: var(--accent);
+  }
+  .ov-quick-card:hover .ov-quick-ico {
+    transform: scale(1.06);
+  }
+}
+
+.ov-quick-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ov-quick-ico {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: transform 180ms var(--ov-ease-out);
+}
+
+.ov-quick-ico svg {
+  width: 20px;
+  height: 20px;
+}
+
+.ov-quick-ico.is-sage { background: var(--accent-soft); color: var(--ov-sage); }
+.ov-quick-ico.is-teal { background: color-mix(in srgb, var(--ov-teal) 15%, transparent); color: var(--ov-teal); }
+.ov-quick-ico.is-warm { background: var(--streak-soft); color: var(--ov-amber); }
+.ov-quick-ico.is-indigo { background: color-mix(in srgb, var(--ov-indigo) 15%, transparent); color: var(--ov-indigo); }
+
+.ov-quick-glyph {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ov-quick-mini-svg {
+  width: 44px;
+  height: 24px;
+  opacity: 0.78;
+  display: block;
+}
+
+@container (max-width: 205px) {
+  .ov-quick-mini-svg {
+    display: none;
+  }
+}
+
+.ov-quick-tag {
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 2.5px 8px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  color: var(--ink-2);
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.ov-quick-title {
+  font-size: 14.5px;
+  font-weight: 850;
+  color: var(--ink);
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+
+.ov-quick-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  margin-top: 2px;
+  border-top: 1px solid var(--border);
+}
+
+.ov-quick-meta {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ov-quick-arr {
+  display: inline-flex;
+  align-items: center;
+  color: var(--ink-3);
+  transition: transform 160ms var(--ov-ease-out), color 150ms ease;
+  flex-shrink: 0;
+}
+
+.ov-quick-arr svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* --------------------------------------------------------------------------
+   8. VISUAL HISTORY FEED — Color-Coded Score Badge + Crisp Icon Meta
+   -------------------------------------------------------------------------- */
+.ov-hist-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  border: 1px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 140ms var(--ov-ease-out);
+}
+
+.ov-hist-row + .ov-hist-row {
+  border-top: 1px solid var(--border);
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+.ov-hist-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ov-hist-row:hover {
+    background: var(--bg-subtle);
+  }
+}
+
+.ov-hist-badge-ring {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 12.5px;
+  font-weight: 900;
+  line-height: 1;
+  background: var(--accent-soft);
+  color: var(--ov-sage);
+  border: 1px solid color-mix(in srgb, var(--ov-sage) 26%, transparent);
+}
+
+.ov-hist-badge-ring.is-high {
+  background: color-mix(in srgb, #2B8A56 15%, transparent);
+  color: #1F7245;
+  border-color: color-mix(in srgb, #2B8A56 32%, transparent);
+}
+
+.ov-hist-badge-ring.is-mid {
+  background: var(--streak-soft);
+  color: var(--ov-amber);
+  border-color: color-mix(in srgb, var(--ov-amber) 30%, transparent);
+}
+
+.ov-hist-badge-ring.is-low {
+  background: color-mix(in srgb, #C85242 13%, transparent);
+  color: #B44233;
+  border-color: color-mix(in srgb, #C85242 28%, transparent);
+}
+
+html[data-theme="dark"] .ov-hist-badge-ring.is-high { color: #74D89C; }
+html[data-theme="dark"] .ov-hist-badge-ring.is-low { color: #F28B7D; }
+
+.ov-hist-badge-sub {
+  font-size: 8.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  opacity: 0.78;
+  margin-top: 2px;
+}
+
+.ov-hist-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.ov-hist-title {
+  font-size: 13.4px;
+  font-weight: 800;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ov-hist-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 3px;
+  font-size: 11.4px;
+  font-weight: 600;
+  color: var(--ink-3);
+}
+
+.ov-hist-chip-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 3.5px;
+}
+
+.ov-hist-chip-item svg {
+  width: 11.5px;
+  height: 11.5px;
+  opacity: 0.78;
+}
+
+/* Visual Speaking Flow Strip (compact graphic stepper) */
+.ov-sp-stepper {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.ov-sp-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 750;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  color: var(--ink-2);
+}
+
+.ov-sp-step-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--ov-indigo);
+}
+
+.ov-sp-step-arr {
+  color: var(--ink-3);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+/* Reduced Motion Respect */
+@media (prefers-reduced-motion: reduce) {
+  .tot-sk-card.is-pro,
+  .ov-prog-tile,
+  .ov-quick-card,
+  .ov-quick-ico,
+  .ov-quick-arr,
+  .ov-sk-micro-fill,
+  .ov-radar-poly,
+  .ov-hist-row {
+    transition: none !important;
+    transform: none !important;
+  }
+}

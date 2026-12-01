@@ -780,6 +780,215 @@
     return readRp + readTask + listenTask + listenPrac + writingCount + Math.min(dictDone, 5) + (dailyLog?.exercises || 0);
   }
 
+  /* =========================================================================
+     VISUAL-FIRST OVERVIEW GRAPHICS ENGINE (Shared across HOME & 4 Skill Modes)
+     Zero text walls · Crisp geometric SVG gauges, sparklines, radar & glyphs
+     ========================================================================= */
+  const OverviewVisual = (() => {
+    const _esc = (x) => String(x ?? '').replace(/[&<>"']/g, (s) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+
+    const ICONS = {
+      arrow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>',
+      book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>',
+      cards: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="14" height="14" rx="2.5"/><path d="M7 3h11a2.5 2.5 0 0 1 2.5 2.5V16"/></svg>',
+      check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8.5 12 2.3 2.3 4.8-5"/></svg>',
+      clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+      cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>',
+      mic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>',
+      pen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+      headphones: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>',
+      spark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/></svg>',
+      trophy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>',
+      flame: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.5 4-2.5 6-2.5 9.5a4.5 4.5 0 0 0 9 0c0-3.2-2-5.5-3.2-7.2-.2 1.8-1.3 2.7-2.1 2.7 0-2-.5-3.8-1.2-5Z"/></svg>',
+      chart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>',
+      eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.8-7 10-7 10 7 10 7-3.8 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>',
+      bookmark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 21-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>',
+    };
+
+    function bandTone(band) {
+      const b = Number(band || 0);
+      if (b >= 7.0) return 'is-high';
+      if (b >= 5.5) return 'is-mid';
+      if (b > 0) return 'is-low';
+      return '';
+    }
+
+    function microGlyph(kind, stroke = 'currentColor') {
+      const s = stroke;
+      const map = {
+        books: `<svg class="ov-quick-mini-svg" viewBox="0 0 44 24" fill="none" aria-hidden="true"><rect x="3" y="6" width="8" height="15" rx="2" fill="${s}" fill-opacity=".18" stroke="${s}" stroke-width="1.4"/><rect x="14" y="3" width="8" height="18" rx="2" fill="${s}" fill-opacity=".28" stroke="${s}" stroke-width="1.4"/><rect x="25" y="8" width="8" height="13" rx="2" fill="${s}" fill-opacity=".14" stroke="${s}" stroke-width="1.4"/><path d="M36 5l4 15" stroke="${s}" stroke-width="1.7" stroke-linecap="round"/></svg>`,
+        layers: `<svg class="ov-quick-mini-svg" viewBox="0 0 44 24" fill="none" aria-hidden="true"><path d="M22 3L39 9.5L22 16L5 9.5L22 3Z" fill="${s}" fill-opacity=".22" stroke="${s}" stroke-width="1.35" stroke-linejoin="round"/><path d="M8 14L22 19.5L36 14" stroke="${s}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+        clock: `<svg class="ov-quick-mini-svg" viewBox="0 0 44 24" fill="none" aria-hidden="true"><circle cx="22" cy="12" r="9" stroke="${s}" stroke-opacity=".28" stroke-width="2"/><path d="M22 3A9 9 0 1 1 13.8 15.8" stroke="${s}" stroke-width="2.2" stroke-linecap="round"/><path d="M22 7.5V12L25.5 14" stroke="${s}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+        news: `<svg class="ov-quick-mini-svg" viewBox="0 0 44 24" fill="none" aria-hidden="true"><rect x="4" y="3" width="36" height="18" rx="3" fill="${s}" fill-opacity=".1" stroke="${s}" stroke-width="1.3"/><rect x="8" y="7" width="12" height="10" rx="1.5" fill="${s}" fill-opacity=".28"/><path d="M24 8h12M24 12h12M24 16h8" stroke="${s}" stroke-width="1.5" stroke-linecap="round"/></svg>`,
+        wave: `<svg class="ov-quick-mini-svg" viewBox="0 0 44 24" fill="none" aria-hidden="true"><rect x="4" y="9" width="3" height="6" rx="1.5" fill="${s}" opacity=".45"/><rect x="10" y="6" width="3" height="12" rx="1.5" fill="${s}" opacity=".75"/><rect x="16" y="3" width="3" height="18" rx="1.5" fill="${s}"/><rect x="22" y="7" width="3" height="10" rx="1.5" fill="${s}" opacity=".7"/><rect x="28" y="4" width="3" height="16" rx="1.5" fill="${s}" opacity=".9"/><rect x="34" y="8" width="3" height="8" rx="1.5" fill="${s}" opacity=".55"/></svg>`,
+        bars: `<svg class="ov-quick-mini-svg" viewBox="0 0 44 24" fill="none" aria-hidden="true"><rect x="5" y="13" width="6" height="8" rx="1.6" fill="${s}" opacity=".45"/><rect x="14" y="9" width="6" height="12" rx="1.6" fill="${s}" opacity=".7"/><rect x="23" y="5" width="6" height="16" rx="1.6" fill="${s}"/><rect x="32" y="11" width="6" height="10" rx="1.6" fill="${s}" opacity=".6"/><path d="M6 10L17 6L26 3L35 7" stroke="${s}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+        essay: `<svg class="ov-quick-mini-svg" viewBox="0 0 44 24" fill="none" aria-hidden="true"><rect x="5" y="3" width="24" height="18" rx="2.5" fill="${s}" fill-opacity=".12" stroke="${s}" stroke-width="1.3"/><path d="M9 8h16M9 12h14M9 16h10" stroke="${s}" stroke-width="1.5" stroke-linecap="round"/><path d="M33 6l6 6-8 8-4 1 1-4 5-11Z" fill="${s}" fill-opacity=".28" stroke="${s}" stroke-width="1.2" stroke-linejoin="round"/></svg>`,
+        flow: `<svg class="ov-quick-mini-svg" viewBox="0 0 44 24" fill="none" aria-hidden="true"><circle cx="8" cy="12" r="3.5" fill="${s}" fill-opacity=".28" stroke="${s}" stroke-width="1.4"/><circle cx="22" cy="12" r="3.5" fill="${s}" fill-opacity=".45" stroke="${s}" stroke-width="1.4"/><circle cx="36" cy="12" r="3.5" fill="${s}" stroke="${s}" stroke-width="1.4"/><path d="M11.5 12h7M25.5 12h7" stroke="${s}" stroke-width="1.5" stroke-linecap="round"/></svg>`,
+        chat: `<svg class="ov-quick-mini-svg" viewBox="0 0 44 24" fill="none" aria-hidden="true"><rect x="4" y="4" width="22" height="11" rx="4" fill="${s}" fill-opacity=".22" stroke="${s}" stroke-width="1.35"/><rect x="18" y="11" width="22" height="10" rx="4" fill="${s}" fill-opacity=".34" stroke="${s}" stroke-width="1.35"/></svg>`,
+        cue: `<svg class="ov-quick-mini-svg" viewBox="0 0 44 24" fill="none" aria-hidden="true"><rect x="4" y="4" width="24" height="16" rx="2.5" fill="${s}" fill-opacity=".16" stroke="${s}" stroke-width="1.35"/><path d="M8 9h14M8 13h10M8 16.5h7" stroke="${s}" stroke-width="1.4" stroke-linecap="round"/><rect x="33" y="6" width="5" height="9" rx="2.5" fill="${s}"/><path d="M31 12a4.5 4.5 0 0 0 9 0M35.5 16.5V19" stroke="${s}" stroke-width="1.4" stroke-linecap="round"/></svg>`,
+        network: `<svg class="ov-quick-mini-svg" viewBox="0 0 44 24" fill="none" aria-hidden="true"><circle cx="22" cy="12" r="3.2" fill="${s}"/><circle cx="9" cy="6" r="2.3" fill="${s}" opacity=".6"/><circle cx="35" cy="6" r="2.3" fill="${s}" opacity=".6"/><circle cx="9" cy="18" r="2.3" fill="${s}" opacity=".6"/><circle cx="35" cy="18" r="2.3" fill="${s}" opacity=".6"/><path d="M11 7.2L19.2 10.8M33 7.2L24.8 10.8M11 16.8L19.2 13.2M33 16.8L24.8 13.2" stroke="${s}" stroke-width="1.25" opacity=".75"/></svg>`,
+        full: `<svg class="ov-quick-mini-svg" viewBox="0 0 44 24" fill="none" aria-hidden="true"><path d="M5 18A17 17 0 0 1 39 18" stroke="${s}" stroke-opacity=".22" stroke-width="3" stroke-linecap="round"/><path d="M5 18A17 17 0 0 1 31 5.5" stroke="${s}" stroke-width="3" stroke-linecap="round"/><circle cx="14" cy="17" r="2.2" fill="${s}"/><circle cx="22" cy="13" r="2.2" fill="${s}"/><circle cx="30" cy="17" r="2.2" fill="${s}" opacity=".45"/></svg>`,
+      };
+      return map[kind] || map.books;
+    }
+
+    function semicircleGauge({ pct = 0, valueText = '0%', labelText = 'Tiến độ', stroke = 'var(--accent)', ariaLabel = 'Tiến độ' }) {
+      const clamped = Math.max(0, Math.min(100, Number(pct) || 0));
+      const arcLen = 144.5;
+      const off = (arcLen * (1 - clamped / 100)).toFixed(1);
+      return `
+        <div class="ov-gauge-box" role="img" aria-label="${_esc(ariaLabel)}: ${_esc(valueText)}">
+          <svg class="ov-gauge-svg" viewBox="0 0 116 68" aria-hidden="true">
+            <path d="M 12 60 A 46 46 0 0 1 104 60" fill="none" stroke="color-mix(in srgb, var(--ink) 11%, transparent)" stroke-width="8.5" stroke-linecap="round"/>
+            <path d="M 12 60 A 46 46 0 0 1 104 60" fill="none" stroke="${stroke}" stroke-width="8.5" stroke-linecap="round" stroke-dasharray="${arcLen}" stroke-dashoffset="${off}" style="transition:stroke-dashoffset 450ms var(--ov-ease-out);"/>
+            <circle cx="12" cy="60" r="1.4" fill="var(--ink-3)" opacity=".45"/>
+            <circle cx="58" cy="14" r="1.4" fill="var(--ink-3)" opacity=".45"/>
+            <circle cx="104" cy="60" r="1.4" fill="var(--ink-3)" opacity=".45"/>
+          </svg>
+          <div class="ov-gauge-center">
+            <span class="ov-gauge-num tabular">${_esc(valueText)}</span>
+            <span class="ov-gauge-lbl">${_esc(labelText)}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function sparkline({ values = [], stroke = 'var(--accent)', title = 'Xu hướng gần đây', unit = 'B', emptyHint = 'Nộp bài để vẽ biểu đồ' }) {
+      const nums = (values || []).map((v) => Number(v)).filter((v) => Number.isFinite(v) && v > 0);
+      if (!nums.length) {
+        return `
+          <div class="ov-spark-wrap">
+            <div class="ov-spark-head"><span>${_esc(title)}</span><span>—</span></div>
+            <svg class="ov-spark-svg" viewBox="0 0 140 44" aria-hidden="true">
+              <line x1="4" y1="30" x2="136" y2="30" stroke="color-mix(in srgb, var(--ink) 16%, transparent)" stroke-width="1.3" stroke-dasharray="3 3"/>
+              <path d="M6 32 Q 40 28, 72 22 T 134 12" fill="none" stroke="${stroke}" stroke-opacity=".28" stroke-width="2" stroke-dasharray="4 4" stroke-linecap="round"/>
+            </svg>
+            <span style="font-size:10.5px;color:var(--ink-3);font-weight:650;">${_esc(emptyHint)}</span>
+          </div>
+        `;
+      }
+      const pts = nums.slice(-6);
+      const minV = Math.max(0, Math.min(...pts) - 0.8);
+      const maxV = Math.min(9.5, Math.max(...pts) + 0.6);
+      const span = Math.max(1, maxV - minV);
+      const W = 136, H = 36, padX = 6, padY = 5;
+      const coords = pts.map((v, i) => {
+        const x = pts.length === 1 ? W / 2 : padX + (i / (pts.length - 1)) * (W - padX * 2);
+        const y = padY + (1 - (v - minV) / span) * (H - padY * 2);
+        return { x: +x.toFixed(1), y: +y.toFixed(1), v };
+      });
+      const polyPts = coords.map((c) => `${c.x},${c.y}`).join(' ');
+      const areaPts = `${coords[0].x},${H} ${polyPts} ${coords[coords.length - 1].x},${H}`;
+      const delta = pts.length >= 2 ? +(pts[pts.length - 1] - pts[0]).toFixed(1) : 0;
+      const deltaBadge = pts.length >= 2
+        ? `<span class="ov-spark-delta tabular ${delta < 0 ? 'is-down' : ''}">${delta > 0 ? `+${delta.toFixed(1)}` : delta.toFixed(1)}</span>`
+        : `<span class="ov-spark-delta tabular">${unit}${pts[0].toFixed(1)}</span>`;
+
+      return `
+        <div class="ov-spark-wrap">
+          <div class="ov-spark-head">
+            <span>${_esc(title)}</span>
+            ${deltaBadge}
+          </div>
+          <svg class="ov-spark-svg" viewBox="0 0 ${W} ${H + 4}" role="img" aria-label="${_esc(title)}: ${pts.map((x) => x.toFixed(1)).join(', ')}">
+            <polygon points="${areaPts}" fill="${stroke}" fill-opacity=".13"/>
+            <polyline points="${polyPts}" fill="none" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            ${coords.map((c, idx) => `<circle cx="${c.x}" cy="${c.y}" r="${idx === coords.length - 1 ? 3.5 : 2.3}" fill="var(--surface-panel)" stroke="${stroke}" stroke-width="2"/>`).join('')}
+          </svg>
+        </div>
+      `;
+    }
+
+    function skillRadarSvg({ reading = 0, listening = 0, writing = 0, speaking = 0 }) {
+      const cx = 88, cy = 80, maxR = 50;
+      const norm = (v) => Math.max(0.14, Math.min(1, (Number(v) || 0) / 100));
+      const rR = maxR * norm(reading);
+      const rL = maxR * norm(listening);
+      const rW = maxR * norm(writing);
+      const rS = maxR * norm(speaking);
+      const pTop = [cx, +(cy - rR).toFixed(1)];
+      const pRight = [+(cx + rL).toFixed(1), cy];
+      const pBot = [cx, +(cy + rW).toFixed(1)];
+      const pLeft = [+(cx - rS).toFixed(1), cy];
+      const poly = `${pTop[0]},${pTop[1]} ${pRight[0]},${pRight[1]} ${pBot[0]},${pBot[1]} ${pLeft[0]},${pLeft[1]}`;
+      const ring = (f) => {
+        const d = +(maxR * f).toFixed(1);
+        return `${cx},${cy - d} ${cx + d},${cy} ${cx},${cy + d} ${cx - d},${cy}`;
+      };
+      return `
+        <div class="ov-radar-box">
+          <svg class="ov-radar-svg" viewBox="0 0 176 164" role="img" aria-label="Biểu đồ 4 kỹ năng: Reading ${reading}%, Listening ${listening}%, Writing ${writing}%, Speaking ${speaking}%">
+            <polygon class="ov-radar-grid" points="${ring(1)}"/>
+            <polygon class="ov-radar-grid" points="${ring(0.66)}"/>
+            <polygon class="ov-radar-grid" points="${ring(0.33)}"/>
+            <line class="ov-radar-axis" x1="${cx}" y1="${cy - maxR}" x2="${cx}" y2="${cy + maxR}"/>
+            <line class="ov-radar-axis" x1="${cx - maxR}" y1="${cy}" x2="${cx + maxR}" y2="${cy}"/>
+            <polygon class="ov-radar-poly" points="${poly}"/>
+            <circle class="ov-radar-dot" cx="${pTop[0]}" cy="${pTop[1]}" r="4" fill="var(--ov-sage)"/>
+            <circle class="ov-radar-dot" cx="${pRight[0]}" cy="${pRight[1]}" r="4" fill="var(--ov-teal)"/>
+            <circle class="ov-radar-dot" cx="${pBot[0]}" cy="${pBot[1]}" r="4" fill="var(--ov-amber)"/>
+            <circle class="ov-radar-dot" cx="${pLeft[0]}" cy="${pLeft[1]}" r="4" fill="var(--ov-indigo)"/>
+            <text class="ov-radar-lbl" x="${cx}" y="13" text-anchor="middle">Reading</text>
+            <text class="ov-radar-val tabular" x="${cx}" y="24" text-anchor="middle">${reading}%</text>
+            <text class="ov-radar-lbl" x="${cx + maxR + 8}" y="${cy - 2}" text-anchor="start">Listen</text>
+            <text class="ov-radar-val tabular" x="${cx + maxR + 8}" y="${cy + 10}" text-anchor="start" style="fill:var(--ov-teal);">${listening}%</text>
+            <text class="ov-radar-lbl" x="${cx}" y="${cy + maxR + 14}" text-anchor="middle">Writing</text>
+            <text class="ov-radar-val tabular" x="${cx}" y="${cy + maxR + 25}" text-anchor="middle" style="fill:var(--ov-amber);">${writing}%</text>
+            <text class="ov-radar-lbl" x="${cx - maxR - 8}" y="${cy - 2}" text-anchor="end">Speak</text>
+            <text class="ov-radar-val tabular" x="${cx - maxR - 8}" y="${cy + 10}" text-anchor="end" style="fill:var(--ov-indigo);">${speaking}%</text>
+          </svg>
+          <span class="ov-radar-cap">Cân bằng 4 kỹ năng</span>
+        </div>
+      `;
+    }
+
+    function histRow({ badgeVal, badgeSub = '', tone = '', title = '', chips = [], btnText = 'Xem bài', onClick = '' }) {
+      const chipsHtml = (chips || []).filter(Boolean).map((c) => `
+        <span class="ov-hist-chip-item">${c.ico ? (ICONS[c.ico] || c.ico) : ''}<span>${_esc(c.text)}</span></span>
+      `).join('');
+      return `
+        <div class="ov-hist-row" onclick="${onClick}" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();${onClick}}">
+          <span class="ov-hist-badge-ring tabular ${tone}">
+            <span>${_esc(badgeVal)}</span>
+            ${badgeSub ? `<span class="ov-hist-badge-sub">${_esc(badgeSub)}</span>` : ''}
+          </span>
+          <div class="ov-hist-main">
+            <div class="ov-hist-title">${_esc(title)}</div>
+            <div class="ov-hist-chips">${chipsHtml}</div>
+          </div>
+          <button type="button" class="tot-foot-btn" onclick="event.stopPropagation(); ${onClick}" style="display:inline-flex;align-items:center;gap:4px;">
+            ${ICONS.eye}
+            <span>${_esc(btnText)}</span>
+          </button>
+        </div>
+      `;
+    }
+
+    function trendOverlaySvg(cols, maxM) {
+      if (!Array.isArray(cols) || cols.length < 2) return '';
+      const hasAny = cols.some((c) => (c.mins || 0) > 0);
+      if (!hasAny) return '';
+      const W = 100, H = 100;
+      const pts = cols.map((c, idx) => {
+        const x = +(((idx + 0.5) / cols.length) * W).toFixed(2);
+        const y = +(H - Math.min(94, Math.max(6, ((c.mins || 0) / Math.max(1, maxM)) * 94))).toFixed(2);
+        return { x, y };
+      });
+      const d = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ');
+      const pinsHtml = pts.map((p) => `<span class="ov-chart-dot-pin" style="left:${p.x}%;top:${p.y}%;"></span>`).join('');
+      return `
+        <div class="ov-chart-trend-layer" aria-hidden="true">
+          <svg class="ov-chart-trend-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+            <path class="ov-chart-trend-line" d="${d}" vector-effect="non-scaling-stroke"/>
+          </svg>
+          ${pinsHtml}
+        </div>
+      `;
+    }
+
+    return { ICONS, bandTone, microGlyph, semicircleGauge, sparkline, skillRadarSvg, histRow, trendOverlaySvg };
+  })();
+
   function renderHomePlanAndMonitor(snap, plan) {
     const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
     const rpStats = window.ReadingPracticeStore?.getSummaryStats?.() || {
@@ -939,57 +1148,91 @@
     // Return true today goal percentage synced 1:1 with the 3 checklist items!
     const trueGoalPct = Math.round(items.reduce((acc, it) => acc + it.pct, 0) / Math.max(1, items.length));
 
-    // 3. Cross-Skill Progress Monitor Card
+    // 3. Cross-Skill Progress Monitor Card (Accurate for BOTH Class 1 & Class 2 + 4-Axis SVG Radar!)
     const B = window.__VOCAB_BRIDGE__;
+    const isRestricted = Boolean(window.AccessPolicy?.isRestricted?.());
     const assess = B?.getAssessmentsMap?.() || {};
-    const lv = window.APP_LISTENING_VOCAB || {};
+    const lv = isRestricted ? {} : (window.APP_LISTENING_VOCAB || {});
     const allListenVocab = [...(lv.target_all || []), ...(lv.foundation || [])];
     const listenVocabTotal = allListenVocab.length || 3864;
     const listenVocabDone = allListenVocab.filter((w) => assess[w.id] === 3).length;
-    const listenProg = window.ListeningTasksModule?.getProgressMap?.() || {};
+    const listenProg = isRestricted ? {} : (window.ListeningTasksModule?.getProgressMap?.() || {});
     const listenTasksTotal = (window.APP_LISTENING_TASKS?.tasks || []).length || 139;
     const listenTasksDone = Object.values(listenProg).filter((p) => p && p.completed).length;
 
-    const readTaskPct = Math.min(100, Math.round((snap.completedTasks.length / 110) * 100));
-    const readPracPct = Math.min(100, Math.round((rpStats.completedUnique / 30) * 100));
-    const listenPct = Math.min(100, Math.round(((listenVocabDone / Math.max(1, listenVocabTotal)) * 0.5 + (listenTasksDone / Math.max(1, listenTasksTotal)) * 0.5) * 100));
-    const wsStats = window.WritingStudio?.getOverallStats?.() || { masteredCards: 0, totalCards: 0, cardPct: 0, tasksDone: 0, tasksTotal: 44, taskPct: 0 };
-    const writePct = Math.min(100, Math.round(((Number(wsStats.cardPct) || 0) * 0.5) + ((Number(wsStats.taskPct) || 0) * 0.5)));
-    const spStats = window.SpeakingStudio?.getOverallStats?.() || { masteredCards: 0, totalCards: 0, cardPct: 0, tasksDone: 0, tasksTotal: 20, taskPct: 0 };
-    const speakPct = Math.min(100, Math.round(((Number(spStats.cardPct) || 0) * 0.5) + ((Number(spStats.taskPct) || 0) * 0.5)));
-    const overallPct = Math.min(100, Math.round((snap.masteryPct + readTaskPct + readPracPct + listenPct + writePct + speakPct) / 6));
+    // Real Listening Practice & Speaking Practice stats for current user (used in BOTH Class 1 & Class 2)
+    let lpHistHome = [];
+    try {
+      const lpRawHome = JSON.parse(localStorage.getItem(`ielts_listening_practice_v1_${snap.uid}`) || 'null');
+      if (lpRawHome && Array.isArray(lpRawHome.history)) lpHistHome = lpRawHome.history;
+    } catch (_) {}
+    const lpUniqueHome = new Set(lpHistHome.map((h) => h.itemId).filter(Boolean)).size;
+    const lpBandsHome = lpHistHome.map((h) => Number(h.band || 0)).filter((b) => b > 0);
+    const lpAvgBandHome = lpBandsHome.length ? (lpBandsHome.reduce((a, b) => a + b, 0) / lpBandsHome.length) : 0;
+    const dictDoneHome = window.DictationStudio?.getCompletedCount?.() || 0;
 
-    const isRestricted = Boolean(window.AccessPolicy?.isRestricted?.());
+    let spHistHome = [];
+    try {
+      const spRawHome = JSON.parse(localStorage.getItem(`totoro_speaking_prac_hist_v1_${snap.uid}`) || '[]');
+      if (Array.isArray(spRawHome)) spHistHome = spRawHome;
+    } catch (_) {}
+    const spUniqueHome = new Set(spHistHome.map((h) => h.cueId).filter(Boolean)).size;
+    const spBandsHome = spHistHome.map((h) => Number(h.band || 0)).filter((b) => b > 0);
+    const spAvgBandHome = spBandsHome.length ? (spBandsHome.reduce((a, b) => a + b, 0) / spBandsHome.length) : 0;
+
     const pTaskStats = window.PersonalTaskEngine?.getStats?.() || { total: 1, done: 0 };
     const myVocabCnt = window.MyVocabStore?.getTotalWordCount?.() || 0;
     const myTaskPct = Math.round((pTaskStats.done / Math.max(1, pTaskStats.total)) * 100);
+
+    const wsStats = window.WritingStudio?.getOverallStats?.() || { masteredCards: 0, totalCards: 0, cardPct: 0, tasksDone: 0, tasksTotal: 44, taskPct: 0, practiceDone: 0, practiceTotal: 57 };
+    const wsHistHome = window.WritingStudio?.getPracticeHistory?.() || [];
+    const wsBandsHome = wsHistHome.map((h) => Number(h.band || 0)).filter((b) => b > 0);
+    const wsAvgBandHome = wsBandsHome.length ? (wsBandsHome.reduce((a, b) => a + b, 0) / wsBandsHome.length) : 0;
+    const spStats = window.SpeakingStudio?.getOverallStats?.() || { masteredCards: 0, totalCards: 0, cardPct: 0, tasksDone: 0, tasksTotal: 20, taskPct: 0 };
+
+    const totalWritingPublic = (window.WRITING_TASK1_DATA?.TASK1_PROMPTS?.length || 28) + (wsStats.practiceTotal || 57) + (window.WRITING_TASK1_DATA?.FULL_TESTS?.length || 16);
+    const totalSpeakingPublic = (window.SPEAKING_PART13_DATA?.PART1_TOPICS?.length || 24) + (window.SPEAKING_PART13_DATA?.PART2_CAMBRIDGE_TOPICS?.length || 24) + (window.SPEAKING_PART13_DATA?.PART3_TOPICS?.length || 24) + (window.SPEAKING_PART13_DATA?.FULL_TESTS?.length || 24);
+
+    const readTaskPct = Math.min(100, Math.round((snap.completedTasks.length / 110) * 100));
+    const readPracPct = Math.min(100, Math.round((rpStats.completedUnique / 30) * 100));
+    const readSkillPct = isRestricted
+      ? Math.min(100, Math.round((myTaskPct * 0.4) + (readPracPct * 0.6)))
+      : Math.min(100, Math.round((snap.masteryPct * 0.4) + (readTaskPct * 0.35) + (readPracPct * 0.25)));
+    const listenPct = isRestricted
+      ? Math.min(100, Math.round(((lpUniqueHome / 30) * 0.7 + (dictDoneHome / 10) * 0.3) * 100))
+      : Math.min(100, Math.round(((listenVocabDone / Math.max(1, listenVocabTotal)) * 0.45 + (listenTasksDone / Math.max(1, listenTasksTotal)) * 0.35 + Math.min(1, lpUniqueHome / 30) * 0.2) * 100));
+    const writePct = isRestricted
+      ? Math.min(100, Math.round((new Set(wsHistHome.map((h) => h.promptId)).size / Math.max(1, Math.min(30, totalWritingPublic))) * 100))
+      : Math.min(100, Math.round(((Number(wsStats.cardPct) || 0) * 0.45) + ((Number(wsStats.taskPct) || 0) * 0.45) + (Math.min(100, (wsHistHome.length / 10) * 100) * 0.1)));
+    const speakPct = isRestricted
+      ? Math.min(100, Math.round((spUniqueHome / Math.max(1, Math.min(24, totalSpeakingPublic))) * 100))
+      : Math.min(100, Math.round(((Number(spStats.cardPct) || 0) * 0.45) + ((Number(spStats.taskPct) || 0) * 0.45) + (Math.min(100, (spUniqueHome / 12) * 100) * 0.1)));
+    const overallPct = Math.min(100, Math.round((readSkillPct + listenPct + writePct + speakPct) / 4));
 
     setTxt('home-monitor-overall-pct', `${overallPct}%`);
     setTxt(
       'home-monitor-summary',
       isRestricted
-        ? `${myVocabCnt.toLocaleString('vi-VN')} từ MY LIST · ${pTaskStats.done}/${pTaskStats.total} Task tự tạo · ${rpStats.completedUnique} đề Reading · ${wsStats.practiceDone || 0} đề Writing`
+        ? `${myVocabCnt} từ MY LIST · ${rpStats.completedUnique} Reading · ${lpUniqueHome} Listening · ${wsHistHome.length} Writing · ${spHistHome.length} Speaking`
         : `${snap.mastered.toLocaleString('vi-VN')} từ Reading · ${listenVocabDone.toLocaleString('vi-VN')} từ Listening · ${wsStats.tasksDone}/${wsStats.tasksTotal} Writing · ${spStats.tasksDone}/${spStats.tasksTotal} Speaking`
     );
 
     const barsEl = document.getElementById('home-monitor-bars');
     if (barsEl) {
       const meters = isRestricted ? [
-        { label: 'MY LIST + Demo Vocab', val: `${myVocabCnt.toLocaleString('vi-VN')} từ cá nhân · 1 bộ Demo`, pct: Math.min(100, myVocabCnt * 2), cls: 'is-sage', tone: 'is-reading', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>', action: "window.TotoroUI?.enterSkillMode('Reading', 'flashcard')" },
-        { label: 'Task Tự Tạo (Từ MY LIST)', val: `${pTaskStats.done} / ${pTaskStats.total} Task`, pct: myTaskPct, cls: 'is-warm', tone: 'is-reading', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8.5 12 2.3 2.3 4.8-5"/></svg>', action: "window.TotoroUI?.enterSkillMode('Reading', 'task')" },
-        { label: 'Luyện đề Reading', val: rpStats.avgBand ? `${rpStats.completedUnique} bài · Band ${rpStats.avgBand.toFixed(1)}` : `${rpStats.completedUnique} bài đã nộp`, pct: readPracPct, cls: 'is-emerald', tone: 'is-reading', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/></svg>', action: "window.TotoroUI?.enterSkillMode('Reading', 'practice')" },
-        { label: 'Luyện đề Listening & Dictation', val: `133 Full Đề nghe · Dictation`, pct: listenPct, cls: 'is-indigo', tone: 'is-listening', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>', action: "window.TotoroUI?.enterSkillMode('Listening', 'practice')" },
-        { label: 'Luyện đề Writing (T1·T2·Full)', val: `${wsStats.practiceDone || 0} / ${(window.WRITING_TASK1_DATA?.TASK1_PROMPTS?.length || 28) + (wsStats.practiceTotal || 57)} đề`, pct: writePct, cls: 'is-sage', tone: 'is-writing', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>', action: "window.TotoroUI?.enterSkillMode('Writing', 'practice')" },
-        { label: 'Luyện đề Speaking (P1–P3 & Full)', val: `${(window.SPEAKING_PART13_DATA?.FULL_TESTS?.length || 24)} Full · 72 Part Cam 15–20`, pct: speakPct, cls: 'is-warm', tone: 'is-speaking', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>', action: "window.TotoroUI?.enterSkillMode('Speaking', 'practice')" },
+        { label: 'MY LIST & Task tự tạo', val: `${myVocabCnt} từ · ${pTaskStats.done}/${pTaskStats.total} Task`, pct: Math.min(100, Math.round((Math.min(100, myVocabCnt * 2) + myTaskPct) / 2)), cls: 'is-sage', tone: 'is-reading', ico: OverviewVisual.ICONS.bookmark, action: "window.TotoroUI?.enterSkillMode('Reading', 'home')" },
+        { label: 'Reading Practice', val: rpStats.avgBand ? `B${rpStats.avgBand.toFixed(1)} · ${rpStats.completedUnique} bài` : `${rpStats.completedUnique} bài`, pct: readPracPct, cls: 'is-emerald', tone: 'is-reading', ico: OverviewVisual.ICONS.book, action: "window.TotoroUI?.enterSkillMode('Reading', 'home')" },
+        { label: 'Listening & Dictation', val: lpAvgBandHome ? `B${lpAvgBandHome.toFixed(1)} · ${lpUniqueHome} bài` : `${lpUniqueHome} bài · ${dictDoneHome} Dict`, pct: listenPct, cls: 'is-indigo', tone: 'is-listening', ico: OverviewVisual.ICONS.headphones, action: "window.TotoroUI?.enterSkillMode('Listening', 'home')" },
+        { label: 'Writing (T1 · T2 · Full)', val: wsAvgBandHome ? `B${wsAvgBandHome.toFixed(1)} · ${wsHistHome.length} bài` : `${wsHistHome.length} bài nộp`, pct: writePct, cls: 'is-warm', tone: 'is-writing', ico: OverviewVisual.ICONS.pen, action: "window.TotoroUI?.enterSkillMode('Writing', 'home')" },
+        { label: 'Speaking (P1–P3 · Full)', val: spAvgBandHome ? `B${spAvgBandHome.toFixed(1)} · ${spHistHome.length} lượt` : `${spHistHome.length} lượt nói`, pct: speakPct, cls: 'is-indigo', tone: 'is-speaking', ico: OverviewVisual.ICONS.mic, action: "window.TotoroUI?.enterSkillMode('Speaking', 'home')" },
       ] : [
-        { label: 'Từ vựng Reading', val: `${snap.mastered.toLocaleString('vi-VN')} / ${snap.totalFamilies.toLocaleString('vi-VN')}`, pct: snap.masteryPct, cls: 'is-sage', tone: 'is-reading', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>', action: "window.TotoroUI?.enterSkillMode('Reading', 'flashcard')" },
-        { label: 'Reading Tasks', val: `${snap.completedTasks.length} / 110 bài`, pct: readTaskPct, cls: 'is-warm', tone: 'is-reading', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8.5 12 2.3 2.3 4.8-5"/></svg>', action: "window.TotoroUI?.enterSkillMode('Reading', 'task')" },
-        { label: 'Luyện đề Reading', val: rpStats.avgBand ? `${rpStats.completedUnique} bài · Band ${rpStats.avgBand.toFixed(1)}` : `${rpStats.completedUnique} bài đã nộp`, pct: readPracPct, cls: 'is-emerald', tone: 'is-reading', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/></svg>', action: "window.TotoroUI?.enterSkillMode('Reading', 'practice')" },
-        { label: 'Listening & Dictation', val: `${listenVocabDone.toLocaleString('vi-VN')} từ · ${listenTasksDone}/${listenTasksTotal} Task`, pct: listenPct, cls: 'is-indigo', tone: 'is-listening', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>', action: "window.TotoroUI?.enterSkillMode('Listening', 'home')" },
-        { label: 'Writing & Flow Ideas', val: `${wsStats.masteredCards} thẻ · ${wsStats.tasksDone}/${wsStats.tasksTotal} Task`, pct: writePct, cls: 'is-sage', tone: 'is-writing', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>', action: "window.TotoroUI?.enterSkillMode('Writing', 'home')" },
-        { label: 'Speaking & Mindmap', val: `${spStats.masteredCards} cụm · ${spStats.tasksDone}/${spStats.tasksTotal} Task`, pct: speakPct, cls: 'is-warm', tone: 'is-speaking', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>', action: "window.TotoroUI?.enterSkillMode('Speaking', 'home')" },
+        { label: 'Từ vựng & Reading Tasks', val: `${snap.mastered.toLocaleString('vi-VN')} từ · ${snap.completedTasks.length}/110`, pct: Math.round((snap.masteryPct + readTaskPct) / 2), cls: 'is-sage', tone: 'is-reading', ico: OverviewVisual.ICONS.book, action: "window.TotoroUI?.enterSkillMode('Reading', 'home')" },
+        { label: 'Reading Practice', val: rpStats.avgBand ? `B${rpStats.avgBand.toFixed(1)} · ${rpStats.completedUnique} bài` : `${rpStats.completedUnique} bài`, pct: readPracPct, cls: 'is-emerald', tone: 'is-reading', ico: OverviewVisual.ICONS.check, action: "window.TotoroUI?.enterSkillMode('Reading', 'practice')" },
+        { label: 'Listening & Dictation', val: `${listenVocabDone.toLocaleString('vi-VN')} từ · ${listenTasksDone}/${listenTasksTotal}`, pct: listenPct, cls: 'is-indigo', tone: 'is-listening', ico: OverviewVisual.ICONS.headphones, action: "window.TotoroUI?.enterSkillMode('Listening', 'home')" },
+        { label: 'Writing & Flow Ideas', val: wsAvgBandHome ? `B${wsAvgBandHome.toFixed(1)} · ${wsStats.tasksDone}/${wsStats.tasksTotal}` : `${wsStats.masteredCards} thẻ · ${wsStats.tasksDone}/${wsStats.tasksTotal}`, pct: writePct, cls: 'is-warm', tone: 'is-writing', ico: OverviewVisual.ICONS.pen, action: "window.TotoroUI?.enterSkillMode('Writing', 'home')" },
+        { label: 'Speaking & Story 01', val: spAvgBandHome ? `B${spAvgBandHome.toFixed(1)} · ${spStats.tasksDone}/${spStats.tasksTotal}` : `${spStats.masteredCards} cụm · ${spStats.tasksDone}/${spStats.tasksTotal}`, pct: speakPct, cls: 'is-indigo', tone: 'is-speaking', ico: OverviewVisual.ICONS.mic, action: "window.TotoroUI?.enterSkillMode('Speaking', 'home')" },
       ];
-      barsEl.innerHTML = meters.map((m) => `
+      const metersHtml = `<div style="display:flex;flex-direction:column;gap:8px;min-width:0;">${meters.map((m) => `
         <button type="button" class="tot-mon-meter tot-mon-meter-btn" onclick="${m.action}">
           <span class="tot-mon-ico ${m.tone}" aria-hidden="true">${m.ico}</span>
           <span class="tot-mon-body">
@@ -1000,23 +1243,38 @@
             <span class="tot-mastery-bar"><span class="tot-mon-fill ${m.cls}" style="width:${Math.max(m.pct > 0 ? 3 : 0, m.pct)}%"></span></span>
           </span>
         </button>
-      `).join('');
+      `).join('')}</div>`;
+      const radarHtml = OverviewVisual.skillRadarSvg({
+        reading: readSkillPct,
+        listening: listenPct,
+        writing: writePct,
+        speaking: speakPct,
+      });
+      barsEl.classList.remove('tot-mon-bars-2col');
+      barsEl.innerHTML = `<div class="ov-monitor-split">${radarHtml}${metersHtml}</div>`;
 
       const showcaseEl = document.getElementById('home-skills-showcase');
       if (showcaseEl) {
         const readCombinedPct = Math.round((snap.masteryPct + readTaskPct) / 2);
-        const readRingPct = rpStats.avgBand ? Math.min(100, Math.round((rpStats.avgBand / 9) * 100)) : readCombinedPct;
+        const readRingPct = rpStats.avgBand ? Math.min(100, Math.round((rpStats.avgBand / 9) * 100)) : (isRestricted ? readSkillPct : readCombinedPct);
+        const listenRingPct = lpAvgBandHome ? Math.min(100, Math.round((lpAvgBandHome / 9) * 100)) : listenPct;
+        const writeRingPct = wsAvgBandHome ? Math.min(100, Math.round((wsAvgBandHome / 9) * 100)) : writePct;
+        const speakRingPct = spAvgBandHome ? Math.min(100, Math.round((spAvgBandHome / 9) * 100)) : speakPct;
+
         const cards = [
           {
             key: 'reading',
             name: 'Reading',
-            sub: isRestricted ? 'MY LIST · Task tự tạo' : '4.489 từ · 110 Tasks',
+            sub: isRestricted ? 'MY LIST · 578 đề đọc' : '4.489 từ · 110 Tasks',
             metricA: isRestricted ? `${pTaskStats.done}/${pTaskStats.total}` : `${snap.completedTasks.length}/110`,
-            lblA: isRestricted ? 'Task tự tạo' : 'Tasks',
-            metricB: rpStats.avgBand ? `Band ${rpStats.avgBand.toFixed(1)}` : `${rpStats.completedUnique}/578`,
-            lblB: 'Đề đọc',
-            ringTxt: rpStats.avgBand ? rpStats.avgBand.toFixed(1) : `${isRestricted ? myTaskPct : readCombinedPct}%`,
-            pct: isRestricted ? myTaskPct : readRingPct,
+            lblA: isRestricted ? 'Task tạo' : 'Tasks',
+            metricB: rpStats.avgBand ? `B${rpStats.avgBand.toFixed(1)}` : `${rpStats.completedUnique} đề`,
+            lblB: rpStats.avgBand ? 'Band TB' : 'Đã nộp',
+            barLbl: isRestricted ? 'Luyện đề' : 'Từ & Task',
+            barPct: readSkillPct,
+            glyph: 'books',
+            ringTxt: rpStats.avgBand ? rpStats.avgBand.toFixed(1) : `${readSkillPct}%`,
+            pct: readRingPct,
             stroke: '#2F6E44',
             ico: `<svg viewBox="0 0 36 36" fill="none">
               <path d="M12.2 14.2L10.6 7.4L15 11.1C16.8 10.5 19.2 10.5 21 11.1L25.4 7.4L23.8 14.2C25.5 15.6 26.2 17.6 26.2 19.4H9.8C9.8 17.6 10.5 15.6 12.2 14.2Z" fill="#63665F" stroke="#363B35" stroke-width="1.2" stroke-linejoin="round"/>
@@ -1035,13 +1293,16 @@
           {
             key: 'listening',
             name: 'Listening',
-            sub: isRestricted ? 'Dictation · 133 Đề nghe' : '139 Tasks · Dictation',
-            metricA: isRestricted ? `${pTaskStats.done}/${pTaskStats.total}` : `${listenTasksDone}/${listenTasksTotal}`,
-            lblA: isRestricted ? 'Task tự tạo' : 'Tasks',
-            metricB: '133 Full',
-            lblB: 'Đề nghe',
-            ringTxt: `${listenPct}%`,
-            pct: listenPct,
+            sub: isRestricted ? '133 Full · Dictation' : '139 Tasks · 133 Full',
+            metricA: isRestricted ? `${lpUniqueHome} bài` : `${listenTasksDone}/${listenTasksTotal}`,
+            lblA: isRestricted ? 'Đã nghe' : 'Tasks',
+            metricB: lpAvgBandHome ? `B${lpAvgBandHome.toFixed(1)}` : `${dictDoneHome} Dict`,
+            lblB: lpAvgBandHome ? 'Band TB' : 'Chép CT',
+            barLbl: 'Tiến độ',
+            barPct: listenPct,
+            glyph: 'wave',
+            ringTxt: lpAvgBandHome ? lpAvgBandHome.toFixed(1) : `${listenPct}%`,
+            pct: listenRingPct,
             stroke: '#216E7C',
             ico: `<svg viewBox="0 0 36 36" fill="none">
               <path d="M8.2 19.5V17.5C8.2 11.8 12.6 7.4 18 7.4C23.4 7.4 27.8 11.8 27.8 17.5V19.5" stroke="#206B78" stroke-width="2.6" stroke-linecap="round"/>
@@ -1060,13 +1321,16 @@
           {
             key: 'writing',
             name: 'Writing',
-            sub: isRestricted ? '28 Task 1 Cam · 57 Task 2' : '41 Flow · Task 1 & 2',
-            metricA: isRestricted ? `${window.WRITING_TASK1_DATA?.FULL_TESTS?.length || 16} Full` : `${wsStats.tasksDone}/${wsStats.tasksTotal}`,
-            lblA: isRestricted ? 'Đề 60p' : 'Flow',
-            metricB: `${wsStats.practiceDone || 0}/${(window.WRITING_TASK1_DATA?.TASK1_PROMPTS?.length || 28) + (wsStats.practiceTotal || 57)}`,
-            lblB: 'Đề viết',
-            ringTxt: `${writePct}%`,
-            pct: writePct,
+            sub: isRestricted ? 'T1 Cam · T2 · Full 60p' : '41 Flow · T1 & T2',
+            metricA: isRestricted ? `${wsHistHome.length} bài` : `${wsStats.tasksDone}/${wsStats.tasksTotal}`,
+            lblA: isRestricted ? 'Đã nộp' : 'Flow',
+            metricB: wsAvgBandHome ? `B${wsAvgBandHome.toFixed(1)}` : `${window.WRITING_TASK1_DATA?.FULL_TESTS?.length || 16} Full`,
+            lblB: wsAvgBandHome ? 'Band TB' : 'Đề 60p',
+            barLbl: isRestricted ? 'Luyện viết' : 'Lộ trình',
+            barPct: writePct,
+            glyph: 'bars',
+            ringTxt: wsAvgBandHome ? wsAvgBandHome.toFixed(1) : `${writePct}%`,
+            pct: writeRingPct,
             stroke: '#B27229',
             ico: `<svg viewBox="0 0 36 36" fill="none">
               <rect x="7" y="6.5" width="18" height="23" rx="3.4" fill="#FFFDF6" stroke="#8C5921" stroke-width="1.6"/>
@@ -1079,21 +1343,22 @@
                 <circle cx="24" cy="25.5" r="0.8" fill="#5A340E"/>
               </g>
             </svg>`,
-            action: isRestricted ? "window.TotoroUI?.enterSkillMode('Writing', 'practice')" : "window.TotoroUI?.enterSkillMode('Writing', 'home')",
+            action: "window.TotoroUI?.enterSkillMode('Writing', 'home')",
             pracAction: "window.TotoroUI?.enterSkillMode('Writing', 'practice')"
           },
           {
             key: 'speaking',
             name: 'Speaking',
-            sub: isRestricted ? '24 Full · Part 1–3 Cam 15–20' : '24 Full · Part 1–3 · Story 01',
-            metricA: isRestricted ? `${(window.SPEAKING_PART13_DATA?.FULL_TESTS?.length || 24)} Full` : `${spStats.tasksDone}/${spStats.tasksTotal}`,
-            lblA: isRestricted ? 'Cam 15–20' : 'Bước',
-            metricB: isRestricted
-              ? `${(window.SPEAKING_PART13_DATA?.PART1_TOPICS?.length || 24) + (window.SPEAKING_PART13_DATA?.PART2_CAMBRIDGE_TOPICS?.length || 24) + (window.SPEAKING_PART13_DATA?.PART3_TOPICS?.length || 24)} Part`
-              : `${(window.SPEAKING_PART13_DATA?.PART1_TOPICS?.length || 24) + (window.SPEAKING_PART13_DATA?.PART2_CAMBRIDGE_TOPICS?.length || 24) + (window.SPEAKING_STORY01_DATA?.stories?.[0]?.cueCards?.length || window.SPEAKING_STUDIO_DATA?.STORIES?.[0]?.cueCards?.length || 14) + (window.SPEAKING_PART13_DATA?.PART3_TOPICS?.length || 24)} Đề`,
-            lblB: 'Part 1–3',
-            ringTxt: `${speakPct}%`,
-            pct: speakPct,
+            sub: isRestricted ? '96 đề P1–P3 · Full 14p' : '96 đề · Story 01',
+            metricA: isRestricted ? `${spHistHome.length} lượt` : `${spStats.tasksDone}/${spStats.tasksTotal}`,
+            lblA: isRestricted ? 'Đã nói' : 'Bước',
+            metricB: spAvgBandHome ? `B${spAvgBandHome.toFixed(1)}` : `${window.SPEAKING_PART13_DATA?.FULL_TESTS?.length || 24} Full`,
+            lblB: spAvgBandHome ? 'Band TB' : 'Cam 15–20',
+            barLbl: isRestricted ? 'Luyện nói' : 'Lộ trình',
+            barPct: speakPct,
+            glyph: 'cue',
+            ringTxt: spAvgBandHome ? spAvgBandHome.toFixed(1) : `${speakPct}%`,
+            pct: speakRingPct,
             stroke: '#4A5B94',
             ico: `<svg viewBox="0 0 36 36" fill="none">
               <rect x="13" y="6.2" width="10" height="14.6" rx="5" fill="#E3B963" stroke="#39446E" stroke-width="1.6"/>
@@ -1103,7 +1368,7 @@
               <path d="M6.8 12.2C5.6 13.6 5.6 16 6.8 17.4M29.2 12.2C30.4 13.6 30.4 16 29.2 17.4" stroke="#6B7EC0" stroke-width="1.7" stroke-linecap="round"/>
               <path d="M23.5 6.8C25.2 4.8 27.6 5.2 28.4 6.8C26.8 8 24.8 8 23.5 6.8Z" fill="#529B63" stroke="#2D6239" stroke-width="0.95" stroke-linejoin="round"/>
             </svg>`,
-            action: isRestricted ? "window.TotoroUI?.enterSkillMode('Speaking', 'practice')" : "window.TotoroUI?.enterSkillMode('Speaking', 'home')",
+            action: "window.TotoroUI?.enterSkillMode('Speaking', 'home')",
             pracAction: "window.TotoroUI?.enterSkillMode('Speaking', 'practice')"
           }
         ];
@@ -1125,6 +1390,18 @@
                     <circle cx="25" cy="25" r="21" fill="none" stroke="${c.stroke}" stroke-opacity="${c.pct > 0 ? 1 : 0}" stroke-width="4.2" stroke-linecap="round" stroke-dasharray="131.95" stroke-dashoffset="${dashOff}" transform="rotate(-90 25 25)"/>
                   </svg>
                   <span class="tot-sk-pro-ring-val tabular">${esc(c.ringTxt)}</span>
+                </div>
+              </div>
+              <div class="ov-sk-visual-bar">
+                ${OverviewVisual.microGlyph(c.glyph, c.stroke)}
+                <div class="ov-sk-bar-track">
+                  <div class="ov-sk-bar-track-head">
+                    <span>${esc(c.barLbl)}</span>
+                    <strong class="tabular">${c.barPct}%</strong>
+                  </div>
+                  <div class="ov-sk-micro-track">
+                    <div class="ov-sk-micro-fill" style="width:${Math.max(c.barPct > 0 ? 5 : 0, c.barPct)}%;background:${c.stroke};"></div>
+                  </div>
                 </div>
               </div>
               <div class="tot-sk-pro-foot">
@@ -1154,20 +1431,25 @@
     }
     const snap = getRealStudentSnapshot();
     const plan = getStudyPlan(snap.uid);
+    const isRestricted = Boolean(window.AccessPolicy?.isRestricted?.());
+    const pTaskStats = window.PersonalTaskEngine?.getStats?.() || { total: 1, done: 0 };
     const esc = window.__VOCAB_BRIDGE__?.escapeHtml || ((x) => String(x));
     const uName = snap.user?.name || snap.user?.id || 'bạn';
     const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
 
     const greetMsg = snap.streak > 0
-      ? `Chào ${uName}, giữ vững chuỗi ${snap.streak} ngày nhé`
-      : `Chào ${uName}, sẵn sàng học hôm nay nhé`;
+      ? `Chào ${uName}, chuỗi ${snap.streak} ngày học`
+      : `Chào ${uName}, bắt đầu học nhé`;
     setTxt('home-hero-greeting', greetMsg);
     const subEl = document.getElementById('home-hero-sub');
     if (subEl) {
-      const rankTxt = snap.meWeek
-        ? `Xếp <strong>#${snap.meWeek.rank} lớp</strong> tuần này <span style="white-space:nowrap;">(${(snap.meWeek.score || 0).toLocaleString('vi-VN')}${getChestnutUnitHtml()}).</span>`
-        : 'Hoàn thành từ vựng & Task để ghi điểm xếp hạng lớp.';
-      subEl.innerHTML = `Còn <strong style="color:var(--streak)">${snap.due} từ đến hạn ôn</strong> · ${rankTxt}`;
+      const rankChip = snap.meWeek
+        ? `<span class="ov-hero-chip">${OverviewVisual.ICONS.trophy}<span>Hạng <strong>#${snap.meWeek.rank}</strong></span></span><span class="ov-hero-chip tabular"><strong>${(snap.meWeek.score || 0).toLocaleString('vi-VN')}</strong>${getChestnutUnitHtml()}</span>`
+        : `<span class="ov-hero-chip">${OverviewVisual.ICONS.trophy}<span>Chưa xếp hạng tuần</span></span>`;
+      subEl.innerHTML = `<div class="ov-hero-chips">
+        <span class="ov-hero-chip is-due">${OverviewVisual.ICONS.flame}<strong class="tabular">${snap.due}</strong><span>từ cần ôn</span></span>
+        ${rankChip}
+      </div>`;
     }
 
     // Render Plan, Target Band & Progress Monitor Strip first to get true today goal %
@@ -1176,8 +1458,8 @@
     setTxt('home-goal-pct', `${goalPct}%`);
     const ring = document.getElementById('home-goal-arc');
     if (ring) ring.setAttribute('stroke-dashoffset', String(201 * (1 - goalPct / 100)));
-    setTxt('home-goal-mastered', snap.mastered.toLocaleString('vi-VN'));
-    setTxt('home-goal-tasks', `${snap.completedTasks.length}`);
+    setTxt('home-goal-mastered', (isRestricted ? (window.MyVocabStore?.getTotalWordCount?.() || snap.mastered) : snap.mastered).toLocaleString('vi-VN'));
+    setTxt('home-goal-tasks', `${isRestricted ? (pTaskStats.done || 0) : snap.completedTasks.length}`);
     setTxt('home-goal-mins', `${snap.todayMins}/${goalMins}p`);
 
     // Study Rhythm Chart (Exact demo_v3: Tuần / Tháng / Năm + Dashed Target Line + Real localStorage data)
@@ -1241,7 +1523,7 @@
       }
 
       const maxM = Math.max(activeHomeChartPeriod === 'week' ? 35 : (activeHomeChartPeriod === 'month' ? 180 : 600), ...cols.map((c) => c.mins));
-      chartEl.innerHTML = `<div class="tot-target-line"><span>${targetLabel}</span></div>` + cols.map((c) => `
+      chartEl.innerHTML = `<div class="tot-target-line"><span>${targetLabel}</span></div>` + OverviewVisual.trendOverlaySvg(cols, maxM) + cols.map((c) => `
         <div class="tot-chart-col ${c.isToday ? 'today' : ''}">
           <span class="tot-chart-tip tabular">${c.mins}p</span>
           <div class="tot-chart-track"><div class="tot-chart-fill" style="height:${Math.round((c.mins / maxM) * 100)}%"></div></div>
@@ -1550,16 +1832,16 @@
     const f2 = window.APP_DATA?.file2_families_3500 || [];
     const deckGroups = isRestricted
       ? [
-          { key: 'demo', label: 'Bộ từ mẫu (Demo)', done: demoWords.filter((w) => assessments[w.id] === 3).length, total: demoWords.length || 12 },
-          { key: 'mylist', label: 'Từ cá nhân (MY LIST)', done: mvTotalWords, total: Math.max(mvTotalWords, 30) },
-          { key: 'ptask', label: 'Task tự tạo', done: pTaskStats.done || 0, total: Math.max(1, pTaskStats.total || 1) },
-          { key: 'practice', label: 'Bài luyện đề đã làm', done: rpStats.completedUnique || 0, total: 30 }
+          { key: 'demo', label: 'Demo Vocab', done: demoWords.filter((w) => assessments[w.id] === 3).length, total: demoWords.length || 12, ico: OverviewVisual.ICONS.cards, tone: 'is-sage', act: "window.TotoroUI.switchView('flashcard')" },
+          { key: 'mylist', label: 'MY LIST', done: mvTotalWords, total: Math.max(mvTotalWords, 30), ico: OverviewVisual.ICONS.bookmark, tone: 'is-teal', act: "window.MyVocabUI?.openModal()" },
+          { key: 'ptask', label: 'Task tự tạo', done: pTaskStats.done || 0, total: Math.max(1, pTaskStats.total || 1), ico: OverviewVisual.ICONS.check, tone: 'is-warm', act: "window.TotoroUI.switchView('task')" },
+          { key: 'practice', label: 'Đề đã làm', done: rpStats.completedUnique || 0, total: 30, ico: OverviewVisual.ICONS.book, tone: 'is-indigo', act: "window.TotoroUI.switchView('practice')" }
         ]
       : [
-          { key: 'paraphrase', label: 'Paraphrase 1.500', list: f1 },
-          { key: 'foundation', label: 'Nền tảng', list: f2.filter((w) => (w.tier || w.level) === 'foundation' || (w.rank || 0) <= 1000) },
-          { key: 'academic', label: 'Học thuật', list: f2.filter((w) => (w.tier || w.level) === 'academic' || ((w.rank || 0) > 1000 && (w.rank || 0) <= 2200)) },
-          { key: 'advanced', label: 'Chuyên sâu', list: f2.filter((w) => (w.tier || w.level) === 'advanced' || (w.rank || 0) > 2200) }
+          { key: 'paraphrase', label: 'Paraphrase', list: f1, ico: OverviewVisual.ICONS.spark, tone: 'is-sage', act: "window.TotoroUI.switchView('flashcard')" },
+          { key: 'foundation', label: 'Nền tảng', list: f2.filter((w) => (w.tier || w.level) === 'foundation' || (w.rank || 0) <= 1000), ico: OverviewVisual.ICONS.cards, tone: 'is-teal', act: "window.TotoroUI.switchView('flashcard')" },
+          { key: 'academic', label: 'Học thuật', list: f2.filter((w) => (w.tier || w.level) === 'academic' || ((w.rank || 0) > 1000 && (w.rank || 0) <= 2200)), ico: OverviewVisual.ICONS.book, tone: 'is-warm', act: "window.TotoroUI.switchView('flashcard')" },
+          { key: 'advanced', label: 'Chuyên sâu', list: f2.filter((w) => (w.tier || w.level) === 'advanced' || (w.rank || 0) > 2200), ico: OverviewVisual.ICONS.trophy, tone: 'is-indigo', act: "window.TotoroUI.switchView('flashcard')" }
         ];
     const deckBarsHtml = deckGroups.map((dg) => {
       const total = dg.list ? (dg.list.length || 1) : (dg.total || 1);
@@ -1567,14 +1849,27 @@
       const totalDisp = dg.list ? dg.list.length : dg.total;
       const pct = Math.min(100, Math.round((done / total) * 100));
       return `
-        <div class="rh-deck-row">
-          <div class="rh-deck-meta"><span>${esc(dg.label)}</span><strong class="tabular">${done}/${totalDisp}</strong></div>
+        <button type="button" class="ov-prog-tile" onclick="${dg.act}">
+          <div class="ov-prog-tile-top">
+            <span class="ov-prog-tile-ico ${dg.tone}">${dg.ico}</span>
+            <strong class="ov-prog-tile-val tabular">${done}/${totalDisp}</strong>
+          </div>
+          <span class="ov-prog-tile-lbl">${esc(dg.label)}</span>
           <div class="tot-mastery-bar"><div class="tot-seg-ok" style="width:${pct}%"></div></div>
-        </div>
+        </button>
       `;
     }).join('');
 
     const allRpHist = window.ReadingPracticeStore?.getHistory?.() || [];
+    const rpAttempts = Number(rpStats.attemptsCount ?? rpStats.attempts ?? allRpHist.length) || 0;
+    const rpTotalMins = Number(
+      rpStats.totalMins ?? rpStats.totalMinutes ?? Math.round(allRpHist.reduce((a, h) => a + Number(h.elapsedSec || 0), 0) / 60)
+    ) || 0;
+    const rpBandSeries = allRpHist
+      .slice(0, 6)
+      .reverse()
+      .map((h) => Number(h.band || 0))
+      .filter((b) => b > 0);
     const rpHistHtml = allRpHist.length
       ? allRpHist.slice(0, 10).map((h, idx) => {
           const tsVal = h.submittedAt || h.completedAt || 0;
@@ -1582,24 +1877,26 @@
           const srcLabel = h.source === 'cambridge' ? 'Cambridge' : h.source === 'volume' ? 'Volume' : h.source === 'actual' ? 'Actual' : 'News';
           const isMastered = !!(h.mastered || (h.total > 0 && h.score === h.total));
           const reviewCall = `window.ReadingPracticeApp?.openHistoryReview?.(${idx})`;
-          return `
-            <div class="rh-hist-row lh-flat-row" onclick="${reviewCall}" role="button" tabindex="0">
-              <div style="min-width:0;flex:1;">
-                <div class="rh-hist-title">${esc(h.title)}</div>
-                <div class="rh-hist-meta">${esc(srcLabel)} · ${h.score}/${h.total} câu đúng${h.band ? ` · Band ${Number(h.band).toFixed(1)}` : ''}${dt ? ` · ${dt}` : ''}</div>
-              </div>
-              <div class="rh-hist-right">
-                <span class="rh-band-pill tabular">${h.band ? `B${Number(h.band).toFixed(1)}` : `${h.score}/${h.total}`}</span>
-                <button type="button" class="tot-foot-btn" onclick="event.stopPropagation(); ${reviewCall}">${isMastered ? 'Xem giải' : 'Xem bài'}</button>
-              </div>
-            </div>
-          `;
+          const bandNum = Number(h.band || 0);
+          return OverviewVisual.histRow({
+            badgeVal: bandNum ? bandNum.toFixed(1) : `${h.score}/${h.total}`,
+            badgeSub: bandNum ? 'Band' : 'Đúng',
+            tone: bandNum ? OverviewVisual.bandTone(bandNum) : '',
+            title: h.title,
+            chips: [
+              { ico: 'book', text: srcLabel },
+              { ico: 'check', text: `${h.score}/${h.total}` },
+              dt ? { ico: 'cal', text: dt } : null,
+            ],
+            btnText: isMastered ? 'Xem giải' : 'Xem bài',
+            onClick: reviewCall,
+          });
         }).join('')
       : `<div class="tot-empty-illustrated">
            <img class="tot-empty-mascot" src="assets/images/totoro_sitting_branch.webp" alt="" loading="lazy" decoding="async" draggable="false">
            <div class="tot-empty-copy">
              <strong>Chưa có bài luyện đề nào</strong>
-             <span>Chọn một kho đề Cambridge, Volume hoặc Actual phía trên để bắt đầu ngay.</span>
+             <span>Chọn một kho đề phía trên để bắt đầu làm bài ngay.</span>
            </div>
          </div>`;
 
@@ -1635,54 +1932,66 @@
             <button type="button" class="tot-foot-btn" onclick="window.__VOCAB_BRIDGE__?.openMyVocabDeck('${esc(d.id)}')">Học →</button>
           </div>
         `).join('')
-      : `<div class="rh-empty-clean">Chưa có từ cá nhân. Vào Solutions sau khi làm bài để lưu từ vựng.</div>`;
+      : `<div class="rh-empty-clean">Chưa có từ cá nhân. Lưu từ ngay trong bài đọc.</div>`;
 
     const quickBanks = [
-      { id: 'cambridge', name: 'Cambridge 1–20', meta: '194 bài · 71 Full Tests', tag: 'Chuẩn đề', tone: 'is-sage', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>' },
-      { id: 'volume', name: 'Real Volume 1–10', meta: '114 bài · 38 Full Tests', tag: 'Thực chiến', tone: 'is-teal', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 4.5-9 4.5-9-4.5L12 3Z"/><path d="m3 12 9 4.5 9-4.5"/><path d="m3 16.5 9 4.5 9-4.5"/></svg>' },
-      { id: 'actual', name: 'Recent Actual', meta: '270 bài · Lọc theo dạng', tag: 'Thi thật', tone: 'is-warm', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>' },
-      { id: 'news', name: 'Academic News', meta: 'Song ngữ · Tra & lưu từ', tag: 'Đọc báo', tone: 'is-indigo', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8"/><path d="M15 18h-5"/><path d="M10 6h8v4h-8V6Z"/></svg>' }
+      { id: 'cambridge', name: 'Cambridge 1–20', meta: '194 bài · 71 Full', tag: 'Chuẩn đề', tone: 'is-sage', stroke: 'var(--ov-sage)', glyph: 'books', ico: OverviewVisual.ICONS.book },
+      { id: 'volume', name: 'Real Volume 1–10', meta: '114 bài · 38 Full', tag: 'Thực chiến', tone: 'is-teal', stroke: 'var(--ov-teal)', glyph: 'layers', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 4.5-9 4.5-9-4.5L12 3Z"/><path d="m3 12 9 4.5 9-4.5"/><path d="m3 16.5 9 4.5 9-4.5"/></svg>' },
+      { id: 'actual', name: 'Recent Actual', meta: '270 bài · Lọc dạng', tag: 'Thi thật', tone: 'is-warm', stroke: 'var(--ov-amber)', glyph: 'clock', ico: OverviewVisual.ICONS.clock },
+      { id: 'news', name: 'Academic News', meta: 'Song ngữ · Lưu từ', tag: 'Đọc báo', tone: 'is-indigo', stroke: 'var(--ov-indigo)', glyph: 'news', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8"/><path d="M15 18h-5"/><path d="M10 6h8v4h-8V6Z"/></svg>' }
     ];
 
     const quickBanksHtml = quickBanks.map((bk) => `
-      <button type="button" class="rh-quick-tile is-visual ${bk.tone}" onclick="window.TotoroUI.switchView('practice'); window.ReadingPracticeApp?.openSource('${bk.id}', '${bk.id === 'actual' ? 'p1' : 'all'}')">
-        <div class="rh-quick-head-row">
-          <span class="rh-quick-ico ${bk.tone}" aria-hidden="true">${bk.ico}</span>
-          <span class="rh-quick-tag">${esc(bk.tag)}</span>
+      <button type="button" class="ov-quick-card" onclick="window.TotoroUI.switchView('practice'); window.ReadingPracticeApp?.openSource('${bk.id}', '${bk.id === 'actual' ? 'p1' : 'all'}')">
+        <div class="ov-quick-top">
+          <span class="ov-quick-ico ${bk.tone}">${bk.ico}</span>
+          <div class="ov-quick-glyph">
+            ${OverviewVisual.microGlyph(bk.glyph, bk.stroke)}
+            <span class="ov-quick-tag">${esc(bk.tag)}</span>
+          </div>
         </div>
-        <div class="rh-quick-name">${esc(bk.name)}</div>
-        <div class="rh-quick-meta-row">
-          <span class="rh-quick-meta">${esc(bk.meta)}</span>
-          <span class="rh-quick-arr" aria-hidden="true">→</span>
+        <div class="ov-quick-title">${esc(bk.name)}</div>
+        <div class="ov-quick-foot">
+          <span class="ov-quick-meta tabular">${esc(bk.meta)}</span>
+          <span class="ov-quick-arr">${OverviewVisual.ICONS.arrow}</span>
         </div>
       </button>
     `).join('');
 
-    const rRingPct = rpStats.avgBand ? Math.min(100, Math.round((rpStats.avgBand / 9) * 100)) : Math.min(100, Math.round((snap.completedTasks.length / 110) * 100));
-    const rRingOff = (176 * (1 - rRingPct / 100)).toFixed(1);
+    const rGaugePct = rpStats.avgBand
+      ? Math.min(100, Math.round((rpStats.avgBand / 9) * 100))
+      : (isRestricted ? Math.min(100, Math.round((rpStats.completedUnique / 30) * 100)) : Math.min(100, Math.round((snap.completedTasks.length / 110) * 100)));
 
     el.innerHTML = `
-      <div class="rh-layout rh-clean">
+      <div class="rh-layout rh-clean ov-pro">
         <div class="rh-top-asym">
           <div class="tot-hero-card rh-main-hero has-mascot is-reading">
             <div class="rh-hero-copy">
               <div class="rh-head-row">
-                <span class="tot-icon-tile" aria-hidden="true" style="width:36px;height:36px;">
+                <span class="tot-icon-tile" aria-hidden="true" style="width:40px;height:40px;">
                   <svg viewBox="3 5.5 26 23.5" fill="none"><path d="M10.2 14L8.8 7.2L13.2 10.8C15 10.2 17 10.2 18.8 10.8L23.2 7.2L21.8 14C23.4 15.4 24 17.4 24 19H8C8 17.4 8.6 15.4 10.2 14Z" fill="#595651"/><path d="M14.2 10.2C15.8 7.5 19.2 7.4 20.6 9.5C18.5 11 15.8 11.2 14.2 10.2Z" fill="#4E9460"/><circle cx="13" cy="14.3" r="1.9" fill="#FFFFFF"/><circle cx="13.2" cy="14.3" r="0.95" fill="#181A1F"/><circle cx="19" cy="14.3" r="1.9" fill="#FFFFFF"/><circle cx="18.8" cy="14.3" r="0.95" fill="#181A1F"/><path d="M4.2 18.8C4.2 17.7 5.2 17 6.3 17.2L16 18.8L25.7 17.2C26.8 17 27.8 17.7 27.8 18.8V26.4C27.8 27.2 27 27.8 26.2 27.6L16 26L5.8 27.6C5 27.8 4.2 27.2 4.2 26.4V18.8Z" fill="#FBF8F0" stroke="#3F6E4A" stroke-width="1.6" stroke-linejoin="round"/><path d="M16 18.8V26" stroke="#3F6E4A" stroke-width="1.5"/></svg>
                 </span>
                 <div>
                   <h2 class="tot-shell-title" style="margin:0;">IELTS Reading</h2>
-                  <div class="tot-shell-sub tabular">${isRestricted
-                    ? `1 Bộ Demo · ${mvTotalWords} từ MY LIST · ${pTaskStats.done}/${pTaskStats.total} Task tự tạo · ${rpStats.attemptsCount} lượt luyện đề`
-                    : `${(snap.mastered || 0).toLocaleString('vi-VN')} / ${(snap.totalFamilies || 4489).toLocaleString('vi-VN')} từ · ${snap.completedTasks.length}/110 Tasks · ${mvTotalWords} từ cá nhân`}</div>
+                  <div class="ov-stat-pills tabular">
+                    ${isRestricted ? `
+                      <span class="ov-stat-pill">${OverviewVisual.ICONS.bookmark}<strong>${mvTotalWords}</strong> MY LIST</span>
+                      <span class="ov-stat-pill">${OverviewVisual.ICONS.check}<strong>${pTaskStats.done}/${pTaskStats.total}</strong> Task</span>
+                      <span class="ov-stat-pill">${OverviewVisual.ICONS.book}<strong>578</strong> đề đọc</span>
+                    ` : `
+                      <span class="ov-stat-pill">${OverviewVisual.ICONS.cards}<strong>${(snap.mastered || 0).toLocaleString('vi-VN')}</strong>/${(snap.totalFamilies || 4489).toLocaleString('vi-VN')} từ</span>
+                      <span class="ov-stat-pill">${OverviewVisual.ICONS.check}<strong>${snap.completedTasks.length}</strong>/110 Tasks</span>
+                      <span class="ov-stat-pill">${OverviewVisual.ICONS.bookmark}<strong>${mvTotalWords}</strong> MY LIST</span>
+                    `}
+                  </div>
                 </div>
               </div>
-              <div class="rh-decks-grid-4">${deckBarsHtml}</div>
-              <div class="rh-hero-actions" style="margin-top:14px;">
-                <button type="button" class="btn btn-primary tot-demo-btn" onclick="window.TotoroUI.switchView('practice')">Vào kho đề Practice →</button>
-                <button type="button" class="tot-demo-btn" onclick="window.TotoroUI.switchView('flashcard')">Flashcard</button>
-                <button type="button" class="tot-demo-btn" onclick="window.TotoroUI.switchView('task')">${isRestricted ? 'Task tự tạo' : '110 Tasks'}</button>
-                <button type="button" class="tot-demo-btn" onclick="window.MyVocabUI?.openModal()">MY LIST</button>
+              <div class="ov-prog-grid">${deckBarsHtml}</div>
+              <div class="rh-hero-actions">
+                <button type="button" class="btn btn-primary tot-demo-btn" onclick="window.TotoroUI.switchView('practice')">${OverviewVisual.ICONS.book}<span>Kho đề Practice</span>${OverviewVisual.ICONS.arrow}</button>
+                <button type="button" class="tot-demo-btn" onclick="window.TotoroUI.switchView('flashcard')">${OverviewVisual.ICONS.cards}<span>Flashcard</span></button>
+                <button type="button" class="tot-demo-btn" onclick="window.TotoroUI.switchView('task')">${OverviewVisual.ICONS.check}<span>${isRestricted ? 'Task tự tạo' : '110 Tasks'}</span></button>
+                <button type="button" class="tot-demo-btn" onclick="window.MyVocabUI?.openModal()">${OverviewVisual.ICONS.bookmark}<span>MY LIST</span></button>
               </div>
             </div>
             <div class="rh-hero-mascot-stage" aria-hidden="true">
@@ -1690,56 +1999,63 @@
             </div>
           </div>
 
-          <div class="tot-home-panel rh-band-panel">
-            <div class="tot-panel-head" style="margin-bottom:10px;">
+          <div class="tot-home-panel rh-band-panel ov-score-panel">
+            <div class="tot-panel-head" style="margin-bottom:0;">
               <div>
-                <div class="tot-panel-title">Kết quả Luyện đề</div>
-                <div class="tot-panel-sub">Thống kê từ các lượt đã nộp</div>
+                <div class="tot-panel-title">Bảng điểm Reading</div>
               </div>
-              <div class="rh-ring-wrap" aria-label="Tỷ lệ hoàn thành">
-                <svg viewBox="0 0 64 64">
-                  <circle cx="32" cy="32" r="28" fill="none" stroke="var(--bg-subtle)" stroke-width="5.5"/>
-                  <circle cx="32" cy="32" r="28" fill="none" stroke="var(--accent)" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="176" stroke-dashoffset="${rRingOff}" transform="rotate(-90 32 32)"/>
-                </svg>
-                <span class="rh-ring-val tabular">${rpStats.avgBand ? rpStats.avgBand.toFixed(1) : `${rRingPct}%`}</span>
-              </div>
+              <span class="ov-quick-tag tabular">${rpAttempts} lượt</span>
             </div>
-            <div class="rh-kpi-strip tabular">
-              <div class="rh-kpi-cell">
-                <span class="rh-kpi-num">${rpStats.completedUnique}</span>
-                <span class="rh-kpi-lbl">Bài đã làm</span>
-              </div>
-              <div class="rh-kpi-cell">
-                <span class="rh-kpi-num">${rpStats.attemptsCount}</span>
-                <span class="rh-kpi-lbl">Lượt nộp</span>
-              </div>
-              <div class="rh-kpi-cell">
-                <span class="rh-kpi-num">${rpStats.totalMins}p</span>
-                <span class="rh-kpi-lbl">Thời gian</span>
-              </div>
+            <div class="ov-score-visual-row">
+              ${OverviewVisual.semicircleGauge({
+                pct: rGaugePct,
+                valueText: rpStats.avgBand ? rpStats.avgBand.toFixed(1) : `${rGaugePct}%`,
+                labelText: rpStats.avgBand ? 'Band TB' : 'Tiến độ',
+                stroke: 'var(--ov-sage)',
+                ariaLabel: 'Điểm trung bình Reading'
+              })}
+              ${OverviewVisual.sparkline({
+                values: rpBandSeries,
+                stroke: 'var(--ov-sage)',
+                title: 'Chuỗi Band gần đây',
+                emptyHint: 'Nộp 1 đề để vẽ xu hướng'
+              })}
             </div>
-            <div class="tot-panel-foot" style="margin-top:auto;padding-top:10px;">
-              <span class="tot-foot-meta">${isRestricted ? `Task tự tạo <strong class="tabular">${pTaskStats.done}/${pTaskStats.total}</strong>` : `Tiến độ Task <strong class="tabular">${snap.completedTasks.length}/110</strong>`}</span>
-              <span class="tot-foot-meta">MY LIST <strong class="tabular">${mvTotalWords} từ</strong></span>
+            <div class="ov-kpi-strip tabular">
+              <div class="ov-kpi-cell">
+                <span class="ov-kpi-ico">${OverviewVisual.ICONS.book}</span>
+                <span class="ov-kpi-num">${rpStats.completedUnique || 0}</span>
+                <span class="ov-kpi-lbl">Bài xong</span>
+              </div>
+              <div class="ov-kpi-cell">
+                <span class="ov-kpi-ico">${OverviewVisual.ICONS.check}</span>
+                <span class="ov-kpi-num">${isRestricted ? `${pTaskStats.done}/${pTaskStats.total}` : snap.completedTasks.length}</span>
+                <span class="ov-kpi-lbl">${isRestricted ? 'Task tạo' : 'Tasks'}</span>
+              </div>
+              <div class="ov-kpi-cell">
+                <span class="ov-kpi-ico">${OverviewVisual.ICONS.clock}</span>
+                <span class="ov-kpi-num">${rpTotalMins}p</span>
+                <span class="ov-kpi-lbl">Luyện đề</span>
+              </div>
             </div>
           </div>
         </div>
 
         <section class="rh-quick-section" aria-label="Mở nhanh kho đề Reading">
           <div class="rh-quick-head">
-            <h3 class="rh-section-lbl">Mở nhanh kho đề Reading</h3>
-            <button type="button" class="rh-text-link" onclick="window.TotoroUI.switchView('practice')">Xem tất cả 4 kho →</button>
+            <h3 class="rh-section-lbl">Kho đề Reading</h3>
+            <button type="button" class="rh-text-link" onclick="window.TotoroUI.switchView('practice')">Tất cả 4 kho →</button>
           </div>
-          <div class="rh-quick-grid">${quickBanksHtml}</div>
+          <div class="rh-quick-grid ov-cards-grid">${quickBanksHtml}</div>
         </section>
 
         <div class="rh-bottom-asym">
           <div class="tot-home-panel">
             <div class="tot-panel-head">
               <div>
-                <div class="tot-panel-title">Lịch sử luyện đề gần đây</div>
-                <div class="tot-panel-sub">Bấm vào bài đã xong để xem lại hoặc làm lại</div>
+                <div class="tot-panel-title">Lịch sử luyện đề</div>
               </div>
+              <span class="ov-quick-tag tabular">${allRpHist.length} bài</span>
             </div>
             <div class="rh-hist-list is-flat">${rpHistHtml}</div>
           </div>
@@ -1747,8 +2063,7 @@
           <div class="tot-home-panel">
             <div class="tot-panel-head">
               <div>
-                <div class="tot-panel-title">Từ cá nhân &amp; Task gần đây</div>
-                <div class="tot-panel-sub">Ôn nhanh bộ từ rút từ bài đọc</div>
+                <div class="tot-panel-title">MY LIST &amp; Task gần đây</div>
               </div>
               <button type="button" class="tot-foot-btn" onclick="window.MyVocabUI?.openModal()">Quản lý →</button>
             </div>
@@ -1850,67 +2165,86 @@
     const lpAvgBand = lpBands.length ? (lpBands.reduce((a, b) => a + b, 0) / lpBands.length) : 0;
     const lpTotalMins = Math.round(lpHist.reduce((a, h) => a + Number(h.elapsedSec || 0), 0) / 60);
 
+    const lpBandSeries = lpHist
+      .slice(0, 6)
+      .reverse()
+      .map((h) => Number(h.band || 0))
+      .filter((b) => b > 0);
     const lpHistHtml = lpHist.length
       ? lpHist.slice(0, 10).map((h, idx) => {
           const tsVal = h.ts || h.completedAt || h.submittedAt || 0;
           const dt = tsVal ? new Date(tsVal).toLocaleDateString('vi-VN') : '';
           const srcLbl = h.source === 'volume' ? 'Volume' : (h.source === 'actual' ? 'Actual' : 'Cambridge');
           const title = h.title || (h.itemId ? `Listening · ${String(h.itemId).toUpperCase()}` : 'Listening Practice');
-          return `
-            <div class="rh-hist-row lh-flat-row" onclick="window.ListeningPracticeApp?.openHistoryReview?.(${idx})" role="button" tabindex="0">
-              <div style="min-width:0;flex:1;">
-                <div class="rh-hist-title">${esc(title)}</div>
-                <div class="rh-hist-meta">${esc(srcLbl)} · ${h.score || 0}/${h.total || 10} câu đúng · ${h.mode === 'exam' ? 'Thi thật' : 'Luyện tập'}${dt ? ` · ${dt}` : ''}</div>
-              </div>
-              <div class="rh-hist-right">
-                <span class="rh-band-pill tabular">${h.band ? `B${Number(h.band).toFixed(1)}` : `${h.score || 0}/${h.total || 10}`}</span>
-                <button type="button" class="tot-foot-btn" onclick="event.stopPropagation(); window.ListeningPracticeApp?.openHistoryReview?.(${idx})">Xem bài</button>
-              </div>
-            </div>`;
+          const bandNum = Number(h.band || 0);
+          return OverviewVisual.histRow({
+            badgeVal: bandNum ? bandNum.toFixed(1) : `${h.score || 0}/${h.total || 10}`,
+            badgeSub: bandNum ? 'Band' : 'Đúng',
+            tone: bandNum ? OverviewVisual.bandTone(bandNum) : '',
+            title,
+            chips: [
+              { ico: 'headphones', text: srcLbl },
+              { ico: 'check', text: `${h.score || 0}/${h.total || 10}` },
+              { ico: 'clock', text: h.mode === 'exam' ? 'Thi thật' : 'Luyện tập' },
+              dt ? { ico: 'cal', text: dt } : null,
+            ],
+            btnText: 'Xem bài',
+            onClick: `window.ListeningPracticeApp?.openHistoryReview?.(${idx})`,
+          });
         }).join('')
       : `<div class="tot-empty-illustrated is-compact">
            <img class="tot-empty-mascot" src="assets/images/totoro_sitting_branch.webp" alt="" loading="lazy" decoding="async" draggable="false">
            <div class="tot-empty-copy">
-             <strong>Chưa có bài Listening nào được nộp</strong>
-             <span>Chọn một đề Cambridge 1–20, Volume 1–10 hoặc Actual để làm bài và lưu lịch sử chấm điểm nhé.</span>
+             <strong>Chưa có bài Listening nào</strong>
+             <span>Chọn một kho đề phía trên để luyện nghe &amp; lưu Band.</span>
            </div>
          </div>`;
 
     const parts = [
-      { label: 'Giao Tiếp & Dịch Vụ', list: lv.part1 || [] },
-      { label: 'Bản Đồ & Địa Điểm', list: lv.part2 || [] },
-      { label: 'Thảo Luận & Dự Án', list: lv.part3 || [] },
-      { label: 'Bài Giảng Học Thuật', list: lv.part4 || [] },
+      { label: 'Part 1 · Dịch vụ', list: lv.part1 || [], ico: OverviewVisual.ICONS.headphones, tone: 'is-sage', key: 'l_part1' },
+      { label: 'Part 2 · Bản đồ', list: lv.part2 || [], ico: OverviewVisual.ICONS.book, tone: 'is-teal', key: 'l_part2' },
+      { label: 'Part 3 · Dự án', list: lv.part3 || [], ico: OverviewVisual.ICONS.cards, tone: 'is-warm', key: 'l_part3' },
+      { label: 'Part 4 · Bài giảng', list: lv.part4 || [], ico: OverviewVisual.ICONS.spark, tone: 'is-indigo', key: 'l_part4' },
     ];
     const allVocab = [...(lv.target_all || []), ...(lv.foundation || [])];
     const masteredTotal = allVocab.filter((w) => assess[w.id] === 3).length;
     const totalVocab = allVocab.length || (isRestricted ? 0 : 3864);
+    const dictDoneCnt = window.DictationStudio?.getCompletedCount?.() || 0;
+    const dictTotalCnt = (window.DICTATION_STUDIO_DATA?.LESSONS || []).length || 20;
     const pctTotal = isRestricted
       ? Math.min(100, Math.round((lpUnique / 30) * 100))
       : Math.round((masteredTotal / Math.max(1, totalVocab)) * 100);
 
     const barsHtml = isRestricted
       ? [
-          { label: 'Cambridge 1–20', done: new Set(lpHist.filter((h) => !h.source || h.source === 'cambridge').map((h) => h.itemId)).size, total: 80 },
-          { label: 'Real Volume 1–10', done: new Set(lpHist.filter((h) => h.source === 'volume').map((h) => h.itemId)).size, total: 40 },
-          { label: 'Recent Actual', done: new Set(lpHist.filter((h) => h.source === 'actual').map((h) => h.itemId)).size, total: 52 },
-          { label: 'Dictation Studio', done: window.DictationStudio?.getCompletedCount?.() || 0, total: (window.DICTATION_STUDIO_DATA?.LESSONS || []).length || 20 }
+          { label: 'Cambridge 1–20', done: new Set(lpHist.filter((h) => !h.source || h.source === 'cambridge').map((h) => h.itemId)).size, total: 80, ico: OverviewVisual.ICONS.headphones, tone: 'is-sage', act: "window.TotoroUI.setListeningPracticeSub('exams'); window.TotoroUI.enterSkillMode('Listening', 'practice'); window.ListeningPracticeApp?.openSource('cambridge')" },
+          { label: 'Real Volume', done: new Set(lpHist.filter((h) => h.source === 'volume').map((h) => h.itemId)).size, total: 40, ico: OverviewVisual.ICONS.chart, tone: 'is-teal', act: "window.TotoroUI.setListeningPracticeSub('exams'); window.TotoroUI.enterSkillMode('Listening', 'practice'); window.ListeningPracticeApp?.openSource('volume')" },
+          { label: 'Recent Actual', done: new Set(lpHist.filter((h) => h.source === 'actual').map((h) => h.itemId)).size, total: 52, ico: OverviewVisual.ICONS.clock, tone: 'is-warm', act: "window.TotoroUI.setListeningPracticeSub('exams'); window.TotoroUI.enterSkillMode('Listening', 'practice'); window.ListeningPracticeApp?.openSource('actual', 'p1')" },
+          { label: 'Dictation', done: dictDoneCnt, total: dictTotalCnt, ico: OverviewVisual.ICONS.spark, tone: 'is-indigo', act: "window.TotoroUI.openDictationStudio()" }
         ].map((p) => {
           const pct = Math.min(100, Math.round((p.done / Math.max(1, p.total)) * 100));
           return `
-            <div class="rh-deck-row">
-              <div class="rh-deck-meta"><span>${p.label}</span><strong class="tabular">${p.done}/${p.total}</strong></div>
+            <button type="button" class="ov-prog-tile" onclick="${p.act}">
+              <div class="ov-prog-tile-top">
+                <span class="ov-prog-tile-ico ${p.tone}">${p.ico}</span>
+                <strong class="ov-prog-tile-val tabular">${p.done}/${p.total}</strong>
+              </div>
+              <span class="ov-prog-tile-lbl">${p.label}</span>
               <div class="tot-mastery-bar"><div class="tot-seg-ok" style="width:${pct}%"></div></div>
-            </div>`;
+            </button>`;
         }).join('')
       : parts.map((p) => {
           const m = p.list.filter((w) => assess[w.id] === 3).length;
           const pct = Math.round((m / Math.max(1, p.list.length)) * 100);
           return `
-            <div class="rh-deck-row">
-              <div class="rh-deck-meta"><span>${p.label}</span><strong class="tabular">${m}/${p.list.length}</strong></div>
+            <button type="button" class="ov-prog-tile" onclick="window.TotoroUI.enterSkillMode('Listening', 'flashcard'); window.__VOCAB_BRIDGE__?.loadMainScope?.('${p.key}');">
+              <div class="ov-prog-tile-top">
+                <span class="ov-prog-tile-ico ${p.tone}">${p.ico}</span>
+                <strong class="ov-prog-tile-val tabular">${m}/${p.list.length}</strong>
+              </div>
+              <span class="ov-prog-tile-lbl">${p.label}</span>
               <div class="tot-mastery-bar"><div class="tot-seg-ok" style="width:${pct}%"></div></div>
-            </div>`;
+            </button>`;
         }).join('');
 
     const featuredExams = [
@@ -1919,8 +2253,10 @@
     ];
     const featuredHtml = featuredExams.map((t) => {
       const r = prog[t.id];
-      const shortTitle = window.ListeningTasksModule?.shortTopicTitle?.(t)
-        || String(t.topicTitle || t.theme || '').replace(/^🗺️\s*MAP\s*·\s*/i, '').replace(/\s*\([^)]*\)\s*$/g, '').trim();
+      const rawShort = window.ListeningTasksModule?.shortTopicTitle?.(t);
+      const shortTitle = (typeof rawShort === 'string' && rawShort.trim())
+        ? rawShort.trim()
+        : String(t.topicTitle || t.theme || '').replace(/^🗺️\s*MAP\s*·\s*/i, '').replace(/\s*\([^)]*\)\s*$/g, '').trim();
       const badge = r?.t3Total
         ? `<span class="tot-hist-badge tabular">${r.t3Score}/${r.t3Total}</span>`
         : `<span class="lt-inline-pill ${t.isMapTask ? 'is-map' : ''}">${t.isMapTask ? 'Map' : '3 Test'}</span>`;
@@ -1962,51 +2298,61 @@
     }).join('');
 
     const quickBanks = [
-      { id: 'cambridge', name: 'Cambridge 1–20', meta: '20 cuốn · 80 Tests chuẩn đề', tag: 'Chuẩn đề', tone: 'is-sage', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>', act: "window.TotoroUI.setListeningPracticeSub('exams'); window.TotoroUI.enterSkillMode('Listening', 'practice'); window.ListeningPracticeApp?.openSource('cambridge')" },
-      { id: 'volume', name: 'Real Volume 1–10', meta: '10 tập · 40 Tests luyện bẫy', tag: 'Thực chiến', tone: 'is-teal', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/></svg>', act: "window.TotoroUI.setListeningPracticeSub('exams'); window.TotoroUI.enterSkillMode('Listening', 'practice'); window.ListeningPracticeApp?.openSource('volume')" },
-      { id: 'actual', name: 'Recent Actual', meta: '52 bài nghe · 13 Full Tests', tag: 'Thi thật', tone: 'is-warm', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>', act: "window.TotoroUI.setListeningPracticeSub('exams'); window.TotoroUI.enterSkillMode('Listening', 'practice'); window.ListeningPracticeApp?.openSource('actual', 'p1')" },
-      { id: 'dictation', name: 'Dictation Studio', meta: 'Chép chính tả · YouTube & Audio', tag: 'Nghe sâu', tone: 'is-indigo', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="3"/><polygon points="10 9 15 12 10 15 10 9" fill="currentColor" stroke="none"/></svg>', act: "window.TotoroUI.openDictationStudio()" }
+      { id: 'cambridge', name: 'Cambridge 1–20', meta: '80 Tests chuẩn đề', tag: 'Chuẩn đề', tone: 'is-sage', stroke: 'var(--ov-sage)', glyph: 'wave', ico: OverviewVisual.ICONS.headphones, act: "window.TotoroUI.setListeningPracticeSub('exams'); window.TotoroUI.enterSkillMode('Listening', 'practice'); window.ListeningPracticeApp?.openSource('cambridge')" },
+      { id: 'volume', name: 'Real Volume 1–10', meta: '40 Tests luyện bẫy', tag: 'Thực chiến', tone: 'is-teal', stroke: 'var(--ov-teal)', glyph: 'layers', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 10v3M6 6v11M10 3v18M14 8v7M18 5v13M22 10v3"/></svg>', act: "window.TotoroUI.setListeningPracticeSub('exams'); window.TotoroUI.enterSkillMode('Listening', 'practice'); window.ListeningPracticeApp?.openSource('volume')" },
+      { id: 'actual', name: 'Recent Actual', meta: '52 bài · 13 Full', tag: 'Thi thật', tone: 'is-warm', stroke: 'var(--ov-amber)', glyph: 'clock', ico: OverviewVisual.ICONS.clock, act: "window.TotoroUI.setListeningPracticeSub('exams'); window.TotoroUI.enterSkillMode('Listening', 'practice'); window.ListeningPracticeApp?.openSource('actual', 'p1')" },
+      { id: 'dictation', name: 'Dictation Studio', meta: 'Chép chính tả Video', tag: 'Nghe sâu', tone: 'is-indigo', stroke: 'var(--ov-indigo)', glyph: 'full', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><polygon points="10 9 15 12 10 15 10 9" fill="currentColor" stroke="none"/></svg>', act: "window.TotoroUI.openDictationStudio()" }
     ];
     const quickBanksHtml = quickBanks.map((bk) => `
-      <button type="button" class="rh-quick-tile is-visual ${bk.tone}" onclick="${bk.act}">
-        <div class="rh-quick-head-row">
-          <span class="rh-quick-ico ${bk.tone}" aria-hidden="true">${bk.ico}</span>
-          <span class="rh-quick-tag">${esc(bk.tag)}</span>
+      <button type="button" class="ov-quick-card" onclick="${bk.act}">
+        <div class="ov-quick-top">
+          <span class="ov-quick-ico ${bk.tone}">${bk.ico}</span>
+          <div class="ov-quick-glyph">
+            ${OverviewVisual.microGlyph(bk.glyph, bk.stroke)}
+            <span class="ov-quick-tag">${esc(bk.tag)}</span>
+          </div>
         </div>
-        <div class="rh-quick-name">${esc(bk.name)}</div>
-        <div class="rh-quick-meta-row">
-          <span class="rh-quick-meta">${esc(bk.meta)}</span>
-          <span class="rh-quick-arr" aria-hidden="true">→</span>
+        <div class="ov-quick-title">${esc(bk.name)}</div>
+        <div class="ov-quick-foot">
+          <span class="ov-quick-meta tabular">${esc(bk.meta)}</span>
+          <span class="ov-quick-arr">${OverviewVisual.ICONS.arrow}</span>
         </div>
       </button>
     `).join('');
 
-    const lRingPct = lpAvgBand ? Math.min(100, Math.round((lpAvgBand / 9) * 100)) : pctTotal;
-    const lRingOff = (176 * (1 - lRingPct / 100)).toFixed(1);
+    const lGaugePct = lpAvgBand ? Math.min(100, Math.round((lpAvgBand / 9) * 100)) : pctTotal;
 
     el.innerHTML = `
-      <div class="rh-layout rh-clean">
+      <div class="rh-layout rh-clean ov-pro">
         <div class="rh-top-asym">
           <div class="tot-hero-card rh-main-hero has-mascot is-listening">
             <div class="rh-hero-copy">
               <div class="rh-head-row">
-                <span class="tot-icon-tile" aria-hidden="true" style="width:36px;height:36px;">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
+                <span class="tot-icon-tile" aria-hidden="true" style="width:40px;height:40px;">
+                  ${OverviewVisual.ICONS.headphones}
                 </span>
                 <div>
                   <h2 class="tot-shell-title" style="margin:0;">IELTS Listening</h2>
-                  <div class="tot-shell-sub tabular">${isRestricted
-                    ? `133 Full Tests Cambridge · Volume · Actual · Dictation Studio · ${lpHist.length} lượt đã nộp`
-                    : `${masteredTotal.toLocaleString('vi-VN')} / ${totalVocab.toLocaleString('vi-VN')} từ · ${doneTasks} / ${totalTasks} Tasks · 133 Full Tests`}</div>
+                  <div class="ov-stat-pills tabular">
+                    ${isRestricted ? `
+                      <span class="ov-stat-pill">${OverviewVisual.ICONS.headphones}<strong>133</strong> Full Tests</span>
+                      <span class="ov-stat-pill">${OverviewVisual.ICONS.spark}<strong>${dictDoneCnt}/${dictTotalCnt}</strong> Dictation</span>
+                      <span class="ov-stat-pill">${OverviewVisual.ICONS.check}<strong>${lpHist.length}</strong> lượt nộp</span>
+                    ` : `
+                      <span class="ov-stat-pill">${OverviewVisual.ICONS.cards}<strong>${masteredTotal.toLocaleString('vi-VN')}</strong>/${totalVocab.toLocaleString('vi-VN')} từ</span>
+                      <span class="ov-stat-pill">${OverviewVisual.ICONS.check}<strong>${doneTasks}</strong>/${totalTasks} Tasks</span>
+                      <span class="ov-stat-pill">${OverviewVisual.ICONS.headphones}<strong>133</strong> Full Tests</span>
+                    `}
+                  </div>
                 </div>
               </div>
-              <div class="rh-decks-grid-4">${barsHtml}</div>
-              <div class="rh-hero-actions" style="margin-top:14px;">
-                <button type="button" class="btn btn-primary tot-demo-btn" onclick="window.TotoroUI.setListeningPracticeSub('exams'); window.TotoroUI.enterSkillMode('Listening', 'practice')">Kho đề Practice →</button>
-                <button type="button" class="tot-demo-btn" onclick="window.TotoroUI.openDictationStudio()">Dictation Studio</button>
+              <div class="ov-prog-grid">${barsHtml}</div>
+              <div class="rh-hero-actions">
+                <button type="button" class="btn btn-primary tot-demo-btn" onclick="window.TotoroUI.setListeningPracticeSub('exams'); window.TotoroUI.enterSkillMode('Listening', 'practice')">${OverviewVisual.ICONS.headphones}<span>Kho đề Practice</span>${OverviewVisual.ICONS.arrow}</button>
+                <button type="button" class="tot-demo-btn" onclick="window.TotoroUI.openDictationStudio()">${OverviewVisual.ICONS.spark}<span>Dictation</span></button>
                 ${!isRestricted ? `
-                  <button type="button" class="tot-demo-btn" onclick="window.TotoroUI.enterSkillMode('Listening', 'flashcard')">Flashcard</button>
-                  <button type="button" class="tot-demo-btn" onclick="window.TotoroUI.enterSkillMode('Listening', 'task')">${totalTasks} Tasks</button>
+                  <button type="button" class="tot-demo-btn" onclick="window.TotoroUI.enterSkillMode('Listening', 'flashcard')">${OverviewVisual.ICONS.cards}<span>Flashcard</span></button>
+                  <button type="button" class="tot-demo-btn" onclick="window.TotoroUI.enterSkillMode('Listening', 'task')">${OverviewVisual.ICONS.check}<span>${totalTasks} Tasks</span></button>
                 ` : ''}
               </div>
             </div>
@@ -2015,56 +2361,62 @@
             </div>
           </div>
 
-          <div class="tot-home-panel rh-band-panel">
-            <div class="tot-panel-head" style="margin-bottom:10px;">
+          <div class="tot-home-panel rh-band-panel ov-score-panel">
+            <div class="tot-panel-head" style="margin-bottom:0;">
               <div>
-                <div class="tot-panel-title">Tiến độ Luyện nghe</div>
-                <div class="tot-panel-sub">Thống kê luyện đề &amp; từ vựng</div>
+                <div class="tot-panel-title">Bảng điểm Listening</div>
               </div>
-              <div class="rh-ring-wrap is-teal" aria-label="Tiến độ Listening">
-                <svg viewBox="0 0 64 64">
-                  <circle cx="32" cy="32" r="28" fill="none" stroke="var(--bg-subtle)" stroke-width="5.5"/>
-                  <circle cx="32" cy="32" r="28" fill="none" stroke="#28707D" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="176" stroke-dashoffset="${lRingOff}" transform="rotate(-90 32 32)"/>
-                </svg>
-                <span class="rh-ring-val tabular">${lpAvgBand ? lpAvgBand.toFixed(1) : `${pctTotal}%`}</span>
-              </div>
+              <span class="ov-quick-tag tabular">${lpHist.length} lượt</span>
             </div>
-            <div class="rh-kpi-strip tabular">
-              <div class="rh-kpi-cell">
-                <span class="rh-kpi-num">${lpUnique}</span>
-                <span class="rh-kpi-lbl">Bài luyện đề</span>
-              </div>
-              <div class="rh-kpi-cell">
-                <span class="rh-kpi-num">${isRestricted ? lpHist.length : doneTasks}</span>
-                <span class="rh-kpi-lbl">${isRestricted ? 'Lượt nộp' : 'Tasks xong'}</span>
-              </div>
-              <div class="rh-kpi-cell">
-                <span class="rh-kpi-num">${lpTotalMins}p</span>
-                <span class="rh-kpi-lbl">Thời gian</span>
-              </div>
+            <div class="ov-score-visual-row">
+              ${OverviewVisual.semicircleGauge({
+                pct: lGaugePct,
+                valueText: lpAvgBand ? lpAvgBand.toFixed(1) : `${pctTotal}%`,
+                labelText: lpAvgBand ? 'Band TB' : 'Tiến độ',
+                stroke: 'var(--ov-teal)',
+                ariaLabel: 'Điểm trung bình Listening'
+              })}
+              ${OverviewVisual.sparkline({
+                values: lpBandSeries,
+                stroke: 'var(--ov-teal)',
+                title: 'Chuỗi Band nghe',
+                emptyHint: 'Nộp 1 đề nghe để vẽ biểu đồ'
+              })}
             </div>
-            <div class="tot-panel-foot" style="margin-top:auto;padding-top:10px;">
-              <span class="tot-foot-meta">${isRestricted ? `Band TB <strong class="tabular">${lpAvgBand ? lpAvgBand.toFixed(1) : '—'}</strong>` : `Đã thuộc <strong class="tabular">${masteredTotal.toLocaleString('vi-VN')} từ</strong>`}</span>
-              <span class="tot-foot-meta">Lượt nộp <strong class="tabular">${lpHist.length}</strong></span>
+            <div class="ov-kpi-strip tabular">
+              <div class="ov-kpi-cell">
+                <span class="ov-kpi-ico">${OverviewVisual.ICONS.headphones}</span>
+                <span class="ov-kpi-num">${lpUnique}</span>
+                <span class="ov-kpi-lbl">Bài nghe</span>
+              </div>
+              <div class="ov-kpi-cell">
+                <span class="ov-kpi-ico">${OverviewVisual.ICONS.check}</span>
+                <span class="ov-kpi-num">${isRestricted ? dictDoneCnt : doneTasks}</span>
+                <span class="ov-kpi-lbl">${isRestricted ? 'Dictation' : 'Tasks'}</span>
+              </div>
+              <div class="ov-kpi-cell">
+                <span class="ov-kpi-ico">${OverviewVisual.ICONS.clock}</span>
+                <span class="ov-kpi-num">${lpTotalMins}p</span>
+                <span class="ov-kpi-lbl">Luyện nghe</span>
+              </div>
             </div>
           </div>
         </div>
 
         <section class="rh-quick-section" aria-label="Mở nhanh kho đề Listening">
           <div class="rh-quick-head">
-            <h3 class="rh-section-lbl">Mở nhanh kho đề Listening</h3>
-            <button type="button" class="rh-text-link" onclick="window.TotoroUI.setListeningPracticeSub('exams'); window.TotoroUI.enterSkillMode('Listening', 'practice')">Xem tất cả kho đề →</button>
+            <h3 class="rh-section-lbl">Kho đề Listening</h3>
+            <button type="button" class="rh-text-link" onclick="window.TotoroUI.setListeningPracticeSub('exams'); window.TotoroUI.enterSkillMode('Listening', 'practice')">Tất cả kho đề →</button>
           </div>
-          <div class="rh-quick-grid">${quickBanksHtml}</div>
+          <div class="rh-quick-grid ov-cards-grid">${quickBanksHtml}</div>
         </section>
 
         <div class="tot-home-panel">
           <div class="tot-panel-head">
             <div>
               <div class="tot-panel-title">Lịch sử làm bài Listening</div>
-              <div class="tot-panel-sub">Bấm vào từng bài nghe đã nộp để xem lại đáp án, transcript karaoke &amp; audio</div>
             </div>
-            <span class="ws-pill tabular">${lpHist.length} lượt đã lưu</span>
+            <span class="ov-quick-tag tabular">${lpHist.length} lượt</span>
           </div>
           <div class="rh-hist-list is-flat">${lpHistHtml}</div>
         </div>
@@ -2897,6 +3249,7 @@
     notifySkillSoon: (label) => { window.__VOCAB_BRIDGE__?.showToast?.(`${label} đang được hoàn thiện — sắp mở!`); },
     syncHeaderAndAccount,
     closePopovers,
+    OverviewVisual,
   };
 
   window.addEventListener('app:curriculum-ready', () => {

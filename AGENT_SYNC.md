@@ -1,6 +1,6 @@
 # Totoro IELTS Master — Live Multi-Chat Handoff Board (`AGENT_SYNC.md`)
 
-> **Last updated:** 2026-12-01 16:40 (+07) | **Current `origin/main` HEAD:** `1f4aa45`
+> **Last updated:** 2026-12-01 16:53 (+07) | **Current `origin/main` HEAD:** *(Track C pushing Visual-First HOME & 4-Mode Overviews)*
 > Keep this file short & up to date (2–3 lines per push). Always check `git status -s` alongside this board.
 
 ---
@@ -11,7 +11,7 @@
 | :--- | :--- | :--- | :--- | :--- |
 | **Track A** (Reading / Live / GAS) | `06a27512-53c3-4162-8a04-dae4f79889f7` | `8842dbe` (Live Reading draw/laser), `74b7a91` (Passage Copy) | `sync/google_apps_script.gs` (auto-sync 2 Google Sheet training data tabs for all students) | Do NOT revert `js/reading_practice.js` (already cleanly at `8842dbe`). |
 | **Track B** (Speaking 3D / Live Audio) | `be863234-3eed-4381-9e64-9577a43f4891` | `07477d4` (3D Pro Studio V3, VAD, DSP), `0e4e450` (Gemini Live WS) | None (clean) | Uses `/api/examiner-turn` & `/api/gemini-live-token` with `classId` routing. |
-| **Track C** (RBAC / History / Key Isolation) | `db6cdfbf-a44c-4cac-9061-e8431da8dc8b` | `34995d6` (LazyDataLoader boot perf) | `js/totoro_ui.js`, `css/overview_visual.css` | Track D bumped `?v=20261201v66` for writing/coach assets in `LazyDataLoader.js` + `?v=20261201b` in `index.html`. |
+| **Track C** (RBAC / History / Key Isolation / Home & Overviews) | `db6cdfbf-a44c-4cac-9061-e8431da8dc8b` | *(pushing now)* **Visual-First HOME & 4-Mode Overviews (`css/overview_visual.css`, `OverviewVisual`)** | None (clean) | Unified all 4 Overviews to `.rh-layout.rh-clean.ov-pro`; bumped `totoro_ui.js`, `writing_studio.js`, `speaking_studio.js`, `LazyDataLoader.js` cache-busters. |
 | **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `1f4aa45` (**Task 2 32/68 Split Parity + 6px Divider + Flat Right Sheet** + V6 Coach UI) | None (clean) | 18/18 unit tests PASS; Task 2 unified to 32/68 across Practice Room & Preview/New Tab; Task 1 stays 46/54. |
 
 ---
@@ -26,6 +26,8 @@
 ---
 
 ## 3. Handoff Log (Newest First — Keep Last ~15 Entries)
+
+- **2026-12-01 16:53 — Track C (`db6cdfbf`):** Upgraded **HOME & All 4 Mode Overviews (Reading · Listening · Writing · Speaking)** to visual-first SVG infographics (`css/overview_visual.css`, `js/totoro_ui.js`, `js/writing_studio.js`, `js/speaking_studio.js`, `js/core/LazyDataLoader.js`, `index.html`). Added `TotoroUI.OverviewVisual` engine (4-axis Skill Radar SVG, Semicircular Band Gauges, real-attempt Band Sparklines, 12 geometric micro-glyph Quick-Launch cards with CSS `@container`, Study Rhythm trendline overlay, color-coded Band History rows, iconized filter tabs); unified Writing Overview to `.rh-layout.rh-clean.ov-pro` (removed legacy `ink-brackets` & inline 3-col override); fixed Class 2 Home `%` progress, Class 2 Writing/Speaking card routing to Overview, Band gauge/arc sync, Reading `undefined` fallback, and Listening `shortTopicTitle` lazy-proxy Promise guard. Verified live in Chrome across Class 1, Class 2, Dark Mode & Mobile (0 page errors, 0 overflow).
 
 - **2026-12-01 16:40 — Track D (`a046d3d7`):** Pushed `1f4aa45` — **Task 2 32/68 Split Parity + Ultra-Thin 6px Divider + Flattened Right-Pane Sheet** (`css/writing.css`, `js/writing_studio.js`, `js/ielts_coach_ui.js`, plus cache-bust `?v=20261201v66` in `LazyDataLoader.js` & `index.html`). Unified Task 2 left/right split to `32% / 68%` across Practice Room (typing + post-submit), History Review modal, and New-Tab popout (Task 1 stays `46% / 54%` for visual charts); tightened center divider/gap from `22px` down to `6px`; stripped redundant nested borders/padding so right pane renders as ONE clean flat Washi sheet (both editor and `.ig-report`); also cleared stale V1 `capsApplied` alert once V2 re-grade completes. 18/18 unit tests PASS.
 

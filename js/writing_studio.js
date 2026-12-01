@@ -6041,33 +6041,45 @@
     const totalPublicPrompts = t1Count + t2Count + fullCount;
     const donePublicPrompts = t1Done + t2Done + fullDone;
     const pracPct = Math.round((donePublicPrompts / Math.max(1, totalPublicPrompts)) * 100);
-    const avgBand = hist.length
-      ? (hist.reduce((a, b) => a + (Number(b.band) || 0), 0) / Math.max(1, hist.filter((x) => Number(x.band) > 0).length || 1))
+    const OV = window.TotoroUI?.OverviewVisual;
+    const scoredHist = hist.filter((x) => Number(x.band) > 0);
+    const avgBand = scoredHist.length
+      ? (scoredHist.reduce((a, b) => a + Number(b.band), 0) / scoredHist.length)
       : 0;
+    const bandSeries = scoredHist.slice(0, 6).reverse().map((x) => Number(x.band));
 
     const barsHtml = hasFlowAccess
-      ? subtopics.map((s) => {
+      ? subtopics.map((s, idx) => {
           const sMods = (DATA().MODULES || []).filter((m) => m.subtopic === s.key);
           const done = sMods.filter((m) => tprog[m.id]?.status === 'completed').length;
           const pct = Math.round((done / Math.max(1, sMods.length)) * 100);
+          const tones = ['is-warm', 'is-sage', 'is-teal', 'is-indigo'];
           return `
-            <div class="rh-deck-row">
-              <div class="rh-deck-meta"><span>${esc(s.shortTitle)}</span><strong class="tabular">${done}/${sMods.length}</strong></div>
+            <button type="button" class="ov-prog-tile" onclick="WritingStudio.openSubtopicFromHome('${esc(s.key)}')">
+              <div class="ov-prog-tile-top">
+                <span class="ov-prog-tile-ico ${tones[idx % 4]}">${OV?.ICONS?.pen || ''}</span>
+                <strong class="ov-prog-tile-val tabular">${done}/${sMods.length}</strong>
+              </div>
+              <span class="ov-prog-tile-lbl">${esc(s.shortTitle)}</span>
               <div class="tot-mastery-bar"><div class="tot-seg-ok" style="width:${pct}%"></div></div>
-            </div>
+            </button>
           `;
         }).join('')
       : [
-          { label: 'Task 1 · Biểu đồ', done: t1Done, total: t1Count, view: 'task1' },
-          { label: 'Task 2 · Đề thi thật', done: t2Done, total: t2Count, view: 'task2' },
-          { label: 'Full Test · 60 phút', done: fullDone, total: fullCount, view: 'full' }
+          { label: 'Task 1 · Biểu đồ', done: t1Done, total: t1Count, view: 'task1', tone: 'is-teal', ico: OV?.ICONS?.chart || '' },
+          { label: 'Task 2 · Đề thật', done: t2Done, total: t2Count, view: 'task2', tone: 'is-sage', ico: OV?.ICONS?.pen || '' },
+          { label: 'Full Test · 60p', done: fullDone, total: fullCount, view: 'full', tone: 'is-warm', ico: OV?.ICONS?.clock || '' }
         ].map((g) => {
           const pct = Math.round((g.done / Math.max(1, g.total)) * 100);
           return `
-            <div class="rh-deck-row" style="cursor:pointer;" onclick="window.TotoroUI.enterSkillMode('Writing', 'practice'); window.WritingStudio?.setPracView?.('${g.view}')">
-              <div class="rh-deck-meta"><span>${esc(g.label)}</span><strong class="tabular">${g.done}/${g.total}</strong></div>
+            <button type="button" class="ov-prog-tile" onclick="window.TotoroUI.enterSkillMode('Writing', 'practice'); window.WritingStudio?.setPracView?.('${g.view}')">
+              <div class="ov-prog-tile-top">
+                <span class="ov-prog-tile-ico ${g.tone}">${g.ico}</span>
+                <strong class="ov-prog-tile-val tabular">${g.done}/${g.total}</strong>
+              </div>
+              <span class="ov-prog-tile-lbl">${esc(g.label)}</span>
               <div class="tot-mastery-bar"><div class="tot-seg-ok" style="width:${pct}%"></div></div>
-            </div>
+            </button>
           `;
         }).join('');
 
@@ -6096,6 +6108,23 @@
     const fullHistHtml = hist.length
       ? hist.slice(0, 10).map((h, idx) => {
           const dt = h.completedAt ? new Date(h.completedAt).toLocaleDateString('vi-VN') : '';
+          const bandNum = Number(h.band || 0);
+          if (OV?.histRow) {
+            return OV.histRow({
+              badgeVal: bandNum ? bandNum.toFixed(1) : `${h.wordCount || 0}w`,
+              badgeSub: bandNum ? 'Band' : 'Từ',
+              tone: bandNum ? OV.bandTone(bandNum) : '',
+              title: h.prompt || 'Writing Practice',
+              chips: [
+                { ico: 'pen', text: h.type || 'Writing' },
+                { ico: 'book', text: `${h.wordCount || 0}w` },
+                { ico: 'clock', text: h.mode === 'exam' ? 'Thi thật' : 'Luyện tập' },
+                dt ? { ico: 'cal', text: dt } : null,
+              ],
+              btnText: 'Xem bài',
+              onClick: `WritingStudio.openHistoryReview(${idx})`,
+            });
+          }
           return `
             <div class="rh-hist-row lh-flat-row" onclick="WritingStudio.openHistoryReview(${idx})" role="button" tabindex="0">
               <div style="flex:1;min-width:0;">
@@ -6103,7 +6132,7 @@
                 <div class="rh-hist-meta">${esc(h.type)} · ${h.wordCount || 0} words · ${h.mode === 'exam' ? 'Thi thật' : 'Luyện tập'}${dt ? ` · ${dt}` : ''}</div>
               </div>
               <div class="rh-hist-right">
-                <span class="tot-hist-badge tabular">${h.band ? `B${Number(h.band).toFixed(1)}` : `${h.wordCount || 0}w`}</span>
+                <span class="tot-hist-badge tabular">${bandNum ? `B${bandNum.toFixed(1)}` : `${h.wordCount || 0}w`}</span>
                 <button type="button" class="tot-foot-btn" onclick="event.stopPropagation(); WritingStudio.openHistoryReview(${idx})">Xem bài</button>
               </div>
             </div>
@@ -6112,61 +6141,74 @@
       : `<div class="tot-empty-illustrated is-compact">
            <img class="tot-empty-mascot" src="assets/images/totoro_sitting_branch.webp" alt="" loading="lazy" decoding="async" draggable="false">
            <div class="tot-empty-copy">
-             <strong>Chưa có bài Writing nào được nộp</strong>
-             <span>Bắt đầu từ ${t1Count} đề Task 1 biểu đồ, ${t2Count} đề Task 2 hoặc ${fullCount} Full Test 60p nhé.</span>
+             <strong>Chưa có bài Writing nào</strong>
+             <span>Chọn Task 1, Task 2 hoặc Full Test 60p phía trên để chấm AI.</span>
            </div>
          </div>`;
 
     const wQuickTiles = [
-      { name: `Task 1 · ${t1Count} Biểu đồ`, meta: 'Cambridge 14–20 · Biểu đồ gốc thi thật', tag: '20p · TA', tone: 'is-teal', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>', act: "window.TotoroUI.enterSkillMode('Writing', 'practice'); window.WritingStudio?.setPracView?.('task1')" },
-      { name: `Task 2 · ${t2Count} Đề thật`, meta: '5 dạng đề chuẩn thi thật 2020–2026', tag: '40p · TR', tone: 'is-sage', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>', act: "window.TotoroUI.enterSkillMode('Writing', 'practice'); window.WritingStudio?.setPracView?.('task2')" },
-      { name: `Full Writing Test (${fullCount})`, meta: 'Part 1 (1/3) + Part 2 (2/3) · 60p thi máy', tag: 'Thi thật', tone: 'is-warm', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>', act: "window.TotoroUI.enterSkillMode('Writing', 'practice'); window.WritingStudio?.setPracView?.('full')" }
+      { name: `Task 1 · Biểu đồ`, meta: `${t1Count} đề Cam 14–20`, tag: '20p · TA', tone: 'is-teal', stroke: 'var(--ov-teal)', glyph: 'bars', ico: OV?.ICONS?.chart || '', act: "window.TotoroUI.enterSkillMode('Writing', 'practice'); window.WritingStudio?.setPracView?.('task1')" },
+      { name: `Task 2 · Bài luận`, meta: `${t2Count} đề 2020–2026`, tag: '40p · TR', tone: 'is-sage', stroke: 'var(--ov-sage)', glyph: 'essay', ico: OV?.ICONS?.pen || '', act: "window.TotoroUI.enterSkillMode('Writing', 'practice'); window.WritingStudio?.setPracView?.('task2')" },
+      { name: `Full Writing Test`, meta: `${fullCount} bộ P1 + P2`, tag: '60p · Thi thật', tone: 'is-warm', stroke: 'var(--ov-amber)', glyph: 'full', ico: OV?.ICONS?.clock || '', act: "window.TotoroUI.enterSkillMode('Writing', 'practice'); window.WritingStudio?.setPracView?.('full')" }
     ];
     if (hasFlowAccess) {
-      wQuickTiles.push({ name: `${st.tasksTotal} Module Flow Idea`, meta: 'Flashcard ý tưởng & 3-Step Task', tag: 'Tư duy', tone: 'is-indigo', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="12" cy="18" r="3"/><path d="M8.5 7.5 11 15.5M15.5 7.5 13 15.5"/></svg>', act: "window.TotoroUI.enterSkillMode('Writing', 'task')" });
+      wQuickTiles.push({ name: `Flow Idea Studio`, meta: `${st.tasksTotal} Module 3-Step`, tag: 'Tư duy', tone: 'is-indigo', stroke: 'var(--ov-indigo)', glyph: 'flow', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="12" cy="18" r="3"/><path d="M8.5 7.5 11 15.5M15.5 7.5 13 15.5"/></svg>', act: "window.TotoroUI.enterSkillMode('Writing', 'task')" });
     }
     const wQuickHtml = wQuickTiles.map((q) => `
-      <button type="button" class="rh-quick-tile is-visual ${q.tone}" onclick="${q.act}">
-        <div class="rh-quick-head-row">
-          <span class="rh-quick-ico ${q.tone}" aria-hidden="true">${q.ico}</span>
-          <span class="rh-quick-tag">${esc(q.tag)}</span>
+      <button type="button" class="ov-quick-card" onclick="${q.act}">
+        <div class="ov-quick-top">
+          <span class="ov-quick-ico ${q.tone}">${q.ico}</span>
+          <div class="ov-quick-glyph">
+            ${OV ? OV.microGlyph(q.glyph, q.stroke) : ''}
+            <span class="ov-quick-tag">${esc(q.tag)}</span>
+          </div>
         </div>
-        <div class="rh-quick-name">${esc(q.name)}</div>
-        <div class="rh-quick-meta-row">
-          <span class="rh-quick-meta">${esc(q.meta)}</span>
-          <span class="rh-quick-arr" aria-hidden="true">→</span>
+        <div class="ov-quick-title">${esc(q.name)}</div>
+        <div class="ov-quick-foot">
+          <span class="ov-quick-meta tabular">${esc(q.meta)}</span>
+          <span class="ov-quick-arr">${OV?.ICONS?.arrow || '→'}</span>
         </div>
       </button>
     `).join('');
 
-    const ringPctVal = hasFlowAccess ? (st.cardPct || 0) : pracPct;
-    const wRingOff = (176 * (1 - ringPctVal / 100)).toFixed(1);
+    const wGaugePct = avgBand > 0
+      ? Math.min(100, Math.round((avgBand / 9) * 100))
+      : (hasFlowAccess ? (st.cardPct || 0) : pracPct);
+    const progColsCls = (hasFlowAccess ? subtopics.length : 3) === 3 ? 'ov-cols-3' : '';
 
     el.innerHTML = `
-      <div class="rh-layout">
+      <div class="rh-layout rh-clean ov-pro">
         <div class="rh-top-asym">
-          <div class="tot-hero-card ink-brackets has-stamp rh-main-hero has-mascot is-writing">
+          <div class="tot-hero-card rh-main-hero has-mascot is-writing">
             <div class="rh-hero-copy">
-              <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
-                <span class="tot-icon-tile" aria-hidden="true" style="width:36px;height:36px;">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+              <div class="rh-head-row">
+                <span class="tot-icon-tile" aria-hidden="true" style="width:40px;height:40px;">
+                  ${OV?.ICONS?.pen || '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>'}
                 </span>
                 <div>
                   <h2 class="tot-shell-title" style="margin:0;">IELTS Writing</h2>
-                  <div class="tot-shell-sub tabular">${hasFlowAccess
-                    ? `${st.masteredCards} / ${st.totalCards} thẻ · ${st.tasksDone} / ${st.tasksTotal} Tasks · ${hist.length} bài đã nộp`
-                    : `${t1Count} đề Task 1 Cam 14–20 · ${t2Count} đề Task 2 · ${fullCount} Full Test 60p · ${hist.length} bài đã nộp`}</div>
+                  <div class="ov-stat-pills tabular">
+                    ${hasFlowAccess ? `
+                      <span class="ov-stat-pill">${OV?.ICONS?.cards || ''}<strong>${st.masteredCards}</strong>/${st.totalCards} thẻ</span>
+                      <span class="ov-stat-pill">${OV?.ICONS?.check || ''}<strong>${st.tasksDone}</strong>/${st.tasksTotal} Tasks</span>
+                      <span class="ov-stat-pill">${OV?.ICONS?.pen || ''}<strong>${hist.length}</strong> bài nộp</span>
+                    ` : `
+                      <span class="ov-stat-pill">${OV?.ICONS?.chart || ''}<strong>${t1Count}</strong> Task 1</span>
+                      <span class="ov-stat-pill">${OV?.ICONS?.pen || ''}<strong>${t2Count}</strong> Task 2</span>
+                      <span class="ov-stat-pill">${OV?.ICONS?.clock || ''}<strong>${fullCount}</strong> Full 60p</span>
+                    `}
+                  </div>
                 </div>
               </div>
-              <div class="rh-decks-grid-4" style="grid-template-columns:repeat(3,minmax(0,1fr));">${barsHtml}</div>
-              <div class="rh-hero-actions" style="margin-top:12px;">
-                <button type="button" class="btn btn-primary tot-demo-btn" onclick="window.TotoroUI.enterSkillMode('Writing', 'practice')">Kho đề Task 1 &amp; 2 →</button>
+              <div class="ov-prog-grid ${progColsCls}">${barsHtml}</div>
+              <div class="rh-hero-actions">
+                <button type="button" class="btn btn-primary tot-demo-btn" onclick="window.TotoroUI.enterSkillMode('Writing', 'practice')">${OV?.ICONS?.pen || ''}<span>Kho đề Writing</span>${OV?.ICONS?.arrow || ''}</button>
                 ${hasFlowAccess ? `
-                  <button type="button" class="tot-demo-btn" onclick="window.TotoroUI.enterSkillMode('Writing', 'flashcard')">Học Flashcard</button>
-                  <button type="button" class="tot-demo-btn" onclick="window.TotoroUI.enterSkillMode('Writing', 'task')">${st.tasksTotal} Tasks</button>
+                  <button type="button" class="tot-demo-btn" onclick="window.TotoroUI.enterSkillMode('Writing', 'flashcard')">${OV?.ICONS?.cards || ''}<span>Flashcard</span></button>
+                  <button type="button" class="tot-demo-btn" onclick="window.TotoroUI.enterSkillMode('Writing', 'task')">${OV?.ICONS?.check || ''}<span>${st.tasksTotal} Tasks</span></button>
                 ` : `
-                  <button type="button" class="tot-demo-btn" onclick="window.TotoroUI.enterSkillMode('Writing', 'practice'); window.WritingStudio?.setPracView?.('task1')">Task 1 Biểu đồ</button>
-                  <button type="button" class="tot-demo-btn" onclick="window.TotoroUI.enterSkillMode('Writing', 'practice'); window.WritingStudio?.setPracView?.('full')">Full Test 60p</button>
+                  <button type="button" class="tot-demo-btn" onclick="window.TotoroUI.enterSkillMode('Writing', 'practice'); window.WritingStudio?.setPracView?.('task1')">${OV?.ICONS?.chart || ''}<span>Task 1</span></button>
+                  <button type="button" class="tot-demo-btn" onclick="window.TotoroUI.enterSkillMode('Writing', 'practice'); window.WritingStudio?.setPracView?.('full')">${OV?.ICONS?.clock || ''}<span>Full 60p</span></button>
                 `}
               </div>
             </div>
@@ -6175,63 +6217,65 @@
             </div>
           </div>
 
-          <div class="tot-home-panel ink-brackets rh-band-panel">
-            <div class="tot-panel-head">
+          <div class="tot-home-panel rh-band-panel ov-score-panel">
+            <div class="tot-panel-head" style="margin-bottom:0;">
               <div>
-                <div class="tot-panel-title">Tiến độ Writing</div>
-                <div class="tot-panel-sub tabular">${hasFlowAccess ? `${st.tasksDone} / ${st.tasksTotal} Module Idea hoàn thành` : `${donePublicPrompts} / ${totalPublicPrompts} đề luyện viết`}</div>
+                <div class="tot-panel-title">Bảng điểm Writing</div>
               </div>
-              <div class="rh-ring-wrap is-warm" aria-label="Tiến độ Writing">
-                <svg viewBox="0 0 64 64">
-                  <circle cx="32" cy="32" r="28" fill="none" stroke="var(--bg-subtle)" stroke-width="5.5"/>
-                  <circle cx="32" cy="32" r="28" fill="none" stroke="var(--streak)" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="176" stroke-dashoffset="${wRingOff}" transform="rotate(-90 32 32)"/>
-                </svg>
-                <span class="rh-ring-val tabular">${avgBand > 0 && !hasFlowAccess ? avgBand.toFixed(1) : `${ringPctVal}%`}</span>
-              </div>
+              <span class="ov-quick-tag tabular">${hist.length} bài</span>
             </div>
-            <div class="ws-home-kpi-strip">
+            <div class="ov-score-visual-row">
+              ${OV ? OV.semicircleGauge({
+                pct: wGaugePct,
+                valueText: avgBand > 0 ? avgBand.toFixed(1) : `${wGaugePct}%`,
+                labelText: avgBand > 0 ? 'Band TB' : 'Tiến độ',
+                stroke: 'var(--ov-amber)',
+                ariaLabel: 'Điểm trung bình Writing'
+              }) : ''}
+              ${OV ? OV.sparkline({
+                values: bandSeries,
+                stroke: 'var(--ov-amber)',
+                title: 'Chuỗi Band viết',
+                emptyHint: 'Nộp 1 bài để chấm & vẽ biểu đồ'
+              }) : ''}
+            </div>
+            <div class="ov-kpi-strip tabular">
               ${hasFlowAccess ? `
-                <div class="ws-home-kpi"><span class="ws-home-kpi-val">${st.masteredCards}/${st.totalCards}</span><span class="ws-home-kpi-lbl">Thẻ thuộc</span></div>
-                <div class="ws-home-kpi"><span class="ws-home-kpi-val">${st.tasksDone}/${st.tasksTotal}</span><span class="ws-home-kpi-lbl">Task xong</span></div>
-                <div class="ws-home-kpi"><span class="ws-home-kpi-val">${hist.length}</span><span class="ws-home-kpi-lbl">Bài đã nộp</span></div>
+                <div class="ov-kpi-cell"><span class="ov-kpi-ico">${OV?.ICONS?.cards || ''}</span><span class="ov-kpi-num">${st.masteredCards}/${st.totalCards}</span><span class="ov-kpi-lbl">Thẻ thuộc</span></div>
+                <div class="ov-kpi-cell"><span class="ov-kpi-ico">${OV?.ICONS?.check || ''}</span><span class="ov-kpi-num">${st.tasksDone}/${st.tasksTotal}</span><span class="ov-kpi-lbl">Tasks</span></div>
+                <div class="ov-kpi-cell"><span class="ov-kpi-ico">${OV?.ICONS?.pen || ''}</span><span class="ov-kpi-num">${hist.length}</span><span class="ov-kpi-lbl">Bài nộp</span></div>
               ` : `
-                <div class="ws-home-kpi"><span class="ws-home-kpi-val">${t1Done}/${t1Count}</span><span class="ws-home-kpi-lbl">Task 1</span></div>
-                <div class="ws-home-kpi"><span class="ws-home-kpi-val">${t2Done}/${t2Count}</span><span class="ws-home-kpi-lbl">Task 2</span></div>
-                <div class="ws-home-kpi"><span class="ws-home-kpi-val">${hist.length}</span><span class="ws-home-kpi-lbl">Lượt nộp</span></div>
+                <div class="ov-kpi-cell"><span class="ov-kpi-ico">${OV?.ICONS?.chart || ''}</span><span class="ov-kpi-num">${t1Done}/${t1Count}</span><span class="ov-kpi-lbl">Task 1</span></div>
+                <div class="ov-kpi-cell"><span class="ov-kpi-ico">${OV?.ICONS?.pen || ''}</span><span class="ov-kpi-num">${t2Done}/${t2Count}</span><span class="ov-kpi-lbl">Task 2</span></div>
+                <div class="ov-kpi-cell"><span class="ov-kpi-ico">${OV?.ICONS?.clock || ''}</span><span class="ov-kpi-num">${fullDone}/${fullCount}</span><span class="ov-kpi-lbl">Full 60p</span></div>
               `}
-            </div>
-            <div class="tot-panel-foot" style="margin-top:auto;padding-top:10px;">
-              <span class="tot-foot-meta">${t1Count} Task 1 · ${t2Count} Task 2 · ${fullCount} Full Tests</span>
-              <button type="button" class="tot-foot-btn" onclick="window.TotoroUI.enterSkillMode('Writing', 'practice')">Kho đề →</button>
             </div>
           </div>
         </div>
 
         <section class="rh-quick-section" aria-label="Mở nhanh Writing Studio">
           <div class="rh-quick-head">
-            <h3 class="rh-section-lbl">Mở nhanh Writing Studio</h3>
-            <button type="button" class="rh-text-link" onclick="window.TotoroUI.enterSkillMode('Writing', 'practice')">Xem tất cả kho đề →</button>
+            <h3 class="rh-section-lbl">Kho đề Writing</h3>
+            <button type="button" class="rh-text-link" onclick="window.TotoroUI.enterSkillMode('Writing', 'practice')">Tất cả kho đề →</button>
           </div>
-          <div class="rh-quick-grid" ${!hasFlowAccess ? 'style="grid-template-columns:repeat(3,minmax(0,1fr));"' : ''}>${wQuickHtml}</div>
+          <div class="rh-quick-grid ov-cards-grid ${!hasFlowAccess ? 'ov-cols-3' : ''}">${wQuickHtml}</div>
         </section>
 
-        <div class="tot-home-panel ink-brackets">
+        <div class="tot-home-panel">
           <div class="tot-panel-head">
             <div>
               <div class="tot-panel-title">Lịch sử làm bài Writing</div>
-              <div class="tot-panel-sub">Bấm vào từng bài đã nộp để đọc lại toàn văn bài viết &amp; nhận xét AI</div>
             </div>
-            <span class="ws-pill tabular">${hist.length} bài đã lưu</span>
+            <span class="ov-quick-tag tabular">${hist.length} bài</span>
           </div>
           <div class="rh-hist-list is-flat">${fullHistHtml}</div>
         </div>
 
         ${hasFlowAccess ? `
-          <div class="tot-home-panel ink-brackets">
+          <div class="tot-home-panel">
             <div class="tot-panel-head">
               <div>
                 <div class="tot-panel-title">Lộ trình Subtopic · Work &amp; Employment</div>
-                <div class="tot-panel-sub">Flow Ideas · Grammar · Paraphrase · 3-Step Task</div>
               </div>
               <button type="button" class="tot-foot-btn" onclick="window.TotoroUI.enterSkillMode('Writing', 'task')">Tất cả Task →</button>
             </div>

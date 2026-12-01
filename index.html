@@ -43,6 +43,7 @@
   <link rel="stylesheet" href="css/motion.css?v=20261127b">
   <link rel="stylesheet" href="css/enhancements.css?v=20261128e">
   <link rel="stylesheet" href="css/totoro_theme.css?v=20261130b">
+  <link rel="stylesheet" href="css/overview_visual.css?v=20261201a">
 </head>
 <body>
 
@@ -1512,11 +1513,11 @@
                 </div>
               </div>
               <div class="tot-hist-tabs" id="home-history-tabs" role="tablist" aria-label="Lọc lịch sử theo kỹ năng">
-                <button type="button" class="tot-hist-tab active" data-hist-sk="all" onclick="window.TotoroUI?.setHomeHistoryFilter('all')">Tất cả</button>
-                <button type="button" class="tot-hist-tab" data-hist-sk="reading" onclick="window.TotoroUI?.setHomeHistoryFilter('reading')">Reading</button>
-                <button type="button" class="tot-hist-tab" data-hist-sk="listening" onclick="window.TotoroUI?.setHomeHistoryFilter('listening')">Listening</button>
-                <button type="button" class="tot-hist-tab" data-hist-sk="writing" onclick="window.TotoroUI?.setHomeHistoryFilter('writing')">Writing</button>
-                <button type="button" class="tot-hist-tab" data-hist-sk="speaking" onclick="window.TotoroUI?.setHomeHistoryFilter('speaking')">Speaking</button>
+                <button type="button" class="tot-hist-tab active" data-hist-sk="all" onclick="window.TotoroUI?.setHomeHistoryFilter('all')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Tất cả</span></button>
+                <button type="button" class="tot-hist-tab" data-hist-sk="reading" onclick="window.TotoroUI?.setHomeHistoryFilter('reading')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg><span>Reading</span></button>
+                <button type="button" class="tot-hist-tab" data-hist-sk="listening" onclick="window.TotoroUI?.setHomeHistoryFilter('listening')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg><span>Listening</span></button>
+                <button type="button" class="tot-hist-tab" data-hist-sk="writing" onclick="window.TotoroUI?.setHomeHistoryFilter('writing')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span>Writing</span></button>
+                <button type="button" class="tot-hist-tab" data-hist-sk="speaking" onclick="window.TotoroUI?.setHomeHistoryFilter('speaking')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg><span>Speaking</span></button>
               </div>
               <div class="tot-list-stack tot-ed-feed" id="home-history-list"></div>
               <div class="tot-panel-foot tot-ed-foot">
@@ -2355,7 +2356,7 @@
   <script src="data/ipa_dict.js?v=20261119t"></script>
   <script src="js/motion.js?v=20261121c"></script>
   <script src="js/core/EventBus.js?v=20261119t"></script>
-  <script src="js/core/LazyDataLoader.js?v=20261201b"></script>
+  <script src="js/core/LazyDataLoader.js?v=20261201c"></script>
   <script src="js/core/AccessPolicy.js?v=20261128r"></script>
   <script src="js/core/AudioEngine.js?v=20261125b"></script>
   <script src="js/core/MyVocabStore.js?v=20261127f"></script>
@@ -2370,6 +2371,6 @@
   <script src="js/voice_lab.js?v=20261123c"></script>
   <script src="js/app.js?v=20261129a"></script>
   <script src="js/tasks.js?v=20261128s"></script>
-  <script src="js/totoro_ui.js?v=20261130a"></script>
+  <script src="js/totoro_ui.js?v=20261201ov1"></script>
 </body>
 </html>
