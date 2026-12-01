@@ -235,7 +235,7 @@
 
       /* Single crisp border textarea */
       .ig-ta{width:100%;padding:10px 12px;border-radius:9px;border:1.5px solid var(--ig-bd2);background:var(--ig-sub);color:var(--ig-ink);font-size:14.2px;line-height:1.52;resize:none;font-family:inherit;outline:none;transition:border-color 140ms var(--ig-ease),background-color 140ms var(--ig-ease);}
-      .ig-ta:focus{border-color:var(--ig-acc);background:var(--ig-bg);}
+      .ig-ta:focus{border-color:var(--ig-acc)!important;background:var(--ig-bg);outline:none!important;box-shadow:none!important;}
       .ig-pop-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}
       .ig-hint-btn{border:none;background:none;padding:3px 0;font-size:13px;font-weight:600;color:var(--ig-ink3);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--ig-bd2);}
       .ig-hint-btn:hover{color:var(--ig-ink);text-decoration-color:var(--ig-ink);}

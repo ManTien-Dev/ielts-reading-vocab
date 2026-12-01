@@ -3897,7 +3897,7 @@
                   <div class="ws-prac-foot">
                     <div class="ws-prac-meta-row">
                       <span>Task 1 · 20 phút · 150+ từ</span>
-                      <span>${p.modelEssay ? 'Có bài mẫu Band 8.0+' : `${p.keyVocab?.length || 0} cụm chuẩn`}</span>
+                      <span>${esc(p.type || 'Academic Task 1')}</span>
                     </div>
                     <div class="ws-prac-btns">
                       <button type="button" class="btn" style="padding:8px 10px;font-size:12.5px;" onclick="WritingStudio.startPracticePrompt('${esc(p.id)}', 'practice')">Luyện tập</button>
@@ -4469,23 +4469,7 @@
   }
 
   function buildPracStudyGuideHtml(p, isTask1) {
-    if (!p) return '';
-    if (isTask1) {
-      return `
-        <div class="ws-stu-guide">
-          ${p.overviewChecklist?.length ? `
-            <div class="ws-stu-sec">
-              <div class="ws-stu-sec-lbl">Điểm cốt lõi cần có trong Overview</div>
-              <ul class="ws-stu-list">${p.overviewChecklist.map((g) => `<li>${esc(g)}</li>`).join('')}</ul>
-            </div>` : ''}
-          ${p.keyVocab?.length ? `
-            <div class="ws-stu-sec">
-              <div class="ws-stu-sec-lbl">Từ vựng mô tả ăn điểm (nhấn để sao chép)</div>
-              <div class="ws-stu-chips">${p.keyVocab.map((v) => `<button type="button" class="ws-stu-chip" onclick="WritingStudio.copyVocabChip(this, '${esc(v).replace(/'/g, "\\'")}')">${esc(v)}</button>`).join('')}</div>
-            </div>` : ''}
-        </div>
-      `;
-    }
+    if (!p || isTask1) return '';
     const paras = cleanPromptParaphrases(p);
     return `
       <div class="ws-stu-guide">
@@ -4553,7 +4537,7 @@
         <div class="ws-stu-head">
           <div class="ws-stu-tabs" role="tablist" aria-label="Công cụ trợ học Writing">
             <button type="button" role="tab" class="ws-stu-tab ${activeTab === 'plan' && pracState.planningOpen ? 'active' : ''}" data-drawer-tab="plan" onclick="WritingStudio.setPracDrawerTab('plan')">📝 Dàn ý</button>
-            <button type="button" role="tab" class="ws-stu-tab ${activeTab === 'guide' && pracState.planningOpen ? 'active' : ''}" data-drawer-tab="guide" onclick="WritingStudio.setPracDrawerTab('guide')">💡 Gợi ý &amp; Từ vựng</button>
+            ${!isTask1 ? `<button type="button" role="tab" class="ws-stu-tab ${activeTab === 'guide' && pracState.planningOpen ? 'active' : ''}" data-drawer-tab="guide" onclick="WritingStudio.setPracDrawerTab('guide')">💡 Gợi ý &amp; Từ vựng</button>` : ''}
             <button type="button" role="tab" class="ws-stu-tab ${activeTab === 'check' && pracState.planningOpen ? 'active' : ''}" data-drawer-tab="check" onclick="WritingStudio.setPracDrawerTab('check')">🎯 Tự kiểm tra</button>
           </div>
           <button type="button" class="ws-stu-toggle" id="ws-ins-plan-toggle" onclick="WritingStudio.togglePracPlan()">${pracState.planningOpen ? 'Thu gọn ▴' : 'Mở trợ học ▾'}</button>
@@ -4566,9 +4550,7 @@
             </div>
             <textarea class="ws-ins-plan-ta ws-plan-single-ta" id="ws-plan-notes" spellcheck="false" oninput="WritingStudio.savePracPlanDraft(this.value)">${esc(currentPlan)}</textarea>
           </div>
-          <div class="ws-stu-pane ${activeTab === 'guide' ? 'active' : ''}" data-drawer-pane="guide">
-            ${buildPracStudyGuideHtml(p, isTask1)}
-          </div>
+          ${!isTask1 ? `<div class="ws-stu-pane ${activeTab === 'guide' ? 'active' : ''}" data-drawer-pane="guide">${buildPracStudyGuideHtml(p, isTask1)}</div>` : ''}
           <div class="ws-stu-pane ${activeTab === 'check' ? 'active' : ''}" data-drawer-pane="check">
             <div class="ws-stu-checks" id="ws-prac-live-checks">${computePracLiveChecksHtml(currentDraft, isTask1)}</div>
           </div>
@@ -5059,29 +5041,9 @@
     if (!isExam && wc > 0) savePracDraftToStorage();
   }
 
-  function renderTask1GuideHtml(p) {
-    if (!p) return '';
-    const me = p.modelEssay || null;
-    const modelEssayHtml = me ? `
-      <details class="wt1-model-essay-details">
-        <summary>📖 Xem Bài Mẫu Hoàn Chỉnh Band 8.0+ (4 đoạn: Intro · Overview · Body 1 · Body 2)</summary>
-        <div class="wt1-model-essay-body">
-          ${me.intro ? `<div class="wt1-model-para-row"><span class="wt1-model-tag">Intro</span><p>${esc(me.intro)}</p></div>` : ''}
-          ${me.overview ? `<div class="wt1-model-para-row is-ov"><span class="wt1-model-tag">Overview</span><p>${esc(me.overview)}</p></div>` : ''}
-          ${me.body1 ? `<div class="wt1-model-para-row"><span class="wt1-model-tag">Body 1</span><p>${esc(me.body1)}</p></div>` : ''}
-          ${me.body2 ? `<div class="wt1-model-para-row"><span class="wt1-model-tag">Body 2</span><p>${esc(me.body2)}</p></div>` : ''}
-        </div>
-      </details>
-    ` : '';
-    return `
-      <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);">
-        <div class="ws-ins-res-title" style="margin-bottom:6px;">Tham khảo Overview &amp; Bài mẫu Band 8.0+ (${esc(p.type)})</div>
-        ${p.modelOverview ? `<div style="margin-bottom:8px;padding:9px 11px;border-radius:9px;background:var(--surface-panel);border:1px solid var(--border);"><strong>Overview mẫu:</strong> ${esc(p.modelOverview)}</div>` : ''}
-        ${modelEssayHtml}
-        ${p.overviewChecklist?.length ? `<div style="margin-bottom:8px;margin-top:8px;"><strong>Điểm bắt buộc nên nhắc tới:</strong><ul class="ws-exam-hint-list">${p.overviewChecklist.map((g) => `<li>${esc(g)}</li>`).join('')}</ul></div>` : ''}
-        ${p.keyVocab?.length ? `<div><strong>Cụm từ ăn điểm:</strong> <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:5px;">${p.keyVocab.map((v) => `<span class="ws-pill">${esc(v)}</span>`).join('')}</div></div>` : ''}
-      </div>
-    `;
+  function renderTask1GuideHtml() {
+    // Removed per teacher instruction: no Band 8.0+ sample essay or checklist spoilers in grading report
+    return '';
   }
 
   async function submitPracticeEssay(forced) {

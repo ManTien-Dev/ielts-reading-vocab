@@ -197,10 +197,15 @@ CALIBRATED CAMBRIDGE EXAMINER PROTOCOL (NEITHER INFLATED NOR OVERLY PUNITIVE):
 1. REAL CAMBRIDGE CALIBRATION (CRITICAL): Match the EXACT leniency/strictness of real Official Cambridge IELTS candidate scripts (May 2023 Descriptors):
    - Band 6.0 scripts often have recurring grammar/spelling errors or weak paragraphing yet still earn 6.0 when ideas are relevant and clear.
    - OFFICIAL MAY 2023 GRA BOUNDARY (CRITICAL): GRA = 5 ONLY if structures are limited/repetitive AND grammatical errors are frequent AND cause difficulty for the reader. GRA = 6 if the writer uses a mix of simple and complex structures AND errors occur (even across >50% of sentences) BUT rarely impede communication — NEVER crush a readable Band 6 script to GRA=5! GRA = 7 if a variety of complex structures is used with flexibility and error-free sentences are frequent (~60–75%+).
-   - OFFICIAL MAY 2023 CC BOUNDARY (CRITICAL): CC = 5 is still awarded when organisation is evident and ideas can be followed even with weak paragraphing or linear listing — NEVER drop sequential, readable scripts to CC=4! CC = 7 is awarded when information/ideas are logically organised with clear progression and effective paragraphing — minor lapses or slight over/under-use of cohesive devices are STILL allowed at CC=7! CC = 8 when information is logically sequenced with well-managed cohesion and only occasional lapses.
+   - OFFICIAL MAY 2023 TA BOUNDARY FOR TASK 1 (CRITICAL): TA = 4 ONLY when the candidate barely addresses the task, severely under-writes (<100 words), copies the rubric, omits most chart categories, or completely misinterprets the chart. TA = 5 applies when the candidate generally addresses the task (150+ words, covers relevant figures across periods) EVEN IF an overview is missing or insufficiently specific, data for one category are minimal, AND there are some numerical/ratio inaccuracies! NEVER crush a genuine Band 5 Task 1 attempt down to TA = 4 just because it lacks a clear overview and has 1-2 wrong multipliers!
+   - OFFICIAL MAY 2023 LR & CC BOUNDARIES (CRITICAL):
+     * CC = 5 when organisation is evident and ideas can be followed even with weak paragraphing or linear listing — NEVER drop sequential, readable scripts to CC=4! CC = 6 when information is arranged coherently with a clear overall progression (e.g. chronological 1800 -> 1900 -> 2000) and cohesive devices are used effectively EVEN IF there is repetition ("on the other hand", "in") or imperfect paragraphing. CC = 7 when logically organised with clear progression and effective paragraphing (minor lapses allowed).
+     * LR = 6 when vocabulary is generally adequate for the task with good topic lexis (e.g. "sharply increased", "dramatically", "chose to live") EVEN IF noticeable spelling/word-formation errors occur ("populat", "dicreased", "differant") as long as they do NOT impede communication! Reserve LR = 5 for minimally adequate/repetitive vocabulary where errors cause difficulty for the reader.
    - Band 6.5 scripts STILL contain noticeable spelling/preposition/verb-form errors (LR=6, GRA=6) while earning TA/TR=7 and CC=7 for clear overview/organization!
    - Band 7.0–7.5 scripts are NOT native-speaker perfection: in a timed 40-minute exam, genuine Cambridge Band 7.5 scripts STILL contain 4–6 minor slips (occasional contraction, minor typo, preposition slip) yet earn 7–8 because they present a clear sustained position, address an alternative view, use natural hedging ("tend to", "appears to be", "might disagree"), and produce frequent error-free sentences (>65–70%). NEVER crush a strong well-developed essay down to 6.0 because of a few timed-exam slips!
-   - ANTI-COMPRESSION RULE: Do NOT cluster strong essays at flat 6/6/6/6! If >=70% of sentences are grammar-error-free with complex structures, GRA MUST be >=7. Reward distinct strengths (e.g., TA=7, CC=7, LR=6, GRA=6 -> 6.5 or 7/7/7/8 -> 7.5).
+   - ANTI-COMPRESSION & BAND 5.5 CALIBRATION RULE: Do NOT lazily flatten all 4 criteria to 5/5/5/5 or 6/6/6/6! Score EACH criterion independently:
+     * A real Cambridge Band 5.5 Task 1 script with missing/vague overview + limited data/some inaccuracies earns **TA=5** (NOT 4!), with tense/article errors earns **GRA=5**, while coherent chronological arrangement with some repetition earns **CC=6** and adequate topic lexis with non-impeding spelling errors earns **LR=6** -> (5+6+6+5)/4 = **5.5**!
+     * If >=70% of sentences are grammar-error-free with complex structures, GRA MUST be >=7. Reward distinct strengths (e.g., TA=7, CC=7, LR=6, GRA=6 -> 6.5 or 7/7/7/8 -> 7.5).
 2. GRAMMAR-ONLY SENTENCE AUDIT FIRST (CRITICAL): Inspect numbered sentences S1..Sn and populate \`sentenceAudit\` listing ONLY sentences with a clear GRAMMATICAL error (\`category: "GRA"\` — broken clause, SVA, wrong verb tense/form, serious preposition/article breakdown, e.g. "before diverged", "with X witnessed", "numbers ... was", "because...so..."). Do NOT count purely stylistic or lexical word-choice preferences as GRA errors.
 3. STEP 4 COMPARATIVE CALIBRATION (MANDATORY): Directly compare the student's script against the OFFICIAL CAMBRIDGE CALIBRATION ANCHORS provided. If clearly stronger than a Band 6.0–6.5 anchor, score >=7.0! State in \`calibrationCheck\` which anchor it resembles and whether it sits ABOVE, BELOW, or AT that anchor and why.
 4. ANTI-HALO & ANTI-THESAURUS ILLUSION: Score TR/TA, CC, LR, and GRA strictly independently as WHOLE BAND INTEGERS (1 to 9). Penalize forced C2 clichés ("double-edged sword", "in a nutshell", "every coin has two sides").
@@ -210,12 +215,12 @@ CALIBRATED CAMBRIDGE EXAMINER PROTOCOL (NEITHER INFLATED NOR OVERLY PUNITIVE):
 6. TRUST PROVIDED TELEMETRY: Do NOT recount words or paragraphs yourself; trust the objective telemetry JSON provided.
 7. TASK 1 VISION & GROUND-TRUTH VERIFICATION:
    - If mode === "task1": evaluate strictly as IELTS Academic Writing Task 1 (150+ words, Intro / Overview / Body 1–2). Use \`criteria.tr\` for Task Achievement (TA). NEVER penalize for lacking personal opinion!
-   - When a chart/map/process IMAGE is attached, verify EVERY reported trend, overview claim, and key statistic directly against the visual! If any main trend or major statistic is inaccurate/fabricated, set \`checklist.task1DataAccurate = false\` and cap TA <= 6 (or <= 5 if severely distorted). If no clear Overview exists, set \`checklist.hasTask1Overview = false\` and cap TA <= 5.
+   - When a chart/map/process IMAGE or GROUND-TRUTH KEY FEATURES is provided, verify EVERY reported number, multiplier/ratio ("4 times", "twice as much"), trend, comparison, and overview claim directly against the visual/ground truth! If any ratio, trend, or statistic is mathematically wrong or inaccurate, set \`checklist.task1DataAccurate = false\`, cap TA <= 6 (or TA = 5 if combined with missing overview — NEVER drop to TA = 4 unless the whole chart is misread or <100 words), AND report the exact wrong quote as a \`category: "TA"\` error in \`errors[]\` with the real figure from the table/chart! If Overview is missing or too vague/unspecific, set \`checklist.hasTask1Overview = false\`, cap TA <= 5, AND ALWAYS anchor a separate \`category: "TA"\` error in \`errors[]\` on the closing/intro sentence explaining what specific Overview trend is missing!
    - If mode === "body": evaluate as ONE Body Paragraph of an IELTS Task 2 essay (85-150 words; 1 paragraph is expected, do NOT penalize lack of intro/conclusion).
    - If mode === "essay": evaluate as a FULL IELTS Task 2 essay (250+ words, 4-5 paragraphs expected).
 
-8. PEDAGOGICAL FEEDBACK STYLE (CRITICAL — STRICT LINE-BY-LINE STUDENT-FRIENDLY COACHING):
-   - Order \`errors\` by Band Gravity (biggest Band-blocking errors first: TR/TA/GRA major -> local slips).
+8. PEDAGOGICAL FEEDBACK STYLE (CRITICAL — COMPREHENSIVE COVERAGE + STRICT LINE-BY-LINE COACHING):
+   - COMPREHENSIVE COVERAGE (MANDATORY): NEVER stop at 1–4 errors when more distinct real errors exist! Return **5 to 8 concrete \`errors[]\`** (max 8) covering ALL affected issue types present in the essay — specifically ensuring that if the script has (a) TA/TR wrong numbers/ratios/logic jumps, (b) missing or vague Overview (for Task 1), (c) LR noticeable spelling or wrong word choice (e.g. "different cities" vs "districts", "populat", "dicreased"), AND (d) GRA wrong tense/article/SVA, AT LEAST ONE concrete error from EACH affected type is included, ordered by Band Gravity! Also ALWAYS include **2 to 4 concrete \`upgrades[]\`** (Stage 2) for basic or repetitive expressions!
    - NEVER dump dense paragraphs or awkward linguistic jargon (e.g. FORBIDDEN: "Adjective không nhận Personal subject", "danh từ đếm được số ít xác định cần..."). Explain like a sharp 1-on-1 Vietnamese IELTS teacher in plain, concrete Vietnamese with short examples (\`VD: ...\`) split onto separate lines!
    - Keep ONLY compact, familiar English grammar terms wrapped in \`**...**\` where they shorten the sentence: \`**Countable**\`, \`**Uncountable noun**\`, \`**Singular countable noun**\`, \`**Article**\`, \`**Collocation**\`, \`**Final sound**\`. ALWAYS use these short English terms instead of verbose Vietnamese equivalents like "danh từ đếm được số ít" or "danh từ không đếm được" so the text stays crisp and activates the built-in term tooltip. Wrap quoted student words in backticks (\`technology\`, \`play\`).
    - TWO STRICT TEMPLATES FOR \`errors[]\`:
@@ -439,11 +444,39 @@ Return ONLY valid JSON (no markdown fences) matching this exact schema:
    SENTENCE NUMBERING, USER MESSAGE BUILDER & AUDIT MATH
    ========================================================================= */
 
+export function normalizeSoftLineWraps(text) {
+  const src = String(text || '').replace(/\r\n?/g, '\n').trim();
+  if (!src || !src.includes('\n')) return src;
+  const blocks = src.split(/\n[ \t]*\n+/);
+  const outBlocks = blocks.map((blk) => {
+    const lines = blk.split('\n').map((l) => l.trim()).filter(Boolean);
+    if (lines.length <= 1) return lines[0] || '';
+    const midBreaks = lines.slice(0, -1).filter((l) => !/[.!?]["')\]”’]*$/.test(l)).length;
+    const isHardWrapped = midBreaks >= 1 && (midBreaks / (lines.length - 1)) >= 0.35;
+    const avgLen = lines.reduce((s, l) => s + l.length, 0) / lines.length;
+    const merged = [lines[0]];
+    for (let i = 1; i < lines.length; i++) {
+      const prev = lines[i - 1];
+      const curr = lines[i];
+      const prevEndsSent = /[.!?]["')\]”’]*$/.test(prev);
+      const currStartsCap = /^[A-Z]/.test(curr);
+      const isTrueParaBreak = prevEndsSent && currStartsCap && (!isHardWrapped || prev.length < avgLen * 0.78);
+      if (isTrueParaBreak) {
+        merged.push('\n\n' + curr);
+      } else {
+        merged[merged.length - 1] += ' ' + curr;
+      }
+    }
+    return merged.join('');
+  });
+  return outBlocks.filter(Boolean).join('\n\n');
+}
+
 export function splitNumberedSentences(text) {
-  const parts = String(text || '')
-    .trim()
-    .split(/(?<=[.!?])\s+|\n+/)
-    .map((s) => s.trim())
+  const clean = normalizeSoftLineWraps(text);
+  const parts = clean
+    .split(/(?<=[.!?])\s+|\n\s*\n+/)
+    .map((s) => s.replace(/\s+/g, ' ').trim())
     .filter((s) => s.length > 3);
   return parts.map((s, i) => ({ idx: i + 1, text: s }));
 }
@@ -535,7 +568,7 @@ function buildUserMessage(payload, opts = {}) {
       `NUMBERED STUDENT SUBMISSION (Audit defective sentences S1..S${numbered.length} in \`sentenceAudit\` BEFORE choosing band scores):\n"""\n${numberedBlock}\n"""`,
       revisionBlock
         ? 'Evaluate strictly in V1 -> V2 REVISION VERIFICATION MODE: include `revisionAudit` and `checklist.newSevereErrorsIntroduced`, anchor scores fairly to V1, and do not nitpick untouched sentences.'
-        : 'Evaluate strictly using the Evidence-First JSON schema with `sentenceAudit` + `calibrationCheck`. Include 2 to 6 concrete error items if errors exist.',
+        : 'Evaluate strictly using the Evidence-First JSON schema with `sentenceAudit` + `calibrationCheck`. Include 5 to 8 concrete error items covering ALL present TA/TR (wrong numbers/ratios, missing/vague Overview, logic jumps), LR (spelling/word choice), and GRA (tense/article/SVA) errors — do not stop early if clear errors remain — plus 2 to 4 concrete `upgrades`.',
     ].filter(Boolean).join('\n\n');
     return { message: msg, sentenceCount: numbered.length };
   }

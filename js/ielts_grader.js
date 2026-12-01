@@ -329,12 +329,13 @@
   ];
 
   const COMPLEX_MARKERS = [
-    /\b(although|though|even though|whereas|while|unless|provided that|whether|despite|in spite of)\b/i,
+    /\b(although|though|even though|whereas|while|unless|provided that|whether|despite|in spite of|however)\b/i,
     /\b(which|who|whom|whose|whereby|in which|that\s+(?:is|are|was|were|can|could|will|would|may|might|has|have|had|leads?|causes?|creates?|allows?|enables?))\b/i,
-    /\b(when|whenever|since|because|before|after|until|once|as soon as|so that)\s+[a-z]+\s+[a-z]+/i,
+    /\b(when|whenever|since|because|before|after|until|once|as soon as|so that|as\s+(?:it|they|he|she|we|the|this|that)\s+[a-z]{3,})\b/i,
     /\b(if\s+[^,.]{4,60},\s*(?:they|we|it|people|governments?|companies|students|workers|this|that|there|he|she|i)\s+(?:will|would|could|may|might|can))\b/i,
     /,\s*(?:thereby\s+)?[a-z]{4,}ing\b/i, // participial clause ", leading to..." / ", thereby reducing..."
     /\b(not only\b.+\bbut also|the more\b.+\bthe more|had\s+\w+\s+\w+ed|were\s+\w+\s+to)\b/i,
+    /\b(?:twice|three times|four times|more|less|higher|lower|bigger|smaller)\s+(?:as\s+\w+\s+as|than)\b/i,
   ];
 
   const ACADEMIC_LINKERS = [
@@ -540,14 +541,42 @@
      1. OBJECTIVE TELEMETRY EXTRACTORS (CODE COUNTS EVERYTHING — NEVER LLM)
      ========================================================================= */
 
+  function normalizeSoftLineWraps(text) {
+    const src = String(text || '').replace(/\r\n?/g, '\n').trim();
+    if (!src || !src.includes('\n')) return src;
+    const blocks = src.split(/\n[ \t]*\n+/);
+    const outBlocks = blocks.map((blk) => {
+      const lines = blk.split('\n').map((l) => l.trim()).filter(Boolean);
+      if (lines.length <= 1) return lines[0] || '';
+      const midBreaks = lines.slice(0, -1).filter((l) => !/[.!?]["')\]”’]*$/.test(l)).length;
+      const isHardWrapped = midBreaks >= 1 && (midBreaks / (lines.length - 1)) >= 0.35;
+      const avgLen = lines.reduce((s, l) => s + l.length, 0) / lines.length;
+      const merged = [lines[0]];
+      for (let i = 1; i < lines.length; i++) {
+        const prev = lines[i - 1];
+        const curr = lines[i];
+        const prevEndsSent = /[.!?]["')\]”’]*$/.test(prev);
+        const currStartsCap = /^[A-Z]/.test(curr);
+        const isTrueParaBreak = prevEndsSent && currStartsCap && (!isHardWrapped || prev.length < avgLen * 0.78);
+        if (isTrueParaBreak) {
+          merged.push('\n\n' + curr);
+        } else {
+          merged[merged.length - 1] += ' ' + curr;
+        }
+      }
+      return merged.join('');
+    });
+    return outBlocks.filter(Boolean).join('\n\n');
+  }
+
   function analyzeWritingTelemetry(text, promptText, opts = {}) {
-    const raw = String(text || '').trim();
+    const raw = normalizeSoftLineWraps(text);
     const low = raw.toLowerCase();
     const words = tokenizeWords(raw);
     const wordCount = opts.mode === 'task1'
       ? (raw ? raw.split(/\s+/).filter(Boolean).length : 0)
       : words.length;
-    const paragraphs = raw.split(/\n\s*\n+|\r?\n/).map((p) => p.trim()).filter((p) => tokenizeWords(p).length >= 5);
+    const paragraphs = raw.split(/\n\s*\n+/).map((p) => p.trim()).filter((p) => tokenizeWords(p).length >= 5);
     const paragraphCount = Math.max(wordCount > 0 ? 1 : 0, paragraphs.length);
     const sentences = splitSentences(raw);
     const sentenceCount = Math.max(wordCount > 0 ? 1 : 0, sentences.length);
@@ -1048,8 +1077,8 @@
     if (aiLrErrs >= 3 || (tel.grammarIssues || []).filter((i) => i.category === 'LR').length >= 3) {
       lr = capCrit('LR', lr, 6, 'LR ≤ 6.0: Còn nhiều lỗi chọn từ / giới từ / collocation (≥ 3 lỗi LR).');
     }
-    if (tel.complexSentenceCount === 0 && tel.sentenceCount >= 3) {
-      gra = capCrit('GRA', gra, 5, 'GRA ≤ 5.0: Toàn bộ là câu đơn, thiếu cấu trúc câu phức.');
+    if (tel.complexSentenceCount === 0 && tel.sentenceCount >= 5) {
+      gra = capCrit('GRA', gra, 6, 'GRA ≤ 6.0: Ít cấu trúc câu phức / mệnh đề phụ.');
     }
     if (isTask1 && ck.task1DataAccurate === false) {
       tr = capCrit('TA', tr, 6, 'TA ≤ 6.0: Có chi tiết mô tả xu hướng / số liệu chưa hoàn toàn chính xác so với biểu đồ.', true);
@@ -1656,7 +1685,7 @@
           imageMime: payload.imageMime || '',
           curriculumContext: payload.curriculumContext || '',
           revisionContext: payload.revisionContext || null,
-          text: payload.text || '',
+          text: tel.rawText || payload.text || '',
           telemetry: {
             wordCount: tel.wordCount,
             paragraphCount: tel.paragraphCount,
