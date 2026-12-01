@@ -4915,10 +4915,6 @@
             : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c6.5 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3.5 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg>'}
         </button>
       </div>
-      <div class="prac-prog-pill tabular" title="Mục tiêu độ dài chuẩn Cambridge">
-        <span><strong id="ws-prac-prog-num">${curWc}</strong>/${minWords} từ</span>
-        <span class="prac-prog-track" aria-hidden="true"><span class="prac-prog-fill" id="ws-prac-prog-fill" style="width:${progPct}%;"></span></span>
-      </div>
     `;
 
     const practiceOptionsHtml = `
@@ -5128,9 +5124,8 @@
           <div class="ins-hdr-right">
             ${isPractice ? practiceTimerHtml : ''}
             ${headerAcChipHtml}
-            ${isTeacherBypass() && !pracState.submitted ? `<button type="button" class="ins-hdr-pill" id="ws-btn-teacher-model" onclick="WritingStudio.submitPracticeEssay(true)" title="Quyền Giáo viên: Chấm nhanh">Chấm nhanh</button>` : ''}
             ${isPractice ? practiceOptionsHtml : examOptionsHtml}
-            ${isPractice ? `<button type="button" class="ins-submit-check-btn is-totoro-submit prac-submit-pill" id="ws-prac-submit" style="padding:6px 14px;font-size:12.5px;min-height:32px;" onclick="${pracState.submitted ? 'WritingStudio.closePracticeRoom()' : 'WritingStudio.submitPracticeEssay(false)'}" title="${pracState.submitted ? 'Quay về kho đề' : 'Nộp bài &amp; Chấm điểm'}" aria-label="Submit">${pracState.submitted ? '← Về kho đề' : (isFull ? 'Nộp 2 Part →' : 'Nộp bài →')}</button>` : ''}
+            ${isPractice ? `<button type="button" class="ins-submit-check-btn is-totoro-submit prac-submit-pill" id="ws-prac-submit" style="padding:6px 14px;font-size:12.5px;min-height:32px;" onclick="${pracState.submitted ? 'WritingStudio.retryCurrentPracticePrompt()' : 'WritingStudio.submitPracticeEssay(false)'}" title="${pracState.submitted ? 'Viết lại đề này từ đầu' : 'Nộp bài &amp; Chấm điểm'}" aria-label="Submit">${pracState.submitted ? '↻ Viết lại' : (isFull ? 'Nộp 2 Part →' : 'Nộp bài →')}</button>` : ''}
           </div>
         </header>
 
@@ -5415,14 +5410,20 @@
 
     const submitBtn = document.getElementById('ws-prac-submit');
     if (submitBtn) {
-      submitBtn.textContent = pracState.mode === 'exam' ? '←' : '← Về kho đề';
-      submitBtn.title = 'Quay về kho đề';
-      submitBtn.onclick = () => closePracticeRoom();
+      if (pracState.mode === 'exam') {
+        submitBtn.textContent = '←';
+        submitBtn.title = 'Quay về kho đề';
+        submitBtn.onclick = () => closePracticeRoom();
+      } else {
+        submitBtn.textContent = '↻ Viết lại';
+        submitBtn.title = 'Viết lại đề này từ đầu';
+        submitBtn.onclick = () => retryCurrentPracticePrompt();
+      }
     }
     const paperSubmitBtn = document.getElementById('ws-prac-paper-submit');
     if (paperSubmitBtn) {
-      paperSubmitBtn.textContent = '← Về kho đề';
-      paperSubmitBtn.onclick = () => closePracticeRoom();
+      paperSubmitBtn.textContent = '↻ Viết lại';
+      paperSubmitBtn.onclick = () => retryCurrentPracticePrompt();
     }
 
     const activePracRef = pracState;
@@ -5575,20 +5576,11 @@
 
     const hasInteractiveReport = Boolean(report && window.IeltsGrader?.renderExaminerReportHtml);
     const submittedEssayBannerHtml = hasInteractiveReport
-      ? `
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface);">
-          <span style="font-size:12.5px;font-weight:700;color:var(--accent);">✓ Đã nộp &amp; chấm xong (${wc} từ · Band ${finalBand.toFixed(1)})</span>
-          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-            <button type="button" class="btn" id="ws-toggle-raw-ed-btn" style="padding:5px 10px;font-size:12px;" onclick="WritingStudio.toggleSubmittedEditor()">Hiện khung gõ gốc</button>
-            <button type="button" class="btn" style="padding:5px 10px;font-size:12px;" onclick="WritingStudio.openHistoryReview(0)">Mở bảng xem chi tiết</button>
-          </div>
-        </div>
-      `
+      ? ''
       : `
         <div style="margin-bottom:12px;padding:12px 14px;border-radius:11px;border:1px solid var(--border);background:var(--surface);">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <div style="margin-bottom:8px;">
             <strong style="font-size:12.5px;color:var(--accent);text-transform:uppercase;letter-spacing:0.04em;">Bài viết của bạn (${wc} words · Band ${finalBand.toFixed(1)})</strong>
-            <button type="button" class="btn" style="padding:5px 10px;font-size:12px;" onclick="WritingStudio.openHistoryReview(0)">Mở bảng xem chi tiết</button>
           </div>
           <div style="white-space:pre-wrap;font-size:13.6px;line-height:1.72;color:var(--ink);">${esc(essay)}</div>
         </div>
@@ -5600,13 +5592,13 @@
 
     if (pracState === activePracRef) {
       const edWrap = document.getElementById('ws-ins-editor-wrap');
-      if (edWrap && hasInteractiveReport && !pracState.showSubmittedEditor) {
+      if (edWrap && hasInteractiveReport) {
         edWrap.style.display = 'none';
       }
       const curBox = document.getElementById('ws-prac-result');
       if (curBox) {
         curBox.style.display = 'block';
-        if (hasInteractiveReport && !pracState.showSubmittedEditor) {
+        if (hasInteractiveReport) {
           curBox.style.marginTop = '0';
           curBox.style.paddingTop = '0';
           curBox.style.borderTop = 'none';
@@ -5616,6 +5608,18 @@
       }
     }
     renderPracticeHub();
+  }
+
+  function retryCurrentPracticePrompt() {
+    if (!pracState) return;
+    const isFull = Boolean(pracState.isFull);
+    const mode = pracState.mode || 'practice';
+    const promptId = isFull ? pracState.fullMeta?.id : pracState.prompt?.id;
+    if (!promptId) return;
+    if (pracState.timerId) clearInterval(pracState.timerId);
+    pracState = null;
+    if (isFull) startFullWritingTest(promptId, mode);
+    else startPracticePrompt(promptId, mode);
   }
 
   function requestExitPractice() {
@@ -5966,7 +5970,7 @@
           </div>`;
       } else {
         bodyHtml = `
-          <div style="display:grid;grid-template-columns:${h.prompt ? '44% minmax(0,1fr)' : 'minmax(0,1fr)'};gap:10px;width:100%;height:100%;align-items:stretch;">
+          <div style="display:grid;grid-template-columns:${h.prompt ? '46% minmax(0,1fr)' : 'minmax(0,1fr)'};gap:10px;width:100%;height:100%;align-items:stretch;">
             ${h.prompt ? `
               <aside class="ws-ins-left" style="padding:18px 20px;border-radius:14px;border:1px solid var(--border);background:var(--surface);overflow-y:auto;height:100%;">
                 <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;padding-bottom:7px;border-bottom:1px dashed var(--border);font-size:12px;color:var(--ink-2);">
@@ -6367,6 +6371,7 @@
     startPracResize,
     updatePracWC,
     submitPracticeEssay,
+    retryCurrentPracticePrompt,
     requestExitPractice,
     closeAcModal,
     confirmAcModal,
