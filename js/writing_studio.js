@@ -5789,12 +5789,12 @@
     const promptBlockHtml = t1Obj
       ? `
         <aside class="rev-left">
-          <div class="rev-lbl">Đề bài · ${esc(t1Obj.source || h.type || 'Task 1')}</div>
+          <div class="rev-lbl">Part 1 · ${esc(t1Obj.source || h.type || 'Academic Task 1')}</div>
           <p class="rev-prompt">${esc(t1Obj.prompt || h.prompt || '')}</p>
-          <div class="rev-visual">${renderTask1VisualHtml(t1Obj, true)}</div>
+          <div class="rev-visual">${renderTask1VisualHtml(t1Obj, false)}</div>
         </aside>`
       : (!h.isFull && h.prompt
-        ? `<aside class="rev-left"><div class="rev-lbl">Đề bài · ${esc(h.type || 'Writing')}</div><p class="rev-prompt">${esc(h.prompt)}</p></aside>`
+        ? `<aside class="rev-left"><div class="rev-lbl">Part 2 · ${esc(h.type || 'Academic Task 2')}</div><p class="rev-prompt">${esc(h.prompt)}</p></aside>`
         : '');
 
     const payloadJson = JSON.stringify({
@@ -5828,13 +5828,13 @@
     .rev-pill.warm{background:#FBF3E4;color:#9A6218;}
     .rev-title{font-size:15.5px;font-weight:800;color:var(--ink);}
     .rev-meta{font-size:12.5px;color:var(--ink2);}
-    .rev-grid{display:grid;grid-template-columns:${promptBlockHtml ? 'minmax(320px,36%) minmax(0,1fr)' : 'minmax(0,1fr)'};gap:18px;max-width:1600px;margin:0 auto;padding:18px 24px 40px;align-items:start;}
-    @media(max-width:980px){.rev-grid{grid-template-columns:1fr;padding:14px;}}
-    .rev-left{position:sticky;top:70px;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px 20px;max-height:calc(100vh - 90px);overflow-y:auto;}
+    .rev-grid{display:grid;grid-template-columns:${promptBlockHtml ? '46% minmax(0,1fr)' : 'minmax(0,1fr)'};gap:12px;width:100%;padding:12px 14px 32px;align-items:start;}
+    @media(max-width:980px){.rev-grid{grid-template-columns:1fr;padding:12px;}}
+    .rev-left{position:sticky;top:64px;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px 20px;max-height:calc(100vh - 78px);overflow-y:auto;}
     @media(max-width:980px){.rev-left{position:static;max-height:none;}}
     .rev-lbl{font-size:11.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--acc);margin-bottom:8px;}
-    .rev-prompt{margin:0 0 14px;font-size:14.5px;line-height:1.68;color:var(--ink);font-weight:600;}
-    .rev-visual img{max-width:100%;height:auto;border-radius:10px;border:1px solid var(--border);display:block;margin:0 auto;}
+    .rev-prompt{margin:0 0 14px;font-size:15px;line-height:1.68;color:var(--ink);font-weight:700;padding:12px 14px;border-radius:10px;border:1px solid var(--border);background:#FFFDF8;}
+    .rev-visual img{width:100%;max-width:100%;height:auto;border-radius:10px;border:1px solid var(--border);display:block;margin:0 auto;}
     .rev-right{min-width:0;display:flex;flex-direction:column;gap:16px;}
     .rev-plain{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px 24px;font-family:Georgia,serif;font-size:16px;line-height:1.9;white-space:pre-wrap;text-align:justify;}
     .rev-btn{padding:7px 14px;border-radius:9px;border:1px solid var(--border);background:var(--surface);color:var(--ink);font-size:12.5px;font-weight:600;cursor:pointer;}
@@ -5927,7 +5927,7 @@
         </div>`;
     } else {
       const t1Obj = (h.isTask1 || /^Task 1/i.test(String(h.type || '')))
-        ? (DATA_T1().TASK1_PROMPTS || []).find((x) => x.id === h.promptId)
+        ? ((DATA_T1().TASK1_PROMPTS || []).find((x) => x.id === h.promptId) || findCustomPromptById(h.promptId))
         : null;
       const reportRendered = h.report && hasRender
         ? window.IeltsGrader.renderExaminerReportHtml(h.report, { title: h.isTask1 ? 'Kết quả chấm IELTS Writing Task 1' : 'Kết quả chấm IELTS Writing Task 2' })
@@ -5942,26 +5942,42 @@
 
       if (t1Obj) {
         bodyHtml = `
-          <div style="display:grid;grid-template-columns:minmax(320px,36%) minmax(0,1fr);gap:16px;max-width:1620px;margin:0 auto;align-items:start;">
-            <aside style="position:sticky;top:0;padding:16px 18px;border-radius:14px;border:1px solid var(--border);background:var(--surface);max-height:calc(100vh - 96px);overflow-y:auto;">
-              <div style="font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:0.05em;color:var(--accent);margin-bottom:6px;">Đề bài · ${esc(t1Obj.source || h.type || 'Task 1')}</div>
-              <div style="font-size:13.8px;color:var(--ink);font-weight:600;line-height:1.62;margin-bottom:12px;">${esc(t1Obj.prompt || '')}</div>
-              <div>${renderTask1VisualHtml(t1Obj, true)}</div>
+          <div style="display:grid;grid-template-columns:46% minmax(0,1fr);gap:10px;width:100%;height:100%;align-items:stretch;">
+            <aside class="ws-ins-left" style="padding:18px 20px;border-radius:14px;border:1px solid var(--border);background:var(--surface);overflow-y:auto;height:100%;">
+              <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;padding-bottom:7px;border-bottom:1px dashed var(--border);font-size:12px;color:var(--ink-2);">
+                <strong style="padding:2px 8px;border-radius:6px;background:rgba(47,107,74,0.11);color:var(--accent);font-size:11.5px;">Part 1</strong>
+                <span>${esc(t1Obj.source || h.type || 'Academic Task 1')}</span>
+              </div>
+              <p class="ws-ins-lead" style="margin-bottom:8px;">Summarise the visual information below:</p>
+              <div class="ws-ins-prompt-text" style="margin-bottom:12px;">${esc(t1Obj.prompt || h.prompt || '')}</div>
+              ${(t1Obj.imageUrl || t1Obj.chartData) ? `
+                <div class="wt1-room-chart-card">
+                  <div class="wt1-room-chart-head">
+                    <strong>${t1Obj.source ? `${esc(t1Obj.source)} · ` : ''}${esc(t1Obj.type || 'Task 1')} · ${esc(t1Obj.title || '')}</strong>
+                    <button type="button" class="ws-ins-plan-btn" onclick="WritingStudio.openTask1ChartZoom('${esc(t1Obj.id)}')">🔍 Phóng to biểu đồ</button>
+                  </div>
+                  ${renderTask1VisualHtml(t1Obj, false)}
+                </div>
+              ` : ''}
             </aside>
-            <section style="min-width:0;display:flex;flex-direction:column;gap:14px;">
+            <section style="min-width:0;overflow-y:auto;height:100%;padding-right:2px;display:flex;flex-direction:column;gap:12px;">
               ${reportRendered || fallbackPlainEssay}
             </section>
           </div>`;
       } else {
         bodyHtml = `
-          <div style="display:grid;grid-template-columns:${h.prompt ? 'minmax(290px,33%) minmax(0,1fr)' : 'minmax(0,1fr)'};gap:16px;max-width:1620px;margin:0 auto;align-items:start;">
+          <div style="display:grid;grid-template-columns:${h.prompt ? '44% minmax(0,1fr)' : 'minmax(0,1fr)'};gap:10px;width:100%;height:100%;align-items:stretch;">
             ${h.prompt ? `
-              <aside style="position:sticky;top:0;padding:16px 18px;border-radius:14px;border:1px solid var(--border);background:var(--surface);max-height:calc(100vh - 96px);overflow-y:auto;">
-                <div style="font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:0.05em;color:var(--accent);margin-bottom:8px;">Đề bài · ${esc(h.type || 'Task 2')}</div>
-                <div style="font-size:14.2px;font-weight:600;line-height:1.68;color:var(--ink);">${esc(h.prompt)}</div>
+              <aside class="ws-ins-left" style="padding:18px 20px;border-radius:14px;border:1px solid var(--border);background:var(--surface);overflow-y:auto;height:100%;">
+                <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;padding-bottom:7px;border-bottom:1px dashed var(--border);font-size:12px;color:var(--ink-2);">
+                  <strong style="padding:2px 8px;border-radius:6px;background:rgba(47,107,74,0.11);color:var(--accent);font-size:11.5px;">Part 2</strong>
+                  <span>${esc(h.type || 'Academic Task 2')}</span>
+                </div>
+                <p class="ws-ins-lead" style="margin-bottom:8px;">Write about the following topic:</p>
+                <div class="ws-ins-prompt-text">${esc(h.prompt)}</div>
               </aside>
             ` : ''}
-            <section style="min-width:0;display:flex;flex-direction:column;gap:14px;">
+            <section style="min-width:0;overflow-y:auto;height:100%;padding-right:2px;display:flex;flex-direction:column;gap:12px;">
               ${reportRendered || fallbackPlainEssay}
             </section>
           </div>`;
@@ -5976,21 +5992,20 @@
     overlay.id = 'ws-hist-review-modal';
     overlay.style.cssText = 'position:fixed;inset:0;z-index:10050;background:var(--bg, #F8F6F1);display:flex;flex-direction:column;overflow:hidden;';
     overlay.innerHTML = `
-      <header style="padding:10px 18px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;flex-shrink:0;">
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0;flex:1;">
-          <button type="button" class="btn" style="padding:6px 11px;font-size:12.5px;flex-shrink:0;" onclick="WritingStudio.closeHistoryReview()">← Quay lại</button>
-          <span class="ws-pill warm">${esc(h.type || 'Writing')}</span>
-          <span class="ws-pill ok tabular">${h.band ? `Band ${Number(h.band).toFixed(1)}` : `${h.wordCount || 0}w`}</span>
-          <strong style="font-size:14.5px;font-weight:800;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:440px;" title="${esc(h.prompt || '')}">${esc(h.prompt || 'Bài viết IELTS Writing')}</strong>
-          <span style="font-size:12px;color:var(--ink-3);">${modeLbl} · ${h.wordCount || 0} từ${dt ? ` · ${dt}` : ''}</span>
-          ${critHtml}
+      <header style="padding:8px 14px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:nowrap;flex-shrink:0;">
+        <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;overflow:hidden;">
+          <button type="button" class="btn" style="padding:5px 11px;font-size:12.5px;flex-shrink:0;" onclick="WritingStudio.closeHistoryReview()">← Quay lại</button>
+          <span class="ws-pill warm" style="flex-shrink:0;">${esc(h.type || 'Writing')}</span>
+          <span class="ws-pill ok tabular" style="flex-shrink:0;">${h.band ? `Band ${Number(h.band).toFixed(1)}` : `${h.wordCount || 0}w`}</span>
+          <strong style="font-size:14px;font-weight:800;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${esc(h.prompt || '')}">${esc(h.prompt || 'Bài viết IELTS Writing')}</strong>
+          <span style="font-size:12px;color:var(--ink-3);white-space:nowrap;flex-shrink:0;">${modeLbl} · ${h.wordCount || 0} từ${dt ? ` · ${dt}` : ''}</span>
         </div>
-        <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
-          <button type="button" class="btn" style="padding:6px 12px;font-size:12.5px;" onclick="WritingStudio.openHistoryReviewInNewTab(${Number(idx) || 0})" title="Mở toàn màn hình ở một tab trình duyệt mới">↗ Mở tab mới</button>
-          <button type="button" class="btn btn-primary" style="padding:6px 13px;font-size:12.5px;" onclick="${retryCall}">Viết lại đề này →</button>
+        <div style="display:flex;align-items:center;gap:7px;flex-shrink:0;">
+          <button type="button" class="btn" style="padding:5px 11px;font-size:12.5px;" onclick="WritingStudio.openHistoryReviewInNewTab(${Number(idx) || 0})" title="Mở toàn màn hình ở một tab trình duyệt mới">↗ Mở tab mới</button>
+          <button type="button" class="btn btn-primary" style="padding:5px 13px;font-size:12.5px;" onclick="${retryCall}">Viết lại đề này →</button>
         </div>
       </header>
-      <div style="padding:14px 18px 28px;overflow-y:auto;flex:1;">${bodyHtml}</div>`;
+      <div style="padding:8px 10px 10px;overflow:${h.isFull ? 'auto' : 'hidden'};flex:1;min-height:0;">${bodyHtml}</div>`;
     document.body.appendChild(overlay);
   }
 
