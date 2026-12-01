@@ -1119,13 +1119,16 @@
     const nextS1 = st.items.find((x) => !x.isGood && x.stage === 1 && matchesCatFilter(x, activeFilter) && !st.repaired[x.id])
       || st.items.find((x) => !x.isGood && x.stage === 1 && matchesCatFilter(x, activeFilter));
 
+    const activeCaps = v2 ? (Array.isArray(v2.capsApplied) ? v2.capsApplied : []) : (Array.isArray(rep.capsApplied) ? rep.capsApplied : []);
+    const activeBlocker = v2 ? (v2.nextBandBlockerVi || v2.overallCommentVi || '') : (rep.nextBandBlockerVi || rep.overallCommentVi || '');
+
     return `
       <div class="ig-head">
         <div class="ig-head-main">
           <h3 class="ig-title">${esc(opts.title || (rep.skill === 'speaking' ? 'Báo cáo chấm IELTS Speaking' : 'Báo cáo chấm IELTS Writing'))}</h3>
           <div class="ig-meta">${esc(meta)}</div>
-          ${rep.nextBandBlockerVi ? `<div class="ig-blocker"><strong>Điểm nghẽn #1:</strong> ${esc(rep.nextBandBlockerVi)}</div>` : (rep.overallCommentVi ? `<div class="ig-blocker">${esc(rep.overallCommentVi)}</div>` : '')}
-          ${rep.capsApplied?.length ? `<div class="ig-caps">${rep.capsApplied.map((c) => `<div>• ${esc(c)}</div>`).join('')}</div>` : ''}
+          ${activeBlocker ? `<div class="ig-blocker">${(v2 ? v2.nextBandBlockerVi : rep.nextBandBlockerVi) ? '<strong>Điểm nghẽn #1:</strong> ' : ''}${esc(activeBlocker)}</div>` : ''}
+          ${activeCaps.length ? `<div class="ig-caps">${activeCaps.map((c) => `<div>• ${esc(c)}</div>`).join('')}</div>` : ''}
         </div>
         <div class="ig-score-block">
           <div class="ig-band-row">

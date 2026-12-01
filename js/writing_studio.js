@@ -4567,7 +4567,7 @@
       drawerTab: 'plan',
       optionsOpen: false,
       planningOpen: false,
-      splitRatio: 46,
+      splitRatio: isTask1 ? 46 : 32,
       promptHighlights: { 1: null, 2: null }
     };
     const saved = loadSavedPracDraft(p.id);
@@ -5136,7 +5136,7 @@
           </div>
         ` : ''}
 
-        <div class="ins-split-body" id="ws-ins-split" style="${isPractice ? 'padding:8px 10px 10px;gap:8px;' : ''}">${splitBodyHtml}</div>
+        <div class="ins-split-body" id="ws-ins-split" style="${isPractice ? 'padding:6px;gap:0;' : ''}">${splitBodyHtml}</div>
 
         ${isExam ? `
           <footer class="ins-footer">
@@ -5832,9 +5832,9 @@
     .rev-pill.warm{background:#FBF3E4;color:#9A6218;}
     .rev-title{font-size:15.5px;font-weight:800;color:var(--ink);}
     .rev-meta{font-size:12.5px;color:var(--ink2);}
-    .rev-grid{display:grid;grid-template-columns:${promptBlockHtml ? '46% minmax(0,1fr)' : 'minmax(0,1fr)'};gap:12px;width:100%;padding:12px 14px 32px;align-items:start;}
-    @media(max-width:980px){.rev-grid{grid-template-columns:1fr;padding:12px;}}
-    .rev-left{position:sticky;top:64px;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px 20px;max-height:calc(100vh - 78px);overflow-y:auto;}
+    .rev-grid{display:grid;grid-template-columns:${t1Obj ? '46% minmax(0,1fr)' : (promptBlockHtml ? '32% minmax(0,1fr)' : 'minmax(0,1fr)')};gap:6px;width:100%;padding:6px 6px 24px;align-items:start;}
+    @media(max-width:980px){.rev-grid{grid-template-columns:1fr;padding:6px;}}
+    .rev-left{position:sticky;top:60px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 18px;max-height:calc(100vh - 70px);overflow-y:auto;}
     @media(max-width:980px){.rev-left{position:static;max-height:none;}}
     .rev-lbl{font-size:11.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--acc);margin-bottom:8px;}
     .rev-prompt{margin:0 0 14px;font-size:15px;line-height:1.68;color:var(--ink);font-weight:700;padding:12px 14px;border-radius:10px;border:1px solid var(--border);background:#FFFDF8;}
@@ -5859,8 +5859,8 @@
     ${promptBlockHtml}
     <section class="rev-right" id="rev-mount"></section>
   </main>
-  <script src="js/ielts_coach_ui.js?v=20261201v54"><\/script>
-  <script src="js/ielts_grader.js?v=20261201v53"><\/script>
+  <script src="js/ielts_coach_ui.js?v=20261201v66"><\/script>
+  <script src="js/ielts_grader.js?v=20261201v64"><\/script>
   <script>
     (function(){
       var data = ${payloadJson};
@@ -5946,8 +5946,8 @@
 
       if (t1Obj) {
         bodyHtml = `
-          <div style="display:grid;grid-template-columns:46% minmax(0,1fr);gap:10px;width:100%;height:100%;align-items:stretch;">
-            <aside class="ws-ins-left" style="padding:18px 20px;border-radius:14px;border:1px solid var(--border);background:var(--surface);overflow-y:auto;height:100%;">
+          <div style="display:grid;grid-template-columns:46% minmax(0,1fr);gap:6px;width:100%;height:100%;align-items:stretch;">
+            <aside class="ws-ins-left" style="padding:16px 18px;border-radius:12px;border:1px solid var(--border);background:var(--surface);overflow-y:auto;height:100%;">
               <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;padding-bottom:7px;border-bottom:1px dashed var(--border);font-size:12px;color:var(--ink-2);">
                 <strong style="padding:2px 8px;border-radius:6px;background:rgba(47,107,74,0.11);color:var(--accent);font-size:11.5px;">Part 1</strong>
                 <span>${esc(t1Obj.source || h.type || 'Academic Task 1')}</span>
@@ -5964,15 +5964,15 @@
                 </div>
               ` : ''}
             </aside>
-            <section style="min-width:0;overflow-y:auto;height:100%;padding-right:2px;display:flex;flex-direction:column;gap:12px;">
+            <section style="min-width:0;overflow-y:auto;height:100%;display:flex;flex-direction:column;">
               ${reportRendered || fallbackPlainEssay}
             </section>
           </div>`;
       } else {
         bodyHtml = `
-          <div style="display:grid;grid-template-columns:${h.prompt ? '46% minmax(0,1fr)' : 'minmax(0,1fr)'};gap:10px;width:100%;height:100%;align-items:stretch;">
+          <div style="display:grid;grid-template-columns:${h.prompt ? '32% minmax(0,1fr)' : 'minmax(0,1fr)'};gap:6px;width:100%;height:100%;align-items:stretch;">
             ${h.prompt ? `
-              <aside class="ws-ins-left" style="padding:18px 20px;border-radius:14px;border:1px solid var(--border);background:var(--surface);overflow-y:auto;height:100%;">
+              <aside class="ws-ins-left" style="padding:16px 18px;border-radius:12px;border:1px solid var(--border);background:var(--surface);overflow-y:auto;height:100%;">
                 <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;padding-bottom:7px;border-bottom:1px dashed var(--border);font-size:12px;color:var(--ink-2);">
                   <strong style="padding:2px 8px;border-radius:6px;background:rgba(47,107,74,0.11);color:var(--accent);font-size:11.5px;">Part 2</strong>
                   <span>${esc(h.type || 'Academic Task 2')}</span>
@@ -5981,7 +5981,7 @@
                 <div class="ws-ins-prompt-text">${esc(h.prompt)}</div>
               </aside>
             ` : ''}
-            <section style="min-width:0;overflow-y:auto;height:100%;padding-right:2px;display:flex;flex-direction:column;gap:12px;">
+            <section style="min-width:0;overflow-y:auto;height:100%;display:flex;flex-direction:column;">
               ${reportRendered || fallbackPlainEssay}
             </section>
           </div>`;
@@ -6009,7 +6009,7 @@
           <button type="button" class="btn btn-primary" style="padding:5px 13px;font-size:12.5px;" onclick="${retryCall}">Viết lại đề này →</button>
         </div>
       </header>
-      <div style="padding:8px 10px 10px;overflow:${h.isFull ? 'auto' : 'hidden'};flex:1;min-height:0;">${bodyHtml}</div>`;
+      <div style="padding:6px;overflow:${h.isFull ? 'auto' : 'hidden'};flex:1;min-height:0;">${bodyHtml}</div>`;
     document.body.appendChild(overlay);
   }
 

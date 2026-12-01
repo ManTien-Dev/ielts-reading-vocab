@@ -4785,13 +4785,41 @@ mark.ws-cd-hl {
   color: var(--prac-ink-2);
 }
 
+.ws-exam-room.ins-mode-practice .ins-split-body {
+  padding: 6px !important;
+  gap: 0 !important;
+}
+.ws-exam-room.ins-mode-practice .ins-resizer {
+  width: 6px !important;
+  min-width: 6px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+}
+.ws-exam-room.ins-mode-practice .ins-resizer-box {
+  width: 2.5px !important;
+  height: 32px !important;
+}
 .ws-exam-room.ins-mode-practice .ws-ins-left {
-  padding: 16px 20px 26px !important;
+  padding: 16px 18px 24px !important;
   color: var(--prac-ink);
 }
 .ws-exam-room.ins-mode-practice .ws-ins-right {
-  padding: 14px 18px 14px !important;
+  padding: 0 !important;
   background: transparent;
+}
+.ws-exam-room.ins-mode-practice .ws-ins-result-card {
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.ws-exam-room.ins-mode-practice .ws-ins-result-card .ig-report {
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
 }
 .ws-exam-room.ins-mode-practice .ws-ins-prompt-text {
   border-radius: 10px;
@@ -4821,18 +4849,25 @@ mark.ws-cd-hl {
 .ws-exam-room.ins-mode-practice .ws-ins-editor {
   flex: 1 1 auto;
   min-height: 360px;
-  border-radius: 10px;
-  border: 1.5px solid var(--prac-bd);
-  background: var(--prac-sheet);
+  border-radius: 0;
+  border: none;
+  background: transparent;
   color: var(--prac-ink);
-  padding: 18px 20px;
+  padding: 18px 22px;
   line-height: 1.74;
-  transition: border-color 150ms ease, box-shadow 150ms ease;
+  box-shadow: none;
+  transition: none;
 }
 .ws-exam-room.ins-mode-practice .ws-ins-editor:focus {
   outline: none;
-  border-color: var(--prac-accent);
-  box-shadow: 0 0 0 3px var(--prac-accent-soft);
+  border: none;
+  box-shadow: none;
+}
+.ws-exam-room.ins-mode-practice .ws-ins-wc-row {
+  margin-top: 0;
+  padding: 8px 18px;
+  border-top: 1px solid var(--prac-bd);
+  background: var(--prac-sheet-sub);
 }
 
 /* 5-Color Soothing Pastel Highlights for Practice Mode */
