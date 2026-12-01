@@ -1,6 +1,6 @@
 # Totoro IELTS Master — Live Multi-Chat Handoff Board (`AGENT_SYNC.md`)
 
-> **Last updated:** 2026-11-30 18:02 (+07) | **Current `origin/main` HEAD:** `4d3591e`
+> **Last updated:** 2026-12-01 08:25 (+07) | **Current `origin/main` HEAD:** `2d47f49`
 > Keep this file short & up to date (2–3 lines per push). Always check `git status -s` alongside this board.
 
 ---
@@ -12,7 +12,7 @@
 | **Track A** (Reading / Live / GAS) | `06a27512-53c3-4162-8a04-dae4f79889f7` | `8842dbe` (Live Reading draw/laser), `74b7a91` (Passage Copy) | `sync/google_apps_script.gs` (auto-sync 2 Google Sheet training data tabs for all students) | Do NOT revert `js/reading_practice.js` (already cleanly at `8842dbe`). |
 | **Track B** (Speaking 3D / Live Audio) | `be863234-3eed-4381-9e64-9577a43f4891` | `07477d4` (3D Pro Studio V3, VAD, DSP), `0e4e450` (Gemini Live WS) | None (clean) | Uses `/api/examiner-turn` & `/api/gemini-live-token` with `classId` routing. |
 | **Track C** (RBAC / History / Key Isolation) | `db6cdfbf-a44c-4cac-9061-e8431da8dc8b` | `ab599a5` (Per-class key isolation), `85ed9a4` (4-skill history), `b43543e` (AccessPolicy) | `AGENTS.md`, `AGENT_SYNC.md` (being pushed now) | Strict Class 1 vs Class 2 key isolation verified on both `ab599a5` & Track D's V2 code. |
-| **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `4d3591e` (Numbered Secret Rotation `*_KEY_1..9` & `*_CLASS2_1..9` + V5.1 Anchored V1→V2 Revision Verification) | None (clean) | Upgraded `grade-ielts.js` & `health.js` (`collectProviderKeys`) so Cloudflare Secrets work with BOTH comma-separated `*_KEYS` AND numbered secrets `*_KEY_1..9` / `*_CLASS2_1..9` (synced `dualJudgeEnabled` default OFF in `/api/health`); 17/17 strict isolation & V5.1 tests PASS. |
+| **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `2d47f49` (V5.2 OCR soft-wrap unwrapping, Band 5.5 Task 1 calibration, 5–8 error coverage & Task 1 sample/hint removal) | None (clean) | Fixed OCR single-`\n` mid-sentence chopping (`normalizeSoftLineWraps` client+server), calibrated May 2023 TA/CC/LR Band 5.5 boundaries, enforced 5–8 error + 2–4 upgrade coverage, hid Task 1 Band 8.0+ sample & prompt hints (`writing_studio.js`), and verified 18/18 unit tests + live Cambridge NYC Band 5.5 exact match. |
 
 ---
 
@@ -26,6 +26,8 @@
 ---
 
 ## 3. Handoff Log (Newest First — Keep Last ~15 Entries)
+
+- **2026-12-01 08:25 — Track D (`a046d3d7`):** Pushed `2d47f49` — **V5.2 OCR Soft-Wrap Fix, Band 5.5 Task 1 Calibration, Full 5–8 Error Coverage & Hide Task 1 Sample/Hints** (`functions/api/grade-ielts.js`, `js/{ielts_grader,ielts_coach_ui,writing_studio}.js`, `index.html?v=20261201v52` hunk-only). Added `normalizeSoftLineWraps` (prevents OCR `\n` mid-sentence verb splits & fake `14 đoạn`/`GRA ≤ 5.0`), refined May 2023 TA/CC/LR Band 5.5 calibration & 5–8 error + 2–4 upgrade coverage, removed Task 1 Band 8.0+ sample & prompt spoiler hints from UI (keeping backend `curriculumContext` for data audit), and verified **18/18 unit tests** + live Cambridge NYC Band 5.5 (`5.5` exact match, 6 real errors, 2 upgrades).
 
 - **2026-11-30 18:02 — Track D (`a046d3d7`):** Pushed `4d3591e` — **Numbered Cloudflare Secret Rotation (`*_KEY_1..9` & `*_CLASS2_1..9`)** (`functions/api/grade-ielts.js`, `functions/api/health.js`). Added `collectProviderKeys()` supporting individual numbered secrets alongside `*_KEY` and comma-separated `*_KEYS` with zero cross-class leakage, and synced `/api/health` `dualJudgeEnabled` default OFF (`'0'`); 17/17 unit tests PASS.
 - **2026-11-30 16:45 — Track D (`a046d3d7`):** Pushed `83ade40` — **V5.1 Anchored 1-Shot V1→V2 Revision Verification & Anti-Regression Monotonic Floor** (`functions/api/grade-ielts.js`, `js/ielts_grader.js`, `js/ielts_coach_ui.js`, `index.html?v=20261130v51`). Prevents moving-goalposts nitpicks and random `-0.5` regrade drift by anchoring V2 scoring to V1 criteria + verifying each targeted V1 fix (`revisionAudit[]`) in 1 clean round (floor disabled automatically if `newSevereErrorsIntroduced` or >15% text cut); 17/17 unit tests PASS.
