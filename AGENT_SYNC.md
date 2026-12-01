@@ -1,6 +1,6 @@
 # Totoro IELTS Master — Live Multi-Chat Handoff Board (`AGENT_SYNC.md`)
 
-> **Last updated:** 2026-12-01 08:57 (+07) | **Current `origin/main` HEAD:** `abc10e1`
+> **Last updated:** 2026-12-01 09:03 (+07) | **Current `origin/main` HEAD:** `df126e2`
 > Keep this file short & up to date (2–3 lines per push). Always check `git status -s` alongside this board.
 
 ---
@@ -20,12 +20,14 @@
 
 - **Class 1 (`lop_thay_man`):** `GROQ_API_KEY`, `GROQ_API_KEYS`, or `GROQ_API_KEY_1..9` · `GEMINI_API_KEY`, `GEMINI_API_KEYS`, or `GEMINI_API_KEY_1..9`
 - **Class 2 (`lop_gv2`):** `GROQ_API_KEY_CLASS2`, `GROQ_API_KEYS_CLASS2`, or `GROQ_API_KEY_CLASS2_1..9` · `GEMINI_API_KEY_CLASS2`, `GEMINI_API_KEYS_CLASS2`, or `GEMINI_API_KEY_CLASS2_1..9` · optional `STRICT_CLASS2_KEYS=1`
-- **Grading V2 flags (Track D):** `ENABLE_DUAL_JUDGE` (default OFF `'0'` in V2.5+; opt-in `'1'`; always off for `mode='body'`) · optional future Speaking adapters: `AZURE_SPEECH_KEY` / `AZURE_SPEECH_KEY_CLASS2`, `HF_TOKEN` / `HF_TOKEN_CLASS2`
+- **Grading V2 flags (Track D):** `ENABLE_DUAL_JUDGE` (default OFF `'0'` in V2.5+; opt-in `'1'`; always off for `mode='body'`) · optional `GEMINI_API_BASE` + `GEMINI_RELAY_TOKEN` (Singapore `sin1` Vercel relay in `infra/gemini-relay-vercel/` to bypass Cloudflare HKG geo-block) · optional future Speaking adapters: `AZURE_SPEECH_KEY` / `AZURE_SPEECH_KEY_CLASS2`, `HF_TOKEN` / `HF_TOKEN_CLASS2`
 - **Live Health Check:** `https://totoro-ieltsmaster.pages.dev/api/health`
 
 ---
 
 ## 3. Handoff Log (Newest First — Keep Last ~15 Entries)
+
+- **2026-12-01 09:03 — Track D (`a046d3d7`):** Pushed `df126e2` — **Singapore (`sin1`) Vercel Gemini Relay** (`infra/gemini-relay-vercel/{api/relay.js,vercel.json,package.json}`, `functions/api/{grade-ielts,health}.js`). Zero-key-stored Singapore relay (`maxDuration: 60`, strict `/v1beta/models/*` allowlist, optional `RELAY_TOKEN` <-> `GEMINI_RELAY_TOKEN` lock) to bypass Cloudflare Pages HKG geo-block for all Class 1 & Class 2 Gemini keys; `/api/health` now exposes `geminiRelayConfigured`. Track B can reuse `GEMINI_API_BASE` + `GEMINI_RELAY_TOKEN` too if needed.
 
 - **2026-12-01 08:57 — Track D (`a046d3d7`):** Pushed `bfd4978` + `abc10e1` — **V5.3/V5.4 Gemini HKG Geo-Block Diagnosis, Per-Model 429 Cascade, `GEMINI_API_BASE` Relay Hook, Qwen3.8 Fallback & Explicit-Overview Guard** (`functions/api/grade-ielts.js`, `js/ielts_grader.js`, `index.html?v=20261201v53` hunk-only). Found live Cloudflare Pages POP in Hong Kong (`HKG`) getting `HTTP 400 User location is not supported` from Google Gemini API (forcing fallback to biased `openai/gpt-oss-120b`); promoted `qwen/qwen3.8-27b` (`reasoning_effort:'none'`, `max_tokens:2400`) as primary Groq fallback, de-overfit May 2023 prompt across Bands 4.0–9.0, added explicit-Overview cap guard + `fallbackReason` diagnostics + optional `GEMINI_API_BASE` env var for Singapore/US Gemini relay; 18/18 unit tests PASS.
 
