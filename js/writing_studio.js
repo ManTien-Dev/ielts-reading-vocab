@@ -4730,7 +4730,25 @@
       ? (isExam ? `Test taker · Full Academic Writing (Part ${activePart})` : `Writing Studio · Full Test 60p (Part ${activePart})`)
       : (isExam ? `Test taker · Academic Writing Task ${activePart}` : `Writing Studio · Luyện tập Task ${activePart}`);
 
+    const practicePartMetaHtml = isPractice
+      ? `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;padding-bottom:7px;border-bottom:1px dashed var(--border);">
+          <span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-2);">
+            <strong style="padding:2px 8px;border-radius:6px;background:rgba(47,107,74,0.11);color:var(--accent);font-size:11.5px;letter-spacing:0.02em;">Part ${activePart}</strong>
+            <span>${isTask1 ? 'Spend ~20 mins · Write at least 150 words' : 'Spend ~40 mins · Write at least 250 words'}</span>
+          </span>
+          ${isFull ? `
+            <div style="display:inline-flex;gap:4px;">
+              <button type="button" class="btn" style="padding:3px 9px;font-size:11.5px;${activePart === 1 ? 'background:var(--accent);color:#fff;border-color:var(--accent);' : ''}" onclick="WritingStudio.switchFullPart(1)">Part 1 · <span id="ws-prac-footer-wc-1">${p1Wc}/150w</span></button>
+              <button type="button" class="btn" style="padding:3px 9px;font-size:11.5px;${activePart === 2 ? 'background:var(--accent);color:#fff;border-color:var(--accent);' : ''}" onclick="WritingStudio.switchFullPart(2)">Part 2 · <span id="ws-prac-footer-wc-2">${p2Wc}/250w</span></button>
+            </div>
+          ` : ''}
+        </div>
+      `
+      : '';
+
     const leftInnerHtml = `
+      ${practicePartMetaHtml}
       <div class="ws-ins-lead-row">
         <p class="ws-ins-lead">${isTask1 ? 'Summarise the visual information below:' : 'Write about the following topic:'}</p>
         <button type="button" class="${isPractice ? 'prac-eyebrow-clear' : 'ws-hl-clear-btn'}" id="ws-hl-clear-btn" style="display:${hasHighlights ? 'inline-flex' : 'none'};" onclick="WritingStudio.clearPromptHighlights()" title="Xoá toàn bộ vùng highlight trên đề">${isPractice ? `Xóa ${hlMatches} màu` : 'Xoá highlight'}</button>
@@ -4807,22 +4825,27 @@
           <div class="ins-hdr-right">
             ${isPractice ? practiceTimerHtml : ''}
             ${headerAcChipHtml}
-            ${isTeacherBypass() && !pracState.submitted ? `<button type="button" class="ins-hdr-pill" id="ws-btn-teacher-model" onclick="WritingStudio.submitPracticeEssay(true)" title="Quyền Giáo viên: Xem ngay gợi ý bài mẫu">Xem bài mẫu</button>` : ''}
+            ${isTeacherBypass() && !pracState.submitted ? `<button type="button" class="ins-hdr-pill" id="ws-btn-teacher-model" onclick="WritingStudio.submitPracticeEssay(true)" title="Quyền Giáo viên: Chấm nhanh">Chấm nhanh</button>` : ''}
             ${isPractice ? practiceOptionsHtml : examOptionsHtml}
+            ${isPractice ? `<button type="button" class="ins-submit-check-btn is-totoro-submit prac-submit-pill" id="ws-prac-submit" style="padding:6px 14px;font-size:12.5px;min-height:32px;" onclick="${pracState.submitted ? 'WritingStudio.closePracticeRoom()' : 'WritingStudio.submitPracticeEssay(false)'}" title="${pracState.submitted ? 'Quay về kho đề' : 'Nộp bài &amp; Chấm điểm'}" aria-label="Submit">${pracState.submitted ? '← Về kho đề' : (isFull ? 'Nộp 2 Part →' : 'Nộp bài →')}</button>` : ''}
           </div>
         </header>
 
-        <div class="ins-part-banner">
-          <strong>Part ${activePart}</strong>
-          <span>${isTask1 ? 'You should spend about 20 minutes on this task. Write at least 150 words.' : 'You should spend about 40 minutes on this task. Write at least 250 words.'}</span>
-        </div>
+        ${isExam ? `
+          <div class="ins-part-banner">
+            <strong>Part ${activePart}</strong>
+            <span>${isTask1 ? 'You should spend about 20 minutes on this task. Write at least 150 words.' : 'You should spend about 40 minutes on this task. Write at least 250 words.'}</span>
+          </div>
+        ` : ''}
 
-        <div class="ins-split-body" id="ws-ins-split">${splitBodyHtml}</div>
+        <div class="ins-split-body" id="ws-ins-split" style="${isPractice ? 'padding:8px 10px 10px;gap:8px;' : ''}">${splitBodyHtml}</div>
 
-        <footer class="ins-footer">
-          <div class="ins-footer-parts">${footerPartsHtml}</div>
-          <button type="button" class="ins-submit-check-btn ${isExam ? '' : 'is-totoro-submit prac-submit-pill'}" id="ws-prac-submit" onclick="${pracState.submitted ? 'WritingStudio.closePracticeRoom()' : 'WritingStudio.submitPracticeEssay(false)'}" title="${pracState.submitted ? 'Quay về kho đề' : 'Nộp bài / Submit'}" aria-label="Submit">${pracState.submitted ? (isExam ? '←' : '← Về kho đề') : (isExam ? '✓' : (isFull ? 'Nộp cả 2 Part →' : 'Nộp bài →'))}</button>
-        </footer>
+        ${isExam ? `
+          <footer class="ins-footer">
+            <div class="ins-footer-parts">${footerPartsHtml}</div>
+            <button type="button" class="ins-submit-check-btn" id="ws-prac-submit" onclick="${pracState.submitted ? 'WritingStudio.closePracticeRoom()' : 'WritingStudio.submitPracticeEssay(false)'}" title="${pracState.submitted ? 'Quay về kho đề' : 'Nộp bài / Submit'}" aria-label="Submit">${pracState.submitted ? '←' : '✓'}</button>
+          </footer>
+        ` : ''}
 
         ${hlFloatBarHtml}
       </div>
