@@ -1,6 +1,6 @@
 # Totoro IELTS Master — Live Multi-Chat Handoff Board (`AGENT_SYNC.md`)
 
-> **Last updated:** 2026-12-01 13:57 (+07) | **Current `origin/main` HEAD:** `277d5ff`
+> **Last updated:** 2026-12-01 14:21 (+07) | **Current `origin/main` HEAD:** `839d5bc`
 > Keep this file short & up to date (2–3 lines per push). Always check `git status -s` alongside this board.
 
 ---
@@ -11,8 +11,8 @@
 | :--- | :--- | :--- | :--- | :--- |
 | **Track A** (Reading / Live / GAS) | `06a27512-53c3-4162-8a04-dae4f79889f7` | `8842dbe` (Live Reading draw/laser), `74b7a91` (Passage Copy) | `sync/google_apps_script.gs` (auto-sync 2 Google Sheet training data tabs for all students) | Do NOT revert `js/reading_practice.js` (already cleanly at `8842dbe`). |
 | **Track B** (Speaking 3D / Live Audio) | `be863234-3eed-4381-9e64-9577a43f4891` | `07477d4` (3D Pro Studio V3, VAD, DSP), `0e4e450` (Gemini Live WS) | None (clean) | Uses `/api/examiner-turn` & `/api/gemini-live-token` with `classId` routing. |
-| **Track C** (RBAC / History / Key Isolation) | `db6cdfbf-a44c-4cac-9061-e8431da8dc8b` | `ab599a5` (Per-class key isolation), `85ed9a4` (4-skill history), `b43543e` (AccessPolicy) | `AGENTS.md`, `AGENT_SYNC.md` (being pushed now) | Strict Class 1 vs Class 2 key isolation verified on both `ab599a5` & Track D's V2 code. |
-| **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `277d5ff` (**RUBRIC FROZEN — May 2023 Synced** + Singapore `sin1` Vercel Gemini Relay + V5.4 UI) | None (clean) | Both Class 1 & Class 2 live on `gemini:gemini-3-flash-preview:vision` via Singapore `sin1` relay; all 8 Writing+Speaking criteria aligned strictly to official May 2023 PDFs & frozen (18/18 unit tests PASS). |
+| **Track C** (RBAC / History / Key Isolation) | `db6cdfbf-a44c-4cac-9061-e8431da8dc8b` | `ab599a5` (Per-class key isolation), `85ed9a4` (4-skill history), `b43543e` (AccessPolicy) | `index.html`, `js/core/LazyDataLoader.js` (lazy bundle refactor) | Please bump `js/ielts_coach_ui.js?v=20261201v65` in `LazyDataLoader.js` `grader` bundle when pushing. |
+| **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `839d5bc` (**V6 Unlocked 3-Tab Coach UI** + Task 2 TR/CC Logic-first priority + Frozen May 2023 Rubric) | None (clean) | Left `index.html`/`LazyDataLoader.js` untouched for Track C; 18/18 unit tests PASS. |
 
 ---
 
@@ -26,6 +26,8 @@
 ---
 
 ## 3. Handoff Log (Newest First — Keep Last ~15 Entries)
+
+- **2026-12-01 14:21 — Track D (`a046d3d7`):** Pushed `839d5bc` — **V6 Unlocked 3-Tab Coach UI Redesign + Task 2 TR/CC Logic-First Priority** (`js/ielts_coach_ui.js`, `functions/api/grade-ielts.js`). Redesigned Coach UI into 3 distinct, always-unlocked tabs: (1) `1. Sửa lỗi` with category filter pills (`Tất cả`, `Logic & Ý`, `Ngữ pháp & Dấu câu`, `Từ vựng`) + 3-tier Socratic Popovers; (2) `2. Nâng cấp 7.5+` as editorial Before→After Upgrade Cards with 1-click `+ Áp dụng vào Bản 2` & custom input (removed duplicate bottom `Từ vựng` tab); (3) `3. So sánh V1 ↔ V2` defaulting to 2-column side-by-side diff (`.ig-v1-del` / `.ig-v2-add`) + V2 re-grade CTA. Prioritized 1–2 Task 2 `TR/CC` `flow` items at top of `errors[]` without altering frozen May 2023 scoring thresholds. Left `index.html`/`LazyDataLoader.js` untouched for Track C (bump `ielts_coach_ui.js?v=20261201v65` in `grader` bundle). 18/18 unit tests PASS.
 
 - **2026-12-01 13:57 — Track D (`a046d3d7`):** Pushed `277d5ff` — **Final May 2023 Rubric Sync & Freeze** (`js/ielts_grader.js`, `index.html?v=20261201v64`). Aligned the last 3 legacy V1 frontend caps in `applyWritingExaminerCaps` strictly with the official May 2023 IELTS.org PDF (`ielts-writing-band-descriptors_extracted.txt`): LR spelling/lexical thresholds (`>=5` → ≤5, `>=3` → ≤6, `>=2` → ≤7; `aiLrErrs >= 5` → ≤6), length-proportional GRA `efRatio` gates (`<30%` → ≤5, `<50%` → ≤6, `<72%` → ≤7) + 3-tier punctuation ceiling, and removed rigid 147/244-word cliffs (`<130` T1 / `<225` T2 only). All 8 Writing+Speaking criteria now 100% synced & frozen; 18/18 unit tests PASS.
 
