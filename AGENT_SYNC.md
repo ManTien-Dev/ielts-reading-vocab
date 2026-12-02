@@ -12,7 +12,7 @@
 | **Track A** (Reading / Live / GAS) | `06a27512-53c3-4162-8a04-dae4f79889f7` | `8842dbe` (Live Reading draw/laser), `74b7a91` (Passage Copy) | `sync/google_apps_script.gs` (auto-sync 2 Google Sheet training data tabs for all students) | Do NOT revert `js/reading_practice.js` (already cleanly at `8842dbe`). |
 | **Track B** (Speaking 3D / Live Audio) | `be863234-3eed-4381-9e64-9577a43f4891` | `07477d4` (3D Pro Studio V3, VAD, DSP), `0e4e450` (Gemini Live WS) | None (clean) | Uses `/api/examiner-turn` & `/api/gemini-live-token` with `classId` routing. |
 | **Track C** (RBAC / History / Key Isolation / Home & Overviews) | `db6cdfbf-a44c-4cac-9061-e8431da8dc8b` | `1f508c3` + *(pending push)* (Uniform Reading Table surface + col proportions) | None (clean) | Updated `.ins-table-frame`/`.ins-q-table` (`css/overview_visual.css`) & `data-cols` (`js/reading_practice.js`). |
-| **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `5a4df60` (**V8.1 Full-Screen Inline 5-Pillar Coach UI + Top Prompt + Page Zoom**) | None (clean) | 18/18 unit tests PASS; left Track C's uncommitted `index.html` (`LazyDataLoader.js?v=20261201v81` bumped in working tree) untouched; May 2023 rubric stays frozen. |
+| **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `b9708a4` (**V10 Visual Intelligence Studio Coach UI**) | None (clean) | UI-only update (`js/ielts_coach_ui.js`, `js/core/LazyDataLoader.js?v=20261202v10`); 18/18 unit tests PASS; May 2023 grading math untouched. |
 
 ---
 
@@ -26,6 +26,8 @@
 ---
 
 ## 3. Handoff Log (Newest First — Keep Last ~15 Entries)
+
+- **2026-12-02 11:02 — Track D (`a046d3d7`):** Pushed `b9708a4` — **V10 Visual Intelligence Studio Coach UI (UI-only)** (`js/ielts_coach_ui.js`, `js/core/LazyDataLoader.js?v=20261202v10`). Upgraded Coach UI to Luminous Alabaster + Botanical Emerald (Light & Dark), 60fps continuous zoom (`55%..100%`, default `75%`, `100%` edge-to-edge via edge-drag / slider / `Ctrl+Wheel`), single merged Prompt & Task 1 Chart toggle (open by default on Task 1), enlarged SVG Band Arc + 4-Axis Radar + 3 telemetry meters, 3-tab rail with full 4-criterion matrix below Tab 1 essay (no numbers on green strengths), Notion × Grammarly floating popover anchored below sentence (`Gợi ý · Quy tắc/Mạch ý · Sample` + integrated composer + quiet click-anchored pocket dictionary + zero scroll jump), and clean Tab 3 compare (no chart toggle). 18/18 unit tests PASS; grading math untouched.
 
 - **2026-12-01 22:02 — Track D (`a046d3d7`):** Pushed `5a4df60` — **V8.1 Full-Screen Inline 5-Pillar Coach UI + Top Prompt + Page Zoom** (`functions/api/grade-ielts.js`, `js/ielts_coach_ui.js`, `js/writing_studio.js`, `js/core/LazyDataLoader.js?v=20261201v81`). Upgraded Writing Coach & History Review (Practice post-submit, History Preview Modal & New Tab Popout) to a full-screen centered Washi sheet (default `900px` / `17px` justified serif) with Page Zoom (`85% · 100% · 115% · 130% · Full`), collapsible Prompt strip on top (+ inline Task 1 chart toggle), unchanged inline Tab 1 Socratic repair (`Bài Fixed`), inline 5-pillar Tab 2 upgrades (`IDEA`/`DEV`/`CC`/`LR`/`GRA`) directly on `Bài Fixed` (`Bài Nâng cấp`), and Tab 3 full-width top Prompt + 2-column compare (`Bài cũ ↔ Bài Fixed` vs `Bài Nâng cấp`) with compact Band ribbons & LCS word-diff. 18/18 unit tests PASS. Note: bumped `LazyDataLoader.js?v=20261201v81` in `index.html` working tree without staging Track C's uncommitted `index.html` edits.
 
