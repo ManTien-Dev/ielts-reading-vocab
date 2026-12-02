@@ -33,7 +33,6 @@ const MAX_INLINE_AUDIO_B64 = 3_800_000;
 // Tier 1: Full Thinking + Vision + Native Audio Gemini models
 export const GEMINI_FULL_MODELS = [
   'gemini-3-flash-preview',
-  'gemini-3.5-flash',
 ];
 // Tier 3 (Emergency only after Tier 1 Gemini Full AND Tier 2 Groq fail)
 export const GEMINI_LITE_MODELS = [
@@ -1152,8 +1151,9 @@ async function callGeminiExaminer(systemPrompt, userMessage, apiKey, opts = {}) 
         }),
       };
       if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
-        const baseMs = isLite ? 12000 : (isSecondaryFull ? 14000 : 36000);
-        const remMs = opts.deadlineMs ? Math.max(5000, opts.deadlineMs - Date.now()) : baseMs;
+        const hasMedia = Boolean(opts.inlineImage?.data || opts.inlineAudio?.data);
+        const baseMs = isLite ? 20000 : (hasMedia ? 34000 : 24000);
+        const remMs = opts.deadlineMs ? Math.max(6000, opts.deadlineMs - Date.now()) : baseMs;
         fetchInit.signal = AbortSignal.timeout(Math.min(baseMs, remMs));
       }
       const res = await fetch(url, fetchInit);
@@ -1189,19 +1189,26 @@ async function callGeminiExaminer(systemPrompt, userMessage, apiKey, opts = {}) 
   throw lastErr || new Error('Gemini grading failed');
 }
 
+function compactGroqUserMsg(msg) {
+  const s = String(msg || '');
+  // Strip optional multi-example calibration anchor bank (~2.5k tokens) so Groq free-tier 6k-8k TPM models never reject with HTTP 413!
+  return s.replace(/===\s*OFFICIAL CAMBRIDGE CALIBRATION ANCHORS[\s\S]*?===\s*END CALIBRATION ANCHORS\s*===/i, '[Cambridge May 2023 Descriptors active — calibrate strictly to Band 5-9 descriptors.]').trim();
+}
+
 async function callGroqExaminer(systemPrompt, userMessage, apiKey, opts = {}) {
   let lastErr = null;
+  const groqUserMsg = compactGroqUserMsg(userMessage);
   for (const model of GROQ_MODELS_LIVE) {
     if (opts.deadlineMs && (opts.deadlineMs - Date.now()) < 4500) break;
     const isQwen = model.includes('qwen');
     const bodyObj = {
       model,
       temperature: 0.05,
-      max_tokens: 4096,
+      max_tokens: 2800,
       response_format: { type: 'json_object' },
       messages: [
         { role: 'system', content: systemPrompt },
-        { role: 'user', content: userMessage },
+        { role: 'user', content: groqUserMsg },
       ],
     };
     if (model.includes('gpt-oss')) {
@@ -1228,8 +1235,8 @@ async function callGroqExaminer(systemPrompt, userMessage, apiKey, opts = {}) {
       const err = new Error(`Groq ${model} HTTP ${res.status}: ${txt.slice(0, 180)}`);
       err.status = res.status;
       lastErr = err;
-      // On 429 request-too-large / OTPM model limit, cascade to next Groq model instead of aborting!
-      if (res.status === 429 && /Request too large|OTPM|TPM/i.test(txt)) {
+      // On 413/429 request-too-large / OTPM model limit, cascade to next Groq model instead of aborting!
+      if (res.status === 413 || (res.status === 429 && /Request too large|OTPM|TPM/i.test(txt))) {
         continue;
       }
       // On 429/401/403 (key-level quota/auth), bubble immediately so caller rotates to next key in SAME class pool!
@@ -1488,7 +1495,8 @@ export async function onRequestPost({ request, env }) {
       // Tier 1: Gemini Full Thinking + Vision + Native Audio (gemini-3-flash-preview -> gemini-3.5-flash)
       if (geminiKeys.length > 0) {
         try {
-          const res = await runGeminiModelKeyCascade(geminiKeys, systemPrompt, userMessage, { models: GEMINI_FULL_MODELS, inlineImage, inlineAudio, thinkingBudget, geminiApiBase, geminiRelayToken, deadlineMs: t0 + 38000 });
+          const t1Cap = (inlineImage?.data || inlineAudio?.data) ? 35000 : 25000;
+          const res = await runGeminiModelKeyCascade(geminiKeys, systemPrompt, userMessage, { models: GEMINI_FULL_MODELS, inlineImage, inlineAudio, thinkingBudget, geminiApiBase, geminiRelayToken, deadlineMs: t0 + t1Cap });
           const grade = finalizeGrade(res.raw, Boolean(inlineAudio?.data));
           return jsonResponse(
             {
