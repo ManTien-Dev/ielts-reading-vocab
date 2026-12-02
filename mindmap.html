@@ -2285,6 +2285,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script id="EMBEDDED_CONFIG" type="application/json">{"studentLocked": false}</script>
+  <script src="data/mindmap_catalog_data.js?v=20261202a"></script>
 
   <script>
     const DEFAULT_LESSONS = [
@@ -2461,6 +2462,10 @@
         liveUserName = localStorage.getItem(LIVE_NAME_KEY) || (isTeacher ? "Thầy Mẫn" : "Học viên");
       } catch (e) { liveUserName = isTeacher ? "Thầy Mẫn" : "Học viên"; }
 
+      const builtinCatalog = (Array.isArray(window.MINDMAP_BUILTIN_LESSONS) && window.MINDMAP_BUILTIN_LESSONS.length)
+        ? window.MINDMAP_BUILTIN_LESSONS
+        : DEFAULT_LESSONS;
+
       if (embeddedConfig.embeddedLessons) {
         lessons = embeddedConfig.embeddedLessons;
       } else {
@@ -2471,7 +2476,19 @@
             if (Array.isArray(p) && p.length) lessons = p;
           } catch (e) {}
         }
-        if (!lessons.length) lessons = structuredClone(DEFAULT_LESSONS);
+        if (!lessons.length) {
+          lessons = structuredClone(builtinCatalog);
+        } else {
+          const existingIds = new Set(lessons.map(l => l && l.id).filter(Boolean));
+          builtinCatalog.forEach(item => {
+            if (item && item.id && !existingIds.has(item.id)) {
+              lessons.push(structuredClone(item));
+            }
+          });
+          if (lessons.length > 1) {
+            lessons = lessons.filter(l => l && l.id !== "starter-workspace");
+          }
+        }
       }
 
       currentLessonId = lessons[0].id;
@@ -2494,10 +2511,17 @@
       syncRoleUI();
       syncUI();
 
-      // Decide initial view from URL params (?live=mm_... or ?lesson=...)
+      // Decide initial view from URL params (?live=mm_... or ?lesson=... or ?group=... or ?embed=1)
       const sp = new URLSearchParams(window.location.search || "");
       const urlLive = (sp.get("live") || "").trim();
       const urlLesson = (sp.get("lesson") || "").trim();
+      const urlGroup = (sp.get("group") || "").trim();
+      if (sp.get("embed") === "1") {
+        document.body.classList.add("is-embedded");
+      }
+      if (urlGroup) {
+        homeActiveGroup = urlGroup;
+      }
 
       if (!IS_STUDENT_LOCKED) {
         startCloudLibrarySync();
@@ -4776,6 +4800,7 @@
     }
 
     function startCloudLibrarySync() {
+      if (IS_STUDENT_LOCKED) return;
       setCloudPill("syncing", "Kết nối Cloud...");
       // 1. Fetch Cloud Index + Active Live Banner immediately
       Promise.all([fbGet("mm_index"), fbGet("mm_active_live")]).then(([idxData, liveData]) => {
@@ -4783,11 +4808,8 @@
           cloudIndex = idxData;
           cloudOnline = true;
           setCloudPill("online", "Cloud ✓");
-        } else if (idxData === null) {
-          cloudOnline = true;
-          setCloudPill("online", "Cloud ✓");
         } else {
-          setCloudPill("offline", "Offline");
+          setCloudPill("offline", "Dữ liệu máy");
         }
         updateHomeLiveBanner(liveData);
         if (activeView === "home") renderHome();
@@ -4872,9 +4894,11 @@
         }
       });
       return Array.from(map.values()).sort((a, b) => {
+        const oa = typeof a.order === "number" ? a.order : 9999;
+        const ob = typeof b.order === "number" ? b.order : 9999;
+        if (oa !== ob) return oa - ob;
         const ga = (a.group || "").localeCompare(b.group || "");
         if (ga !== 0) return ga;
-        if (typeof a.order === "number" && typeof b.order === "number" && a.order !== b.order) return a.order - b.order;
         return (a.title || "").localeCompare(b.title || "");
       });
     }
@@ -5017,9 +5041,9 @@
 
     async function openLessonInStudio(lessonId) {
       let found = lessons.find(l => l.id === lessonId);
-      // Always try to fetch freshest lesson from Cloud if it exists in cloudIndex
+      // Try to fetch freshest lesson from Cloud if it exists in cloudIndex (fallback cleanly to local if offline/401)
       if (cloudIndex[lessonId] || !found) {
-        setCloudPill("syncing", "Đang tải bài...");
+        if (!found) setCloudPill("syncing", "Đang tải bài...");
         const remote = await fbGet(`mm_lessons/${encodeURIComponent(lessonId)}`);
         if (remote && Array.isArray(remote.trees)) {
           const idx = lessons.findIndex(l => l.id === lessonId);
@@ -5028,6 +5052,8 @@
           found = remote;
           try { localStorage.setItem(STORAGE_KEY, JSON.stringify(lessons)); } catch (e) {}
           setCloudPill("online", "Cloud ✓");
+        } else if (!found) {
+          setCloudPill("offline", "Dữ liệu máy");
         }
       }
       if (!found) {
@@ -5890,9 +5916,18 @@
       // Keyboard Shortcuts
       window.addEventListener("keydown", e => {
         if (e.key === "Escape") {
+          const hadOpenUi = drawMode ||
+            jm.classList.contains("open") ||
+            nm.classList.contains("open") ||
+            Boolean(detailEditorNodeId) ||
+            document.getElementById("teacher-auth-modal")?.classList.contains("open") ||
+            Boolean(document.querySelector(".popover.open"));
           if (drawMode) { setDrawMode(false); return; }
           closeAllPopovers(); closeDetailEditor(); jm.classList.remove("open"); nm.classList.remove("open");
           document.getElementById("teacher-auth-modal")?.classList.remove("open");
+          if (!hadOpenUi && document.body.classList.contains("is-embedded") && window.parent !== window) {
+            window.parent.postMessage({ type: "totoro-mindmap-close" }, "*");
+          }
           return;
         }
         if (activeView !== "studio") return;
@@ -5941,6 +5976,19 @@
         } else if (["1","2","3","4","5","6"].includes(e.key) && !IS_STUDENT_LOCKED && !drillMode) {
           const rk = ["grammar","subject","verb","modifier","root","note"];
           pushUndo(); f.node.role = rk[Number(e.key) - 1]; saveState(); renderTrees();
+        }
+      });
+
+      window.addEventListener("message", e => {
+        const msg = e && e.data;
+        if (!msg || typeof msg !== "object") return;
+        if (msg.type === "totoro-mindmap-open") {
+          if (msg.lessonId === "__HOME__") {
+            switchView("home");
+            renderHome();
+          } else if (msg.lessonId) {
+            openLessonInStudio(String(msg.lessonId));
+          }
         }
       });
 

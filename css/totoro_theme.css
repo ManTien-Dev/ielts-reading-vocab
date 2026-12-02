@@ -4018,10 +4018,11 @@ body:has(#screen-task.active) #app-toast.toast-notice {
 .anki-due-reminder {
   background: var(--surface) !important;
   border: 1px solid color-mix(in srgb, var(--streak) 42%, var(--border-strong)) !important;
-  border-radius: 16px !important;
+  border-radius: 14px !important;
   box-shadow: 0 18px 40px -12px rgba(24, 28, 20, 0.22), 0 4px 12px -2px rgba(24, 28, 20, 0.08) !important;
-  padding: 14px 16px !important;
-  gap: 8px !important;
+  padding: 11px 13px !important;
+  gap: 6px !important;
+  max-width: 280px !important;
 }
 html[data-theme="dark"] .anki-due-reminder {
   background: var(--surface) !important;
@@ -8125,7 +8126,7 @@ body:not(.is-global-home):not(.is-teacher-mode) .tot-skill-wrap {
   flex: 1 1 auto;
 }
 .tot-atelier-title {
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: var(--font-display);
   font-size: clamp(22px, 2.05vw, 27px);
   font-weight: 700;
   letter-spacing: -0.025em;
@@ -18413,4 +18414,283 @@ body.is-teacher-preview header.app-header .tot-nav-tab {
   #screen-study #widget-four-decks .tot-session-pill strong { font-size: 13px !important; }
   #screen-study #widget-four-decks .tot-session-pill span { font-size: 10px !important; }
   #screen-study #widget-four-decks .tot-session-caption { font-size: 10px !important; line-height: 1.25 !important; }
+}
+
+/* ==========================================================================
+   FLASHCARD STAGE: DRAGGABLE 3-COLUMN SPLITTERS + UNIFIED POINTER SWIPE
+   - Default coordinates remain pixel-identical (two 12px splitters replace 12px gap)
+   - Drag left/right handles to resize side decks (210-360px) & widen Flashcard
+   - Double-click handle or press Home resets to default split
+   ========================================================================== */
+#screen-study .study-col-resizer {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  #screen-study .study-stage-row {
+    gap: 0 !important;
+  }
+
+  #screen-study .study-col-resizer {
+    display: flex;
+    flex: 0 0 12px;
+    width: 12px;
+    align-self: stretch;
+    align-items: center;
+    justify-content: center;
+    cursor: col-resize;
+    touch-action: none;
+    user-select: none;
+    position: relative;
+    z-index: 6;
+    outline: none;
+  }
+
+  #screen-study .study-col-resizer-grip {
+    width: 3px;
+    height: 42px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--ink) 16%, transparent);
+    transition: transform 160ms var(--ease-out), background-color 160ms ease, height 160ms var(--ease-out), width 160ms var(--ease-out);
+    pointer-events: none;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    #screen-study .study-col-resizer:hover .study-col-resizer-grip {
+      width: 4px;
+      height: 64px;
+      background: var(--accent);
+    }
+  }
+
+  #screen-study .study-col-resizer:focus-visible .study-col-resizer-grip,
+  #screen-study .study-col-resizer.is-dragging .study-col-resizer-grip {
+    width: 4px;
+    height: 64px;
+    background: var(--accent);
+  }
+
+  body.is-resizing-study-cols,
+  body.is-resizing-study-cols * {
+    cursor: col-resize !important;
+    user-select: none !important;
+  }
+
+  body.study-focus-mode #screen-study .study-col-resizer {
+    display: none !important;
+  }
+
+  #screen-study .study-stage-row.has-custom-split > .study-deck-left {
+    width: var(--deck-left-w, 304px) !important;
+    flex: 0 0 var(--deck-left-w, 304px) !important;
+  }
+
+  #screen-study .study-stage-row.has-custom-split > .study-deck-right {
+    width: var(--deck-right-w, 304px) !important;
+    flex: 0 0 var(--deck-right-w, 304px) !important;
+  }
+
+  #screen-study .study-stage-row.has-custom-split .study-center-col {
+    flex: 1 1 440px !important;
+    max-width: 100% !important;
+    min-width: 440px !important;
+  }
+
+  #screen-study .study-stage-row.has-custom-split .fc-scene {
+    max-width: 100% !important;
+    width: 100% !important;
+  }
+
+  #screen-study .study-stage-row > .study-deck-left,
+  #screen-study .study-stage-row > .study-deck-right {
+    container-type: inline-size;
+    container-name: study-deck;
+  }
+
+  @container study-deck (max-width: 265px) {
+    .deck-widget {
+      padding: 8px 9px !important;
+    }
+    #widget-four-decks .widget-header,
+    #widget-vocab-progress .widget-header {
+      padding-right: 26px !important;
+    }
+    .widget-title {
+      font-size: 13px !important;
+    }
+    .widget-subtitle {
+      font-size: 10.5px !important;
+    }
+    .totoro-chrono-pro,
+    .timer-display-box.chrono-wrap {
+      width: 92px !important;
+      height: 92px !important;
+    }
+    .totoro-chrono-pro .timer-digits.chrono-digits {
+      font-size: 17px !important;
+    }
+    .totoro-chrono-pro .chrono-state {
+      font-size: 8.8px !important;
+      white-space: nowrap !important;
+    }
+    .tot-donut-wrap {
+      width: 76px !important;
+      height: 76px !important;
+    }
+    .tot-donut-pct {
+      font-size: 15.5px !important;
+    }
+    .tot-sq-badge {
+      font-size: 10px !important;
+      padding: 4px 6px !important;
+    }
+    .vocab-stat-row {
+      padding: 3px 6px !important;
+      font-size: 11px !important;
+    }
+    .vocab-stat-value strong {
+      font-size: 12.5px !important;
+    }
+    .btn-timer-ctrl {
+      padding: 4px 8px !important;
+      font-size: 11px !important;
+    }
+  }
+}
+
+/* Unified Pointer Drag Swipe on Flashcard */
+#fc-scene {
+  touch-action: pan-y;
+}
+
+#fc-motion-wrap.is-swiping {
+  transition: none !important;
+  will-change: transform;
+  cursor: grabbing;
+}
+
+#fc-motion-wrap.is-swipe-settling {
+  transition: transform 220ms var(--ease-out) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #screen-study .study-col-resizer-grip,
+  #fc-motion-wrap.is-swipe-settling,
+  .tot-mm-overlay,
+  .tot-mm-btn {
+    transition: none !important;
+  }
+}
+
+/* =========================================================
+   IELTS MINDMAP STUDIO FULLSCREEN OVERLAY
+   ========================================================= */
+body.tot-mm-open {
+  overflow: hidden !important;
+}
+
+.tot-mm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  display: none;
+  flex-direction: column;
+  background: var(--bg, #f7f5f0);
+}
+
+.tot-mm-overlay.open {
+  display: flex;
+}
+
+.tot-mm-bar {
+  height: 44px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 14px;
+  background: var(--surface, #ffffff);
+  border-bottom: 1px solid var(--border, rgba(15, 23, 42, 0.12));
+}
+
+.tot-mm-bar-left {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.tot-mm-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  background: var(--accent-soft, #e8f3ea);
+  color: var(--accent, #2e5c3a);
+  border: 1px solid var(--border, rgba(15, 23, 42, 0.1));
+  flex-shrink: 0;
+}
+
+.tot-mm-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink, #1f2937);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tot-mm-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+
+.tot-mm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 8px;
+  border: 1px solid var(--border, rgba(15, 23, 42, 0.14));
+  background: var(--surface-panel, var(--surface, #ffffff));
+  color: var(--ink, #1f2937);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+  white-space: nowrap;
+}
+
+.tot-mm-btn:hover {
+  border-color: var(--accent, #2e5c3a);
+  color: var(--accent, #2e5c3a);
+}
+
+.tot-mm-btn.is-close {
+  background: var(--accent, #2e5c3a);
+  border-color: var(--accent, #2e5c3a);
+  color: #ffffff;
+}
+
+.tot-mm-btn.is-close:hover {
+  opacity: 0.92;
+  color: #ffffff;
+}
+
+.tot-mm-iframe {
+  flex: 1 1 auto;
+  width: 100%;
+  height: calc(100vh - 44px);
+  border: none;
+  background: #fcfcfb;
 }

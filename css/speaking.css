@@ -174,7 +174,7 @@ html[data-theme="dark"] #sp-recall-modal .fc-target-mark {
 #sp-widget-timer {
   position: relative !important;
   overflow: visible !important;
-  margin-top: 20px !important;
+  margin-top: 0 !important;
   padding: 15px 16px 13px !important;
   display: flex !important;
   flex-direction: column !important;
@@ -182,16 +182,19 @@ html[data-theme="dark"] #sp-recall-modal .fc-target-mark {
 }
 #sp-widget-timer > .totoro-peeker {
   position: absolute !important;
-  top: -30px !important;
-  right: 16px !important;
+  top: -18px !important;
+  right: 26px !important;
   left: auto !important;
-  z-index: 8 !important;
-  width: 76px !important;
-  height: 44px !important;
+  z-index: 3 !important;
+  width: 48px !important;
+  height: 27px !important;
   pointer-events: none;
   transition: transform 280ms var(--ease-out);
   transform-origin: bottom center;
   filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.16));
+}
+#sp-widget-timer .widget-subtitle {
+  display: none !important;
 }
 #sp-widget-timer:hover > .totoro-peeker { transform: translateY(-5px) scale(1.04); }
 #sp-widget-timer .widget-header,
@@ -5146,5 +5149,215 @@ html[data-theme="dark"] .sp-tr-leg.is-err, html[data-theme="dark"] mark.sp-tr-er
   .sp-cinema-camera, .sp-cinema-rig, .sp-pro-live-dot, .sp-vc-ex-wave i {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+/* ==========================================================================
+   SPEAKING FLASHCARD STAGE: SINGLE-ROW TOP BAR + FLUSH 3-COLUMN PARITY + <=685px FIT
+   ========================================================================== */
+@media (min-width: 1024px) {
+  #speaking-flashcard-root .study-top-bar {
+    flex-wrap: nowrap !important;
+    gap: 6px !important;
+    align-items: center !important;
+  }
+  #speaking-flashcard-root .study-bar-left {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    flex-wrap: nowrap !important;
+    overflow: hidden !important;
+    gap: 6px !important;
+  }
+  #speaking-flashcard-root .sp-part-ribbon {
+    min-width: 0 !important;
+    flex: 0 1 auto !important;
+    overflow-x: auto !important;
+    white-space: nowrap !important;
+  }
+  #speaking-flashcard-root .study-top-actions {
+    flex-shrink: 0 !important;
+    flex-wrap: nowrap !important;
+    gap: 4px !important;
+  }
+  #speaking-flashcard-root .study-stage-row {
+    align-items: flex-start !important;
+    gap: 0 !important;
+  }
+  #speaking-flashcard-root .study-deck-left,
+  #speaking-flashcard-root .study-deck-right {
+    height: var(--fc-h) !important;
+    max-height: var(--fc-h) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+  }
+  #sp-widget-timer {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    justify-content: space-between !important;
+    padding: 11px 14px 10px !important;
+    gap: 6px !important;
+  }
+  #sp-widget-timer .timer-mode-btn {
+    height: 26px !important;
+  }
+  #sp-widget-timer .totoro-chrono-pro {
+    width: 114px !important;
+    height: 114px !important;
+    margin: 0 auto !important;
+  }
+  #sp-widget-timer .timer-digits.chrono-digits {
+    font-size: 21px !important;
+  }
+  #sp-widget-timer .btn-timer-ctrl {
+    height: 32px !important;
+  }
+  #sp-widget-task {
+    flex: 0 0 auto !important;
+    min-height: 0 !important;
+    justify-content: flex-start !important;
+    gap: 9px !important;
+  }
+  #sp-widget-progress {
+    flex: 0 0 auto !important;
+    padding: 11px 14px !important;
+    gap: 6px !important;
+  }
+  #sp-widget-playlist {
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+    padding: 11px 14px !important;
+    gap: 6px !important;
+  }
+  #speaking-flashcard-root .sp-deck-scroll {
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+  }
+
+  @container study-deck (max-width: 265px) {
+    #sp-widget-timer .totoro-chrono-pro {
+      width: 92px !important;
+      height: 92px !important;
+    }
+    #sp-widget-progress .tot-donut-wrap {
+      width: 74px !important;
+      height: 74px !important;
+    }
+    #sp-widget-task .tot-sq-badge {
+      font-size: 10px !important;
+      padding: 4px 6px !important;
+    }
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1420px) {
+  #speaking-flashcard-root .sp-scope-compact .tot-scope-trigger {
+    padding: 0 10px !important;
+    font-size: 12px !important;
+  }
+  #speaking-flashcard-root .sp-part-pill {
+    padding: 2.5px 5px !important;
+    font-size: 10.8px !important;
+  }
+  #speaking-flashcard-root .study-top-actions .btn-deck-tool {
+    padding: 4px 5.5px !important;
+    font-size: 11px !important;
+  }
+}
+
+@media (min-width: 1024px) and (max-height: 685px) {
+  #speaking-flashcard-root .study-stage-row {
+    margin-top: 8px !important;
+  }
+  #speaking-flashcard-root .study-deck-left,
+  #speaking-flashcard-root .study-deck-right {
+    gap: 9px !important;
+  }
+  #sp-widget-timer {
+    flex: 1 1 auto !important;
+    padding: 8px 11px 7px !important;
+    gap: 3px !important;
+  }
+  #sp-widget-timer > .totoro-peeker {
+    top: -15px !important;
+    right: 16px !important;
+    width: 40px !important;
+    height: 22px !important;
+  }
+  #sp-widget-timer .timer-mode-btn {
+    height: 23px !important;
+    font-size: 11px !important;
+  }
+  #sp-widget-timer .totoro-chrono-pro {
+    width: 98px !important;
+    height: 98px !important;
+    margin: 0 auto !important;
+  }
+  #sp-widget-timer .timer-digits.chrono-digits {
+    font-size: 18px !important;
+  }
+  #sp-widget-timer .chrono-state {
+    font-size: 9px !important;
+    white-space: nowrap !important;
+  }
+  #sp-widget-timer .btn-timer-ctrl {
+    height: 27px !important;
+    min-height: 27px !important;
+    font-size: 11.5px !important;
+    padding: 0 9px !important;
+  }
+  #sp-widget-timer .timer-footer-stat {
+    padding-top: 4px !important;
+    font-size: 11px !important;
+  }
+  #sp-widget-task {
+    flex: 0 0 auto !important;
+    padding: 8px 11px !important;
+    gap: 5px !important;
+  }
+  #sp-widget-task .tot-sq-badge {
+    padding: 4px 6px !important;
+    font-size: 10.5px !important;
+  }
+  #sp-widget-task .btn-widget-speedquiz {
+    height: 32px !important;
+    min-height: 32px !important;
+    font-size: 12px !important;
+  }
+  #sp-widget-progress {
+    padding: 8px 11px !important;
+    gap: 4px !important;
+  }
+  #sp-widget-progress .tot-donut-wrap {
+    width: 76px !important;
+    height: 76px !important;
+  }
+  #sp-widget-progress .tot-donut-pct {
+    font-size: 15.5px !important;
+  }
+  #sp-widget-progress .vocab-stat-row {
+    padding: 3px 7px !important;
+    font-size: 11.5px !important;
+  }
+  #sp-widget-playlist {
+    padding: 8px 11px !important;
+    gap: 5px !important;
+  }
+  #speaking-flashcard-root .sp-stage-front-thumb {
+    width: 228px !important;
+    max-height: 152px !important;
+  }
+  #speaking-flashcard-root .fc-center-front {
+    gap: 6px !important;
+  }
+  #speaking-flashcard-root .fc-word {
+    font-size: clamp(24px, 2.5vw, 32px) !important;
+    line-height: 1.18 !important;
   }
 }

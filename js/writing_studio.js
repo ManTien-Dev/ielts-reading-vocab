@@ -227,7 +227,20 @@
     w_st03_m08: 'Học trực tuyến & Sách số',
     w_st03_m09: 'Rủi ro dữ liệu & Tội phạm mạng',
     w_st03_m10: 'Bảo mật dữ liệu & Chống lừa đảo',
-    w_st03_m11: 'Giãn doanh nghiệp ra vùng ven'
+    w_st03_m11: 'Giãn doanh nghiệp ra vùng ven',
+    w_st04_m01: 'Less Family Time (Causes)',
+    w_st04_m02: 'Screen Reliance (Effects)',
+    w_st04_m03: 'Rebuilding Family Time',
+    w_st04_m04: 'Parental Supervision',
+    w_st04_m05: 'Child Freedom & Autonomy',
+    w_st04_m06: 'Starting School Early',
+    w_st04_m07: 'Early Pressure vs. Play',
+    w_st04_m08: 'Small Families (Pros)',
+    w_st04_m09: 'Small Families & Birth Rates',
+    w_st04_m10: 'Friendships & Peer Pressure',
+    w_st04_m11: 'Youth Crime & Intervention',
+    w_st04_m12: 'Supporting Young Families',
+    w_st04_m13: 'Elderly Care & Generations'
   };
 
   function flowLabel(mod) {
@@ -1150,6 +1163,10 @@
         </div>
 
         <div class="study-top-actions">
+          <button type="button" class="btn-deck-tool tot-tool-quiet" onclick="window.TotoroMindmapModal?.openFromWriting?.('${esc(mod.id)}')" title="Mở Sơ Đồ Tư Duy Mindmap">
+            <svg class="tot-ico-sm" style="width:14px;height:14px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="6" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M7.4 11.1 16.6 7"/><path d="M7.4 12.9 16.6 17"/></svg>
+            <span>Mindmap</span>
+          </button>
           <button type="button" class="btn-deck-tool tot-tool-quiet" onclick="WritingStudio.openCardListModal()" title="Xem toàn bộ danh sách thẻ trong bài">
             <svg class="tot-ico-sm" style="width:14px;height:14px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 6h16M4 12h16M4 18h10" stroke-linecap="round"/></svg>
             <span>Từ vựng</span>

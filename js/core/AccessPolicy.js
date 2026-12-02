@@ -20,15 +20,16 @@
 
   const PROPRIETARY_MANIFEST = Object.freeze([
     Object.freeze({ key: 'vocab_data',                 url: 'data/vocab_data.js?v=20261119t' }),
+    Object.freeze({ key: 'reading_unit01_growing_up',  url: 'data/reading_unit01_growing_up.js?v=20261202a' }),
     Object.freeze({ key: 'listening_vocab_data',       url: 'data/listening_vocab_data.js?v=20261124a' }),
     Object.freeze({ key: 'listening_paraphrase_bank',  url: 'data/listening_paraphrase_bank.js?v=20261124y' }),
     Object.freeze({ key: 'tasks_data',                 url: 'data/tasks_data.js?v=20261119t' }),
     Object.freeze({ key: 'listening_tasks_data',       url: 'data/listening_tasks_data.js?v=20261124g' }),
-    Object.freeze({ key: 'writing_data',               url: 'data/writing_data.js?v=20261127g' }),
+    Object.freeze({ key: 'writing_data',               url: 'data/writing_data.js?v=20261202a' }),
     Object.freeze({ key: 'speaking_data',              url: 'data/speaking_data.js?v=20261126b' }),
   ]);
 
-  const PROPRIETARY_URL_RE = /(?:^|\/)(?:vocab_data|listening_vocab_data|listening_paraphrase_bank|tasks_data|listening_tasks_data|writing_data|speaking_data|reading_tasks_exam_data|v2_foundation|v2_academic|v2_paraphrase|v2_advanced)\.js/i;
+  const PROPRIETARY_URL_RE = /(?:^|\/)(?:vocab_data|reading_unit01_growing_up|mindmap_catalog_data|listening_vocab_data|listening_paraphrase_bank|tasks_data|listening_tasks_data|writing_data|speaking_data|reading_tasks_exam_data|v2_foundation|v2_academic|v2_paraphrase|v2_advanced)\.js/i;
 
   /**
    * Immutable Value Object representing a Class / Tenant's curriculum capabilities.
@@ -210,7 +211,9 @@
         file1_paraphrase_1500: [],
         file2_families_3500: [],
         signal_words: [],
+        unit01_growing_up: [],
       };
+      try { delete window.APP_UNIT01_GROWING_UP; } catch (_) { window.APP_UNIT01_GROWING_UP = undefined; }
       try { delete window.APP_LISTENING_VOCAB; } catch (_) { window.APP_LISTENING_VOCAB = undefined; }
       try { delete window.APP_LISTENING_PARAPHRASES; } catch (_) { window.APP_LISTENING_PARAPHRASES = undefined; }
       try { delete window.APP_TASKS_DATA; } catch (_) { window.APP_TASKS_DATA = undefined; }

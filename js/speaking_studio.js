@@ -1300,7 +1300,7 @@
                     <stop offset="0%" stop-color="#243128"/><stop offset="75%" stop-color="#18221B"/><stop offset="100%" stop-color="#101812"/>
                   </radialGradient>
                   <linearGradient id="spChronoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stop-color="#C89B54"/><stop offset="48%" stop-color="#4E8A5B"/><stop offset="100%" stop-color="#275D38"/>
+                    <stop offset="0%" style="stop-color:var(--streak)"/><stop offset="48%" style="stop-color:var(--accent)"/><stop offset="100%" style="stop-color:var(--accent-hover)"/>
                   </linearGradient>
                 </defs>
                 <rect x="74" y="1.5" width="12" height="5" rx="2" fill="url(#spGoldTrim)" opacity="0.92"/>
@@ -1352,12 +1352,14 @@
           </div>
         </aside>
 
+        <div class="study-col-resizer" data-resizer="left" role="separator" aria-orientation="vertical" aria-label="Kéo để chỉnh độ rộng cột trái và Flashcard" tabindex="0" title="Kéo qua lại để chỉnh độ rộng · Nhấn đúp để đặt lại"><span class="study-col-resizer-grip" aria-hidden="true"></span></div>
+
         <!-- CENTER CARD STAGE -->
         <div class="study-center-col">
           <div class="fc-scene" id="sp-fc-scene" onclick="SpeakingStudio.flipCard()">
             <div class="deck-ghost-2" aria-hidden="true"></div>
             <div class="deck-ghost-1" aria-hidden="true"></div>
-            <div class="fc-motion-wrap">
+            <div class="fc-motion-wrap" id="sp-fc-motion-wrap">
               <div class="card-progress-bar">
                 <div class="card-progress-fill" style="width:${pctCard}%;"></div>
               </div>
@@ -1471,6 +1473,8 @@
           <div class="keyboard-hint">Phím tắt: <strong>Space</strong> Lật thẻ · <strong>← / →</strong> Chuyển thẻ · <strong>1 / 2 / 3</strong> Chấm điểm (3: B1 Gõ → B2 Nói) · <strong>R</strong> Nghe lại</div>
         </div>
 
+        <div class="study-col-resizer" data-resizer="right" role="separator" aria-orientation="vertical" aria-label="Kéo để chỉnh độ rộng Flashcard và cột phải" tabindex="0" title="Kéo qua lại để chỉnh độ rộng · Nhấn đúp để đặt lại"><span class="study-col-resizer-grip" aria-hidden="true"></span></div>
+
         <!-- RIGHT DECK -->
         <aside class="study-deck study-deck-right" aria-label="Tiến độ và danh sách thẻ Speaking">
           <div class="deck-widget widget-theme-teal ink-brackets has-stamp" id="sp-widget-progress">
@@ -1538,9 +1542,16 @@
 
     syncLiveTimer();
     ensureCooldownTicker();
+    window.TotoroStudySplitters?.wireStage(root.querySelector('.study-stage-row'));
+    window.TotoroStudySwipe?.wireScene(document.getElementById('sp-fc-scene'), {
+      motionWrap: document.getElementById('sp-fc-motion-wrap'),
+      onPrev: () => stepCard(-1),
+      onNext: () => stepCard(1)
+    });
   }
 
   function flipCard() {
+    if (window.TotoroStudySwipe?.isClickSuppressed?.()) return;
     state.flipped = !state.flipped;
     const cards = getVisibleCards();
     const card = cards[state.cardIdx];

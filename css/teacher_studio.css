@@ -2624,6 +2624,35 @@ html[data-theme="dark"] .rp-btn-assign:hover {
   .ts-status-ok-btn:hover { border-color: var(--ts-r); }
 }
 
+@media (min-width: 1081px) and (max-height: 760px) {
+  .ts-assign-composer {
+    top: 66px;
+    gap: 7px !important;
+    padding: 10px 12px !important;
+  }
+  .ts-weekly-meta-v2,
+  .ts-daily-meta-v2 {
+    gap: 5px !important;
+    padding: 7px 9px !important;
+  }
+  .ts-assign-composer .ts-zalo-preview {
+    min-height: 76px !important;
+    height: 88px !important;
+    padding: 7px 10px !important;
+  }
+  .ts-comp-footer {
+    gap: 5px !important;
+  }
+  .ts-copy-zalo-cta {
+    height: 36px !important;
+    min-height: 36px !important;
+  }
+  .ts-comp-sub-actions .btn-subtle {
+    height: 30px !important;
+    min-height: 30px !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ts-ws-tab,
   .ts-tools-pop,

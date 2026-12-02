@@ -521,6 +521,14 @@
     if (taskHubEl) taskHubEl.classList.toggle('active', activeView === 'task');
     if (practiceEl) practiceEl.classList.toggle('active', activeView === 'practice');
 
+    const ankiRem = document.getElementById('anki-due-reminder');
+    if (ankiRem) {
+      const sk = html.getAttribute('data-skill') || '';
+      if (activeView === 'task' || activeView === 'practice' || sk === 'writing' || sk === 'speaking') {
+        ankiRem.classList.remove('visible');
+      }
+    }
+
     document.querySelectorAll('[data-tot-view]').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.totView === activeView);
     });

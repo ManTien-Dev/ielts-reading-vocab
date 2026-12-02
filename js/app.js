@@ -60,6 +60,11 @@
       name: 'Từ Nối Chỉ Hướng Nghĩa',
       getList: () => APP_DATA.signal_words || [],
     },
+    {
+      key: 'unit01_growing_up',
+      name: 'Unit 01 · Growing Up',
+      getList: () => window.APP_UNIT01_GROWING_UP || APP_DATA.unit01_growing_up || [],
+    },
   ];
 
   const LISTENING_SCOPES = [
@@ -260,6 +265,7 @@
       ...(APP_DATA.file1_paraphrase_1500 || []),
       ...(APP_DATA.file2_families_3500 || []),
       ...(APP_DATA.signal_words || []),
+      ...(window.APP_UNIT01_GROWING_UP || APP_DATA.unit01_growing_up || []),
     ].forEach((item) => {
       if (item && item.id) map[item.id] = item;
     });
@@ -634,7 +640,12 @@
     const box = document.getElementById('anki-due-reminder');
     const desc = document.getElementById('anki-rem-desc');
     if (!box) return;
-    if (currentUser && !isTeacherUser() && dueCount > 0 && !onlyDueReview && !ankiReminderDismissed) {
+    const sk = document.documentElement.getAttribute('data-skill') || '';
+    const homeEl = document.getElementById('screen-home');
+    const studyEl = document.getElementById('screen-study');
+    const onStudyOrHome = Boolean(homeEl?.classList.contains('active') || (studyEl && studyEl.style.display !== 'none'));
+    const skillAllowed = !['writing', 'speaking'].includes(sk);
+    if (currentUser && !isTeacherUser() && dueCount > 0 && !onlyDueReview && !ankiReminderDismissed && skillAllowed && onStudyOrHome) {
       const def = getScopeDef(currentScopeKey);
       if (desc) {
         desc.innerHTML = `Bạn có <strong>${dueCount} từ</strong> trong <em>${escapeHtml(def.name)}</em> đến hạn ôn tập hôm nay.`;
@@ -2922,10 +2933,10 @@
   }
 
   function getIPA(item) {
-    if (!item) return '/.../';
+    if (!item) return '';
     if (item.ipa) return item.ipa;
     const w = (item.lemma || '').toLowerCase().trim();
-    return IPA_DICT[w] || '/.../';
+    return IPA_DICT[w] || (/\s/.test(w) ? '' : '/.../');
   }
 
   function splitCoreMeaning(rawDef) {
@@ -3242,6 +3253,7 @@
       frontWordEl.classList.toggle('is-long-word', String(item.lemma || '').length >= 13);
     }
     document.getElementById('fc-front-ipa').textContent = ipaText;
+    document.getElementById('fc-front-ipa').style.display = ipaText ? '' : 'none';
 
     const sentence = (item.exam_citations && item.exam_citations[0]?.sentence) || item.example || '';
     const frontSent = document.getElementById('fc-front-sentence');
@@ -3264,6 +3276,7 @@
     document.getElementById('fc-back-pos').textContent = posLabel;
     document.getElementById('fc-back-word').textContent = item.lemma;
     document.getElementById('fc-back-ipa').textContent = ipaText;
+    document.getElementById('fc-back-ipa').style.display = ipaText ? '' : 'none';
     document.getElementById('fc-back-meaning').textContent = coreMeaning;
 
     const tipBtn = document.getElementById('btn-reading-tip');
@@ -7453,42 +7466,423 @@
     }
   }
 
-  function bindMobileFlashcardSwipe() {
-    const scene = document.getElementById('fc-scene');
+  const SPLIT_KEY = 'totoro_study_split_v1';
+
+  function wireStudyStageSplitters(stage) {
+    if (!stage || stage.dataset.resizersBound === '1') return;
+    const leftDeck = stage.querySelector(':scope > .study-deck-left');
+    const rightDeck = stage.querySelector(':scope > .study-deck-right');
+    const resLeft = stage.querySelector(':scope > [data-resizer="left"], :scope > #study-resizer-left');
+    const resRight = stage.querySelector(':scope > [data-resizer="right"], :scope > #study-resizer-right');
+    if (!leftDeck || !rightDeck || !resLeft || !resRight) return;
+    stage.dataset.resizersBound = '1';
+
+    const MIN_SIDE = 210;
+    const MAX_SIDE = 360;
+    const MIN_CENTER = 440;
+    const RESIZERS_TOTAL_W = 24;
+
+    function applySplitToAll(leftW, rightW) {
+      document.querySelectorAll('#screen-study .study-stage-row').forEach((st) => {
+        if (Number.isFinite(leftW)) st.style.setProperty('--deck-left-w', `${Math.round(leftW)}px`);
+        else st.style.removeProperty('--deck-left-w');
+        if (Number.isFinite(rightW)) st.style.setProperty('--deck-right-w', `${Math.round(rightW)}px`);
+        else st.style.removeProperty('--deck-right-w');
+        st.classList.add('has-custom-split');
+      });
+    }
+
+    function resetSplitAll(notify) {
+      document.querySelectorAll('#screen-study .study-stage-row').forEach((st) => {
+        st.classList.remove('has-custom-split');
+        st.style.removeProperty('--deck-left-w');
+        st.style.removeProperty('--deck-right-w');
+      });
+      try { localStorage.removeItem(SPLIT_KEY); } catch (_) {}
+      if (notify && typeof showToast === 'function') {
+        showToast('Đã đặt lại tỷ lệ 3 cột mặc định');
+      }
+    }
+
+    function saveSplit() {
+      try {
+        const l = Math.round(leftDeck.getBoundingClientRect().width);
+        const r = Math.round(rightDeck.getBoundingClientRect().width);
+        if (l >= MIN_SIDE && r >= MIN_SIDE) {
+          localStorage.setItem(SPLIT_KEY, JSON.stringify({ left: l, right: r }));
+        }
+      } catch (_) {}
+    }
+
+    try {
+      const raw = localStorage.getItem(SPLIT_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        const l = Number(parsed?.left);
+        const r = Number(parsed?.right);
+        if (Number.isFinite(l) && Number.isFinite(r) && l >= MIN_SIDE && l <= MAX_SIDE && r >= MIN_SIDE && r <= MAX_SIDE) {
+          applySplitToAll(l, r);
+        }
+      }
+    } catch (_) {}
+
+    function clampWidth(desiredW, stageW, otherW) {
+      const dynamicMax = Math.max(MIN_SIDE, Math.min(MAX_SIDE, stageW - otherW - RESIZERS_TOTAL_W - MIN_CENTER));
+      return Math.max(MIN_SIDE, Math.min(dynamicMax, desiredW));
+    }
+
+    function wireHandle(handle, side) {
+      let dragging = false;
+      let startX = 0;
+      let startSideW = 304;
+      let otherW = 304;
+      let stageW = 1432;
+      let curLeftW = 304;
+      let curRightW = 304;
+
+      handle.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        e.preventDefault();
+        dragging = true;
+        startX = e.clientX;
+        stageW = stage.getBoundingClientRect().width || 1200;
+        const lw = Math.round(leftDeck.getBoundingClientRect().width) || 304;
+        const rw = Math.round(rightDeck.getBoundingClientRect().width) || 304;
+        curLeftW = lw;
+        curRightW = rw;
+        startSideW = side === 'left' ? lw : rw;
+        otherW = side === 'left' ? rw : lw;
+        handle.classList.add('is-dragging');
+        document.body.classList.add('is-resizing-study-cols');
+        try { handle.setPointerCapture(e.pointerId); } catch (_) {}
+      });
+
+      handle.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - startX;
+        const rawTarget = side === 'left' ? (startSideW + dx) : (startSideW - dx);
+        const nextW = clampWidth(rawTarget, stageW, otherW);
+        if (side === 'left') curLeftW = nextW;
+        else curRightW = nextW;
+        applySplitToAll(curLeftW, curRightW);
+      });
+
+      function endDrag(e) {
+        if (!dragging) return;
+        dragging = false;
+        handle.classList.remove('is-dragging');
+        document.body.classList.remove('is-resizing-study-cols');
+        try {
+          if (e && handle.hasPointerCapture?.(e.pointerId)) handle.releasePointerCapture(e.pointerId);
+        } catch (_) {}
+        saveSplit();
+      }
+
+      handle.addEventListener('pointerup', endDrag);
+      handle.addEventListener('pointercancel', endDrag);
+      handle.addEventListener('dblclick', () => resetSplitAll(true));
+      handle.addEventListener('keydown', (e) => {
+        if (e.key === 'Home') {
+          e.preventDefault();
+          resetSplitAll(true);
+          return;
+        }
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        e.preventDefault();
+        const step = e.key === 'ArrowRight' ? 16 : -16;
+        const sw = stage.getBoundingClientRect().width || 1200;
+        const lw = Math.round(leftDeck.getBoundingClientRect().width) || 304;
+        const rw = Math.round(rightDeck.getBoundingClientRect().width) || 304;
+        const delta = side === 'left' ? step : -step;
+        const base = side === 'left' ? lw : rw;
+        const other = side === 'left' ? rw : lw;
+        const nextW = clampWidth(base + delta, sw, other);
+        if (side === 'left') applySplitToAll(nextW, rw);
+        else applySplitToAll(lw, nextW);
+        saveSplit();
+      });
+    }
+
+    wireHandle(resLeft, 'left');
+    wireHandle(resRight, 'right');
+  }
+
+  function wireFlashcardSwipeScene(scene, opts = {}) {
     if (!scene || scene.dataset.swipeBound === '1') return;
     scene.dataset.swipeBound = '1';
+    const motionWrap = opts.motionWrap || scene.querySelector('.fc-motion-wrap');
+    const onPrev = typeof opts.onPrev === 'function' ? opts.onPrev : prevCard;
+    const onNext = typeof opts.onNext === 'function' ? opts.onNext : nextCard;
+    const reducedMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let activePointerId = null;
     let startX = 0;
     let startY = 0;
     let startAt = 0;
     let tracking = false;
+    let lockedHorizontal = false;
+    let settleTimer = null;
 
-    scene.addEventListener('touchstart', (e) => {
-      if (!e.touches || e.touches.length !== 1) {
-        tracking = false;
-        return;
+    function clearMotionClasses() {
+      if (!motionWrap) return;
+      motionWrap.classList.remove('is-swiping', 'is-swipe-settling');
+      motionWrap.style.transform = '';
+    }
+
+    function softClampDx(dx) {
+      const limit = 110;
+      if (Math.abs(dx) <= limit) return dx;
+      const sign = dx < 0 ? -1 : 1;
+      return sign * (limit + (Math.abs(dx) - limit) * 0.28);
+    }
+
+    scene.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (!e.isPrimary) return;
+      if (e.target && e.target.closest('button, input, textarea, select, a, summary')) return;
+      const backScrollEl = e.target?.closest?.('.fc-back-scrollable');
+      if (backScrollEl && backScrollEl.scrollHeight > backScrollEl.clientHeight + 2) {
+        const rect = backScrollEl.getBoundingClientRect();
+        if (e.clientX >= rect.left + backScrollEl.clientWidth - 4) return;
       }
-      if (e.target && e.target.closest('button, input, textarea, select')) {
-        tracking = false;
-        return;
+      if (settleTimer) {
+        clearTimeout(settleTimer);
+        settleTimer = null;
       }
-      startX = e.touches[0].clientX;
-      startY = e.touches[0].clientY;
+      activePointerId = e.pointerId;
+      startX = e.clientX;
+      startY = e.clientY;
       startAt = Date.now();
       tracking = true;
-    }, { passive: true });
+      lockedHorizontal = false;
+    });
 
-    scene.addEventListener('touchend', (e) => {
-      if (!tracking || !e.changedTouches || e.changedTouches.length === 0) return;
-      tracking = false;
-      const dx = e.changedTouches[0].clientX - startX;
-      const dy = e.changedTouches[0].clientY - startY;
-      const dt = Date.now() - startAt;
-      if (dt < 650 && Math.abs(dx) >= 52 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-        suppressSwipeClickUntil = Date.now() + 360;
-        if (dx < 0) nextCard();
-        else prevCard();
+    scene.addEventListener('pointermove', (e) => {
+      if (!tracking || e.pointerId !== activePointerId) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      if (!lockedHorizontal) {
+        if (Math.abs(dx) < 12 && Math.abs(dy) < 12) return;
+        const sel = window.getSelection ? window.getSelection() : null;
+        if (sel && String(sel.toString() || '').trim().length > 0) {
+          tracking = false;
+          return;
+        }
+        if (Math.abs(dx) >= 12 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          lockedHorizontal = true;
+          try { scene.setPointerCapture(e.pointerId); } catch (_) {}
+          if (motionWrap) {
+            motionWrap.classList.remove('is-swipe-settling');
+            motionWrap.classList.add('is-swiping');
+          }
+        } else if (Math.abs(dy) >= 12) {
+          tracking = false;
+          return;
+        }
       }
-    }, { passive: true });
+      if (lockedHorizontal && motionWrap && !reducedMotion()) {
+        const clampedDx = softClampDx(dx);
+        const rot = (clampedDx * 0.028).toFixed(2);
+        motionWrap.style.transform = `translate3d(${clampedDx.toFixed(1)}px, 0, 0) rotate(${rot}deg)`;
+      }
+    });
+
+    function finishPointerSwipe(e, cancelled) {
+      if (!tracking || e.pointerId !== activePointerId) return;
+      tracking = false;
+      activePointerId = null;
+      try {
+        if (scene.hasPointerCapture?.(e.pointerId)) scene.releasePointerCapture(e.pointerId);
+      } catch (_) {}
+
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      const dt = Date.now() - startAt;
+      const passedThreshold = !cancelled && lockedHorizontal && Math.abs(dx) > Math.abs(dy) * 1.2 && (Math.abs(dx) >= 68 || (Math.abs(dx) >= 42 && dt < 280));
+
+      if (lockedHorizontal) {
+        suppressSwipeClickUntil = Date.now() + 380;
+      }
+      lockedHorizontal = false;
+
+      if (passedThreshold) {
+        clearMotionClasses();
+        if (dx < 0) onNext();
+        else onPrev();
+        return;
+      }
+
+      if (motionWrap) {
+        motionWrap.classList.remove('is-swiping');
+        if (!reducedMotion() && motionWrap.style.transform) {
+          motionWrap.classList.add('is-swipe-settling');
+          motionWrap.style.transform = 'translate3d(0, 0, 0)';
+          settleTimer = setTimeout(() => {
+            clearMotionClasses();
+            settleTimer = null;
+          }, 230);
+        } else {
+          clearMotionClasses();
+        }
+      }
+    }
+
+    scene.addEventListener('pointerup', (e) => finishPointerSwipe(e, false));
+    scene.addEventListener('pointercancel', (e) => finishPointerSwipe(e, true));
+  }
+
+  window.TotoroStudySplitters = { wireStage: wireStudyStageSplitters };
+  window.TotoroStudySwipe = {
+    wireScene: wireFlashcardSwipeScene,
+    isClickSuppressed: () => Date.now() < suppressSwipeClickUntil
+  };
+
+  /* =========================================================
+     UNIT 01 & SUBTOPIC MINDMAP STUDIO MODAL BRIDGE
+     ========================================================= */
+  const WRITING_TO_MINDMAP_ID = Object.freeze({
+    w_st01_m01: 'ow-1-1-causes',
+    w_st01_m02: 'ow-1-2-effects',
+    w_st01_m03: 'ow-1-3-solutions',
+    w_st01_m04: 'ow-1-4-benefits',
+    w_st01_m05: 'ow-ct-01-nutrition',
+    w_st01_m06: 'ow-ct-02-physical',
+    w_st01_m07: 'ow-ct-03-communication',
+    w_st01_m08: 'ow-ct-04-conflict',
+    w_st01_m09: 'ow-ct-05-mental',
+    w_st01_m10: 'ow-ct-06-education',
+    w_st01_m11: 'ow-ct-07-crime',
+    w_st01_m12: 'ow-ct-08-tech',
+    w_st01_m13: 'ow-ct-09-childcare',
+    w_st01_m14: 'ow-ct-10-marriage',
+    w_st01_m15: 'ow-ct-11-fertility',
+    w_st04_m01: 'gu-1-1-parental-time',
+    w_st04_m02: 'gu-1-2-screen-effects',
+    w_st04_m03: 'gu-1-3-rebuilding-time',
+    w_st04_m04: 'gu-1-4-supervision',
+    w_st04_m05: 'gu-1-5-child-freedom',
+    w_st04_m06: 'gu-1-6-early-schooling',
+    w_st04_m07: 'gu-1-7-pressure-vs-play',
+    w_st04_m08: 'gu-1-8-small-families-pros',
+    w_st04_m09: 'gu-1-9-small-families-cons',
+    w_st04_m10: 'gu-ct-01-friendships',
+    w_st04_m11: 'gu-ct-02-youth-crime',
+    w_st04_m12: 'gu-ct-03-young-families',
+    w_st04_m13: 'gu-ct-04-elderly-care',
+  });
+
+  window.TotoroMindmapModal = (() => {
+    let loadedSrcBase = false;
+    let prevFocusEl = null;
+
+    function buildUrl(lessonId, embedded) {
+      const sp = new URLSearchParams();
+      if (embedded) sp.set('embed', '1');
+      if (lessonId && lessonId !== '__HOME__') sp.set('lesson', lessonId);
+      const q = sp.toString();
+      return `mindmap.html${q ? `?${q}` : ''}`;
+    }
+
+    function open(opts = {}) {
+      if (window.AccessPolicy?.isRestricted?.()) {
+        showToast('Tính năng Mindmap chỉ mở cho lớp giáo án gốc.');
+        return;
+      }
+      const overlay = document.getElementById('totoro-mindmap-overlay');
+      const iframe = document.getElementById('tot-mm-iframe');
+      const titleEl = document.getElementById('tot-mm-title');
+      const popoutEl = document.getElementById('tot-mm-popout');
+      if (!overlay || !iframe) return;
+
+      const lessonId = opts.lessonId || '__HOME__';
+      if (titleEl) {
+        titleEl.textContent = opts.title || (lessonId === '__HOME__' ? 'IELTS Mindmap Studio — Thư viện' : 'IELTS Mindmap Studio');
+      }
+      if (popoutEl) {
+        popoutEl.href = buildUrl(lessonId, false);
+      }
+
+      prevFocusEl = document.activeElement;
+      const targetSrc = buildUrl(lessonId, true);
+      if (!loadedSrcBase || !iframe.getAttribute('src')) {
+        loadedSrcBase = true;
+        iframe.src = targetSrc;
+      } else {
+        try {
+          iframe.contentWindow?.postMessage({ type: 'totoro-mindmap-open', lessonId }, '*');
+        } catch (_) {
+          iframe.src = targetSrc;
+        }
+      }
+
+      overlay.classList.add('open');
+      overlay.setAttribute('aria-hidden', 'false');
+      document.body.classList.add('tot-mm-open');
+    }
+
+    function close() {
+      const overlay = document.getElementById('totoro-mindmap-overlay');
+      if (!overlay || !overlay.classList.contains('open')) return;
+      overlay.classList.remove('open');
+      overlay.setAttribute('aria-hidden', 'true');
+      document.body.classList.remove('tot-mm-open');
+      if (prevFocusEl && typeof prevFocusEl.focus === 'function') {
+        try { prevFocusEl.focus({ preventScroll: true }); } catch (_) {}
+      }
+      prevFocusEl = null;
+    }
+
+    function openLibrary() {
+      open({ lessonId: '__HOME__', title: 'IELTS Mindmap Studio — Thư viện' });
+    }
+
+    function openFromReading() {
+      if (currentScopeKey === 'unit01_growing_up') {
+        const cur = currentScopeList[currentCardIndex] || null;
+        const lessonId = cur?.lessonId || 'gu-0-0-master-map';
+        open({
+          lessonId,
+          title: `Mindmap · Unit 01: Growing Up`,
+        });
+        return;
+      }
+      openLibrary();
+    }
+
+    function openFromWriting(modId) {
+      const mapped = WRITING_TO_MINDMAP_ID[String(modId || '')];
+      if (mapped) {
+        open({
+          lessonId: mapped,
+          title: `Mindmap · ${String(modId).startsWith('w_st04_') ? 'Unit 01: Growing Up' : 'Overwork'}`,
+        });
+        return;
+      }
+      openLibrary();
+    }
+
+    window.addEventListener('message', (e) => {
+      if (e?.data && e.data.type === 'totoro-mindmap-close') close();
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && document.getElementById('totoro-mindmap-overlay')?.classList.contains('open')) {
+        e.preventDefault();
+        close();
+      }
+    });
+
+    return Object.freeze({ open, close, openLibrary, openFromReading, openFromWriting });
+  })();
+
+  function initStudyColumnResizers() {
+    wireStudyStageSplitters(document.querySelector('#screen-study > .study-stage-row'));
+  }
+
+  function bindMobileFlashcardSwipe() {
+    wireFlashcardSwipeScene(document.getElementById('fc-scene'), {
+      motionWrap: document.getElementById('fc-motion-wrap'),
+      onPrev: prevCard,
+      onNext: nextCard
+    });
   }
 
   function mountPandaWidgetFrames() {
@@ -7503,6 +7897,7 @@
   // Init cleanly on load
   applyOneTimeClassResetEpoch();
   mountPandaWidgetFrames();
+  initStudyColumnResizers();
   bindMobileFlashcardSwipe();
   restoreAuthSession();
 })();
