@@ -82,6 +82,12 @@
     knowledges: 'knowledge',
     equipments: 'equipment',
     homeworks: 'homework',
+    increace: 'increase',
+    decreace: 'decrease',
+    significanly: 'significantly',
+    dramaticaly: 'dramatically',
+    approximatly: 'approximately',
+    occured: 'occurred',
   };
 
   const WRITING_CLICHES = [
@@ -302,6 +308,30 @@
       issueVi: 'Cách diễn đạt "join in activities" kém học thuật — trong IELTS Task 1 nên dùng "participate in / take part in / attend".',
       tip: 'Đổi thành "participate in" hoặc "take part in".',
     },
+    {
+      re: /\b\d[\d.,]*\s+(?:millions|billions|thousands|hundreds)\b/gi,
+      cat: 'GRA',
+      issueVi: 'Đơn vị triệu/nghìn/trăm đi ngay sau số đếm cụ thể KHÔNG thêm -s (ví dụ "15 millions" → "15 million").',
+      tip: 'Bỏ đuôi -s sau số đếm cụ thể (15 million, 2 thousand...).',
+    },
+    {
+      re: /\b(?:as\s+)?a\s+same\b/gi,
+      cat: 'GRA',
+      issueVi: 'Tính từ "same" luôn đi với mạo từ xác định "the" ("the same"), không dùng "a same".',
+      tip: 'Đổi thành "the same" (ví dụ: "at the same level / with the same figure").',
+    },
+    {
+      re: /\b(?:two|three|four|five|six|several|many|various)\s+(?:different\s+)?(?:kind|type|sort|way|sector|reason)\s+of\b/gi,
+      cat: 'GRA',
+      issueVi: 'Sau từ chỉ số lượng nhiều (two/three/four/many/different), danh từ đứng sau phải chia số nhiều (-s).',
+      tip: 'Thêm -s vào danh từ (ví dụ: "four different kinds of", "many types of").',
+    },
+    {
+      re: /\bhugh\s+(?:gap|number|amount|increase|decrease|rise|drop|difference|impact|role|problem|change|part|share)\b/gi,
+      cat: 'LR',
+      issueVi: 'Lỗi chính tả "hugh" (tên riêng) thay vì tính từ "huge" (rất lớn).',
+      tip: 'Đổi "hugh" thành "huge" (hoặc "substantial / considerable" trong văn học thuật).',
+    },
   ];
 
   const SPEAKING_CLICHES = [
@@ -400,7 +430,7 @@
   function splitSentences(text) {
     return String(text || '')
       .replace(/\s+/g, ' ')
-      .split(/(?<=[.!?])\s+/)
+      .split(/(?<=[.!?]["')\]”’]*)\s+(?=[A-Z"'(])/)
       .map((s) => s.trim())
       .filter((s) => tokenizeWords(s).length >= 3);
   }
@@ -522,28 +552,61 @@
         }
       });
 
-      // Comma splice check: ", however," or ", therefore," without semicolon/period
-      const spliceMatches = String(text || '').match(/[a-z]{3,},\s*(?:however|therefore|moreover|furthermore|consequently)\s*,/gi) || [];
+      // Comma splice check: ", however," or ", however " without semicolon/period
+      const spliceMatches = String(text || '').match(/[a-z0-9]{2,},\s*(?:however|therefore|moreover|furthermore|consequently)\b(?:\s*,)?/gi) || [];
       spliceMatches.slice(0, 2).forEach((hit) => {
+        const cleanHit = hit.trim();
+        const fixedHit = cleanHit.replace(',', ';').replace(/(however|therefore|moreover|furthermore|consequently)(?!\s*,)/i, '$1,');
         issues.push({
-          original: hit.trim(),
+          original: cleanHit,
           category: 'GRA',
           titleVi: 'Dấu câu (Comma splice)',
           questionLines: [
-            `Cụm \`${hit.trim()}\` đang dùng dấu phẩy (,) để nối 2 mệnh đề độc lập.`,
+            `Cụm \`${cleanHit}\` đang dùng dấu phẩy (,) để nối 2 mệnh đề độc lập.`,
             'Trước từ nối như `however / therefore` ở giữa 2 mệnh đề cần đổi thành dấu gì?',
           ],
           ruleLines: [
             'Các trạng từ nối (`however, therefore, moreover, consequently`) không thể nối 2 câu chỉ bằng dấu phẩy.',
-            'VD: `...is essential; however, many...` hoặc `...is essential. However, many...`',
+            'VD: `...in 1960; however, these declined...` hoặc `...in 1960. However, these declined...`',
             '→ Dùng dấu chấm (.) hoặc dấu chấm phẩy (;) trước từ nối, rồi thêm dấu phẩy (,) ngay sau nó.',
           ],
           formula: 'Clause 1; however, Clause 2  |  Clause 1. However, Clause 2',
           issueVi: 'Lỗi dấu câu (comma splice): trước "however / therefore / consequently..." nối 2 mệnh đề độc lập cần dấu chấm (.) hoặc chấm phẩy (;).',
-          fix: hit.replace(',', ';'),
+          fix: fixedHit,
           isMechanics: true,
         });
       });
+
+      // Semicolon right after sentence-opening linking adverb (e.g. "Moreover; Healthcare...")
+      const semiLinkerRe = /(?:^|[.!?]\s+|\n\s*\n+)(However|Moreover|Furthermore|Therefore|Nevertheless|Consequently)\s*;/g;
+      let semiHits = 0;
+      let sm;
+      while ((sm = semiLinkerRe.exec(String(text || ''))) !== null && semiHits < 2) {
+        const orig = `${sm[1]};`;
+        const key = `SEMI_LNK:${orig.toLowerCase()}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          semiHits++;
+          issues.push({
+            original: orig,
+            category: 'GRA',
+            titleVi: 'Dấu câu sau từ nối',
+            questionLines: [
+              `Ngay sau từ nối đầu câu \`${sm[1]}\` trong \`${orig}\` đang dùng dấu chấm phẩy (;).`,
+              'Sau từ nối mở đầu câu cần đổi thành dấu câu nào?',
+            ],
+            ruleLines: [
+              'Dấu chấm phẩy (`;`) chỉ dùng để nối 2 mệnh đề độc lập hoàn chỉnh, không đặt ngay sau 1 từ nối đứng đầu câu.',
+              `VD: \`${sm[1]}, healthcare was...\``,
+              '→ Luôn dùng dấu phẩy (,) ngay sau `Moreover / However / Furthermore / Therefore` ở đầu câu.',
+            ],
+            formula: `${sm[1]}, + S + V`,
+            issueVi: `Dùng sai dấu chấm phẩy (;) ngay sau từ nối đầu câu "${sm[1]}" — cần đổi thành dấu phẩy (,).`,
+            fix: `${sm[1]},`,
+            isMechanics: true,
+          });
+        }
+      }
 
       const srcTxt = String(text || '').replace(/\r\n?/g, '\n');
 
@@ -1291,7 +1354,7 @@
     (tel.grammarIssues || []).forEach((gi) => {
       const giKey = String(gi?.original || '').toLowerCase().slice(0, 12);
       const dup = giKey && mergedErrors.some((e) => String(e?.original || e?.quote || '').toLowerCase().includes(giKey));
-      if (!dup && mergedErrors.length < 12) mergedErrors.push(gi);
+      if (!dup && mergedErrors.length < 14) mergedErrors.push(gi);
     });
 
     const overall = roundIeltsBand((tr + cc + lr + gra) / 4);

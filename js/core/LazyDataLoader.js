@@ -161,7 +161,7 @@
       deps: [],
       scripts: [
         'js/ielts_coach_ui.js?v=20261202v11',
-        'js/ielts_grader.js?v=20261202v10e',
+        'js/ielts_grader.js?v=20261202v11b',
       ],
     },
     reading_practice: {
@@ -199,7 +199,7 @@
       scripts: [
         'data/writing_task2_public.js?v=20261128n',
         'data/writing_task1_data.js?v=20261128g',
-        'js/writing_studio.js?v=20261202v11',
+        'js/writing_studio.js?v=20261202v11b',
       ],
     },
     speaking: {
