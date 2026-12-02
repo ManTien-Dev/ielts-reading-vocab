@@ -285,9 +285,9 @@ Return ONLY valid JSON (no markdown fences) matching this exact schema:
   "errors": [
     {
       "original": "<exact erroneous phrase/sentence from student text (Stage 1: Sửa cho ĐÚNG)>",
-      "category": "TR" | "CC" | "LR" | "GRA",
+      "category": "TR" | "TA" | "CC" | "LR" | "GRA",
       "kind": "flow" | "lang",
-      "titleVi": "<nhãn lỗi 2-4 từ: Logic jump / Hòa hợp chủ–vị / Sai chủ ngữ / Thiếu Article / Suy diễn ngoài biểu đồ>",
+      "titleVi": "<nhãn lỗi 2-4 từ: Logic jump / Hòa hợp chủ–vị / Sai trật tự câu / Thiếu Article / Thiếu Overview>",
       "summarySteps": ["<CHỈ dùng khi kind=flow: vế A ngắn>", "<vế C nhảy cóc ngắn>"],
       "questionLines": ["<dòng 1 nêu hiện tượng/câu hỏi>", "<dòng 2 hỏi hướng sửa (bỏ trống nếu kind=flow)>"],
       "ruleLines": ["<CHỈ dùng khi kind=lang: dòng quy tắc dễ hiểu>", "<VD: ... (nếu cần)>", "<→ kết luận>"],
@@ -301,15 +301,15 @@ Return ONLY valid JSON (no markdown fences) matching this exact schema:
   ],
   "upgrades": [
     {
-      "original": "<cụm từ hoặc câu KHÔNG sai nhưng còn cơ bản (Stage 2: Nâng cấp 7.5–8.0+)>",
-      "category": "LR" | "GRA",
-      "titleVi": "<nhãn ngắn 2-4 từ: Từ học thuật / Collocation / Cấu trúc câu>",
-      "questionLines": ["<dòng 1 nhận xét cụm hiện tại còn phổ thông>", "<dòng 2 gợi mở nâng cấp>"],
-      "ruleLines": ["<1-2 dòng quy tắc nâng cấp rõ ràng, dễ hiểu>"],
-      "formula": "<1 khung mẫu ngắn (vd: a pivotal / vital role)>",
+      "original": "<cụm từ hoặc câu nguyên văn trong bài cần nâng cấp lên Band 7.5–8.0+ (Stage 2)>",
+      "category": "TA" | "TR" | "CC" | "LR" | "GRA",
+      "titleVi": "<nhãn ngắn 2-5 từ: Thêm đoạn Overview / So sánh số liệu / Triển khai ý / Collocation 7.5+ / Câu phức>",
+      "questionLines": ["<dòng 1 nhận xét điểm cần nâng lên 7.5+>", "<dòng 2 gợi mở nâng cấp>"],
+      "ruleLines": ["<1-2 dòng hướng dẫn nâng cấp ngắn gọn, dễ áp dụng>"],
+      "formula": "<1 khung mẫu ngắn (vd: Overall, while [A] rose, [B] declined)>",
       "hintVi": "<gợi ý nâng cấp ngắn>",
       "upgraded": "<Sample học thuật Band 7.5–8.0+>",
-      "noteVi": "<lý do cụm mới ghi điểm>"
+      "noteVi": "<lý do phiên bản mới ghi điểm>"
     }
   ],
   "strengths": [
@@ -574,7 +574,7 @@ function buildUserMessage(payload, opts = {}) {
       `NUMBERED STUDENT SUBMISSION (Audit defective sentences S1..S${numbered.length} in \`sentenceAudit\` BEFORE choosing band scores):\n"""\n${numberedBlock}\n"""`,
       revisionBlock
         ? 'Evaluate strictly in V1 -> V2 REVISION VERIFICATION MODE: include `revisionAudit` and `checklist.newSevereErrorsIntroduced`, anchor scores fairly to V1, and do not nitpick untouched sentences.'
-        : 'Evaluate strictly using the Evidence-First JSON schema with `sentenceAudit` + `calibrationCheck`. Report ALL genuine errors (up to 12): on Task 2 (`essay`/`body`), whenever TR <= 7 or CC <= 7 due to A -> C logic jumps, repetition across paragraphs, weak progression, or unclear ideas, ALWAYS place 1 to 2 `category: "TR" | "CC"` (`kind: "flow"`) items FIRST in `errors[]` before GRA/LR items; cover TA data/overview (Task 1), LR spelling/word choice, GRA tense/article/SVA, AND GRA punctuation & capitalization (lowercase sentence starts, broken periods, missing commas/question marks, run-on sentences) without altering May 2023 band scores and without inventing fake errors on clean Band 7.5–9.0 scripts; plus 2 to 4 concrete `upgrades`.',
+        : 'Evaluate strictly using the Evidence-First JSON schema with `sentenceAudit` + `calibrationCheck`. Report ALL genuine severe errors (up to 10-12): cover the main defect of EVERY `hasError: true` sentence in `sentenceAudit` (prioritize broken clause order/missing main verb, wrong past tense, wrong subject/noun usage, missing articles, punctuation/capitalization, and Task 1 data accuracy over minor nitpicks); on Task 2 (`essay`/`body`), whenever TR <= 7 or CC <= 7 due to A -> C logic jumps or repetition, place 1-2 `category: "TR" | "CC"` (`kind: "flow"`) items FIRST in `errors[]` without altering May 2023 band scores. In `upgrades[]` (2 to 4 concise items): on Task 1, if `hasTask1Overview === false`, ALWAYS include 1 `category: "TA"` upgrade anchored verbatim to the opening sentence guiding the student to add a 2-sentence `Overall, ...` overview right after it; plus diverse `TA`/`TR`/`CC`/`LR`/`GRA` upgrades (not just 1-word swaps).',
     ].filter(Boolean).join('\n\n');
     return { message: msg, sentenceCount: numbered.length };
   }

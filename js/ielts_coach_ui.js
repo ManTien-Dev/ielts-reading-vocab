@@ -966,8 +966,11 @@
       });
     }
 
+    const isTask1 = report?.mode === 'task1';
+
     (report?.errors || []).forEach((e) => {
-      const cat = String(e?.category || 'GRA').toUpperCase();
+      const rawCat = String(e?.category || 'GRA').toUpperCase();
+      const cat = (isTask1 && rawCat === 'TR') ? 'TA' : rawCat;
       const summarySteps = Array.isArray(e?.summarySteps) ? e.summarySteps.filter(Boolean) : [];
       const hintSteps = Array.isArray(e?.hintSteps) ? e.hintSteps.filter(Boolean) : [];
       const isFlow = e?.kind === 'flow' || ((cat === 'TR' || cat === 'CC') && (summarySteps.length >= 2 || hintSteps.length >= 2));
@@ -1003,12 +1006,45 @@
       })
       .forEach((entry) => pushMatched(entry.spec, entry.span));
 
-    // STAGE 2: 5-Pillar Upgrades (independent span matching + reading order)
+    // STAGE 2: 5-Pillar Upgrades (prioritize TA/TR Overview & Idea before short LR swaps)
+    const rawUpgrades = Array.isArray(report?.upgrades) ? [...report.upgrades] : [];
+    const hasOverviewUpgrade = rawUpgrades.some((u) => {
+      const p = inferPillar(u);
+      const t = `${u?.titleVi || ''} ${u?.noteVi || ''} ${u?.hintVi || ''}`.toLowerCase();
+      return p === 'IDEA' || /overview|overall|tổng quan/.test(t);
+    });
+    if (isTask1 && report?.checklist?.hasTask1Overview === false && !hasOverviewUpgrade && rawText) {
+      const firstPara = rawText.split(/\n{2,}/)[0].trim();
+      const firstSent = (firstPara.match(/^[^.!?]+[.!?]?/) || [firstPara])[0].trim();
+      const taBlocker = report?.criteria?.tr?.blockerVi || report?.nextBandBlockerVi || 'Thiếu đoạn Overview tóm tắt xu hướng lớn nhất của biểu đồ (bắt buộc để vượt mốc TA 5.0).';
+      if (firstSent.length >= 12) {
+        rawUpgrades.unshift({
+          original: firstSent,
+          pillar: 'IDEA',
+          category: 'TA',
+          titleVi: 'Bổ sung đoạn Overview ngay sau Mở bài',
+          ruleLines: [
+            `Bài đang thiếu **Overview** — ${taBlocker}`,
+            'Giữ nguyên câu Mở bài rồi xuống dòng viết thêm 1–2 câu `Overall, ...` nêu 2 xu hướng lớn nhất (không liệt kê số liệu vụn).',
+          ],
+          formula: 'Overall, while [Nhóm tăng] rose markedly, [Nhóm giảm] declined, with [Điểm nổi bật nhất].',
+          upgraded: `${firstSent}\n\nOverall, ... (tóm tắt 2 nhóm xu hướng lớn nhất & điểm cao/thấp nổi bật của biểu đồ)`,
+          noteVi: 'Có đoạn Overview rõ ràng là điều kiện bắt buộc để lên TA Band 6.0–7.0+.',
+        });
+      }
+    }
+
+    // Place IDEA/DEV/CC structural upgrades before short LR word swaps so they claim their span cleanly
+    const orderedUpgrades = rawUpgrades.sort((a, b) => {
+      const rank = (u) => ({ IDEA: 0, DEV: 1, CC: 2, GRA: 3, LR: 4 }[inferPillar(u)] ?? 4);
+      return rank(a) - rank(b);
+    });
+
     const stage2Pending = [];
-    (report?.upgrades || []).forEach((u) => {
+    orderedUpgrades.forEach((u) => {
       if (!String(u?.original || '').trim()) return;
       const pillar = inferPillar(u);
-      const cat = String(u?.category || (pillar === 'IDEA' || pillar === 'DEV' ? 'TR' : pillar)).toUpperCase();
+      const cat = String(u?.category || (pillar === 'IDEA' || pillar === 'DEV' ? (isTask1 ? 'TA' : 'TR') : pillar)).toUpperCase();
       const qLines = Array.isArray(u?.questionLines) && u.questionLines.length
         ? u.questionLines
         : [`\`${u.original}\` có thể nâng lên mức học thuật Band 7.5+.`];
@@ -1022,7 +1058,7 @@
           pillar,
           category: cat,
           kind: 'upgrade',
-          titleVi: u.titleVi || pillarMeta(pillar, report?.mode === 'task1').label,
+          titleVi: u.titleVi || pillarMeta(pillar, isTask1).label,
           original: u.original,
           questionLines: qLines,
           ruleLines: rLines,
