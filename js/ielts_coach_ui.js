@@ -812,7 +812,7 @@
     const cl = (v) => Math.max(3.0, Math.min(9.0, Math.round(v * 2) / 2));
     const tel = report?.telemetry || {};
     const ck = report?.checklist || {};
-    const isTask1 = report?.mode === 'task1';
+    const isTask1 = report?.mode === 'task1' || String(report?.criteria?.tr?.short || '').toUpperCase() === 'TA';
 
     if (report?.skill === 'speaking') {
       if (key === 'fc') {
@@ -966,7 +966,7 @@
       });
     }
 
-    const isTask1 = report?.mode === 'task1';
+    const isTask1 = report?.mode === 'task1' || String(report?.criteria?.tr?.short || '').toUpperCase() === 'TA';
 
     (report?.errors || []).forEach((e) => {
       const rawCat = String(e?.category || 'GRA').toUpperCase();
@@ -1013,7 +1013,11 @@
       const t = `${u?.titleVi || ''} ${u?.noteVi || ''} ${u?.hintVi || ''}`.toLowerCase();
       return p === 'IDEA' || /overview|overall|tổng quan/.test(t);
     });
-    if (isTask1 && report?.checklist?.hasTask1Overview === false && !hasOverviewUpgrade && rawText) {
+    const missingOverviewSignal = isTask1 && (
+      report?.checklist?.hasTask1Overview === false
+      || (rawText && !/\b(overall|in summary|in general|generally speaking|to sum up|to summarise|to summarize|broadly speaking|in overview)\b/i.test(rawText))
+    );
+    if (missingOverviewSignal && !hasOverviewUpgrade && rawText) {
       const firstPara = rawText.split(/\n{2,}/)[0].trim();
       const firstSent = (firstPara.match(/^[^.!?]+[.!?]?/) || [firstPara])[0].trim();
       const taBlocker = report?.criteria?.tr?.blockerVi || report?.nextBandBlockerVi || 'Thiếu đoạn Overview tóm tắt xu hướng lớn nhất của biểu đồ (bắt buộc để vượt mốc TA 5.0).';
@@ -1125,7 +1129,12 @@
     const used = [];
     const s2 = st.items.filter((x) => !x.isGood && x.stage === 2);
     return s2.map((it) => {
-      const sp = findSpanInText(fixedText, it.original, used);
+      let sp = findSpanInText(fixedText, it.original, used);
+      if (sp.start < 0 && it.pillar === 'IDEA' && fixedText) {
+        const firstPara = fixedText.split(/\n{2,}/)[0].trim();
+        const firstSent = (firstPara.match(/^[^.!?]+[.!?]?/) || [firstPara])[0].trim();
+        if (firstSent.length >= 10) sp = findSpanInText(fixedText, firstSent, used);
+      }
       return { item: it, start: sp.start, end: sp.end };
     });
   }
