@@ -29,17 +29,26 @@ const ALLOWED_STATIC = [
 const MAX_INLINE_IMAGE_B64 = 4_500_000;
 const MAX_INLINE_AUDIO_B64 = 3_800_000;
 
-// Verified live 2026 free-tier model cascades (separate per-model RPD quotas)
-export const GEMINI_MODELS_LIVE = [
+// Verified high-accuracy tiered free-tier model cascades (separate per-model RPD quotas):
+// Tier 1: Full Thinking + Vision + Native Audio Gemini models
+export const GEMINI_FULL_MODELS = [
   'gemini-3-flash-preview',
-  'gemini-3.5-flash',
-  'gemini-3.1-flash-lite',
-  'gemini-3.5-flash-lite',
+  'gemini-2.5-flash',
 ];
+// Tier 3 (Emergency only after Tier 1 Gemini Full AND Tier 2 Groq 32B/70B fail)
+export const GEMINI_LITE_MODELS = [
+  'gemini-2.5-flash-lite',
+  'gemini-3.1-flash-lite',
+];
+export const GEMINI_MODELS_LIVE = [
+  ...GEMINI_FULL_MODELS,
+  ...GEMINI_LITE_MODELS,
+];
+// Tier 2: Heavyweight Groq reasoning & dense 70B models (replaces downward-biased gpt-oss-20b/120b as primary Groq!)
 export const GROQ_MODELS_LIVE = [
-  'qwen/qwen3.8-27b',
+  'qwen/qwen3-32b',
+  'llama-3.3-70b-versatile',
   'openai/gpt-oss-120b',
-  'openai/gpt-oss-20b',
 ];
 
 function isOriginAllowed(origin, requestUrl, env) {
@@ -1183,9 +1192,10 @@ function sanitizeDiagErr(err) {
 }
 
 async function runGeminiModelKeyCascade(keys, systemPrompt, userMessage, opts = {}) {
+  const baseList = Array.isArray(opts.models) && opts.models.length ? opts.models : GEMINI_MODELS_LIVE;
   const models = opts.model
-    ? [opts.model, ...GEMINI_MODELS_LIVE.filter((m) => m !== opts.model)]
-    : GEMINI_MODELS_LIVE;
+    ? [opts.model, ...baseList.filter((m) => m !== opts.model)]
+    : baseList;
   let lastErr = null;
   for (const model of models) {
     try {
@@ -1360,9 +1370,10 @@ export async function onRequestPost({ request, env }) {
       }
     } else {
       let geminiFailReason = null;
+      // Tier 1: Gemini Full Thinking + Vision + Native Audio (gemini-3-flash-preview -> gemini-2.5-flash)
       if (geminiKeys.length > 0) {
         try {
-          const res = await runGeminiModelKeyCascade(geminiKeys, systemPrompt, userMessage, { inlineImage, inlineAudio, thinkingBudget, geminiApiBase, geminiRelayToken });
+          const res = await runGeminiModelKeyCascade(geminiKeys, systemPrompt, userMessage, { models: GEMINI_FULL_MODELS, inlineImage, inlineAudio, thinkingBudget, geminiApiBase, geminiRelayToken });
           const grade = finalizeGrade(res.raw, Boolean(inlineAudio?.data));
           return jsonResponse(
             {
@@ -1390,6 +1401,7 @@ export async function onRequestPost({ request, env }) {
         }
       }
 
+      // Tier 2: Groq Heavyweight Reasoning & Dense 70B (qwen/qwen3-32b -> llama-3.3-70b-versatile -> openai/gpt-oss-120b)
       if (groqKeys.length > 0) {
         try {
           const res = await runWithRotatedKeys(groqKeys, (k) =>
@@ -1419,6 +1431,37 @@ export async function onRequestPost({ request, env }) {
           );
         } catch (qErr) {
           lastErr = qErr;
+        }
+      }
+
+      // Tier 3 (Emergency last resort): Gemini Flash Lite (ONLY if BOTH Tier 1 Full Gemini AND Tier 2 Groq failed!)
+      if (geminiKeys.length > 0) {
+        try {
+          const res = await runGeminiModelKeyCascade(geminiKeys, systemPrompt, userMessage, { models: GEMINI_LITE_MODELS, inlineImage, inlineAudio, thinkingBudget: 0, geminiApiBase, geminiRelayToken });
+          const grade = finalizeGrade(res.raw, Boolean(inlineAudio?.data));
+          return jsonResponse(
+            {
+              ok: true,
+              engine: res.engine,
+              engines: [res.engine],
+              dualJudge: false,
+              adjudicated: false,
+              nativeAudio: Boolean(inlineAudio?.data),
+              vision: Boolean(inlineImage?.data),
+              fallbackReason: geminiFailReason,
+              languageTool: languageToolAudit ? { totalIssues: languageToolAudit.totalIssues, grammarCount: languageToolAudit.grammarCount, spellingCount: languageToolAudit.spellingCount } : null,
+              deepPronunciation: deepPronunciationResult || grade.pronunciationLab || null,
+              keyPool,
+              latencyMs: Date.now() - t0,
+              grade,
+            },
+            200,
+            origin,
+            url,
+            allowed
+          );
+        } catch (lErr) {
+          lastErr = lErr;
         }
       }
     }

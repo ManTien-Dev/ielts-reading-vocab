@@ -2016,6 +2016,28 @@
     `;
   }
 
+  function formatEngineBadge(report) {
+    const raw = String(report?.engine || '').trim();
+    if (!raw) return null;
+    const low = raw.toLowerCase();
+    const hasVision = low.includes(':vision') || Boolean(report?.vision);
+    const hasAudio = low.includes(':audio') || Boolean(report?.nativeAudio);
+    const modeTag = hasVision ? ' · Vision' : (hasAudio ? ' · Audio' : '');
+
+    if (low.includes('gemini-3-flash')) return { label: `Gemini 3 Flash${modeTag}`, isFallback: false, raw };
+    if (low.includes('gemini-2.5-pro') || low.includes('gemini-3-pro')) return { label: `Gemini Pro${modeTag}`, isFallback: false, raw };
+    if (low.includes('gemini-2.5-flash-lite') || low.includes('flash-lite') || low.includes('lite')) {
+      return { label: `Gemini Flash Lite (dự phòng)`, isFallback: true, raw };
+    }
+    if (low.includes('gemini-2.5-flash')) return { label: `Gemini 2.5 Flash${modeTag}`, isFallback: false, raw };
+    if (low.includes('qwen3-32b') || low.includes('qwen')) return { label: 'Groq Qwen3 32B (dự phòng)', isFallback: false, raw };
+    if (low.includes('llama-3.3-70b')) return { label: 'Groq Llama 3.3 70B (dự phòng)', isFallback: false, raw };
+    if (low.includes('groq')) return { label: 'Groq AI (dự phòng)', isFallback: true, raw };
+    if (low.includes('cloudflare')) return { label: 'Cloudflare AI (dự phòng)', isFallback: true, raw };
+    if (low.includes('local') || low.includes('offline')) return { label: 'Chấm offline (dự phòng)', isFallback: true, raw };
+    return { label: raw.slice(0, 32), isFallback: false, raw };
+  }
+
   function renderDocHeader(st, showIntel) {
     const rep = st.report || {};
     const tel = rep.telemetry || {};
@@ -2056,6 +2078,7 @@
     const efrRaw = Number(ck.computedErrorFreeRatio ?? ck.errorFreeSentenceRatio);
     const efPct = Number.isFinite(efrRaw) ? Math.round(efrRaw * 100) : null;
     const wordOk = words >= minWords;
+    const engBadge = formatEngineBadge(v2 || rep);
 
     return `
       <div class="ig-doc-header">
@@ -2063,6 +2086,7 @@
           <div class="ig-doc-meta-l ig-tabnum">
             <span class="ig-task-badge">${esc(tagLabel)}</span>
             <span>${words} từ${!isSpeaking ? ` · ${paras} đoạn` : ''}</span>
+            ${engBadge ? `<span style="opacity:.4;">·</span><span title="Engine: ${esc(engBadge.raw)}" style="${engBadge.isFallback ? 'color:var(--ig-tr);font-weight:750;' : 'opacity:.78;'}">${esc(engBadge.label)}</span>` : ''}
             <span style="opacity:.4;">·</span>
             <span>Kéo 2 mép giấy để thu phóng</span>
           </div>
@@ -2621,12 +2645,13 @@
     const order = rep.skill === 'speaking' ? ['fc', 'lr', 'gra', 'pr'] : ['tr', 'cc', 'lr', 'gra'];
     const v2 = st.v2Report;
     const words = Number(tel.wordCount || (getDisplayText(rep).split(/\s+/).filter(Boolean).length));
+    const engBadge = formatEngineBadge(v2 || rep);
 
     return `
       <section id="ig-rubric-${st.rid}" class="ig-rubric-sec">
         <div class="ig-rubric-head">
           <h3>Phân tích chi tiết 4 tiêu chí &amp; Chỉ số phụ</h3>
-          <span class="ig-tabnum" style="font-size:0.80em;color:var(--ig-ink3);font-weight:600;">Chuẩn Cambridge May 2023 · ${words} từ</span>
+          <span class="ig-tabnum" style="font-size:0.80em;color:var(--ig-ink3);font-weight:600;">Chuẩn Cambridge May 2023 · ${words} từ${engBadge ? ` · <span title="Engine: ${esc(engBadge.raw)}" style="${engBadge.isFallback ? 'color:var(--ig-tr);font-weight:750;' : ''}">${esc(engBadge.label)}</span>` : ''}</span>
         </div>
         <div class="ig-rubric-grid">
           ${order.map((k) => {
