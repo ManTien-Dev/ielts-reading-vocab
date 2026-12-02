@@ -1027,7 +1027,8 @@ async function callGeminiExaminer(systemPrompt, userMessage, apiKey, opts = {}) 
   let lastErr = null;
   for (const model of candidates) {
     const isLite = model.includes('lite');
-    let tb = isLite ? 0 : (Number(opts.thinkingBudget) || 0);
+    const isSecondaryFull = model === 'gemini-3.5-flash';
+    let tb = (isLite || isSecondaryFull) ? 0 : (Number(opts.thinkingBudget) || 0);
     for (let attempt = 0; attempt < 2; attempt++) {
       const url = `${apiBase}/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
       const generationConfig = {
@@ -1055,7 +1056,9 @@ async function callGeminiExaminer(systemPrompt, userMessage, apiKey, opts = {}) 
         }),
       };
       if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
-        fetchInit.signal = AbortSignal.timeout(isLite ? 14000 : 22000);
+        const baseMs = isLite ? 12000 : (isSecondaryFull ? 14000 : 28000);
+        const remMs = opts.deadlineMs ? Math.max(5000, opts.deadlineMs - Date.now()) : baseMs;
+        fetchInit.signal = AbortSignal.timeout(Math.min(baseMs, remMs));
       }
       const res = await fetch(url, fetchInit);
       if (!res.ok) {
@@ -1090,14 +1093,15 @@ async function callGeminiExaminer(systemPrompt, userMessage, apiKey, opts = {}) 
   throw lastErr || new Error('Gemini grading failed');
 }
 
-async function callGroqExaminer(systemPrompt, userMessage, apiKey) {
+async function callGroqExaminer(systemPrompt, userMessage, apiKey, opts = {}) {
   let lastErr = null;
   for (const model of GROQ_MODELS_LIVE) {
+    if (opts.deadlineMs && (opts.deadlineMs - Date.now()) < 4500) break;
     const isQwen = model.includes('qwen');
     const bodyObj = {
       model,
       temperature: 0.05,
-      max_tokens: 2400,
+      max_tokens: 3600,
       response_format: { type: 'json_object' },
       messages: [
         { role: 'system', content: systemPrompt },
@@ -1119,7 +1123,8 @@ async function callGroqExaminer(systemPrompt, userMessage, apiKey) {
       body: JSON.stringify(bodyObj),
     };
     if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
-      gFetchInit.signal = AbortSignal.timeout(16000);
+      const remMs = opts.deadlineMs ? Math.max(5000, opts.deadlineMs - Date.now()) : 14000;
+      gFetchInit.signal = AbortSignal.timeout(Math.min(14000, remMs));
     }
     const res = await fetch('https://api.groq.com/openai/v1/chat/completions', gFetchInit);
     if (!res.ok) {
@@ -1210,6 +1215,7 @@ async function runGeminiModelKeyCascade(keys, systemPrompt, userMessage, opts = 
     : baseList;
   let lastErr = null;
   for (const model of models) {
+    if (opts.deadlineMs && (opts.deadlineMs - Date.now()) < 5000) break;
     try {
       return await runWithRotatedKeys(keys, (k) =>
         callGeminiExaminer(systemPrompt, userMessage, k, { ...opts, model, singleModelOnly: true })
@@ -1382,10 +1388,11 @@ export async function onRequestPost({ request, env }) {
       }
     } else {
       let geminiFailReason = null;
-      // Tier 1: Gemini Full Thinking + Vision + Native Audio (gemini-3-flash-preview -> gemini-2.5-flash)
+      const deadlineMs = t0 + 40000;
+      // Tier 1: Gemini Full Thinking + Vision + Native Audio (gemini-3-flash-preview -> gemini-3.5-flash)
       if (geminiKeys.length > 0) {
         try {
-          const res = await runGeminiModelKeyCascade(geminiKeys, systemPrompt, userMessage, { models: GEMINI_FULL_MODELS, inlineImage, inlineAudio, thinkingBudget, geminiApiBase, geminiRelayToken });
+          const res = await runGeminiModelKeyCascade(geminiKeys, systemPrompt, userMessage, { models: GEMINI_FULL_MODELS, inlineImage, inlineAudio, thinkingBudget, geminiApiBase, geminiRelayToken, deadlineMs: t0 + 30000 });
           const grade = finalizeGrade(res.raw, Boolean(inlineAudio?.data));
           return jsonResponse(
             {
@@ -1414,10 +1421,10 @@ export async function onRequestPost({ request, env }) {
       }
 
       // Tier 2: Groq Heavyweight Reasoning & Dense 70B (qwen/qwen3-32b -> llama-3.3-70b-versatile -> openai/gpt-oss-120b)
-      if (groqKeys.length > 0) {
+      if (groqKeys.length > 0 && (deadlineMs - Date.now()) >= 4500) {
         try {
           const res = await runWithRotatedKeys(groqKeys, (k) =>
-            callGroqExaminer(systemPrompt, userMessage, k)
+            callGroqExaminer(systemPrompt, userMessage, k, { deadlineMs })
           );
           const grade = finalizeGrade(res.raw, false);
           return jsonResponse(
@@ -1447,9 +1454,9 @@ export async function onRequestPost({ request, env }) {
       }
 
       // Tier 3 (Emergency last resort): Gemini Flash Lite (ONLY if BOTH Tier 1 Full Gemini AND Tier 2 Groq failed!)
-      if (geminiKeys.length > 0) {
+      if (geminiKeys.length > 0 && (deadlineMs - Date.now()) >= 4500) {
         try {
-          const res = await runGeminiModelKeyCascade(geminiKeys, systemPrompt, userMessage, { models: GEMINI_LITE_MODELS, inlineImage, inlineAudio, thinkingBudget: 0, geminiApiBase, geminiRelayToken });
+          const res = await runGeminiModelKeyCascade(geminiKeys, systemPrompt, userMessage, { models: GEMINI_LITE_MODELS, inlineImage, inlineAudio, thinkingBudget: 0, geminiApiBase, geminiRelayToken, deadlineMs });
           const grade = finalizeGrade(res.raw, Boolean(inlineAudio?.data));
           return jsonResponse(
             {
