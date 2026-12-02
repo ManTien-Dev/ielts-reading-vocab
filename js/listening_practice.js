@@ -3937,7 +3937,57 @@
     render();
   }
 
+  const LP_NAV_SESSION_KEY = 'totoro_lp_nav_v1';
+  let _lpNavRestored = false;
+
+  function persistLpNavState() {
+    try {
+      const uid = getUid();
+      if (!uid || uid === 'guest') return;
+      sessionStorage.setItem(LP_NAV_SESSION_KEY, JSON.stringify({
+        uid,
+        view: state.view === 'source' ? 'source' : (state.view === 'exam' ? 'source' : 'portal'),
+        source: state.source,
+        camGroup: state.camGroup,
+        actualTab: state.actualTab,
+        selectedBookId: state.selectedBookId,
+        selectedTestNum: state.selectedTestNum
+      }));
+    } catch (_) {}
+  }
+
+  function tryRestoreLpNavState() {
+    if (_lpNavRestored) return false;
+    const uid = getUid();
+    if (!uid || uid === 'guest') return false;
+    _lpNavRestored = true;
+    try {
+      const raw = sessionStorage.getItem(LP_NAV_SESSION_KEY);
+      if (!raw) return false;
+      const saved = JSON.parse(raw);
+      if (!saved || saved.uid !== uid) return false;
+      if (saved.source) state.source = saved.source;
+      if (saved.camGroup) state.camGroup = saved.camGroup;
+      if (saved.actualTab) state.actualTab = saved.actualTab;
+      if (saved.selectedBookId) state.selectedBookId = saved.selectedBookId;
+      if (saved.selectedTestNum) state.selectedTestNum = Number(saved.selectedTestNum) || 1;
+      if (saved.view === 'source') {
+        state.view = 'source';
+        const src = state.source || 'cambridge';
+        ensureSourceBankLoaded(src).then(() => {
+          if (state.view === 'source' && state.source === src) render();
+        });
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
   function render() {
+    if (state.view === 'portal' && !state.session && tryRestoreLpNavState()) {
+      // restored saved shelf state and triggered bank load
+    }
+    persistLpNavState();
     if (state.view === 'exam' && state.session) {
       renderExamView();
     } else if (state.view === 'review' && state.lastReview) {

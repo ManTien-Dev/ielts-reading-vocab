@@ -14,8 +14,13 @@
   const FONT_SCALE_KEY = 'ielts_totoro_font_scale_v1';
   const DAILY_LOG_KEY_BASE = 'totoro_daily_log_v1_';
   const ACTIVE_VIEW_SESSION_KEY = 'ielts_totoro_active_view_v1';
+  const ACTIVE_MODE_SESSION_KEY = 'totoro_active_mode_v1';
+  const LP_SUB_SESSION_KEY = 'totoro_lp_sub_v1';
+  const TASK_SUITE_SESSION_KEY = 'totoro_task_suite_v1';
   const VALID_VIEWS = ['home', 'flashcard', 'task', 'practice'];
-  let activeListeningPracticeSub = 'exams'; // 'exams' | 'dictation'
+  let activeListeningPracticeSub = (() => {
+    try { return sessionStorage.getItem(LP_SUB_SESSION_KEY) === 'dictation' ? 'dictation' : 'exams'; } catch (_) { return 'exams'; }
+  })(); // 'exams' | 'dictation'
   let systemThemeMediaBound = false;
 
   const html = document.documentElement;
@@ -106,7 +111,12 @@
   let activeView = resolveInitialView();
   let activeHomeChartPeriod = 'week';
   let activeHomeLbPeriod = 'week';
-  let activeInlineTaskSuite = 'foundation';
+  let activeInlineTaskSuite = (() => {
+    try {
+      const s = sessionStorage.getItem(TASK_SUITE_SESSION_KEY);
+      return ['foundation', 'academic', 'advanced'].includes(s) ? s : 'foundation';
+    } catch (_) { return 'foundation'; }
+  })();
 
   // --- 1. PERSISTED APPEARANCE ENGINE (Calm/Vibrant x Light/Dark/Auto x Font Scale x 5 Palettes x 4 Motions) ---
   function resolveSystemTheme() {
@@ -2239,6 +2249,7 @@
 
   function setListeningPracticeSub(sub) {
     activeListeningPracticeSub = sub === 'dictation' ? 'dictation' : 'exams';
+    try { sessionStorage.setItem(LP_SUB_SESSION_KEY, activeListeningPracticeSub); } catch (_) {}
     if (activeListeningPracticeSub !== 'dictation') {
       window.DictationStudio?.pausePlayback?.();
     }
@@ -2247,6 +2258,7 @@
 
   function openDictationStudio(lessonId) {
     activeListeningPracticeSub = 'dictation';
+    try { sessionStorage.setItem(LP_SUB_SESSION_KEY, 'dictation'); } catch (_) {}
     if (typeof window.__TOTORO_SET_SKILL__ === 'function') {
       window.__TOTORO_SET_SKILL__('Listening', { silent: true });
     }
@@ -2967,6 +2979,7 @@
       const isOverview = skill === 'Overview' || String(skill || '').toLowerCase() === 'overview';
       if (isOverview) {
         activeMode = 'Overview';
+        try { sessionStorage.setItem(ACTIVE_MODE_SESSION_KEY, 'Overview'); } catch (_) {}
         syncSkillDropdownUI('Overview');
         switchHomeScope('global');
         if (!opts.keepView) switchView('home', { fromUser: false });
@@ -2981,7 +2994,10 @@
       activeSkill = next;
       activeMode = next;
       html.setAttribute('data-skill', next.toLowerCase());
-      try { localStorage.setItem(SKILL_STORAGE_KEY, next); } catch (_) {}
+      try {
+        localStorage.setItem(SKILL_STORAGE_KEY, next);
+        sessionStorage.setItem(ACTIVE_MODE_SESSION_KEY, next);
+      } catch (_) {}
 
       syncSkillDropdownUI(next);
       switchHomeScope(next.toLowerCase());
@@ -3044,15 +3060,23 @@
       });
     });
 
-    // Boot: apply persisted skill engine silently, default Topbar Mode to Overview (Home chung) when on Home
+    // Boot: restore persisted skill & mode on reload (keep user on their exact Skill Overview or Workspace instead of resetting to Global Home!)
     html.setAttribute('data-skill', activeSkill.toLowerCase());
     const initView = resolveInitialView();
+    let savedMode = '';
+    try { savedMode = sessionStorage.getItem(ACTIVE_MODE_SESSION_KEY) || ''; } catch (_) {}
+    const validModes = ['Reading', 'Listening', 'Writing', 'Speaking'];
     if (initView === 'home') {
-      activeMode = 'Overview';
-      syncSkillDropdownUI('Overview');
-      switchHomeScope('global');
+      if (validModes.includes(savedMode)) {
+        setActiveSkill(savedMode, { silent: true });
+      } else {
+        activeMode = 'Overview';
+        syncSkillDropdownUI('Overview');
+        switchHomeScope('global');
+      }
     } else {
-      setActiveSkill(activeSkill, { silent: true });
+      const targetSkill = validModes.includes(savedMode) ? savedMode : activeSkill;
+      setActiveSkill(targetSkill, { silent: true });
     }
     window.__TOTORO_SET_SKILL__ = setActiveSkill;
     window.__TOTORO_GET_SKILL__ = () => activeSkill;
@@ -3363,7 +3387,11 @@
     closeScopeDropdown,
     toggleFrontContextFromWidget,
     setSessionGoalTarget,
-    switchTaskSuite: (suiteKey) => { activeInlineTaskSuite = suiteKey; renderInlineTaskHub(); },
+    switchTaskSuite: (suiteKey) => {
+      activeInlineTaskSuite = suiteKey;
+      try { sessionStorage.setItem(TASK_SUITE_SESSION_KEY, String(suiteKey || 'foundation')); } catch (_) {}
+      renderInlineTaskHub();
+    },
     notifySkillSoon: (label) => { window.__VOCAB_BRIDGE__?.showToast?.(`${label} đang được hoàn thiện — sắp mở!`); },
     syncHeaderAndAccount,
     closePopovers,

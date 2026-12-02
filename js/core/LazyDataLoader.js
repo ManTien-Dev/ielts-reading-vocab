@@ -168,11 +168,11 @@
       styles: [],
       deps: [],
       scripts: [
-        'data/reading_practice_data.js?v=20261124j',
+        'data/reading_practice_data.js?v=20261202a',
         'data/reading_photo_map.js?v=20261125d',
         'js/live_room.js?v=20261201a',
         'js/live_draw.js?v=20261129a',
-        'js/reading_practice.js?v=20261201a',
+        'js/reading_practice.js?v=20261202b',
       ],
     },
     listening: {
@@ -181,7 +181,7 @@
       scripts: [
         'data/listening_practice_data.js?v=20261127e',
         'data/listening_photo_map.js?v=20261125h',
-        'js/listening_practice.js?v=20261130a',
+        'js/listening_practice.js?v=20261202b',
         'js/listening_tasks.js?v=20261130a',
       ],
     },
@@ -199,7 +199,7 @@
       scripts: [
         'data/writing_task2_public.js?v=20261128n',
         'data/writing_task1_data.js?v=20261128g',
-        'js/writing_studio.js?v=20261202v15b',
+        'js/writing_studio.js?v=20261202v69',
       ],
     },
     speaking: {
@@ -211,7 +211,7 @@
         'js/speaking_vad_engine.js?v=20261128l',
         'js/speaking_gemini_live.js?v=20261129b',
         'js/speaking_examiner_cinema.js?v=20261129a',
-        'js/speaking_studio.js?v=20261202v13',
+        'js/speaking_studio.js?v=20261202v69',
       ],
     },
     teacher: {

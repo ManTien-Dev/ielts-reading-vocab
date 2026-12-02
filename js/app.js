@@ -6647,7 +6647,18 @@
 
     const gateEl = document.getElementById('auth-gate');
     const shellEl = document.getElementById('app-shell');
-    try { sessionStorage.removeItem('ielts_totoro_active_view_v1'); } catch (_) {}
+    try {
+      [
+        'ielts_totoro_active_view_v1',
+        'totoro_active_mode_v1',
+        'totoro_lp_sub_v1',
+        'totoro_task_suite_v1',
+        'totoro_rp_nav_v1',
+        'totoro_lp_nav_v1',
+        'totoro_ws_nav_v1',
+        'totoro_sp_nav_v1'
+      ].forEach((k) => sessionStorage.removeItem(k));
+    } catch (_) {}
     try {
       if (window.location.protocol !== 'file:' && window.history?.replaceState) {
         const base = typeof window.__APP_BASE_PATH__ === 'string' ? window.__APP_BASE_PATH__ : '';

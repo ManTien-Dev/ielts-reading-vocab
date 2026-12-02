@@ -480,12 +480,28 @@
     flowMaskOn: false,
     flowRevealed: {},
     activeTaskModId: null, // When studying inside an assigned/opened Task
-    taskHubSubtopic: 'st01',
-    pracView: 'portal',    // 'portal' | 'task1' | 'task2' | 'full'
-    pracT1Type: 'all',
+    taskHubSubtopic: (() => {
+      try {
+        const s = JSON.parse(sessionStorage.getItem('totoro_ws_nav_v1') || '{}');
+        return ['st01', 'st02', 'st03', 'st04'].includes(s.taskHubSubtopic) ? s.taskHubSubtopic : 'st01';
+      } catch (_) { return 'st01'; }
+    })(),
+    pracView: (() => {
+      try {
+        const s = JSON.parse(sessionStorage.getItem('totoro_ws_nav_v1') || '{}');
+        return ['portal', 'task1', 'task2', 'full'].includes(s.pracView) ? s.pracView : 'portal';
+      } catch (_) { return 'portal'; }
+    })(),    // 'portal' | 'task1' | 'task2' | 'full'
+    pracT1Type: (() => {
+      try { return JSON.parse(sessionStorage.getItem('totoro_ws_nav_v1') || '{}').pracT1Type || 'all'; } catch (_) { return 'all'; }
+    })(),
     pracOutlineOpen: {},
-    pracSubtopic: 'all',
-    pracType: 'all',
+    pracSubtopic: (() => {
+      try { return JSON.parse(sessionStorage.getItem('totoro_ws_nav_v1') || '{}').pracSubtopic || 'all'; } catch (_) { return 'all'; }
+    })(),
+    pracType: (() => {
+      try { return JSON.parse(sessionStorage.getItem('totoro_ws_nav_v1') || '{}').pracType || 'all'; } catch (_) { return 'all'; }
+    })(),
     pracQuery: '',
     cooldownTicker: null,
     idleTicker: null,
@@ -2391,6 +2407,7 @@
 
   function switchTaskHubSubtopic(stKey) {
     state.taskHubSubtopic = stKey;
+    persistWsNav();
     const tabsEl = document.getElementById('inline-task-suites');
     const gridEl = document.getElementById('inline-tasks-grid');
     renderTaskHub(tabsEl, gridEl);
@@ -4515,11 +4532,22 @@
     }
   }
 
-  function setPracView(v) { state.pracView = ['portal', 'task1', 'task2', 'full'].includes(v) ? v : 'portal'; renderPracticeHub(); }
-  function setPracT1Type(v) { state.pracT1Type = v || 'all'; renderPracticeHub(); }
+  function persistWsNav() {
+    try {
+      sessionStorage.setItem('totoro_ws_nav_v1', JSON.stringify({
+        taskHubSubtopic: state.taskHubSubtopic,
+        pracView: state.pracView,
+        pracT1Type: state.pracT1Type,
+        pracSubtopic: state.pracSubtopic,
+        pracType: state.pracType
+      }));
+    } catch (_) {}
+  }
+  function setPracView(v) { state.pracView = ['portal', 'task1', 'task2', 'full'].includes(v) ? v : 'portal'; persistWsNav(); renderPracticeHub(); }
+  function setPracT1Type(v) { state.pracT1Type = v || 'all'; persistWsNav(); renderPracticeHub(); }
   function togglePracOutline(id) { state.pracOutlineOpen[id] = !state.pracOutlineOpen[id]; renderPracticeHub(); }
-  function setPracSubtopic(v) { state.pracSubtopic = v; renderPracticeHub(); }
-  function setPracType(v) { state.pracType = v; renderPracticeHub(); }
+  function setPracSubtopic(v) { state.pracSubtopic = v; persistWsNav(); renderPracticeHub(); }
+  function setPracType(v) { state.pracType = v; persistWsNav(); renderPracticeHub(); }
   function setPracQuery(v) { state.pracQuery = String(v || ''); renderPracticeHub(); }
   function resetPracFilters() { state.pracSubtopic = 'all'; state.pracType = 'all'; state.pracQuery = ''; renderPracticeHub(); }
 

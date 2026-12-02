@@ -693,7 +693,7 @@
     actualFilterOpen: false,
     actualPage: 1,
     selectedBookId: 'cam_20',
-    selectedTestNum: 1,     // 1..4
+    selectedTestNum: 1,     // 1..12
     partFilter: 'all',      // 'all' | 'p1' | 'p2' | 'p3' | 'full'
     newsTopic: 'all',
     searchQuery: '',
@@ -1623,7 +1623,86 @@
   /* =========================================================
      4. PORTAL 3-COLUMN GRID (Native Totoro .tot-exam-card)
      ========================================================= */
+  const RP_NAV_SESSION_KEY = 'totoro_rp_nav_v1';
+  let _rpNavRestored = false;
+
+  function persistNavState() {
+    try {
+      const uid = getUid();
+      if (!uid || uid === 'guest') return;
+      const payload = {
+        uid,
+        view: state.view,
+        source: state.source,
+        camGroup: state.camGroup,
+        actualTab: state.actualTab,
+        actualPage: state.actualPage,
+        selectedBookId: state.selectedBookId,
+        selectedTestNum: state.selectedTestNum,
+        newsTopic: state.newsTopic,
+        exam: (state.view === 'exam' && state.session && !state.session.liveRoomId && state.session.mode !== 'review')
+          ? {
+            itemId: state.session.itemId,
+            isFull: !!state.session.isFull,
+            source: state.session.source || state.source,
+            studyMode: state.session.studyMode || 'practice'
+          }
+          : null
+      };
+      sessionStorage.setItem(RP_NAV_SESSION_KEY, JSON.stringify(payload));
+    } catch (_) {}
+  }
+
+  function tryRestoreNavState() {
+    if (_rpNavRestored) return false;
+    const uid = getUid();
+    if (!uid || uid === 'guest') return false;
+    _rpNavRestored = true;
+    try {
+      const raw = sessionStorage.getItem(RP_NAV_SESSION_KEY);
+      if (!raw) return false;
+      const saved = JSON.parse(raw);
+      if (!saved || saved.uid !== uid) return false;
+      if (saved.source) state.source = saved.source;
+      if (saved.camGroup) state.camGroup = saved.camGroup;
+      if (saved.actualTab) state.actualTab = saved.actualTab;
+      if (saved.actualPage) state.actualPage = Number(saved.actualPage) || 1;
+      if (saved.selectedBookId) state.selectedBookId = saved.selectedBookId;
+      if (saved.selectedTestNum) state.selectedTestNum = Number(saved.selectedTestNum) || 1;
+      if (saved.newsTopic) state.newsTopic = saved.newsTopic;
+
+      if (saved.view === 'exam' && saved.exam && saved.exam.itemId) {
+        const ex = saved.exam;
+        const src = ex.source || state.source || 'cambridge';
+        state.source = src;
+        state.view = 'source';
+        ensureSourceBankLoaded(src).then(() => {
+          if (state.view === 'exam' && state.session) return;
+          if (ex.isFull) {
+            ReadingPracticeApp.startFullTest(ex.itemId, { studyMode: ex.studyMode || 'practice' });
+          } else {
+            ReadingPracticeApp.startPassage(ex.itemId, { studyMode: ex.studyMode || 'practice' });
+          }
+        });
+        renderHub();
+        return true;
+      }
+      if (saved.view === 'source') {
+        state.view = 'source';
+        const src = state.source || 'cambridge';
+        const p = ensureSourceBankLoaded(src);
+        renderHub();
+        p.then(() => {
+          if (state.view === 'source' && state.source === src) renderHub();
+        });
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
   function renderPortal() {
+    persistNavState();
     const root = getRoot();
     if (!root) return;
     document.body.classList.remove('rp-exam-fullscreen');
@@ -1729,6 +1808,7 @@
      5. SOURCE LIBRARY (20-Book Cam Shelf / Vol 1-6 / Actual Years / News)
      ========================================================= */
   function renderHub() {
+    persistNavState();
     const root = getRoot();
     if (!root) return;
     document.body.classList.remove('rp-exam-fullscreen');
@@ -3300,6 +3380,7 @@
 
   /* ---------- RENDER FULL-SCREEN WORKSPACE (EXAM 1:1 OR PRACTICE PRO STUDIO) ---------- */
   function renderExamWorkspace() {
+    persistNavState();
     const root = getRoot();
     if (!root || !state.session) return;
     const s = state.session;
@@ -5378,7 +5459,7 @@
      ========================================================= */
   const ReadingPracticeApp = {
     init() {
-      renderPortal();
+      if (!tryRestoreNavState()) renderPortal();
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
           this.closeDictPopover();
@@ -5426,6 +5507,7 @@
     },
 
     render() {
+      if (state.view === 'portal' && !state.session && tryRestoreNavState()) return;
       if (state.view === 'exam' && state.session) renderExamWorkspace();
       else if (state.view === 'source') renderHub();
       else renderPortal();

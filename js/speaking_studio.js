@@ -362,8 +362,15 @@
     flowMaskOn: false,
     flowRevealed: {},
     sectionEnRevealed: {},
-    pracPart: 1,
-    pracCat: 'all',
+    pracPart: (() => {
+      try {
+        const s = JSON.parse(sessionStorage.getItem('totoro_sp_nav_v1') || '{}');
+        return (s.pracPart === 'full' || [1, 2, 3].includes(Number(s.pracPart))) ? (s.pracPart === 'full' ? 'full' : Number(s.pracPart)) : 1;
+      } catch (_) { return 1; }
+    })(),
+    pracCat: (() => {
+      try { return JSON.parse(sessionStorage.getItem('totoro_sp_nav_v1') || '{}').pracCat || 'all'; } catch (_) { return 'all'; }
+    })(),
     pracQuery: '',
     cooldownMap: {},
     cooldownTicker: null
@@ -3795,16 +3802,26 @@
     const n = Number(partNum);
     return [1, 2, 3].includes(n) ? n : 1;
   }
+  function persistSpNav() {
+    try {
+      sessionStorage.setItem('totoro_sp_nav_v1', JSON.stringify({
+        pracPart: state.pracPart,
+        pracCat: state.pracCat
+      }));
+    } catch (_) {}
+  }
   function setPracticePart(partNum) {
     state.pracPart = normalizePracticePart(partNum);
     state.pracCat = 'all';
     state.pracQuery = '';
+    persistSpNav();
     renderPracticeHub();
   }
   function openPracticePart(partNum) {
     state.pracPart = normalizePracticePart(partNum);
     state.pracCat = 'all';
     state.pracQuery = '';
+    persistSpNav();
     if (window.TotoroUI?.enterSkillMode) {
       window.TotoroUI.enterSkillMode('Speaking', 'practice');
     } else {
@@ -3813,6 +3830,7 @@
   }
   function setPracticeCat(cat) {
     state.pracCat = cat;
+    persistSpNav();
     renderPracticeHub();
   }
   function setPracticeQuery(q) {

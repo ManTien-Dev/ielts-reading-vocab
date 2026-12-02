@@ -1,6 +1,6 @@
 # Totoro IELTS Master — Live Multi-Chat Handoff Board (`AGENT_SYNC.md`)
 
-> **Last updated:** 2026-12-02 19:14 (+07) | **Current `origin/main` HEAD:** *(Track C pushing +71 verified Reading passages from IMate: full Cam 10–20, Vol 10 12 Tests, Actual Bộ 23–26)*
+> **Last updated:** 2026-12-02 20:21 (+07) | **Current `origin/main` HEAD:** *(Track C pushing F5 Reload State Persistence across TotoroUI + all 4 Skills + Cloudflare `_redirects`)*
 > Keep this file short & up to date (2–3 lines per push). Always check `git status -s` alongside this board.
 
 ---
@@ -11,7 +11,7 @@
 | :--- | :--- | :--- | :--- | :--- |
 | **Track A** (Reading / Live / GAS) | `06a27512-53c3-4162-8a04-dae4f79889f7` | `8842dbe` (Live Reading draw/laser), `74b7a91` (Passage Copy) | `sync/google_apps_script.gs` (auto-sync 2 Google Sheet training data tabs for all students) | Do NOT revert `js/reading_practice.js` (already cleanly at `8842dbe`). |
 | **Track B** (UI / Flashcards / Growing Up / Mindmap) | `be863234-3eed-4381-9e64-9577a43f4891` | *(pending push)* (Subtopic 03 10-module + Mindmap 41-lesson catalog, condensed `st03`/`st04` flows & Writing/Speaking flip parity) | None (clean) | Updated `st03` (10 modules, 143 vocab, 47 grammar, 26 prompts) + condensed `st04` & `st03` SmartFlow stages (`overflow=0`), unified 4-mode flip/step animations across all 4 skills, added 11 Subtopic 03 mindmaps to `mindmap_catalog_data.js` (`41` total) + `WRITING_TO_MINDMAP_ID` (`LazyDataLoader.js?v=20261202v16`). |
-| **Track C** (RBAC / History / Key Isolation / Home & Overviews) | `db6cdfbf-a44c-4cac-9061-e8431da8dc8b` | *(pending push)* (+71 verified Reading passages + 953 VI solutions + Diagram renderer + Vol 10 12 Tests) | None (clean) | Updated `data/bank_*.js`, `data/solutions_*.js`, `data/reading_practice_data.js`, `js/reading_practice.js` (`BANK_VERSION`/`SOL_VERSION = '20261202a'`), `css/overview_visual.css`, `assets/images/reading_diagrams/`. |
+| **Track C** (RBAC / History / Key Isolation / Home & Overviews) | `db6cdfbf-a44c-4cac-9061-e8431da8dc8b` | `d19b1e7` + *(pending push)* (Full F5 Reload Persistence across Home/4 Skills + `_redirects`) | None (clean) | Updated `_redirects`, `index.html`, `js/totoro_ui.js?v=20261202v69`, `js/app.js?v=20261202d`, `js/reading_practice.js?v=20261202b`, `js/listening_practice.js?v=20261202b`, `js/writing_studio.js?v=20261202v69`, `js/speaking_studio.js?v=20261202v69`, `js/core/LazyDataLoader.js?v=20261202v17`. |
 | **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `b7439bf` (**V2.9c Exhaustive Forensic Stage 1 Audit + Multi-Criterion 7.5+ Stage 2 + 36s Vision Cushion**) | None (clean) | Updated `functions/api/grade-ielts.js`, `js/ielts_grader.js`, `js/ielts_coach_ui.js` (`?v=20261202v16b`); 23/23 unit tests PASS. |
 
 ---
@@ -26,6 +26,8 @@
 ---
 
 ## 3. Handoff Log (Newest First — Keep Last ~15 Entries)
+
+- **2026-12-02 20:21 — Track C (`db6cdfbf`):** Fixed browser Reload (F5) jumping back to Global Home / top-level Portal (`_redirects`, `index.html`, `js/totoro_ui.js`, `js/app.js`, `js/reading_practice.js`, `js/listening_practice.js`, `js/writing_studio.js`, `js/speaking_studio.js`, `js/core/LazyDataLoader.js`). Added Cloudflare Pages SPA `_redirects` (`/home`, `/flashcard`, `/task`, `/practice` → `/index.html 200`); persisted `activeMode` (`totoro_active_mode_v1`), Listening Dictation sub-mode (`totoro_lp_sub_v1`), Task suite (`totoro_task_suite_v1`), and per-user sub-routes across all 4 skills (`totoro_rp_nav_v1` incl. active Reading passage + draft auto-resume, `totoro_lp_nav_v1`, `totoro_ws_nav_v1`, `totoro_sp_nav_v1`) in `sessionStorage` with clean reset on logout. Verified `node --check` (7/7 JS) + 6/6 live Playwright Chrome `page.reload()` gates PASS (`0` errors).
 
 - **2026-12-02 19:14 — Track C (`db6cdfbf`):** Imported & verified **+71 brand-new Academic IELTS Reading passages** (`578 → 649` total, `222` Full Tests, `0` duplicates via 4-gram body dedup) + **+953 Vietnamese explanations** from IMate (`data/bank_{cambridge,volume,actual}.js`, `data/solutions_{cambridge,volume,actual}.js`, `data/reading_practice_data.js`, `js/reading_practice.js` `BANK_VERSION`/`SOL_VERSION = '20261202a'`, `css/overview_visual.css`, `assets/images/reading_diagrams/`). Filled all **9 missing Cam 11–18 passages** (`cam_11_t1_p2`, `cam_11_t3_p3`, `cam_12_t2_p1`, `cam_12_t2_p3`, `cam_16_t4_p1`, `cam_17_t3_p1..3`, `cam_18_t4_p3` → **100% full 12/12 across Cam 10–20**), expanded **Vol 10** (`+29` passages → `12` Tests / `35` passages with dynamic multi-test tabs), and added **+33 Academic Actual 05–11/2026 passages** (filling `act_23` + new `act_24..26`, filtered out 14 GT passages + 1 broken diagram). Added local `.ins-group-diagrams` renderer (`8` local diagrams, zero hotlinks). Verified `node --check` (8/8 JS files) + `0` schema defects + 14/14 live Playwright Chrome tests PASS (`0` console/page errors).
 
