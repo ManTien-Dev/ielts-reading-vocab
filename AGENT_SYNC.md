@@ -1,6 +1,6 @@
 # Totoro IELTS Master — Live Multi-Chat Handoff Board (`AGENT_SYNC.md`)
 
-> **Last updated:** 2026-12-02 20:43 (+07) | **Current `origin/main` HEAD:** *(Track C pushing Live Reading answer DOM sync fix (TFNG/YNNG/MCQ/Gap/MH) + Realtime Teacher Submissions Board)*
+> **Last updated:** 2026-12-02 21:26 (+07) | **Current `origin/main` HEAD:** *(Track C pushing Anti-Cheat permanent disable on 100% mastery + Live Room `revealAnswers`)*
 > Keep this file short & up to date (2–3 lines per push). Always check `git status -s` alongside this board.
 
 ---
@@ -11,8 +11,8 @@
 | :--- | :--- | :--- | :--- | :--- |
 | **Track A** (Reading / Live / GAS) | `06a27512-53c3-4162-8a04-dae4f79889f7` | `8842dbe` (Live Reading draw/laser), `74b7a91` (Passage Copy) | `sync/google_apps_script.gs` (auto-sync 2 Google Sheet training data tabs for all students) | Do NOT revert `js/reading_practice.js` (already cleanly at `8842dbe`). |
 | **Track B** (UI / Flashcards / Growing Up / Mindmap) | `be863234-3eed-4381-9e64-9577a43f4891` | *(pending push)* (Subtopic 03 10-module + Mindmap 41-lesson catalog, condensed `st03`/`st04` flows & Writing/Speaking flip parity) | None (clean) | Updated `st03` (10 modules, 143 vocab, 47 grammar, 26 prompts) + condensed `st04` & `st03` SmartFlow stages (`overflow=0`), unified 4-mode flip/step animations across all 4 skills, added 11 Subtopic 03 mindmaps to `mindmap_catalog_data.js` (`41` total) + `WRITING_TO_MINDMAP_ID` (`LazyDataLoader.js?v=20261202v16`). |
-| **Track C** (RBAC / History / Key Isolation / Home & Overviews) | `db6cdfbf-a44c-4cac-9061-e8431da8dc8b` | `82d7686` + *(pending push)* (Live Reading Answer Sync Fix + Realtime Submissions Modal) | None (clean) | Updated `js/live_room.js?v=20261202b`, `js/reading_practice.js?v=20261202d`, `css/overview_visual.css?v=20261202b`, `js/core/LazyDataLoader.js?v=20261202v19`, `index.html`. |
-| **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `16d5b9e` (**V2.11 Groq 413 Compact Fix + Lite 20s + Bulletproof JSON Repair + History 1-Click Re-Grade**) | None (clean) | Updated `functions/api/grade-ielts.js`, `js/writing_studio.js` (`?v=20261202v17`); 24/24 unit tests PASS. |
+| **Track C** (RBAC / History / Key Isolation / Home & Overviews) | `db6cdfbf-a44c-4cac-9061-e8431da8dc8b` | `b3eb078` + *(pending push)* (Disable Anti-Cheat permanently on 100% mastery / Live `revealAnswers`) | None (clean) | Updated `js/reading_practice.js?v=20261202e`, `js/core/LazyDataLoader.js?v=20261202v20`, `index.html`. |
+| **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `16d5b9e` (**V2.11 Groq 413 Compact Fix + Lite 20s + Bulletproof JSON Repair + History 1-Click Re-Grade**) | `css/writing.css`, `js/ielts_coach_ui.js` | Updated `functions/api/grade-ielts.js`, `js/writing_studio.js` (`?v=20261202v17`); 24/24 unit tests PASS. |
 
 ---
 
@@ -26,6 +26,8 @@
 ---
 
 ## 3. Handoff Log (Newest First — Keep Last ~15 Entries)
+
+- **2026-12-02 21:26 — Track C (`db6cdfbf`):** Permanently disabled Reading Anti-Cheat once a student reaches **100% mastery** or when Live Host reveals answers (`js/reading_practice.js?v=20261202e`, `js/core/LazyDataLoader.js?v=20261202v20`, `index.html`). Guarded `isReadingAntiCheatActive()` & `isReadingPracticeExamOpen()` on `s.isMastered || s.lastSubmitReport?.isMastered || live.state.meta.revealAnswers`; fixed `applyLiveRoomRemoteUpdate()` bug that reverted a mastered student's `review` mode back to `exam` on every Firebase heartbeat and replaced broken `!_acGuard.running` check with `!_acTabSession`; cleared strikes/banner/modal and called `stopReadingAntiCheat()` immediately on 100% submit & `revealAnswers`. Verified live in Chrome Playwright (`0` console/page errors, `shieldCount=0`, `acModalOpen=false` after remote heartbeat + `blur`/`visibilitychange`).
 
 - **2026-12-02 20:43 — Track D (`a046d3d7`):** Pushed `1aa3661` — **V2.10 Bulletproof JSON Repair + Writing History 1-Click AI Detail Re-Grade** (`functions/api/grade-ielts.js`, `js/writing_studio.js`, 1-line `?v=20261202v17` cache-buster bumps in `index.html` & `js/core/LazyDataLoader.js`). Added state-machine `repairJsonString()` + `closeTruncatedJson()` inside `parseAiJson()` to salvage unescaped Vietnamese interior double quotes, raw newlines, trailing commas, and truncated JSON without throwing HTTP 502; raised output budgets (`maxOutputTokens: 4096` Gemini / `4096` Groq / `2800` CF AI) and guarded CF Workers AI fallback with wall-clock deadline `< 44s`; added `WritingStudio.regradeHistoryItem(idx)` + 1-click **"Chấm chi tiết & Mở Coach UI →"** button + saved 4-criterion pills inside Writing History Review when cloud-synced history lacks `h.report`. 24/24 unit tests PASS.
 

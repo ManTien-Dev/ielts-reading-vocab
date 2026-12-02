@@ -735,9 +735,11 @@
   function isReadingAntiCheatActive() {
     const s = state.session;
     if (state.view !== 'exam' || !s || s.mode !== 'exam' || s.isNews) return false;
+    if (s.isMastered || s.lastSubmitReport?.isMastered) return false;
     if (isTeacherBypass()) return false;
     if (s.liveRoomId) {
       const live = window.LiveReadingRoom?.getActive?.();
+      if (live?.state?.meta?.revealAnswers) return false;
       return live ? live.state?.meta?.antiCheat !== false : true;
     }
     return true;
@@ -940,7 +942,9 @@
 
   function isReadingPracticeExamOpen() {
     const s = state.session;
-    return state.view === 'exam' && !!s && s.mode === 'exam' && !s.isNews && (!s.liveRoomId || isReadingAntiCheatActive());
+    if (state.view !== 'exam' || !s || s.mode !== 'exam' || s.isNews) return false;
+    if (s.isMastered || s.lastSubmitReport?.isMastered) return false;
+    return !s.liveRoomId || isReadingAntiCheatActive();
   }
 
   function bindGlobalReadingAntiCheatDom() {
@@ -3118,8 +3122,10 @@
       if (wantReview && !isCurReview) {
         s.mode = 'review';
         s.reviewResult = computeReviewResult();
+        stopReadingAntiCheat();
+        closeAntiCheatModal();
         needsFullRerender = true;
-      } else if (!wantReview && isCurReview && !live.isHost) {
+      } else if (!wantReview && isCurReview && !live.isHost && !s.isMastered && !s.lastSubmitReport?.isMastered) {
         s.mode = 'exam';
         needsFullRerender = true;
       }
@@ -3307,10 +3313,10 @@
         }
       }
 
-      // 7. Sync Live Anti-Cheat setting for students (starts or stops guard live!)
+      // 7. Sync Live Anti-Cheat setting for students (NEVER re-enable once 100% mastered or in review!)
       if (!isTeacherBypass()) {
-        if (meta.antiCheat !== false && s.mode === 'exam' && !s.isNews) {
-          if (!_acGuard || !_acGuard.running) startReadingAntiCheat();
+        if (isReadingAntiCheatActive()) {
+          if (!_acTabSession) startReadingAntiCheat();
         } else {
           stopReadingAntiCheat();
         }
@@ -6493,9 +6499,13 @@
         return;
       }
 
-      // 100% MASTERED -> Unlock Full Solution, Paraphrase Mapping & Click-to-Dictionary!
+      // 100% MASTERED -> Turn OFF Anti-Cheat permanently & unlock Full Solution, Paraphrase Mapping & Dictionary!
       stopTimer();
+      s.isMastered = true;
+      s.antiCheatStrikes = 0;
+      s.antiCheatNotice = '';
       stopReadingAntiCheat();
+      closeAntiCheatModal();
       s.mode = 'review';
       s.wrongSet = {};
       allQ.forEach((q) => { s.lockedCorrect[q._qid] = true; });
