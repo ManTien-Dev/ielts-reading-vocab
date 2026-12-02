@@ -420,8 +420,8 @@ Return ONLY valid JSON (no markdown fences) matching this exact schema:
   },
   "upgrades": [
     {
-      "original": "<câu/cụm nói KHÔNG sai nhưng còn cơ bản (Stage 2: Nâng cấp 7.5–8.0+)>",
-      "category": "LR" | "GRA",
+      "original": "<câu/cụm nói KHÔNG sai nhưng còn cơ bản hoặc đang chặn trần Band 7+ (Stage 2: Nâng cấp 7.5–8.0+)>",
+      "category": "FC" | "LR" | "GRA",
       "titleVi": "<nhãn ngắn 2-4 từ>",
       "questionLines": ["<dòng 1 nhận xét cụm còn cơ bản>", "<dòng 2 gợi mở nâng cấp>"],
       "ruleLines": ["<1-2 dòng quy tắc nâng cấp dễ hiểu>"],
@@ -575,7 +575,7 @@ function buildUserMessage(payload, opts = {}) {
       `NUMBERED STUDENT SUBMISSION (Audit defective sentences S1..S${numbered.length} in \`sentenceAudit\` BEFORE choosing band scores):\n"""\n${numberedBlock}\n"""`,
       revisionBlock
         ? 'Evaluate strictly in V1 -> V2 REVISION VERIFICATION MODE: include `revisionAudit` and `checklist.newSevereErrorsIntroduced`, anchor scores fairly to V1, and do not nitpick untouched sentences.'
-        : 'Evaluate strictly using the Evidence-First JSON schema with `sentenceAudit` + `calibrationCheck`. Report ALL genuine severe errors (up to 10-12): cover the main defect of EVERY `hasError: true` sentence in `sentenceAudit` (prioritize broken clause order/missing main verb, wrong past tense, wrong subject/noun usage, missing articles, punctuation/capitalization, and Task 1 data accuracy over minor nitpicks); on Task 2 (`essay`/`body`), whenever TR <= 7 or CC <= 7 due to A -> C logic jumps or repetition, place 1-2 `category: "TR" | "CC"` (`kind: "flow"`) items FIRST in `errors[]` without altering May 2023 band scores. In `upgrades[]` (2 to 4 concise items): on Task 1, if `hasTask1Overview === false`, ALWAYS include 1 `category: "TA"` upgrade anchored verbatim to the opening sentence guiding the student to add a 2-sentence `Overall, ...` overview right after it; plus diverse `TA`/`TR`/`CC`/`LR`/`GRA` upgrades (not just 1-word swaps).',
+        : 'Evaluate strictly using the Evidence-First JSON schema with `sentenceAudit` + `calibrationCheck`. Report ALL genuine severe errors (up to 10-12): cover the main defect of EVERY `hasError: true` sentence in `sentenceAudit` (prioritize broken clause order/missing main verb, wrong past tense, wrong subject/noun usage, missing articles, punctuation/capitalization, and Task 1 data accuracy over minor nitpicks); on Task 2 (`essay`/`body`), whenever TR <= 7 or CC <= 7 due to A -> C logic jumps or repetition, place 1-2 `category: "TR" | "CC"` (`kind: "flow"`) items FIRST in `errors[]` without altering May 2023 band scores. In `upgrades[]` (2 to 4 concise items), directly target the May 2023 band ceiling(s) holding this script back: on Task 1, if `hasTask1Overview === false`, ALWAYS include 1 `category: "TA"` upgrade anchored verbatim to the opening sentence guiding a 2-sentence `Overall, ...` overview right after it, and if comparisons/data need sharpening add a `TA` comparison upgrade; on Task 2, prioritize breaking active ceilings (`answersAllPromptParts === false` or `clearPositionThroughout === false` -> `TR` thesis/position upgrade; `logicGapsFound === true` -> `TR` A->B->C causal expansion; `paragraphCount < 3` -> `CC` paragraph split; `templateStuffingDetected` / `informalToneDetected` -> `LR` academic collocation; narrow syntax / `complexSentenceCount === 0` -> `GRA` complex clause). Never change scoring math.',
     ].filter(Boolean).join('\n\n');
     return { message: msg, sentenceCount: numbered.length };
   }
@@ -609,7 +609,7 @@ function buildUserMessage(payload, opts = {}) {
     qaBlock || `STUDENT SPOKEN TRANSCRIPT:\n"""\n${String(payload.text || '').slice(0, 4000)}\n"""`,
     revisionBlock
       ? 'Evaluate strictly in V1 -> V2 REVISION VERIFICATION MODE: include `revisionAudit` and `checklist.newSevereErrorsIntroduced`, anchor scores fairly to V1.'
-      : 'Evaluate strictly using the Evidence-First Spoken JSON schema. Set criteria.pr.band to null ONLY if telemetry.hasAudio is false.',
+      : 'Evaluate strictly using the Evidence-First Spoken JSON schema. Set criteria.pr.band to null ONLY if telemetry.hasAudio is false. In `upgrades[]` (2 to 4 concise items), prioritize breaking active May 2023 spoken ceilings: Part 3 too personal -> `FC` societal reframing; memorized clichés / weak paraphrase -> `LR` natural spoken collocation; narrow grammar families (< 2) -> `GRA` complex spoken clause.',
   ].filter(Boolean).join('\n\n');
   return { message: msg, sentenceCount: 0 };
 }

@@ -472,6 +472,36 @@
       }
       @media(hover:hover){.ig-step-link:hover{background:var(--ig-acc-bg);}}
       .ig-filter-empty{margin:0.8em 2.8em 0;padding:0.7em 1em;border-radius:0.68em;background:var(--ig-acc-bg);color:var(--ig-acc);font-size:0.84em;font-weight:500;}
+      .ig-ceil-bar{
+        padding:0.74em 2.8em;border-bottom:1px solid var(--ig-bd);
+        background:color-mix(in srgb,var(--ig-tr-bg) 48%,var(--ig-bg));
+        display:flex;align-items:center;gap:0.55em 0.7em;flex-wrap:wrap;
+      }
+      .ig-ceil-bar.all-done{background:color-mix(in srgb,var(--ig-acc-bg) 52%,var(--ig-bg));}
+      .ig-ceil-lbl{
+        font-size:0.80em;font-weight:800;letter-spacing:-0.01em;color:var(--ig-ink);
+        display:inline-flex;align-items:center;gap:0.35em;margin-right:0.2em;white-space:nowrap;
+      }
+      .ig-ceil-chip{
+        display:inline-flex;align-items:center;gap:0.4em;padding:0.3em 0.78em;border-radius:99px;
+        border:1px solid color-mix(in srgb,var(--ig-tr) 32%,var(--ig-bd));
+        background:var(--ig-bg);color:var(--ig-ink);font-size:0.79em;font-weight:700;white-space:nowrap;
+      }
+      @media(hover:hover){.ig-ceil-chip:hover{border-color:var(--ig-acc);color:var(--ig-acc);background:var(--ig-acc-bg);}}
+      .ig-ceil-chip.done{
+        border-color:color-mix(in srgb,var(--ig-acc) 45%,transparent);
+        background:var(--ig-acc-bg);color:var(--ig-acc);
+      }
+      .ig-unlock-pill{
+        display:inline-flex;align-items:center;gap:0.28em;padding:0.18em 0.62em;border-radius:99px;
+        background:var(--ig-tr-bg);color:var(--ig-tr);font-size:0.77em;font-weight:800;white-space:nowrap;
+      }
+      .ig-unlock-pill.done{background:var(--ig-acc-bg);color:var(--ig-acc);}
+      .ig-caps-cta{
+        margin-top:0.35em;display:inline-flex;align-items:center;gap:0.3em;border:none;background:transparent;
+        padding:0.18em 0;color:var(--ig-acc);font-size:0.96em;font-weight:750;cursor:pointer;
+      }
+      @media(hover:hover){.ig-caps-cta:hover{text-decoration:underline;}}
 
       /* 5. Justified Editorial Essay Paper */
       .ig-paper-wrap{position:relative;overflow:visible;}
@@ -744,7 +774,7 @@
       .ig-v2-banner{margin:1em 2.2em 1.4em;padding:0.85em 1.1em;border-radius:0.78em;border:1px solid color-mix(in srgb,var(--ig-acc) 30%,transparent);background:var(--ig-acc-bg);font-size:0.88em;color:var(--ig-ink);display:flex;flex-direction:column;gap:0.45em;}
 
       @media(max-width:680px){
-        .ig-doc-header,.ig-filters-bar,.ig-paper,.ig-paper-foot,.ig-rubric-sec,.ig-unmatched{padding-inline:1.2em;}
+        .ig-doc-header,.ig-filters-bar,.ig-ceil-bar,.ig-paper,.ig-paper-foot,.ig-rubric-sec,.ig-unmatched{padding-inline:1.2em;}
         .ig-bar{padding:8px 12px;}
       }
       .ig-loading{display:flex;align-items:center;gap:10px;padding:14px 16px;border-radius:14px;background:var(--surface-panel,#f6f3ec);border:1px dashed var(--accent,#1B6B46);font-size:14px;font-weight:600;color:var(--accent,#1B6B46);}
@@ -765,14 +795,14 @@
     return 'var(--ig-tr)';
   }
 
-  function pillarMeta(pillar, isTask1) {
+  function pillarMeta(pillar, isTask1, isSpeaking) {
     const p = String(pillar || 'LR').toUpperCase();
     const map = {
-      IDEA: { key: 'IDEA', short: isTask1 ? 'Overview' : 'Ý tưởng',      label: isTask1 ? 'Overview & Ý chính (TA)' : 'Ý tưởng (Idea · TR)',         color: 'var(--ig-tr)',  bg: 'var(--ig-tr-bg)' },
-      DEV:  { key: 'DEV',  short: isTask1 ? 'Số liệu'  : 'Triển khai ý', label: isTask1 ? 'So sánh số liệu (TA)'    : 'Triển khai ý (Develop · TR)', color: 'var(--ig-dev)', bg: 'var(--ig-dev-bg)' },
-      CC:   { key: 'CC',   short: 'Mạch lạc',                            label: 'Mạch lạc (Coherence · CC)',                                            color: 'var(--ig-cc)',  bg: 'var(--ig-cc-bg)' },
-      LR:   { key: 'LR',   short: 'Từ vựng',                             label: 'Từ vựng (Lexical · LR)',                                               color: 'var(--ig-lr)',  bg: 'var(--ig-lr-bg)' },
-      GRA:  { key: 'GRA',  short: 'Ngữ pháp',                            label: 'Ngữ pháp (Grammar · GRA)',                                             color: 'var(--ig-gra)', bg: 'var(--ig-gra-bg)' },
+      IDEA: { key: 'IDEA', short: isSpeaking ? 'Góc nhìn' : (isTask1 ? 'Overview' : 'Ý tưởng'), label: isSpeaking ? 'Góc nhìn & Trọng tâm (FC)' : (isTask1 ? 'Overview & Ý chính (TA)' : 'Ý tưởng (Idea · TR)'), color: 'var(--ig-tr)', bg: 'var(--ig-tr-bg)' },
+      DEV:  { key: 'DEV',  short: isSpeaking ? 'Mở rộng'  : (isTask1 ? 'Số liệu'  : 'Triển khai ý'), label: isSpeaking ? 'Mở rộng ý nói (FC)' : (isTask1 ? 'So sánh số liệu (TA)' : 'Triển khai ý (Develop · TR)'), color: 'var(--ig-dev)', bg: 'var(--ig-dev-bg)' },
+      CC:   { key: 'CC',   short: isSpeaking ? 'Trôi chảy' : 'Mạch lạc', label: isSpeaking ? 'Trôi chảy & Liên kết (FC)' : 'Mạch lạc (Coherence · CC)', color: 'var(--ig-cc)', bg: 'var(--ig-cc-bg)' },
+      LR:   { key: 'LR',   short: 'Từ vựng', label: 'Từ vựng (Lexical · LR)', color: 'var(--ig-lr)', bg: 'var(--ig-lr-bg)' },
+      GRA:  { key: 'GRA',  short: 'Ngữ pháp', label: 'Ngữ pháp (Grammar · GRA)', color: 'var(--ig-gra)', bg: 'var(--ig-gra-bg)' },
     };
     return map[p] || map.LR;
   }
@@ -782,10 +812,16 @@
     if (['IDEA', 'DEV', 'CC', 'LR', 'GRA'].includes(raw)) return raw;
     const cat = String(u?.category || 'LR').toUpperCase();
     if (cat === 'GRA') return 'GRA';
-    if (cat === 'CC' || cat === 'FC') return 'CC';
+    if (cat === 'FC') {
+      const t = `${u?.titleVi || ''} ${u?.noteVi || ''}`.toLowerCase();
+      if (/xã hội|khái quát|góc nhìn|cá nhân|part 3/.test(t)) return 'IDEA';
+      if (/mở rộng|chiều sâu|ví dụ|p\.e\.e\.c|a\.r\.e/.test(t)) return 'DEV';
+      return 'CC';
+    }
+    if (cat === 'CC') return 'CC';
     if (cat === 'TR' || cat === 'TA') {
       const t = `${u?.titleVi || ''} ${u?.noteVi || ''}`.toLowerCase();
-      return /triển khai|develop|domino|so sánh|dẫn chứng|ví dụ/.test(t) ? 'DEV' : 'IDEA';
+      return /triển khai|develop|domino|so sánh|số liệu|dẫn chứng|ví dụ/.test(t) ? 'DEV' : 'IDEA';
     }
     return 'LR';
   }
@@ -852,7 +888,7 @@
     if (key === 'tr') {
       return isTask1
         ? [
-            { label: 'Overview', score: cl(ck.hasTask1Overview === false ? Math.min(base, 5.0) : base + 0.5) },
+            { label: 'Overview', score: cl(ck.hasTask1Overview === false ? Math.min(base, 5.5) : base + 0.5) },
             { label: 'Đúng số liệu', score: cl(ck.task1DataAccurate === false ? Math.min(base, 5.5) : base) },
             { label: 'So sánh', score: cl(base) },
             { label: 'Đủ ý chính', score: cl(base) },
@@ -922,6 +958,538 @@
     return { start: -1, end: -1, matchedOriginal: needle };
   }
 
+  function extractSentences(text) {
+    const src = String(text || '').trim();
+    if (!src) return [];
+    const paras = src.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
+    const out = [];
+    paras.forEach((p, pIdx) => {
+      const chunks = p.match(/[^.!?\n]+(?:[.!?]+|$)/g) || [p];
+      chunks.forEach((ch) => {
+        const s = ch.trim();
+        if (s.length >= 12) out.push({ text: s, paraIdx: pIdx, words: s.split(/\s+/).filter(Boolean).length });
+      });
+    });
+    return out;
+  }
+
+  function pickAnchorByRole(text, role, avoidSet, candidates, avoidContains) {
+    const src = String(text || '').trim();
+    if (!src) return '';
+    const avoid = avoidSet || new Set();
+    const avoidSubs = Array.isArray(avoidContains) ? avoidContains.filter((s) => s && s.length >= 3) : [];
+    const notUsed = (s) => s && s.length >= 3 && !avoid.has(s.toLowerCase());
+    const noCollision = (s) => {
+      const low = s.toLowerCase();
+      return !avoidSubs.some((sub) => low.includes(sub) || sub.includes(low));
+    };
+
+    if (role === 'phrase' && Array.isArray(candidates) && candidates.length) {
+      const low = src.toLowerCase();
+      for (const cand of candidates) {
+        const c = String(cand || '').trim();
+        if (c.length < 3) continue;
+        const idx = low.indexOf(c.toLowerCase());
+        if (idx >= 0) {
+          const verbatim = src.slice(idx, idx + c.length);
+          if (notUsed(verbatim) && noCollision(verbatim)) return verbatim;
+        }
+      }
+    }
+
+    const sents = extractSentences(src);
+    if (!sents.length) return '';
+    const pickFirst = (list) => {
+      const clean = list.find((s) => notUsed(s.text) && noCollision(s.text));
+      if (clean) return clean.text;
+      const fresh = list.find((s) => notUsed(s.text));
+      return fresh ? fresh.text : (list[0] ? list[0].text : '');
+    };
+
+    if (role === 'opening') return pickFirst([sents[0], ...sents.slice(1)]);
+    if (role === 'conclusion') return pickFirst([sents[sents.length - 1], ...sents.slice(0, -1).reverse()]);
+    if (role === 'numeric') {
+      const numBody = sents.filter((s, i) => i > 0 && /\d/.test(s.text));
+      if (numBody.length) return pickFirst(numBody);
+      const anyNum = sents.filter((s) => /\d/.test(s.text));
+      if (anyNum.length) return pickFirst(anyNum);
+    }
+    if (role === 'personal') {
+      const pers = sents.filter((s) => /\b(I|I'm|I've|I'd|my|me|myself)\b/i.test(s.text));
+      if (pers.length) return pickFirst(pers);
+    }
+    if (role === 'simple') {
+      const complexRe = /\b(although|though|even though|whereas|while|because|since|unless|despite|in spite of|which|who|whom|whose|provided that)\b/i;
+      const simples = sents.filter((s) => s.words >= 7 && s.words <= 24 && !complexRe.test(s.text));
+      if (simples.length) return pickFirst(simples);
+    }
+    if (role === 'mid') {
+      const midIdx = Math.max(1, Math.min(sents.length - 1, Math.floor(sents.length / 2)));
+      return pickFirst([sents[midIdx], ...sents.slice(midIdx + 1), ...sents.slice(0, midIdx).reverse()]);
+    }
+    // Default 'body': prefer paragraph 2+, else middle sentence
+    const bodySents = sents.filter((s) => s.paraIdx >= 1);
+    if (bodySents.length) return pickFirst(bodySents);
+    const midIdx = Math.min(sents.length - 1, Math.max(0, Math.floor(sents.length / 2)));
+    return pickFirst([sents[midIdx], ...sents]);
+  }
+
+  function applyCeilingBreakerUpgrades(report, rawText, rawUpgrades) {
+    if (!rawText) return rawUpgrades;
+    const isSpeaking = report?.skill === 'speaking';
+    const isTask1 = !isSpeaking && (report?.mode === 'task1' || String(report?.criteria?.tr?.short || '').toUpperCase() === 'TA');
+    const isBody = !isSpeaking && report?.mode === 'body';
+    const ck = report?.checklist || {};
+    const tel = report?.telemetry || {};
+    const caps = Array.isArray(report?.capsApplied) ? report.capsApplied : [];
+    const hasCap = (re) => caps.some((c) => re.test(String(c || '')));
+    const words = Number(tel.wordCount || rawText.split(/\s+/).filter(Boolean).length);
+    const paras = Number(tel.paragraphCount || rawText.split(/\n{2,}/).filter(Boolean).length || 1);
+    const spPart = [1, 2, 3].includes(Number(tel.part)) ? Number(tel.part) : 2;
+
+    const specs = [];
+
+    if (!isSpeaking && isTask1) {
+      // 1. Task 1 Missing Overview (TA <= 6.0 -> 7.0+)
+      const missingOverview = ck.hasTask1Overview === false
+        || !/\b(overall|in summary|in general|generally speaking|to sum up|to summari[sz]e|broadly speaking|in overview)\b/i.test(rawText);
+      if (missingOverview) {
+        const taBlocker = report?.criteria?.tr?.blockerVi || report?.nextBandBlockerVi || 'Thiếu đoạn Overview rõ ràng nên bị chặn ở trần TA ≤ 6.0.';
+        specs.push({
+          id: 't1_overview',
+          badge: 'Phá trần TA ≤ 6 → 7+',
+          pillar: 'IDEA',
+          category: 'TA',
+          anchorRole: 'opening',
+          matches: (u) => inferPillar(u) === 'IDEA' || /overview|overall|tổng quan/i.test(`${u?.titleVi || ''} ${u?.noteVi || ''} ${u?.hintVi || ''}`),
+          build: (anchor) => ({
+            original: anchor,
+            pillar: 'IDEA',
+            category: 'TA',
+            titleVi: 'Bổ sung đoạn Overview ngay sau Mở bài',
+            ruleLines: [
+              `Bài đang vướng trần **TA ≤ 6.0** (thiếu Overview) — ${taBlocker}`,
+              'Giữ nguyên câu Mở bài rồi xuống dòng viết thêm 1–2 câu `Overall, ...` tóm tắt 2 xu hướng lớn nhất & nhóm nổi bật nhất (không liệt kê số liệu vụn).',
+            ],
+            formula: 'Overall, while [Nhóm tăng] rose markedly, [Nhóm giảm] declined, with [Điểm cao/thấp nhất].',
+            upgraded: `${anchor}\n\nOverall, ... (tóm tắt 2 xu hướng chính & điểm cao/thấp nổi bật nhất của biểu đồ)`,
+            noteVi: 'Có đoạn Overview rõ ràng giúp phá vỡ trần TA ≤ 6.0 để mở khóa Band 7.0+ theo chuẩn Cambridge May 2023.',
+          }),
+        });
+      }
+
+      // 2. Task 1 Data Accuracy / Comparison (TA <= 6.0 -> 7.0+)
+      if (ck.task1DataAccurate === false || hasCap(/số liệu|chưa hoàn toàn chính xác/i)) {
+        specs.push({
+          id: 't1_data_compare',
+          badge: 'Phá trần TA ≤ 6 → 7+',
+          pillar: 'DEV',
+          category: 'TA',
+          anchorRole: 'numeric',
+          matches: (u) => inferPillar(u) === 'DEV' || /số liệu|so sánh|chính xác|compar|data/i.test(`${u?.titleVi || ''} ${u?.noteVi || ''}`),
+          build: (anchor) => ({
+            original: anchor,
+            pillar: 'DEV',
+            category: 'TA',
+            titleVi: 'Chuẩn hóa số liệu & nâng cấp câu so sánh',
+            ruleLines: [
+              'Trần **TA ≤ 6.0** xuất hiện khi số liệu hoặc phép so sánh chưa khớp hoàn toàn với biểu đồ gốc.',
+              'Đối chiếu lại đúng mốc đơn vị/năm trên biểu đồ, rồi ghép 2 đối tượng bằng phép so sánh trực tiếp (`whereas`, `nearly double`, `by contrast`).',
+            ],
+            formula: 'Group A stood at [X], whereas Group B was significantly lower/higher at [Y] (nearly [N] times as high).',
+            upgraded: `${anchor} — (đối chiếu lại số liệu biểu đồ và gộp thêm vế so sánh đối chiếu bằng "whereas / compared to")`,
+            noteVi: 'Số liệu chính xác đi kèm so sánh sắc nét là điều kiện cốt lõi để vượt TA 6.0 lên 7.0+.',
+          }),
+        });
+      }
+
+      // 3. Task 1 Single-Block Paragraphing (CC <= 6.0 -> 7.0+)
+      if (words >= 110 && paras < 2) {
+        specs.push({
+          id: 't1_para_block',
+          badge: 'Phá trần CC ≤ 6 → 7+',
+          pillar: 'CC',
+          category: 'CC',
+          anchorRole: 'mid',
+          matches: (u) => inferPillar(u) === 'CC' && /đoạn|paragraph|tách|bố cục/i.test(`${u?.titleVi || ''} ${u?.noteVi || ''}`),
+          build: (anchor) => ({
+            original: anchor,
+            pillar: 'CC',
+            category: 'CC',
+            titleVi: 'Tách đoạn rõ ràng (Intro · Overview · Body)',
+            ruleLines: [
+              'Bài Task 1 đang viết liền thành **1 khối duy nhất**, nên bị chặn ở trần **CC ≤ 6.0** theo May 2023.',
+              'Xuống dòng tách thành 3–4 đoạn ngắn: `Mở bài (1 câu)` → `Overview (2 câu)` → `Body 1` → `Body 2` để giám khảo quét ý tức thì.',
+            ],
+            steps: ['Intro (paraphrase đề)', 'Overview (2 xu hướng lớn)', 'Body 1 (nhóm 1)', 'Body 2 (nhóm 2)'],
+            formula: '[Kết thúc nhóm 1]. ↵↵ Turning to [Nhóm 2], ...',
+            upgraded: `\n\nTurning to the remaining figures, ${anchor.charAt(0).toLowerCase()}${anchor.slice(1)}`,
+            noteVi: 'Tách đoạn theo nhóm số liệu hợp lý giúp mở khóa CC Band 7.0–8.0.',
+          }),
+        });
+      }
+
+      // 4. Task 1 Underlength (< 130w when capped or genuinely short report >= 50w)
+      if (hasCap(/quá ngắn|hơi ngắn|thiếu độ dài/i) || (words >= 50 && words < 130 && Number(report?.criteria?.tr?.band ?? 7) <= 6)) {
+        specs.push({
+          id: 't1_length',
+          badge: `Phá trần TA (${words}/150w)`,
+          pillar: 'DEV',
+          category: 'TA',
+          anchorRole: 'conclusion',
+          matches: (u) => inferPillar(u) === 'DEV' && /ngắn|mở rộng|bổ sung số liệu/i.test(`${u?.titleVi || ''} ${u?.noteVi || ''}`),
+          build: (anchor) => ({
+            original: anchor,
+            pillar: 'DEV',
+            category: 'TA',
+            titleVi: 'Bổ sung chi tiết so sánh vượt mốc 150 từ',
+            ruleLines: [
+              `Bài mới đạt **${words}/150 từ** nên thiếu dữ liệu minh họa để lên Band 7.0+.`,
+              'Giữ nguyên câu này và viết thêm 1–2 câu nêu nhóm số liệu nổi bật hoặc mốc thay đổi lớn nhất còn thiếu.',
+            ],
+            formula: `${anchor} In addition, [Nhóm còn lại] experienced a notable shift from [X] to [Y].`,
+            upgraded: `${anchor} In contrast, [nhóm còn lại] showed a marked change from [X] to [Y] over the same period.`,
+            noteVi: 'Đủ độ sâu số liệu (≥ 150 từ) giúp xóa bỏ trần thiếu bằng chứng ở cả TA, LR và GRA.',
+          }),
+        });
+      }
+    }
+
+    if (!isSpeaking && !isTask1 && !isBody) {
+      // 1. Task 2 Missing Prompt Parts (TR <= 5.0 -> 6.5+)
+      if (ck.answersAllPromptParts === false || hasCap(/đủ mọi vế đề/i)) {
+        const missingLbl = tel.promptSpec?.label || 'cả hai vế của đề bài';
+        specs.push({
+          id: 't2_all_parts',
+          badge: 'Phá trần TR ≤ 5 → 6.5+',
+          pillar: 'IDEA',
+          category: 'TR',
+          anchorRole: 'opening',
+          matches: (u) => inferPillar(u) === 'IDEA' && /vế đề|yêu cầu đề|both views|đủ ý/i.test(`${u?.titleVi || ''} ${u?.noteVi || ''}`),
+          build: (anchor) => ({
+            original: anchor,
+            pillar: 'IDEA',
+            category: 'TR',
+            titleVi: 'Bổ sung đầy đủ mọi vế yêu cầu của đề',
+            ruleLines: [
+              `Bài đang vướng trần nặng **TR ≤ 5.0** vì chưa trả lời trọn vẹn **${missingLbl}**.`,
+              'Hãy cập nhật câu Thesis ở Mở bài để bao quát ĐỦ mọi vế đề, và bảo đảm mỗi vế có một đoạn Body phân tích riêng.',
+            ],
+            formula: 'While [vế đề 1] has certain merits, I believe [vế đề 2 / lập trường chính] because [lý do cốt lõi].',
+            upgraded: `${anchor} While [vế 1] warrants consideration, this essay contends that [vế 2 / quan điểm rõ ràng].`,
+            noteVi: 'Trả lời đủ mọi vế của đề bài là bước đầu tiên để thoát ngay khỏi trần TR ≤ 5.0.',
+          }),
+        });
+      }
+
+      // 2. Task 2 Unclear Position Throughout (TR <= 6.0 -> 7.0+)
+      if (ck.clearPositionThroughout === false || hasCap(/quan điểm|position/i)) {
+        specs.push({
+          id: 't2_position',
+          badge: 'Phá trần TR ≤ 6 → 7+',
+          pillar: 'IDEA',
+          category: 'TR',
+          anchorRole: ck.answersAllPromptParts === false ? 'conclusion' : 'opening',
+          matches: (u) => inferPillar(u) === 'IDEA' && /quan điểm|lập trường|thesis|position/i.test(`${u?.titleVi || ''} ${u?.noteVi || ''}`),
+          build: (anchor) => ({
+            original: anchor,
+            pillar: 'IDEA',
+            category: 'TR',
+            titleVi: 'Chốt lập trường sắc nét xuyên suốt bài',
+            ruleLines: [
+              'Chuẩn May 2023 Band 7 yêu cầu **clear position throughout the response** — nếu Mở bài/Kết bài trung lập sẽ bị chặn ở **TR ≤ 6.0**.',
+              'Đừng chỉ viết "there are both advantages and disadvantages"; hãy khẳng định rõ em nghiêng về vế nào và vì sao.',
+            ],
+            formula: 'Although [mặt đối lập], I firmly contend that [lập trường rõ ràng] due to [lý do 1] and [lý do 2].',
+            upgraded: `Although both perspectives hold merit, I firmly contend that [lập trường cụ thể của em] because [lý do chính].`,
+            noteVi: 'Lập trường nhất quán từ Mở bài → Body → Kết bài giúp mở khóa trực tiếp TR Band 7.0+.',
+          }),
+        });
+      }
+
+      // 3. Task 2 Logic Gaps A -> B -> C (TR <= 6.0 -> 7.0+)
+      if (ck.logicGapsFound === true || hasCap(/bước nhảy logic|A → B → C/i)) {
+        specs.push({
+          id: 't2_logic_abc',
+          badge: 'Phá trần TR ≤ 6 → 7+',
+          pillar: 'DEV',
+          category: 'TR',
+          anchorRole: 'body',
+          matches: (u) => inferPillar(u) === 'DEV' || /logic|a\s*→\s*b|cơ chế|triển khai|giải thích/i.test(`${u?.titleVi || ''} ${u?.noteVi || ''}`),
+          build: (anchor) => ({
+            original: anchor,
+            pillar: 'DEV',
+            category: 'TR',
+            titleVi: 'Chèn mắt xích giải thích cơ chế A → B → C',
+            ruleLines: [
+              'Bài đang bị chặn ở **TR ≤ 6.0** vì có bước nhảy logic từ nguyên nhân (`A`) thẳng sang kết quả (`C`) mà thiếu cơ chế giải thích (`B`).',
+              'Giữ ý chính rồi thêm 1 câu giải thích *"tại sao / bằng cơ chế nào"* (`This is primarily because...`) trước khi chốt hệ quả (`Consequently,...`).',
+            ],
+            steps: ['A (Luận điểm gốc)', 'B (Cơ chế trung gian: vì sao xảy ra?)', 'C (Hệ quả thực tế)'],
+            formula: '[Câu A]. This is primarily because [Cơ chế B], which inevitably leads to [Hệ quả C].',
+            upgraded: `${anchor} This is primarily because [giải thích cơ chế B], which in turn leads to [hệ quả C].`,
+            noteVi: 'Triển khai đủ mạch nhân quả A → B → C giúp bài đạt "well-extended and supported ideas" chuẩn TR Band 7.0+.',
+          }),
+        });
+      }
+
+      // 4. Task 2 Paragraphing < 3 (CC <= 5.0 / 6.0 -> 7.0+)
+      if (words >= 120 && paras < 3) {
+        const capLv = paras < 2 ? '5' : '6';
+        specs.push({
+          id: 't2_paragraphing',
+          badge: `Phá trần CC ≤ ${capLv} → 7+`,
+          pillar: 'CC',
+          category: 'CC',
+          anchorRole: 'mid',
+          matches: (u) => inferPillar(u) === 'CC' && /đoạn|paragraph|bố cục|tách/i.test(`${u?.titleVi || ''} ${u?.noteVi || ''}`),
+          build: (anchor) => ({
+            original: anchor,
+            pillar: 'CC',
+            category: 'CC',
+            titleVi: 'Chia lại bố cục 4 đoạn chuẩn IELTS Task 2',
+            ruleLines: [
+              `Bài mới có **${paras} đoạn**, đang bị khóa trần **CC ≤ ${capLv}.0** theo May 2023 (Band 7+ cần chia đoạn rõ ràng, mỗi đoạn 1 ý trung tâm).`,
+              'Hãy tách thành 4 đoạn rõ rệt: `Mở bài` · `Body 1 (luận điểm 1)` · `Body 2 (luận điểm 2)` · `Kết bài` bằng 1 dòng trống giữa các đoạn.',
+            ],
+            steps: ['Mở bài (Paraphrase + Thesis)', 'Body 1 (Topic sentence + A→B→C)', 'Body 2 (Topic sentence + A→B→C)', 'Kết bài (Chốt lại lập trường)'],
+            formula: '[Kết thúc Body 1]. ↵↵ On the other hand / Turning to the second point, [Topic sentence Body 2]...',
+            upgraded: `\n\nTurning to the second major consideration, ${anchor.charAt(0).toLowerCase()}${anchor.slice(1)}`,
+            noteVi: 'Chia đúng 4 đoạn với 1 chủ đề rõ ràng mỗi đoạn giúp phá vỡ ngay trần CC ≤ 6.0.',
+          }),
+        });
+      }
+
+      // 5. Task 2 Underlength (< 220w when capped or genuinely short essay >= 80w)
+      if (hasCap(/quá ngắn|hơi ngắn|thiếu độ dài|chưa đủ độ dài/i) || (words >= 80 && words < 220 && Number(report?.criteria?.tr?.band ?? 7) <= 6)) {
+        specs.push({
+          id: 't2_length',
+          badge: `Phá trần TR (${words}/250w)`,
+          pillar: 'DEV',
+          category: 'TR',
+          anchorRole: 'conclusion',
+          matches: (u) => inferPillar(u) === 'DEV' && /ngắn|mở rộng|dẫn chứng|ví dụ/i.test(`${u?.titleVi || ''} ${u?.noteVi || ''}`),
+          build: (anchor) => ({
+            original: anchor,
+            pillar: 'DEV',
+            category: 'TR',
+            titleVi: 'Mở rộng luận điểm & ví dụ vượt mốc 250 từ',
+            ruleLines: [
+              `Bài mới đạt **${words}/250 từ**, làm hạn chế độ sâu triển khai ý ở tiêu chí TR.`,
+              'Bổ sung 1 câu ví dụ thực tế cụ thể (`For instance, ...`) + 1 câu chốt hệ quả để vượt mốc `250+` từ.',
+            ],
+            formula: 'For instance, [ví dụ cụ thể], thereby demonstrating that [kết nối lại luận điểm chính].',
+            upgraded: `For instance, [ví dụ thực tế gắn với luận điểm trên], which clearly illustrates this impact. ${anchor}`,
+            noteVi: 'Đủ độ dài và chiều sâu phát triển ý giúp gỡ trần TR do thiếu bằng chứng.',
+          }),
+        });
+      }
+    }
+
+    // Shared Writing Ceilings (Task 1 + Task 2 + Body): Register/Cliché LR & Complex Range GRA
+    if (!isSpeaking) {
+      const hasTemplateCap = ck.templateStuffingDetected === true || (tel.clicheHits && tel.clicheHits.length >= 2) || hasCap(/khuôn mẫu|template/i);
+      const hasInformalCap = ck.informalToneDetected === true || Number(tel.informalCount || 0) >= 2 || hasCap(/văn nói|thân mật/i);
+      if (hasTemplateCap || hasInformalCap) {
+        const capLv = (hasTemplateCap || Number(tel.informalCount || 0) >= 4) ? '6' : '7';
+        const candList = [...(tel.clicheHits || []), ...(tel.informalMatches || [])];
+        specs.push({
+          id: 'w_register_lr',
+          badge: `Phá trần LR ≤ ${capLv} → 7.5+`,
+          pillar: 'LR',
+          category: 'LR',
+          anchorRole: candList.length ? 'phrase' : 'body',
+          candidates: candList,
+          matches: (u) => inferPillar(u) === 'LR' && /văn phong|học thuật|khuôn mẫu|template|informal|thân mật|collocation/i.test(`${u?.titleVi || ''} ${u?.noteVi || ''} ${u?.hintVi || ''}`),
+          build: (anchor) => ({
+            original: anchor,
+            pillar: 'LR',
+            category: 'LR',
+            titleVi: hasTemplateCap ? 'Thay cụm khuôn mẫu bằng collocation tự nhiên' : 'Nâng văn phong sang chuẩn học thuật (Formal)',
+            ruleLines: [
+              hasTemplateCap
+                ? 'Bài có cụm khuôn mẫu học thuộc (`every coin has two sides / in a nutshell...`) làm chặn **CC & LR ≤ 6.0**.'
+                : `Bài có cụm thân mật/văn nói (\`${anchor}\`) làm chặn **LR ≤ ${capLv}.0** theo May 2023.`,
+              'Thay bằng cách diễn đạt học thuật tự nhiên, súc tích, đúng ngữ cảnh (tránh viết tắt `don\'t / kids / a lot of / stuff`).',
+            ],
+            pairs: hasTemplateCap
+              ? [['every coin has two sides', 'this trend carries both benefits and drawbacks'], ['in a nutshell', 'in conclusion']]
+              : [['a lot of / lots of', 'a substantial proportion of'], ['kids / guys', 'children / individuals'], ['get / big', 'obtain / significant']],
+            formula: 'Tránh từ văn nói / sáo rỗng → Dùng cụm Danh từ / Collocation học thuật trực diện',
+            upgraded: hasTemplateCap ? 'this issue entails both notable advantages and considerable drawbacks' : anchor,
+            noteVi: 'Văn phong học thuật nhất quán và collocation tự nhiên giúp mở khóa LR Band 7.5–8.0.',
+          }),
+        });
+      }
+
+      const hasGraRangeCap = (tel.complexSentenceCount === 0 && Number(tel.sentenceCount || 0) >= 4) || hasCap(/câu phức|mệnh đề phụ/i);
+      if (hasGraRangeCap) {
+        specs.push({
+          id: 'w_gra_complex',
+          badge: 'Phá trần GRA ≤ 6 → 7+',
+          pillar: 'GRA',
+          category: 'GRA',
+          anchorRole: 'simple',
+          matches: (u) => inferPillar(u) === 'GRA',
+          build: (anchor) => ({
+            original: anchor,
+            pillar: 'GRA',
+            category: 'GRA',
+            titleVi: 'Nâng cấp câu đơn thành câu phức học thuật',
+            ruleLines: [
+              'Bài đang thiếu cấu trúc câu phức / mệnh đề phụ, nên bị chặn ở trần **GRA ≤ 6.0** (Band 7+ yêu cầu *a variety of complex structures*).',
+              'Ghép thêm 1 mệnh đề nhượng bộ (`Although / While ...`), mệnh đề quan hệ (`, which ...`), hoặc cụm phân từ (`V-ing / V-ed`) vào câu này.',
+            ],
+            formula: 'Although / While [vế 1], [mệnh đề chính], which [hệ quả / giải thích thêm].',
+            upgraded: `While ${anchor.charAt(0).toLowerCase()}${anchor.slice(1).replace(/[.!?]+$/, '')}, [bổ sung vế đối chiếu/hệ quả để tạo câu phức].`,
+            noteVi: 'Kết hợp linh hoạt câu phức sạch lỗi là chìa khóa phá trần GRA ≤ 6.0 lên 7.0+.',
+          }),
+        });
+      }
+    }
+
+    // Speaking Ceilings (Part 1, 2, 3)
+    if (isSpeaking) {
+      // 1. Part 3 Too Personal (FC <= 6.0 -> 7.0+)
+      if (spPart === 3 && (ck.part3AbstractDepth === 'too_personal' || (Number(tel.personalPronounRatio || 0) > 0.115 && words >= 60) || hasCap(/kể chuyện cá nhân|khái quát góc nhìn xã hội/i))) {
+        specs.push({
+          id: 'sp_p3_abstract',
+          badge: 'Phá trần FC ≤ 6 → 7+',
+          pillar: 'IDEA',
+          category: 'FC',
+          anchorRole: 'personal',
+          matches: (u) => ['IDEA', 'CC'].includes(inferPillar(u)) || /xã hội|khái quát|cá nhân|part 3/i.test(`${u?.titleVi || ''} ${u?.noteVi || ''}`),
+          build: (anchor) => ({
+            original: anchor,
+            pillar: 'IDEA',
+            category: 'FC',
+            titleVi: 'Chuyển từ chuyện cá nhân sang góc nhìn xã hội',
+            ruleLines: [
+              'Ở **Speaking Part 3**, kể chuyện cá nhân quá nhiều (`I / my...`) sẽ chặn **FC ≤ 6.0**.',
+              'Hãy nâng tầm thành nhận định khái quát xã hội (`From a broader perspective, many people tend to...`) rồi mới lấy ví dụ ngắn.',
+            ],
+            formula: 'From a broader perspective, [nhóm người/xã hội] tend to..., whereas [nhóm khác]...',
+            upgraded: `From a broader perspective, many people nowadays tend to experience this shift, whereas older generations often view it differently.`,
+            noteVi: 'Tư duy phân tích xã hội & so sánh đa chiều mở khóa FC Band 7.0+ ở Part 3.',
+          }),
+        });
+      }
+
+      // 2. Speaking Short / Under-developed turns (FC <= 5/6 -> 7+)
+      if (hasCap(/quá ngắn|còn hơi cụt|mở rộng thêm|chiều sâu phân tích|chưa đủ dài/i)) {
+        const frame = spPart === 1 ? 'A.R.E. (Answer → Reason → Example)' : (spPart === 3 ? 'P.E.E.C. (Point → Explain → Example → Contrast)' : 'Bối cảnh → Cao trào → Cảm xúc');
+        specs.push({
+          id: 'sp_extend_fc',
+          badge: 'Phá trần FC ≤ 6 → 7+',
+          pillar: 'DEV',
+          category: 'FC',
+          anchorRole: 'conclusion',
+          matches: (u) => inferPillar(u) === 'DEV' || /mở rộng|chiều sâu|p\.e\.e\.c|a\.r\.e/i.test(`${u?.titleVi || ''} ${u?.noteVi || ''}`),
+          build: (anchor) => ({
+            original: anchor,
+            pillar: 'DEV',
+            category: 'FC',
+            titleVi: `Mở rộng câu trả lời theo khung ${spPart === 1 ? 'A.R.E.' : (spPart === 3 ? 'P.E.E.C.' : 'Story + Feeling')}`,
+            ruleLines: [
+              `Bài nói Part ${spPart} đang hơi ngắn nên bị chặn trần **FC ≤ 6.0**.`,
+              `Nối thêm 1–2 câu theo khung **${frame}** để nói trôi chảy tự nhiên mà không cụt ý.`,
+            ],
+            formula: `${anchor} Mainly because [lý do], and for instance, [ví dụ cụ thể ngắn].`,
+            upgraded: `${anchor} Mainly because [lý do thực tế], and for instance, [ví dụ ngắn gọn tự nhiên].`,
+            noteVi: 'Mở rộng ý mạch lạc giúp kéo dài nhịp nói liên tục (MLR ≥ 8–10 từ/nhịp) để đạt FC 7.0+.',
+          }),
+        });
+      }
+
+      // 3. Speaking LR Paraphrase / Collocation / Cliché (LR <= 5/6 -> 7+)
+      const spLrCap = ck.paraphraseSuccess === 'limited' || ck.paraphraseSuccess === 'mixed'
+        || ck.collocationPrecision === 'basic_or_forced' || ck.memorizedTemplateDetected === true
+        || hasCap(/paraphrase|collocation|nhồi nhét thành ngữ|guiraud/i);
+      if (spLrCap) {
+        const capLv = ck.paraphraseSuccess === 'limited' || hasCap(/LR ≤ 5/i) ? '5' : '6';
+        const cands = Array.isArray(tel.speakingClicheHits) ? tel.speakingClicheHits : [];
+        specs.push({
+          id: 'sp_lr_natural',
+          badge: `Phá trần LR ≤ ${capLv} → 7+`,
+          pillar: 'LR',
+          category: 'LR',
+          anchorRole: cands.length ? 'phrase' : 'body',
+          candidates: cands,
+          matches: (u) => inferPillar(u) === 'LR',
+          build: (anchor) => ({
+            original: anchor,
+            pillar: 'LR',
+            category: 'LR',
+            titleVi: 'Dùng collocation văn nói tự nhiên & paraphrase',
+            ruleLines: [
+              `Bài nói đang vướng trần **LR ≤ ${capLv}.0** do lặp từ cơ bản hoặc paraphrase chưa linh hoạt.`,
+              'Thay từ quen thuộc bằng 1–2 cụm collocation tự nhiên đời sống (tránh nhồi idiom học thuộc gượng ép).',
+            ],
+            formula: 'Diễn đạt lại ý chính bằng cụm động từ / collocation tự nhiên (e.g. unwind, broaden horizons, strike a balance)',
+            upgraded: anchor,
+            noteVi: 'Collocation tự nhiên và khả năng paraphrase mượt mở khóa LR Band 7.0+.',
+          }),
+        });
+      }
+
+      // 4. Speaking GRA Grammar Families < 2 (GRA <= 5/6 -> 7+)
+      const famCnt = tel.distinctGrammarFamilies != null ? Number(tel.distinctGrammarFamilies) : 9;
+      if ((words >= 40 && famCnt < 2) || hasCap(/nhóm cấu trúc|câu đơn cơ bản/i)) {
+        const capLv = famCnt === 0 ? '5' : '6';
+        specs.push({
+          id: 'sp_gra_range',
+          badge: `Phá trần GRA ≤ ${capLv} → 7+`,
+          pillar: 'GRA',
+          category: 'GRA',
+          anchorRole: 'simple',
+          matches: (u) => inferPillar(u) === 'GRA',
+          build: (anchor) => ({
+            original: anchor,
+            pillar: 'GRA',
+            category: 'GRA',
+            titleVi: 'Ghép thêm cấu trúc câu phức tự nhiên khi nói',
+            ruleLines: [
+              `Bài mới dùng **${famCnt} nhóm cấu trúc phức**, đang bị chặn ở **GRA ≤ ${capLv}.0** (Band 7+ cần ≥ 2–3 nhóm linh hoạt).`,
+              'Thử mở rộng câu nói này bằng mệnh đề quan hệ (`, which makes...`), nhượng bộ (`even though...`) hoặc điều kiện (`if I had the chance...`).',
+            ],
+            formula: '[Ý chính], which really helps...  |  Even though [vế 1], I still find that...',
+            upgraded: `${anchor.replace(/[.!?]+$/, '')}, which really makes a big difference in my daily life.`,
+            noteVi: 'Đa dạng hóa ≥ 2–3 nhóm câu phức văn nói tự nhiên giúp mở khóa GRA Band 7.0+.',
+          }),
+        });
+      }
+    }
+
+    const result = rawUpgrades.map((u) => ({ ...u }));
+    const existingSubs = result.map((u) => String(u?.original || '').trim().toLowerCase()).filter(Boolean);
+    const usedAnchors = new Set(existingSubs);
+    const synthesized = [];
+
+    specs.forEach((spec) => {
+      const existing = result.find((u) => !u.ceilingId && spec.matches(u));
+      if (existing) {
+        existing.isCeilingBreaker = true;
+        existing.unlockBadge = spec.badge;
+        existing.ceilingId = spec.id;
+        existing.anchorRole = existing.anchorRole || spec.anchorRole;
+        return;
+      }
+      const anchor = pickAnchorByRole(rawText, spec.anchorRole, usedAnchors, spec.candidates, existingSubs);
+      if (!anchor || anchor.length < 3) return;
+      usedAnchors.add(anchor.toLowerCase());
+      existingSubs.push(anchor.toLowerCase());
+      synthesized.push({
+        ...spec.build(anchor),
+        isCeilingBreaker: true,
+        unlockBadge: spec.badge,
+        ceilingId: spec.id,
+        anchorRole: spec.anchorRole,
+      });
+    });
+
+    return [...synthesized, ...result];
+  }
+
   function buildItems(report) {
     const rawText = getDisplayText(report);
     const items = [];
@@ -966,7 +1534,8 @@
       });
     }
 
-    const isTask1 = report?.mode === 'task1' || String(report?.criteria?.tr?.short || '').toUpperCase() === 'TA';
+    const isSpeaking = report?.skill === 'speaking';
+    const isTask1 = !isSpeaking && (report?.mode === 'task1' || String(report?.criteria?.tr?.short || '').toUpperCase() === 'TA');
 
     (report?.errors || []).forEach((e) => {
       const rawCat = String(e?.category || 'GRA').toUpperCase();
@@ -1006,40 +1575,14 @@
       })
       .forEach((entry) => pushMatched(entry.spec, entry.span));
 
-    // STAGE 2: 5-Pillar Upgrades (prioritize TA/TR Overview & Idea before short LR swaps)
-    const rawUpgrades = Array.isArray(report?.upgrades) ? [...report.upgrades] : [];
-    const hasOverviewUpgrade = rawUpgrades.some((u) => {
-      const p = inferPillar(u);
-      const t = `${u?.titleVi || ''} ${u?.noteVi || ''} ${u?.hintVi || ''}`.toLowerCase();
-      return p === 'IDEA' || /overview|overall|tổng quan/.test(t);
-    });
-    const missingOverviewSignal = isTask1 && (
-      report?.checklist?.hasTask1Overview === false
-      || (rawText && !/\b(overall|in summary|in general|generally speaking|to sum up|to summarise|to summarize|broadly speaking|in overview)\b/i.test(rawText))
-    );
-    if (missingOverviewSignal && !hasOverviewUpgrade && rawText) {
-      const firstPara = rawText.split(/\n{2,}/)[0].trim();
-      const firstSent = (firstPara.match(/^[^.!?]+[.!?]?/) || [firstPara])[0].trim();
-      const taBlocker = report?.criteria?.tr?.blockerVi || report?.nextBandBlockerVi || 'Thiếu đoạn Overview tóm tắt xu hướng lớn nhất của biểu đồ (cần bổ sung để mở khóa mốc TA 7.0+).';
-      if (firstSent.length >= 12) {
-        rawUpgrades.unshift({
-          original: firstSent,
-          pillar: 'IDEA',
-          category: 'TA',
-          titleVi: 'Bổ sung đoạn Overview ngay sau Mở bài',
-          ruleLines: [
-            `Bài đang thiếu **Overview** — ${taBlocker}`,
-            'Giữ nguyên câu Mở bài rồi xuống dòng viết thêm 1–2 câu `Overall, ...` nêu 2 xu hướng lớn nhất (không liệt kê số liệu vụn).',
-          ],
-          formula: 'Overall, while [Nhóm tăng] rose markedly, [Nhóm giảm] declined, with [Điểm nổi bật nhất].',
-          upgraded: `${firstSent}\n\nOverall, ... (tóm tắt 2 nhóm xu hướng lớn nhất & điểm cao/thấp nổi bật của biểu đồ)`,
-          noteVi: 'Có đoạn Overview rõ ràng giúp mở khóa mốc TA Band 7.0+ theo chuẩn Cambridge May 2023.',
-        });
-      }
-    }
+    // STAGE 2: Ceiling-Breaker + 5-Pillar Upgrades (prioritize breaking active May 2023 ceilings first!)
+    const rawUpgrades = applyCeilingBreakerUpgrades(report, rawText, Array.isArray(report?.upgrades) ? report.upgrades : []);
 
-    // Place IDEA/DEV/CC structural upgrades before short LR word swaps so they claim their span cleanly
+    // Ceiling-breakers ALWAYS claim their span first, then IDEA/DEV/CC structural upgrades before short LR word swaps
     const orderedUpgrades = rawUpgrades.sort((a, b) => {
+      const ca = a?.isCeilingBreaker ? 0 : 1;
+      const cb = b?.isCeilingBreaker ? 0 : 1;
+      if (ca !== cb) return ca - cb;
       const rank = (u) => ({ IDEA: 0, DEV: 1, CC: 2, GRA: 3, LR: 4 }[inferPillar(u)] ?? 4);
       return rank(a) - rank(b);
     });
@@ -1048,7 +1591,7 @@
     orderedUpgrades.forEach((u) => {
       if (!String(u?.original || '').trim()) return;
       const pillar = inferPillar(u);
-      const cat = String(u?.category || (pillar === 'IDEA' || pillar === 'DEV' ? (isTask1 ? 'TA' : 'TR') : pillar)).toUpperCase();
+      const cat = String(u?.category || (pillar === 'IDEA' || pillar === 'DEV' ? (isSpeaking ? 'FC' : (isTask1 ? 'TA' : 'TR')) : pillar)).toUpperCase();
       const qLines = Array.isArray(u?.questionLines) && u.questionLines.length
         ? u.questionLines
         : [`\`${u.original}\` có thể nâng lên mức học thuật Band 7.5+.`];
@@ -1062,7 +1605,7 @@
           pillar,
           category: cat,
           kind: 'upgrade',
-          titleVi: u.titleVi || pillarMeta(pillar, isTask1).label,
+          titleVi: u.titleVi || pillarMeta(pillar, isTask1, isSpeaking).label,
           original: u.original,
           questionLines: qLines,
           ruleLines: rLines,
@@ -1071,6 +1614,10 @@
           formula: String(u?.formula || '').trim(),
           model: u.upgraded || '',
           issueVi: u.noteVi || u.hintVi || rLines[0] || '',
+          isCeilingBreaker: Boolean(u?.isCeilingBreaker),
+          unlockBadge: String(u?.unlockBadge || '').trim(),
+          ceilingId: String(u?.ceilingId || '').trim(),
+          anchorRole: String(u?.anchorRole || '').trim(),
         },
         span,
         order: stage2Pending.length,
@@ -1130,10 +1677,10 @@
     const s2 = st.items.filter((x) => !x.isGood && x.stage === 2);
     return s2.map((it) => {
       let sp = findSpanInText(fixedText, it.original, used);
-      if (sp.start < 0 && it.pillar === 'IDEA' && fixedText) {
-        const firstPara = fixedText.split(/\n{2,}/)[0].trim();
-        const firstSent = (firstPara.match(/^[^.!?]+[.!?]?/) || [firstPara])[0].trim();
-        if (firstSent.length >= 10) sp = findSpanInText(fixedText, firstSent, used);
+      if (sp.start < 0 && fixedText && (it.anchorRole || it.pillar === 'IDEA')) {
+        const fbRole = it.anchorRole && it.anchorRole !== 'phrase' ? it.anchorRole : (it.pillar === 'IDEA' ? 'opening' : 'body');
+        const fbText = pickAnchorByRole(fixedText, fbRole, null);
+        if (fbText && fbText.length >= 10) sp = findSpanInText(fixedText, fbText, used);
       }
       return { item: it, start: sp.start, end: sp.end };
     });
@@ -1380,6 +1927,7 @@
     const activeBlocker = v2 ? (v2.nextBandBlockerVi || v2.overallCommentVi || '') : (rep.nextBandBlockerVi || rep.overallCommentVi || '');
 
     const s1 = st.items.filter((x) => !x.isGood && x.stage === 1);
+    const cbCount = st.items.filter((x) => !x.isGood && x.stage === 2 && x.isCeilingBreaker).length;
     const nGra = s1.filter((e) => e.category === 'GRA').length;
     const nLr = s1.filter((e) => e.category === 'LR').length;
     const nLogic = s1.filter((e) => ['TR', 'CC', 'TA', 'FC', 'PR'].includes(e.category)).length;
@@ -1421,7 +1969,12 @@
                   <span><strong>Điểm nghẽn #1:</strong> ${esc(activeBlocker)}</span>
                 </div>
               ` : ''}
-              ${activeCaps.length ? `<div class="ig-caps">${activeCaps.map((c) => `<div>• ${esc(c)}</div>`).join('')}</div>` : ''}
+              ${activeCaps.length ? `
+                <div class="ig-caps">
+                  ${activeCaps.map((c) => `<div>• ${esc(c)}</div>`).join('')}
+                  ${cbCount > 0 ? `<button type="button" class="ig-caps-cta" onclick="window.IeltsCoachUI._ui.setStage('${st.rid}',2)">→ Sang Bước 2: Nâng cấp để phá vỡ ${cbCount} trần điểm này</button>` : ''}
+                </div>
+              ` : ''}
 
               ${!isSpeaking ? `
                 <div class="ig-tel-grid ig-tabnum">
@@ -1529,10 +2082,23 @@
       keys.forEach((k) => {
         const list = s2.filter((u) => u.pillar === k);
         if (!list.length && s2.length > 0 && !['LR', 'GRA'].includes(k)) return;
-        const meta = pillarMeta(k, isTask1);
+        const meta = pillarMeta(k, isTask1, isSpeaking);
         const done = list.length > 0 && list.every((u) => st.repaired[u.id]);
         pills.push({ key: k, label: `${meta.short}${list.length ? ` (${list.length})` : ''}`, dot: meta.color, done, zero: list.length === 0 });
       });
+
+      const cbItems = s2.filter((u) => u.isCeilingBreaker);
+      const cbDone = cbItems.filter((u) => st.repaired[u.id]).length;
+      const ceilBarHtml = cbItems.length ? `
+        <div class="ig-ceil-bar${cbDone >= cbItems.length ? ' all-done' : ''}">
+          <span class="ig-ceil-lbl">${cbDone >= cbItems.length ? '✓ Đã xử lý đủ mục tiêu phá trần:' : `Mục tiêu phá trần điểm (${cbDone}/${cbItems.length}):`}</span>
+          ${cbItems.map((u) => {
+            const pm = pillarMeta(u.pillar, isTask1, isSpeaking);
+            const done = Boolean(st.repaired[u.id]);
+            return `<button type="button" class="ig-btn ig-ceil-chip${done ? ' done' : ''}" onclick="window.IeltsCoachUI._ui.open('${st.rid}',${u.id},event)" title="${esc(u.titleVi)}">${done ? '✓ ' : `<span class="ig-filter-dot" style="background:${pm.color};"></span>`}<span>${esc(u.unlockBadge || pm.short)}</span></button>`;
+          }).join('')}
+        </div>
+      ` : '';
 
       return `
         <div class="ig-filters-bar">
@@ -1552,6 +2118,7 @@
             ${nextActionHtml}
           </div>
         </div>
+        ${ceilBarHtml}
       `;
     }
 
@@ -1603,7 +2170,8 @@
 
   function renderStep2Paper(st) {
     const fixedText = buildFixedText(st);
-    const isTask1 = st.report?.mode === 'task1';
+    const isSpeaking = st.report?.skill === 'speaking';
+    const isTask1 = !isSpeaking && st.report?.mode === 'task1';
     const activeP = st.pillarFilter || 'ALL';
     const resolved = resolveStage2SpansOnFixed(st, fixedText);
     const allS2 = st.items.filter((x) => !x.isGood && x.stage === 2);
@@ -1623,11 +2191,12 @@
       if (r.start > cur) out += esc(fixedText.slice(cur, r.start));
       const orig = fixedText.slice(r.start, r.end);
       const it = r.item;
-      const pm = pillarMeta(it.pillar, isTask1);
+      const pm = pillarMeta(it.pillar, isTask1, isSpeaking);
       const done = Boolean(st.repaired[it.id]);
       const op = st.openId === it.id;
       const val = String(st.fixes[it.id] || '').trim();
-      const badge = `<span class="ig-u-chip" style="background:${done ? 'var(--ig-acc-bg)' : pm.bg};color:${done ? 'var(--ig-acc)' : pm.color};">${done ? '✓ ' : ''}${esc(pm.short)}</span>`;
+      const chipPrefix = done ? '✓ ' : (it.isCeilingBreaker ? '↑ ' : '');
+      const badge = `<span class="ig-u-chip" style="background:${done ? 'var(--ig-acc-bg)' : pm.bg};color:${done ? 'var(--ig-acc)' : pm.color};" title="${esc(it.unlockBadge || pm.label)}">${chipPrefix}${esc(pm.short)}</span>`;
       const inner = done && val
         ? `${badge}<span class="ig-diff-old">${esc(orig)}</span><span class="ig-diff-new">${esc(val)}</span>`
         : `${badge}${esc(orig)}`;
@@ -1643,11 +2212,11 @@
     const unmHtml = unmatched.length ? `
       <div class="ig-unmatched">
         ${unmatched.map((it) => {
-          const pm = pillarMeta(it.pillar, isTask1);
+          const pm = pillarMeta(it.pillar, isTask1, isSpeaking);
           const done = Boolean(st.repaired[it.id]);
           return `
             <button type="button" id="ig-hl-${st.rid}-${it.id}" class="ig-btn ig-unm-btn${done ? ' done' : ''}" onclick="window.IeltsCoachUI._ui.open('${st.rid}',${it.id},event)">
-              <span><span class="ig-tag ig-tag-${esc(it.pillar)}" style="margin-right:7px;">${esc(pm.short)}</span>${esc(it.titleVi)}</span>
+              <span><span class="ig-tag ig-tag-${esc(it.pillar)}" style="margin-right:7px;">${esc(pm.short)}</span>${it.unlockBadge ? `<span class="ig-unlock-pill${done ? ' done' : ''}" style="margin-right:7px;">${esc(it.unlockBadge)}</span>` : ''}${esc(it.titleVi)}</span>
               <strong style="color:${done ? 'var(--ig-acc)' : 'var(--ig-ink)'};">${done ? '✓ Đã nâng' : 'Nâng cấp ›'}</strong>
             </button>
           `;
@@ -1684,7 +2253,8 @@
     if (!it || it.stage !== st.stage) return '';
 
     const isS2 = st.stage === 2;
-    const isTask1 = st.report?.mode === 'task1';
+    const isSpeaking = st.report?.skill === 'speaking';
+    const isTask1 = !isSpeaking && st.report?.mode === 'task1';
     const stageList = isS2
       ? st.items.filter((x) => !x.isGood && x.stage === 2 && matchesPillarFilter(x, st.pillarFilter || 'ALL'))
       : st.items.filter((x) => !x.isGood && x.stage === 1 && matchesCatFilter(x, st.catFilter || 'ALL'));
@@ -1692,7 +2262,8 @@
     const curVal = st.fixes[it.id] != null ? st.fixes[it.id] : '';
 
     if (isS2) {
-      const pm = pillarMeta(it.pillar, isTask1);
+      const pm = pillarMeta(it.pillar, isTask1, isSpeaking);
+      const doneS2 = Boolean(st.repaired[it.id]);
       const pane2 = (st.hintLvl[it.id] || 0) >= 1 ? 1 : 0;
       const hasModel = Boolean(String(it.model || '').trim());
       const pane2Html = pane2 === 0 ? `
@@ -1729,9 +2300,12 @@
           </div>
 
           <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5em;flex-wrap:wrap;">
-            <div class="ig-pop-tabs" role="tablist">
-              <button type="button" class="ig-btn ig-pop-tab ${pane2 === 0 ? 'on' : ''}" onclick="window.IeltsCoachUI._ui.setHintPane('${st.rid}',${it.id},0)">Hướng dẫn</button>
-              ${hasModel ? `<button type="button" class="ig-btn ig-pop-tab is-sample ${pane2 === 1 ? 'on' : ''}" onclick="window.IeltsCoachUI._ui.setHintPane('${st.rid}',${it.id},1)">Gợi ý 7.5+</button>` : ''}
+            <div style="display:flex;align-items:center;gap:0.5em;flex-wrap:wrap;">
+              <div class="ig-pop-tabs" role="tablist">
+                <button type="button" class="ig-btn ig-pop-tab ${pane2 === 0 ? 'on' : ''}" onclick="window.IeltsCoachUI._ui.setHintPane('${st.rid}',${it.id},0)">Hướng dẫn</button>
+                ${hasModel ? `<button type="button" class="ig-btn ig-pop-tab is-sample ${pane2 === 1 ? 'on' : ''}" onclick="window.IeltsCoachUI._ui.setHintPane('${st.rid}',${it.id},1)">Gợi ý 7.5+</button>` : ''}
+              </div>
+              ${it.unlockBadge ? `<span class="ig-unlock-pill${doneS2 ? ' done' : ''}">${doneS2 ? '✓ ' : ''}${esc(it.unlockBadge)}</span>` : ''}
             </div>
             ${hasModel ? `<button type="button" class="ig-btn ig-hint-link" onclick="window.IeltsCoachUI._ui.fillUpgradeModel('${st.rid}',${it.id})">Điền thử mẫu</button>` : ''}
           </div>
@@ -2325,6 +2899,12 @@
       const it = st.items.find((x) => x.id === itemId);
       if (!it || it.isGood) return false;
       st.stage = it.stage === 2 ? 2 : 1;
+      if (st.stage === 2 && st.pillarFilter && st.pillarFilter !== 'ALL' && !matchesPillarFilter(it, st.pillarFilter)) {
+        st.pillarFilter = 'ALL';
+      }
+      if (st.stage === 1 && st.catFilter && st.catFilter !== 'ALL' && !matchesCatFilter(it, st.catFilter)) {
+        st.catFilter = 'ALL';
+      }
       st.lockNotice = '';
       st.popErr = '';
       st.openId = itemId;

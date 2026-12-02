@@ -6064,8 +6064,8 @@
       <section class="rev-right" id="rev-mount" style="${useV8FullScreen ? 'border:none;border-radius:0;background:var(--bg);' : ''}"></section>
     </div>
   </main>
-  <script src="js/ielts_coach_ui.js?v=20261202v10d"><\/script>
-  <script src="js/ielts_grader.js?v=20261201v64"><\/script>
+  <script src="js/ielts_coach_ui.js?v=20261202v11"><\/script>
+  <script src="js/ielts_grader.js?v=20261202v10e"><\/script>
   <script>
     (function(){
       var data = ${payloadJson};

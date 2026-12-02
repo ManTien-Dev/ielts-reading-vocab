@@ -160,7 +160,7 @@
       styles: [],
       deps: [],
       scripts: [
-        'js/ielts_coach_ui.js?v=20261202v10d',
+        'js/ielts_coach_ui.js?v=20261202v11',
         'js/ielts_grader.js?v=20261202v10e',
       ],
     },
@@ -199,7 +199,7 @@
       scripts: [
         'data/writing_task2_public.js?v=20261128n',
         'data/writing_task1_data.js?v=20261128g',
-        'js/writing_studio.js?v=20261202v10d',
+        'js/writing_studio.js?v=20261202v11',
       ],
     },
     speaking: {
