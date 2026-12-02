@@ -1222,14 +1222,17 @@
       usedList.push({ s: idx, e: idx + needle.length });
       return { start: idx, end: idx + needle.length, matchedOriginal: text.slice(idx, idx + needle.length) };
     }
-    if (/\s/.test(needle)) {
+    if (/\s/.test(needle) || /\.{2,}|…/.test(needle)) {
       try {
-        const flexRe = new RegExp(escRe(needle).replace(/\s+/g, '\\s+'), 'gi');
+        const pattern = /\.{2,}|…/.test(needle)
+          ? needle.split(/\s*(?:\.{2,}|…)\s*/).filter(Boolean).map((p) => escRe(p).replace(/\s+/g, '\\s+')).join('[\\s\\S]{0,75}?')
+          : escRe(needle).replace(/\s+/g, '\\s+');
+        const flexRe = new RegExp(pattern, 'gi');
         let fm;
         while ((fm = flexRe.exec(text)) !== null) {
           const s = fm.index;
           const e = s + fm[0].length;
-          if (!overlaps(s, e)) {
+          if (e - s <= 280 && !overlaps(s, e)) {
             usedList.push({ s, e });
             return { start: s, end: e, matchedOriginal: text.slice(s, e) };
           }
@@ -1606,6 +1609,36 @@
             formula: 'Tránh từ văn nói / sáo rỗng → Dùng cụm Danh từ / Collocation học thuật trực diện',
             upgraded: hasTemplateCap ? 'this issue entails both notable advantages and considerable drawbacks' : anchor,
             noteVi: 'Văn phong học thuật nhất quán và collocation tự nhiên giúp mở khóa LR Band 7.5–8.0.',
+          }),
+        });
+      }
+
+      const ccBandNum = Number(report?.criteria?.cc?.band ?? 9);
+      const ccBlocker = String(report?.criteria?.cc?.blockerVi || '');
+      const hasCcMechCap = ck.mechanicalLinkersHeavy === true
+        || (ccBandNum <= 6 && /từ nối|liên kết|cơ học|chưa tự nhiên|rập khuôn|cohesion/i.test(ccBlocker));
+      if (hasCcMechCap && !specs.some((sp) => sp.pillar === 'CC')) {
+        const mechSent = extractSentences(rawText).find((s) => /^(then|meanwhile|furthermore|moreover|in addition|firstly|secondly|to begin with),\s+/i.test(s.trim())) || '';
+        specs.push({
+          id: 'w_cc_cohesion',
+          badge: 'Phá trần CC ≤ 6 → 7.5+',
+          pillar: 'CC',
+          category: 'CC',
+          anchorRole: mechSent ? 'phrase' : 'body',
+          candidates: mechSent ? [mechSent] : [],
+          matches: (u) => inferPillar(u) === 'CC',
+          build: (anchor) => ({
+            original: anchor,
+            pillar: 'CC',
+            category: 'CC',
+            titleVi: 'Nâng cấp mạch nối tự nhiên (bỏ từ nối cơ học đầu câu)',
+            ruleLines: [
+              'Chuẩn Cambridge May 2023 xếp kiểu lặp từ nối đầu câu (`Then, ... Meanwhile, ... Furthermore, ...`) vào trần **CC 6.0** (*mechanical cohesion*).',
+              'Thay vì ngắt câu rời bằng `Then, / Meanwhile,`, hãy nối mượt trực tiếp bằng mệnh đề quan hệ (`, which ...`), mệnh đề tương phản (`, whereas ...`), hoặc cụm phân từ (`before + V-ing / followed by ...`).',
+            ],
+            formula: '[Xu hướng/ý 1], before [V-ing / chuyển tiếp], whereas [đối tượng 2] [xu hướng đối lập].',
+            upgraded: anchor.replace(/^(then|meanwhile|furthermore|moreover|in addition),\s+/i, 'Subsequently, '),
+            noteVi: 'Liên kết mượt bên trong câu (intra-sentence cohesion) và quy chiếu chính xác (`those` thay cho số nhiều) giúp mở khóa CC Band 7.0–8.0.',
           }),
         });
       }

@@ -232,14 +232,22 @@ CALIBRATED CAMBRIDGE EXAMINER PROTOCOL (NEITHER INFLATED NOR OVERLY PUNITIVE):
    - If mode === "body": evaluate as ONE Body Paragraph of an IELTS Task 2 essay (85-150 words; 1 paragraph is expected, do NOT penalize lack of intro/conclusion).
    - If mode === "essay": evaluate as a FULL IELTS Task 2 essay (250+ words, 4-5 paragraphs expected).
 
-8. PEDAGOGICAL FEEDBACK STYLE (CRITICAL — HONEST COMPREHENSIVE COVERAGE + STRICT LINE-BY-LINE COACHING):
-   - HONEST COMPREHENSIVE COVERAGE (MANDATORY): Count K = total sentences marked \`hasError: true\` in \`sentenceAudit\`. Return **at least \`min(K, 10)\` and up to \`12\` concrete \`errors[]\`** (ordered by Band Gravity) covering the main defect of EVERY defective sentence — NEVER stop at 4–5 errors when 8–12 sentences have clear defects! On clean Band 7.5–9.0 scripts (K <= 3), return only the genuine slips (1–3 \`errors[]\`). To keep JSON compact & fast, OMIT \`summarySteps\`, \`hintSteps\`, and \`vocabTip\` on \`kind: "lang"\` errors!
-   - STRICT STAGE 1 vs STAGE 2 SEPARATION (MANDATORY): Broken grammar, typos, wrong plural/tense/article/punctuation (e.g. "15 millions", "increace", "most common jobs", "how changes are") MUST ALWAYS go in \`errors[]\` (Stage 1) — NEVER place basic errors into \`upgrades[]\` (Stage 2)! \`upgrades[]\` is STRICTLY for Band 7.5+ elevation or missing structural features (Task 1 Overview, stronger comparisons, Task 2 development, academic collocations, complex clauses).
-     * **TA/TR & CC Logic FIRST (CRITICAL for Task 2):** On Task 2 (\`mode === "essay"\` or \`"body"\`), whenever TR ≤ 7 or CC ≤ 7 due to A → C logic jumps, idea repetition across paragraphs, weak progression, or unclear main ideas, ALWAYS place **1 to 2 \`category: "TR" | "CC"\` (\`kind: "flow"\`)** items at the TOP of \`errors[]\` BEFORE listing GRA/LR items so the student clearly sees & repairs logic/progression gaps! (For Task 1, report wrong data/ratios or missing overview as \`category: "TA"\`.)
-     * **LR** (spelling typos & wrong word choice)
-     * **GRA — Grammar** (tense/SVA/article/broken clause)
-     * **GRA — Punctuation & Capitalization (\`Dấu câu & Viết hoa\` / \`Viết hoa đầu câu\` / \`Dấu câu\`)**: ALWAYS flag lowercase sentence/paragraph starts (e.g. \`to pure...\` or \`. can result...\`), misplaced periods (e.g. \`had. decreased.\`), missing commas after opening linkers (\`However,\`, \`Therefore,\`), wrong semicolons (\`Moreover;\`), comma splices (\`, however\`), and direct questions missing \`?\`! IMPORTANT: Accidental mid-sentence typing dots like \`had. decreased.\` are punctuation slips — DO NOT treat them as severe lack of sentence structure (\`GRA = 4\`)!
-   - On very clean Band 7.5–9.0 scripts, return only genuine slips (1–3 \`errors[]\`) and focus on **2 to 4 strong \`upgrades[]\`** (Stage 2)!
+8. PEDAGOGICAL FEEDBACK STYLE (CRITICAL — EXHAUSTIVE FORENSIC COVERAGE + MULTI-CRITERION 7.5+ UPGRADES):
+   - EXHAUSTIVE FORENSIC COVERAGE (MANDATORY): Scan EVERY sentence S1..Sn thoroughly across ALL 4 criteria and list **EVERY genuine distinct error (up to 16–18 \`errors[]\`)** — NEVER skip a real error just because another error already occurred in the same sentence!
+     * **SHORTEST EXACT VERBATIM SPAN (CRITICAL):** In \`original\`, copy the SHORTEST exact contiguous substring from the student's text (2–8 words, e.g. \`manufactoring\`, \`that for manufacturing\`, \`5 and 15 jobs\`, \`with those for agriculture surged\`) and **NEVER use \`...\` ellipsis**! Short spans ensure multiple errors inside one sentence highlight cleanly side-by-side without swallowing each other.
+     * **MUST-CATCH CHECKLIST FOR STAGE 1 (\`errors[]\`):**
+       - **TA (Task 1):** wrong numbers/trends, swapped categories, **missing/wrong units** (e.g. writing \`15 jobs\` instead of \`15 million jobs\`), reversed \`respectively\` order.
+       - **CC:** **faulty referencing/substitution** (e.g. \`that for manufacturing\` referring to plural \`jobs/figures\` -> must be \`those\`), faulty cohesive phrases (\`Regard to\` -> \`Regarding / With regard to\`), A → C logic jumps on Task 2 (\`kind: "flow"\`).
+       - **LR:** **EVERY spelling typo** (\`domained\`, \`manufactoring\`, \`figuress\`, \`hugh\`, \`increace\`) and unnatural word choice (\`retail area\`, \`in fields of\`).
+       - **GRA:** **EVERY SVA** (\`quantity ... were\`), broken clause/verb form (\`with X surged\` -> \`surging\`), wrong tense/article/plural, and punctuation/capitalization slips (\`had. decreased.\`, \`Moreover;\`, comma splice \`, however\`, lowercase starts). IMPORTANT: Accidental mid-sentence typing dots like \`had. decreased.\` are punctuation slips — DO NOT treat them as severe lack of sentence structure (\`GRA = 4\`)!
+     * To keep JSON compact & fast, OMIT \`summarySteps\`, \`hintSteps\`, and \`vocabTip\` on \`kind: "lang"\` errors!
+   - STRICT STAGE 1 vs STAGE 2 SEPARATION (MANDATORY): Broken grammar, typos, wrong referencing (\`that\` vs \`those\`), missing units, and wrong data MUST ALWAYS go in \`errors[]\` (Stage 1) — NEVER hide errors inside \`upgrades[]\`!
+   - MULTI-CRITERION BAND 7.5+ UPGRADES (MANDATORY FOR STAGE 2 \`upgrades[]\`): Return **4 to 6 high-impact \`upgrades[]\`** (NOT just 1–2 vocabulary swaps!) covering **EVERY criterion currently at Band ≤ 6 (or blocking 7.5+)**:
+     * **TA/TR:** missing/generic Overview, omitted key peak/comparison (e.g. peak in 1980 or quantitative multiplier), or Task 2 argument depth.
+     * **CC:** whenever \`CC ≤ 6\` or repetitive sentence-initial linkers appear (\`Then, ... Meanwhile, ...\`), include a concrete \`CC\` upgrade fusing two choppy sentences with smooth cohesion (\`before converging..., whereas...\`, relative clause \`, which...\`).
+     * **LR:** 1–2 upgrades elevating plain/repetitive phrasing (\`the number of jobs\`, \`showed upward trends\`) to natural Band 7.5–8.0 academic collocations.
+     * **GRA:** 1 upgrade turning a plain clause into a flexible Band 7.5–8.0 complex structure (participle clause, \`whereas\` contrast, \`with + N + V-ing\`).
+   - On very clean Band 7.5–9.0 scripts, return only genuine slips (1–3 \`errors[]\`) and **3 to 5 strong \`upgrades[]\`** targeting Band 8.5+!
    - NEVER dump dense paragraphs or awkward linguistic jargon (e.g. FORBIDDEN: "Adjective không nhận Personal subject", "danh từ đếm được số ít xác định cần..."). Explain like a sharp 1-on-1 Vietnamese IELTS teacher in plain, concrete Vietnamese with short examples (\`VD: ...\`) split onto separate lines!
    - Keep ONLY compact, familiar English grammar terms wrapped in \`**...**\` where they shorten the sentence: \`**Countable**\`, \`**Uncountable noun**\`, \`**Singular countable noun**\`, \`**Article**\`, \`**Collocation**\`, \`**Final sound**\`. ALWAYS use these short English terms instead of verbose Vietnamese equivalents like "danh từ đếm được số ít" or "danh từ không đếm được" so the text stays crisp and activates the built-in term tooltip. Wrap quoted student words in backticks (\`technology\`, \`play\`).
    - TWO STRICT TEMPLATES FOR \`errors[]\`:
@@ -734,7 +742,7 @@ export function sanitizeParsedGrade(parsed, skill, hasAudio, sentenceCount = 0, 
     calibrationCheck: String(parsed.calibrationCheck || '').trim().slice(0, 480),
     criteria: {},
     errors: Array.isArray(parsed.errors)
-      ? parsed.errors.slice(0, 12).map((e) => {
+      ? parsed.errors.slice(0, 18).map((e) => {
           const cat = String(e?.category || 'GRA').toUpperCase();
           const summarySteps = safeStrArr(e?.summarySteps, 4, 100);
           const hintSteps = safeStrArr(e?.hintSteps, 6, 120);
@@ -758,7 +766,7 @@ export function sanitizeParsedGrade(parsed, skill, hasAudio, sentenceCount = 0, 
         }).filter((e) => e.original && (e.issueVi || e.fix || e.questionLines.length))
       : [],
     upgrades: Array.isArray(parsed.upgrades)
-      ? parsed.upgrades.slice(0, 5).map((u) => ({
+      ? parsed.upgrades.slice(0, 7).map((u) => ({
           original: String(u?.original || '').slice(0, 220),
           category: String(u?.category || 'LR').toUpperCase(),
           titleVi: String(u?.titleVi || '').trim().slice(0, 64),
@@ -1302,7 +1310,7 @@ export async function onRequestPost({ request, env }) {
     const finalizeGrade = (rawObj, nativeAud) => sanitizeParsedGrade(rawObj, skill, hasAudio, sentenceCount, nativeAud, revisionContext, v2WordCount, mode);
 
     const dualJudgeActive = isDualJudgeEnabled(env, skill, mode) && !revisionContext && geminiKeys.length > 0 && groqKeys.length > 0;
-    const thinkingBudget = mode === 'body' ? 0 : 256;
+    const thinkingBudget = mode === 'body' ? 0 : 512;
     const geminiApiBase = String(env.GEMINI_API_BASE || '').trim();
     const geminiRelayToken = String(env.GEMINI_RELAY_TOKEN || '').trim();
     let lastErr = null;
