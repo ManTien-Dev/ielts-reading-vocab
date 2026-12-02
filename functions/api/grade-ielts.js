@@ -240,9 +240,9 @@ CALIBRATED CAMBRIDGE EXAMINER PROTOCOL (NEITHER INFLATED NOR OVERLY PUNITIVE):
        - **CC:** **faulty referencing/substitution** (e.g. \`that for manufacturing\` referring to plural \`jobs/figures\` -> must be \`those\`), faulty cohesive phrases (\`Regard to\` -> \`Regarding / With regard to\`), A → C logic jumps on Task 2 (\`kind: "flow"\`).
        - **LR:** **EVERY spelling typo** (\`domained\`, \`manufactoring\`, \`figuress\`, \`hugh\`, \`increace\`) and unnatural word choice (\`retail area\`, \`in fields of\`).
        - **GRA:** **EVERY SVA** (\`quantity ... were\`), broken clause/verb form (\`with X surged\` -> \`surging\`), wrong tense/article/plural, and punctuation/capitalization slips (\`had. decreased.\`, \`Moreover;\`, comma splice \`, however\`, lowercase starts). IMPORTANT: Accidental mid-sentence typing dots like \`had. decreased.\` are punctuation slips — DO NOT treat them as severe lack of sentence structure (\`GRA = 4\`)!
-     * To keep JSON compact & fast, OMIT \`summarySteps\`, \`hintSteps\`, and \`vocabTip\` on \`kind: "lang"\` errors!
+     * **ULTRA-COMPACT SPEED RULE (CRITICAL):** On \`kind: "lang"\` errors, OMIT \`summarySteps\`, \`hintSteps\`, \`vocabTip\`, \`issueVi\`, and \`hintVi\` (only emit \`original\`, \`category\`, \`kind\`, \`titleVi\`, 2 short \`questionLines\`, 1–2 short \`ruleLines\`, \`formula\`, \`fix\`). Keep every line brief (<15 words) so scanning 12–15 errors finishes fast!
    - STRICT STAGE 1 vs STAGE 2 SEPARATION (MANDATORY): Broken grammar, typos, wrong referencing (\`that\` vs \`those\`), missing units, and wrong data MUST ALWAYS go in \`errors[]\` (Stage 1) — NEVER hide errors inside \`upgrades[]\`!
-   - MULTI-CRITERION BAND 7.5+ UPGRADES (MANDATORY FOR STAGE 2 \`upgrades[]\`): Return **4 to 6 high-impact \`upgrades[]\`** (NOT just 1–2 vocabulary swaps!) covering **EVERY criterion currently at Band ≤ 6 (or blocking 7.5+)**:
+   - MULTI-CRITERION BAND 7.5+ UPGRADES (MANDATORY FOR STAGE 2 \`upgrades[]\`): Return **4 to 5 concise high-impact \`upgrades[]\`** (1 short \`ruleLines\` + 1 \`formula\` + \`upgraded\`, OMIT \`questionLines\` & \`hintVi\`) covering **EVERY criterion currently at Band ≤ 6 (or blocking 7.5+)**:
      * **TA/TR:** missing/generic Overview, omitted key peak/comparison (e.g. peak in 1980 or quantitative multiplier), or Task 2 argument depth.
      * **CC:** whenever \`CC ≤ 6\` or repetitive sentence-initial linkers appear (\`Then, ... Meanwhile, ...\`), include a concrete \`CC\` upgrade fusing two choppy sentences with smooth cohesion (\`before converging..., whereas...\`, relative clause \`, which...\`).
      * **LR:** 1–2 upgrades elevating plain/repetitive phrasing (\`the number of jobs\`, \`showed upward trends\`) to natural Band 7.5–8.0 academic collocations.
@@ -1064,7 +1064,7 @@ async function callGeminiExaminer(systemPrompt, userMessage, apiKey, opts = {}) 
         }),
       };
       if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
-        const baseMs = isLite ? 12000 : (isSecondaryFull ? 14000 : 28000);
+        const baseMs = isLite ? 11000 : (isSecondaryFull ? 13000 : 31000);
         const remMs = opts.deadlineMs ? Math.max(5000, opts.deadlineMs - Date.now()) : baseMs;
         fetchInit.signal = AbortSignal.timeout(Math.min(baseMs, remMs));
       }
@@ -1310,7 +1310,7 @@ export async function onRequestPost({ request, env }) {
     const finalizeGrade = (rawObj, nativeAud) => sanitizeParsedGrade(rawObj, skill, hasAudio, sentenceCount, nativeAud, revisionContext, v2WordCount, mode);
 
     const dualJudgeActive = isDualJudgeEnabled(env, skill, mode) && !revisionContext && geminiKeys.length > 0 && groqKeys.length > 0;
-    const thinkingBudget = mode === 'body' ? 0 : 512;
+    const thinkingBudget = mode === 'body' ? 0 : 256;
     const geminiApiBase = String(env.GEMINI_API_BASE || '').trim();
     const geminiRelayToken = String(env.GEMINI_RELAY_TOKEN || '').trim();
     let lastErr = null;
@@ -1396,11 +1396,11 @@ export async function onRequestPost({ request, env }) {
       }
     } else {
       let geminiFailReason = null;
-      const deadlineMs = t0 + 40000;
+      const deadlineMs = t0 + 42000;
       // Tier 1: Gemini Full Thinking + Vision + Native Audio (gemini-3-flash-preview -> gemini-3.5-flash)
       if (geminiKeys.length > 0) {
         try {
-          const res = await runGeminiModelKeyCascade(geminiKeys, systemPrompt, userMessage, { models: GEMINI_FULL_MODELS, inlineImage, inlineAudio, thinkingBudget, geminiApiBase, geminiRelayToken, deadlineMs: t0 + 30000 });
+          const res = await runGeminiModelKeyCascade(geminiKeys, systemPrompt, userMessage, { models: GEMINI_FULL_MODELS, inlineImage, inlineAudio, thinkingBudget, geminiApiBase, geminiRelayToken, deadlineMs: t0 + 32000 });
           const grade = finalizeGrade(res.raw, Boolean(inlineAudio?.data));
           return jsonResponse(
             {
