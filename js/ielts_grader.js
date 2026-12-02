@@ -1898,7 +1898,7 @@
 
   async function callServerGradeApi(body) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 45000);
+    const timer = setTimeout(() => controller.abort(), 52000);
     const enrichedBody = { ...(body || {}), classId: body?.classId || getActiveClassId() };
     try {
       const res = await fetch(getGradeApiUrl(), {

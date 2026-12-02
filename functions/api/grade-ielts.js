@@ -1064,7 +1064,7 @@ async function callGeminiExaminer(systemPrompt, userMessage, apiKey, opts = {}) 
         }),
       };
       if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
-        const baseMs = isLite ? 11000 : (isSecondaryFull ? 13000 : 31000);
+        const baseMs = isLite ? 12000 : (isSecondaryFull ? 14000 : 36000);
         const remMs = opts.deadlineMs ? Math.max(5000, opts.deadlineMs - Date.now()) : baseMs;
         fetchInit.signal = AbortSignal.timeout(Math.min(baseMs, remMs));
       }
@@ -1396,11 +1396,11 @@ export async function onRequestPost({ request, env }) {
       }
     } else {
       let geminiFailReason = null;
-      const deadlineMs = t0 + 42000;
+      const deadlineMs = t0 + 48000;
       // Tier 1: Gemini Full Thinking + Vision + Native Audio (gemini-3-flash-preview -> gemini-3.5-flash)
       if (geminiKeys.length > 0) {
         try {
-          const res = await runGeminiModelKeyCascade(geminiKeys, systemPrompt, userMessage, { models: GEMINI_FULL_MODELS, inlineImage, inlineAudio, thinkingBudget, geminiApiBase, geminiRelayToken, deadlineMs: t0 + 32000 });
+          const res = await runGeminiModelKeyCascade(geminiKeys, systemPrompt, userMessage, { models: GEMINI_FULL_MODELS, inlineImage, inlineAudio, thinkingBudget, geminiApiBase, geminiRelayToken, deadlineMs: t0 + 38000 });
           const grade = finalizeGrade(res.raw, Boolean(inlineAudio?.data));
           return jsonResponse(
             {
