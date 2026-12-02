@@ -1176,46 +1176,58 @@
       if (tel.wordCount < 60) {
         tr = capCrit('TA', tr, 3, `TA ≤ 3.0: Bài Task 1 quá ngắn (${tel.wordCount}/150 từ) — không đủ dữ liệu mô tả.`, true);
         cc = Math.min(cc, 4); lr = Math.min(lr, 4); gra = Math.min(gra, 4);
-      } else if (tel.wordCount < 100) {
+      } else if (tel.wordCount < 90) {
         tr = capCrit('TA', tr, 4, `TA ≤ 4.0: Thiếu độ dài nghiêm trọng (${tel.wordCount}/150 từ).`, true);
         cc = Math.min(cc, 5); lr = Math.min(lr, 5); gra = Math.min(gra, 5);
-      } else if (tel.wordCount < 130) {
-        tr = capCrit('TA', tr, 5, `TA ≤ 5.0: Bài viết ngắn hơn nhiều so với mốc 150 từ (${tel.wordCount} từ) — thiếu chi tiết minh họa.`, true);
+      } else if (tel.wordCount < 110) {
+        tr = capCrit('TA', tr, 5, `TA ≤ 5.0: Bài viết quá ngắn (${tel.wordCount}/150 từ) — thiếu dữ liệu minh họa.`, true);
         cc = Math.min(cc, 6); lr = Math.min(lr, 6); gra = Math.min(gra, 6);
+      } else if (tel.wordCount < 130) {
+        tr = capCrit('TA', tr, 6, `TA ≤ 6.0: Bài viết hơi ngắn (${tel.wordCount}/150 từ) — hạn chế chiều sâu so sánh để đạt Band 7+.`);
       }
     } else {
       if (tel.wordCount < 80) {
         tr = capCrit('TR', tr, 3, `TR ≤ 3.0: Bài Essay quá ngắn (${tel.wordCount}/250 từ) — không đủ bằng chứng chấm.`, true);
         cc = Math.min(cc, 4); lr = Math.min(lr, 4); gra = Math.min(gra, 4);
-      } else if (tel.wordCount < 150) {
+      } else if (tel.wordCount < 140) {
         tr = capCrit('TR', tr, 4, `TR ≤ 4.0: Thiếu độ dài nghiêm trọng (${tel.wordCount}/250 từ).`, true);
         cc = Math.min(cc, 5); lr = Math.min(lr, 5); gra = Math.min(gra, 5);
-      } else if (tel.wordCount < 210) {
+      } else if (tel.wordCount < 185) {
         tr = capCrit('TR', tr, 5, `TR ≤ 5.0: Chưa đủ độ dài phát triển ý (${tel.wordCount}/250 từ).`, true);
         cc = Math.min(cc, 6); lr = Math.min(lr, 6); gra = Math.min(gra, 6);
-      } else if (tel.wordCount < 225) {
-        tr = capCrit('TR', tr, 6, `TR ≤ 6.0: Bài viết hơi ngắn (${tel.wordCount}/250 từ) — hạn chế chiều sâu phát triển luận điểm.`);
+      } else if (tel.wordCount < 220) {
+        tr = capCrit('TR', tr, 6, `TR ≤ 6.0: Bài viết hơi ngắn (${tel.wordCount}/250 từ) — hạn chế chiều sâu phát triển luận điểm để đạt Band 7+.`);
       }
     }
 
-    // 4. Paragraphing & Cohesion ceilings (Full Essay / Task 1 Report)
-    if (!isBody && tel.wordCount >= (isTask1 ? 90 : 120) && tel.paragraphCount < 2) {
-      cc = capCrit('CC', cc, 5, `CC ≤ 5.0: Viết thành 1 khối duy nhất, chưa chia đoạn (${isTask1 ? 'Intro / Overview / Body' : 'Intro / Body / Conclusion'}).`, true);
-    } else if (!isBody && tel.wordCount >= (isTask1 ? 130 : 180) && tel.paragraphCount < 3) {
-      cc = capCrit('CC', cc, 6, `CC ≤ 6.0: Mới có ${tel.paragraphCount} đoạn — bài ${isTask1 ? 'Task 1 chuẩn nên chia 3–4 đoạn (Intro / Overview / Body 1–2)' : 'IELTS Task 2 chuẩn cần 4–5 đoạn rõ ràng'}.`, true);
+    // 4. Paragraphing & Cohesion ceilings (May 2023: Task 1 Band 7 CC does NOT mandate 3+ paragraphs; Task 2 does!)
+    if (!isBody) {
+      if (isTask1) {
+        if (tel.wordCount >= 110 && tel.paragraphCount < 2) {
+          cc = capCrit('CC', cc, 6, 'CC ≤ 6.0: Bài Task 1 viết thành 1 khối duy nhất — nên tách đoạn (Intro / Overview / Body) để đạt Band 7–8.');
+        }
+      } else {
+        if (tel.wordCount >= 120 && tel.paragraphCount < 2) {
+          cc = capCrit('CC', cc, 5, 'CC ≤ 5.0: Bài Task 2 viết thành 1 khối duy nhất, chưa chia đoạn (Intro / Body / Conclusion).', true);
+        } else if (tel.wordCount >= 180 && tel.paragraphCount < 3) {
+          cc = capCrit('CC', cc, 6, `CC ≤ 6.0: Mới có ${tel.paragraphCount} đoạn — bài IELTS Task 2 chuẩn Band 7+ cần chia đoạn hợp lý (3–5 đoạn).`, true);
+        }
+      }
     }
 
     if (ck.logicGapsFound === true && tr > 6) {
       tr = capCrit('TR', tr, 6, 'TR ≤ 6.0: Phát hiện bước nhảy logic hoặc luận điểm chưa giải thích cơ chế A → B → C.');
     }
 
-    // 5. Template / Thesaurus stuffing & Informal register ceilings
+    // 5. Template / Thesaurus stuffing & Informal register ceilings (May 2023 Band 7 LR allows minor style inappropriacies)
     if (ck.templateStuffingDetected === true || tel.clicheHits.length >= 2) {
       cc = capCrit('CC', cc, 6, 'CC ≤ 6.0: Dùng cụm khuôn mẫu/template sáo rỗng gượng ép.');
       lr = capCrit('LR', lr, 6, 'LR ≤ 6.0: Cụm từ học thuộc kém tự nhiên.');
     }
-    if (ck.informalToneDetected === true || tel.informalCount >= 2) {
-      lr = capCrit('LR', lr, 6, 'LR ≤ 6.0: Còn dùng từ văn nói/viết tắt không hợp văn phong học thuật.');
+    if (tel.informalCount >= 4) {
+      lr = capCrit('LR', lr, 6, `LR ≤ 6.0: Dùng nhiều từ văn nói/viết tắt (${tel.informalCount} chỗ) chưa phù hợp văn phong học thuật.`);
+    } else if (ck.informalToneDetected === true || tel.informalCount >= 2) {
+      lr = capCrit('LR', lr, 7, 'LR ≤ 7.0: Còn vài cụm văn phong hơi thân mật (May 2023 Band 7 vẫn chấp nhận vài lỗi nhỏ, chỉ chặn Band 8+).');
     }
     // May 2023 LR spelling ceilings: Band 8 allows 1 occasional typo, Band 7 allows 1-2 minor typos, Band 6 allows 3-4 typos without impeding communication
     if (tel.spellingTypos.length >= 5) {
@@ -1263,8 +1275,9 @@
     } else if (efRatio < 0.72) {
       gra = capCrit('GRA', gra, 7, `GRA ≤ 7.0: Còn lỗi ngữ pháp tồn đọng (${Math.round(efRatio * 100)}% câu sạch lỗi — Band 8 cần đa số câu sạch lỗi).`);
     }
-    if (aiLrErrs >= 5 || (tel.grammarIssues || []).filter((i) => i.category === 'LR').length >= 5) {
-      lr = capCrit('LR', lr, 6, 'LR ≤ 6.0: Còn nhiều lỗi chọn từ / chính tả / collocation (≥ 5 lỗi LR).');
+    const lrErrCapThresh = tel.wordCount >= 300 ? 6 : 5;
+    if (aiLrErrs >= lrErrCapThresh || (tel.grammarIssues || []).filter((i) => i.category === 'LR').length >= lrErrCapThresh) {
+      lr = capCrit('LR', lr, 6, `LR ≤ 6.0: Còn nhiều lỗi chọn từ / chính tả / collocation (≥ ${lrErrCapThresh} lỗi LR).`);
     }
     if (tel.complexSentenceCount === 0 && tel.sentenceCount >= 5) {
       gra = capCrit('GRA', gra, 6, 'GRA ≤ 6.0: Ít cấu trúc câu phức / mệnh đề phụ.');
@@ -1398,18 +1411,11 @@
       }
     }
 
-    // 3. Off-topic / Missing Cue Card bullets (Cue Card bullet penalty applies strictly to Part 2)
+    // 3. Off-topic check (May 2023: Cue Card "You should say" bullets are optional prompts, NOT mandatory ceilings; only off-topic caps FC!)
     if (ck.offTopicSeverity === 'full' || (tel.topicOverlapRatio < 0.08 && tel.wordCount >= 40 && ck.offTopicSeverity !== 'none')) {
       fc = capCrit(fc, 4, `FC ≤ 4.0: Nội dung nói bị lạc đề so với ${spPart === 2 ? 'Cue Card' : `câu hỏi Part ${spPart}`}.`);
     } else if (ck.offTopicSeverity === 'partial') {
       fc = capCrit(fc, 5, `FC ≤ 5.0: Nội dung nói mới bám một phần yêu cầu ${spPart === 2 ? 'Cue Card' : `Part ${spPart}`}.`);
-    }
-    const bulletsTotal = Number(ck.cueBulletsTotal || tel.cueBulletsTotal || 0);
-    const bulletsCov = Number.isFinite(Number(ck.cueBulletsCoveredCount))
-      ? Number(ck.cueBulletsCoveredCount)
-      : tel.cueBulletsCoveredHeuristic;
-    if (spPart === 2 && bulletsTotal >= 3 && bulletsTotal - bulletsCov >= 2) {
-      fc = capCrit(fc, 5, `FC ≤ 5.0: Bỏ sót ${bulletsTotal - bulletsCov}/${bulletsTotal} gạch đầu dòng trên Cue Card.`);
     }
 
     // 4. ETS SpeechRater & May 2023 Fluency Ceilings (MLR + Mid-clause language-search vs content hesitation)
@@ -1472,12 +1478,13 @@
     const efRatio = Number.isFinite(Number(ck.errorFreeUtteranceRatio))
       ? Number(ck.errorFreeUtteranceRatio)
       : Math.max(0.2, 1 - tel.detectedIssueCount / Math.max(3, tel.sentenceCount));
-    const allowSingleMinorSlipForBand8 = tel.wordCount >= 140 && tel.detectedIssueCount <= 1 && efRatio >= 0.82 && famCount >= 3;
-    if (efRatio < 0.35 || tel.detectedIssueCount >= 5) {
+    const spLongSpeech = tel.wordCount >= 140;
+    const allowMinorSlipsForBand8 = efRatio >= 0.78 && famCount >= 3 && tel.detectedIssueCount <= (spLongSpeech ? 2 : 1);
+    if (efRatio < 0.35 || tel.detectedIssueCount >= (spLongSpeech ? 8 : 6)) {
       gra = capCrit(gra, 5, 'GRA ≤ 5.0: Nhiều lỗi ngữ pháp văn nói (chia thì / S-V / thiếu "to be" / thiếu số nhiều).');
-    } else if (efRatio < 0.58 || tel.detectedIssueCount >= 3 || ck.narrativeTenseConsistent === false) {
+    } else if (efRatio < 0.55 || tel.detectedIssueCount >= (spLongSpeech ? 5 : 4) || ck.narrativeTenseConsistent === false) {
       gra = capCrit(gra, 6, 'GRA ≤ 6.0: Còn lỗi chia thì hoặc cấu trúc câu phức chưa chắc chắn.');
-    } else if (!allowSingleMinorSlipForBand8 && (efRatio < 0.78 || tel.detectedIssueCount >= 1)) {
+    } else if (!allowMinorSlipsForBand8 && efRatio < 0.75) {
       gra = capCrit(gra, 7, 'GRA ≤ 7.0: Còn lỗi ngữ pháp nhỏ khi nói nên chưa đạt tỷ lệ đa số câu sạch lỗi của Band 8.');
     }
 
