@@ -779,56 +779,64 @@
       }
       .ig-loading{
         display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
-        padding:12px 16px;border-radius:14px;
-        background:color-mix(in srgb,var(--accent,#1B6B46) 7%,var(--surface-card,#FFFFFF));
-        border:1px solid color-mix(in srgb,var(--accent,#1B6B46) 24%,transparent);
-        font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:13.5px;font-weight:650;color:var(--accent,#1B6B46);
+        padding:11px 15px;border-radius:14px;
+        background:var(--surface-card,#FFFFFF);
+        border:1px solid color-mix(in srgb,var(--accent,#1B6B46) 26%,var(--border,#E2E8E4));
+        box-shadow:0 2px 10px -2px rgba(16,28,22,.06);
+        font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:13.2px;font-weight:650;color:var(--ink,#141B17);
       }
       .ig-loading-l{display:flex;align-items:center;gap:10px;min-width:0;}
-      .ig-loading-ava{width:34px;height:34px;border-radius:99px;object-fit:contain;background:#F3F7F4;padding:2px;border:1px solid color-mix(in srgb,var(--accent,#1B6B46) 22%,transparent);flex-shrink:0;}
+      .ig-loading-mark{
+        width:30px;height:30px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;
+        background:color-mix(in srgb,var(--accent,#1B6B46) 11%,transparent);color:var(--accent,#1B6B46);
+      }
       .ig-loading-open{
-        border:1px solid color-mix(in srgb,var(--accent,#1B6B46) 35%,transparent);
-        background:var(--surface-card,#FFFFFF);color:var(--accent,#1B6B46);
-        font-family:inherit;font-size:12px;font-weight:700;padding:5px 11px;border-radius:99px;cursor:pointer;white-space:nowrap;
+        display:inline-flex;align-items:center;gap:5px;
+        border:1px solid color-mix(in srgb,var(--accent,#1B6B46) 32%,transparent);
+        background:color-mix(in srgb,var(--accent,#1B6B46) 8%,transparent);color:var(--accent,#1B6B46);
+        font-family:inherit;font-size:12px;font-weight:700;padding:5px 12px;border-radius:99px;cursor:pointer;white-space:nowrap;
+        transition:background-color 140ms ease,color 140ms ease;
       }
       @media(hover:hover){.ig-loading-open:hover{background:var(--accent,#1B6B46);color:#FFFFFF;}}
-      .ig-spin{width:15px;height:15px;border-radius:50%;border:2.2px solid color-mix(in srgb,var(--accent,#1B6B46) 22%,transparent);border-top-color:var(--accent,#1B6B46);animation:igSpin .85s linear infinite;flex-shrink:0;}
+      .ig-spin{width:14px;height:14px;border-radius:50%;border:2px solid color-mix(in srgb,var(--accent,#1B6B46) 22%,transparent);border-top-color:var(--accent,#1B6B46);animation:igSpin .85s linear infinite;flex-shrink:0;}
       @keyframes igSpin{to{transform:rotate(360deg);}}
-      @keyframes igPulseDot{0%,100%{transform:scale(1);opacity:1;}50%{transform:scale(1.45);opacity:.45;}}
-      @keyframes igShimmer{0%{transform:translateX(-100%);}100%{transform:translateX(220%);}}
+      @keyframes igOrbit{to{transform:rotate(360deg);}}
+      @keyframes igFloatNib{0%,100%{transform:translateY(0);}50%{transform:translateY(-2.5px);}}
+      @keyframes igPulseDot{0%,100%{transform:scale(1);opacity:1;}50%{transform:scale(1.55);opacity:.38;}}
+      @keyframes igScanBar{0%{transform:translateX(-100%);}100%{transform:translateX(220%);}}
 
-      /* 9. Examiner Totoro Grading Modal (<dialog> top-layer + scroll containment + @starting-style) */
+      /* 9. Examiner Totoro Pro Vector Studio Modal (<dialog> top-layer + scroll containment + @starting-style) */
       dialog.ig-tgd{
-        --tgd-bg:#FFFFFF;--tgd-sub:#F6F8F6;--tgd-ink:#141B17;--tgd-ink2:#4C5A52;--tgd-ink3:#7A877F;
-        --tgd-bd:#E2E8E4;--tgd-acc:#1B6B46;--tgd-acc-bg:#EBF6F0;--tgd-warm:#B45309;
-        margin:auto;padding:0;border:1px solid var(--tgd-bd);border-radius:24px;
-        width:min(520px,calc(100vw - 28px));max-height:calc(100dvh - 32px);
+        --tgd-bg:#FFFFFF;--tgd-sub:#F7F9F8;--tgd-ink:#101714;--tgd-ink2:#4B5952;--tgd-ink3:#7D8A83;
+        --tgd-bd:#E3EAE6;--tgd-bd2:#CFDAD3;--tgd-acc:#1B6B46;--tgd-acc2:#2D8B5F;--tgd-acc-bg:#EBF6F0;
+        margin:auto;padding:0;border:1px solid var(--tgd-bd);border-radius:22px;
+        width:min(468px,calc(100vw - 28px));max-height:calc(100dvh - 32px);
         background:var(--tgd-bg);color:var(--tgd-ink);
-        box-shadow:0 18px 50px -12px rgba(15,28,21,.28),0 4px 16px rgba(15,28,21,.10);
+        box-shadow:0 24px 64px -16px rgba(10,24,17,.26),0 4px 16px rgba(10,24,17,.07);
         font-family:'Plus Jakarta Sans',system-ui,-apple-system,sans-serif;
         overflow:auto;
         opacity:0;
         transition-property:opacity,transform,display,overlay;
-        transition-duration:280ms;
+        transition-duration:260ms;
         transition-timing-function:cubic-bezier(.22,1,.36,1);
         transition-behavior:allow-discrete;
       }
       @media(prefers-reduced-motion:no-preference){
-        dialog.ig-tgd{transform:translateY(14px) scale(.95);}
+        dialog.ig-tgd{transform:translateY(12px) scale(.96);}
       }
       [data-theme="dark"] dialog.ig-tgd,body.dark-mode dialog.ig-tgd{
-        --tgd-bg:#141916;--tgd-sub:#1C241F;--tgd-ink:#ECF2EE;--tgd-ink2:#B1BFB7;--tgd-ink3:#7C8E84;
-        --tgd-bd:#27332C;--tgd-acc:#47C48B;--tgd-acc-bg:#163024;--tgd-warm:#F2B857;
-        box-shadow:0 24px 60px -10px rgba(0,0,0,.62),0 0 0 1px rgba(71,196,139,.14);
+        --tgd-bg:#121714;--tgd-sub:#18201B;--tgd-ink:#EEF4F0;--tgd-ink2:#A8B7AF;--tgd-ink3:#73847B;
+        --tgd-bd:#243029;--tgd-bd2:#304037;--tgd-acc:#47C48B;--tgd-acc2:#6EE0AA;--tgd-acc-bg:#152E22;
+        box-shadow:0 28px 72px -12px rgba(0,0,0,.68),0 0 0 1px rgba(71,196,139,.14);
       }
       dialog.ig-tgd:modal{overscroll-behavior:contain;}
       dialog.ig-tgd::backdrop{
         overflow:hidden;
         overscroll-behavior:contain;
-        background-color:rgba(13,24,18,0);
+        background-color:rgba(10,20,15,0);
         backdrop-filter:blur(0px);
         transition-property:background-color,backdrop-filter,display,overlay;
-        transition-duration:280ms;
+        transition-duration:260ms;
         transition-timing-function:ease-out;
         transition-behavior:allow-discrete;
       }
@@ -841,65 +849,107 @@
       @media(prefers-reduced-motion:no-preference){
         dialog.ig-tgd[open]:not([data-closing]){transform:translateY(0) scale(1);}
         @starting-style{
-          dialog.ig-tgd[open]:not([data-closing]){transform:translateY(14px) scale(.95);}
+          dialog.ig-tgd[open]:not([data-closing]){transform:translateY(12px) scale(.96);}
         }
       }
       dialog.ig-tgd[open]:not([data-closing])::backdrop{
-        background-color:rgba(13,24,18,.52);
-        backdrop-filter:blur(6px);
+        background-color:rgba(10,20,15,.46);
+        backdrop-filter:blur(7px);
       }
       @starting-style{
         dialog.ig-tgd[open]:not([data-closing])::backdrop{
-          background-color:rgba(13,24,18,0);
+          background-color:rgba(10,20,15,0);
           backdrop-filter:blur(0px);
         }
       }
       @media(prefers-reduced-motion:reduce){
         dialog.ig-tgd,dialog.ig-tgd::backdrop{transition-duration:100ms;}
-        .ig-tgd-dot,.ig-tgd-bar-shine,.ig-spin{animation:none!important;}
+        .ig-tgd-dot,.ig-tgd-orbit,.ig-tgd-nib,.ig-tgd-scan,.ig-spin{animation:none!important;}
         .ig-btn:active{transform:none;}
       }
-      .ig-tgd-hero{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:#DCE7DF;flex-shrink:0;}
-      .ig-tgd-img{width:100%;height:100%;object-fit:cover;object-position:center 24%;display:block;}
-      .ig-tgd-fade{position:absolute;inset:auto 0 0 0;height:44%;background:linear-gradient(to top,var(--tgd-bg) 0%,color-mix(in srgb,var(--tgd-bg) 45%,transparent) 55%,transparent 100%);pointer-events:none;}
-      .ig-tgd-topbadges{
-        position:absolute;top:14px;left:14px;right:14px;
-        display:flex;align-items:center;justify-content:space-between;gap:8px;pointer-events:none;
+
+      .ig-tgd-top{
+        padding:16px 22px 0;display:flex;align-items:center;justify-content:space-between;gap:10px;
       }
-      .ig-tgd-pill{
-        display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:99px;
-        background:rgba(17,29,22,.72);backdrop-filter:blur(8px);
-        color:#F4F8F5;font-size:11.5px;font-weight:750;letter-spacing:.01em;
-        border:1px solid rgba(255,255,255,.16);
+      .ig-tgd-eyebrow{
+        display:inline-flex;align-items:center;gap:7px;padding:4px 10px;border-radius:99px;
+        background:var(--tgd-acc-bg);color:var(--tgd-acc);
+        font-size:10.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;
       }
-      .ig-tgd-dot{width:7px;height:7px;border-radius:99px;background:#4ADE80;box-shadow:0 0 0 3px rgba(74,222,128,.28);animation:igPulseDot 1.6s ease-in-out infinite;}
+      .ig-tgd-dot{width:6px;height:6px;border-radius:99px;background:var(--tgd-acc);animation:igPulseDot 1.6s ease-in-out infinite;}
       .ig-tgd-time{
-        font-variant-numeric:tabular-nums;padding:5px 10px;border-radius:99px;
-        background:rgba(17,29,22,.68);backdrop-filter:blur(8px);
-        color:#E5EFE8;font-size:11.5px;font-weight:700;border:1px solid rgba(255,255,255,.14);
+        font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums;
+        padding:4px 9px;border-radius:8px;background:var(--tgd-sub);border:1px solid var(--tgd-bd);
+        color:var(--tgd-ink2);font-size:11.5px;font-weight:700;
       }
-      .ig-tgd-body{padding:6px 24px 18px;display:flex;flex-direction:column;gap:14px;}
-      .ig-tgd-hd{display:flex;flex-direction:column;gap:4px;}
-      .ig-tgd-title{margin:0;font-size:19px;font-weight:800;letter-spacing:-0.025em;line-height:1.3;color:var(--tgd-ink);}
-      .ig-tgd-sub{margin:0;font-size:13.2px;line-height:1.5;color:var(--tgd-ink2);font-weight:500;}
-      .ig-tgd-bar{position:relative;height:7px;border-radius:99px;background:var(--tgd-sub);border:1px solid var(--tgd-bd);overflow:hidden;}
-      .ig-tgd-bar-fill{position:relative;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--tgd-acc),#2E9A68);transition:width 650ms cubic-bezier(.22,1,.36,1);overflow:hidden;}
-      .ig-tgd-bar-shine{position:absolute;inset:0;width:45%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.48),transparent);animation:igShimmer 1.8s ease-in-out infinite;}
-      .ig-tgd-steps{list-style:none;margin:0;padding:12px 14px;border-radius:14px;background:var(--tgd-sub);border:1px solid var(--tgd-bd);display:flex;flex-direction:column;gap:9px;}
-      .ig-tgd-step{display:flex;align-items:center;gap:10px;font-size:13px;line-height:1.42;color:var(--tgd-ink3);font-weight:550;transition:color 200ms ease;}
+
+      .ig-tgd-stage{
+        position:relative;padding:18px 22px 14px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;
+        background:
+          radial-gradient(circle at 50% 34%,color-mix(in srgb,var(--tgd-acc) 11%,transparent) 0%,transparent 62%),
+          radial-gradient(color-mix(in srgb,var(--tgd-bd2) 55%,transparent) 1px,transparent 1px);
+        background-size:100% 100%,18px 18px;
+      }
+      .ig-tgd-emblem{position:relative;width:112px;height:112px;display:flex;align-items:center;justify-content:center;}
+      .ig-tgd-svg{width:112px;height:112px;display:block;overflow:visible;}
+      .ig-tgd-orbit{transform-origin:56px 56px;animation:igOrbit 24s linear infinite;}
+      .ig-tgd-arc{transition:stroke-dashoffset 680ms cubic-bezier(.22,1,.36,1);}
+      .ig-tgd-nib{transform-origin:88px 86px;animation:igFloatNib 2.6s ease-in-out infinite;}
+
+      .ig-tgd-hd{display:flex;flex-direction:column;gap:4px;max-width:390px;}
+      .ig-tgd-title{margin:0;font-size:18.5px;font-weight:800;letter-spacing:-0.028em;line-height:1.28;color:var(--tgd-ink);}
+      .ig-tgd-sub{margin:0;font-size:12.8px;line-height:1.48;color:var(--tgd-ink2);font-weight:500;}
+
+      .ig-tgd-body{padding:2px 22px 18px;display:flex;flex-direction:column;gap:14px;}
+      .ig-tgd-crits{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;}
+      .ig-tgd-crit{
+        position:relative;overflow:hidden;padding:8px 6px;border-radius:11px;
+        background:var(--tgd-sub);border:1px solid var(--tgd-bd);
+        display:flex;flex-direction:column;align-items:center;gap:2px;
+        transition:border-color 220ms ease,background-color 220ms ease;
+      }
+      .ig-tgd-crit-code{font-size:11.5px;font-weight:850;letter-spacing:.03em;color:var(--tgd-ink3);transition:color 200ms ease;}
+      .ig-tgd-crit-lbl{font-size:10px;font-weight:600;color:var(--tgd-ink3);white-space:nowrap;}
+      .ig-tgd-crit.is-active{background:var(--tgd-bg);border-color:var(--tgd-acc);box-shadow:0 2px 10px -3px color-mix(in srgb,var(--tgd-acc) 26%,transparent);}
+      .ig-tgd-crit.is-active .ig-tgd-crit-code{color:var(--tgd-acc);}
+      .ig-tgd-crit.is-done{background:var(--tgd-acc-bg);border-color:color-mix(in srgb,var(--tgd-acc) 36%,transparent);}
+      .ig-tgd-crit.is-done .ig-tgd-crit-code,.ig-tgd-crit.is-done .ig-tgd-crit-lbl{color:var(--tgd-acc);}
+      .ig-tgd-scan{
+        display:none;position:absolute;inset:auto 0 0 0;height:2px;width:48%;
+        background:linear-gradient(90deg,transparent,var(--tgd-acc),transparent);
+        animation:igScanBar 1.35s ease-in-out infinite;
+      }
+      .ig-tgd-crit.is-active .ig-tgd-scan{display:block;}
+
+      .ig-tgd-steps{list-style:none;margin:0;padding:4px 2px 0;display:flex;flex-direction:column;gap:0;}
+      .ig-tgd-step{
+        position:relative;display:flex;align-items:center;gap:11px;padding:7px 0;
+        font-size:12.8px;line-height:1.42;color:var(--tgd-ink3);font-weight:550;transition:color 200ms ease;
+      }
+      .ig-tgd-step:not(:last-child)::before{
+        content:"";position:absolute;left:9.5px;top:27px;bottom:-7px;width:1.5px;background:var(--tgd-bd);
+        transition:background-color 240ms ease;
+      }
+      .ig-tgd-step.is-done:not(:last-child)::before{background:color-mix(in srgb,var(--tgd-acc) 45%,transparent);}
       .ig-tgd-step.is-active{color:var(--tgd-ink);font-weight:700;}
-      .ig-tgd-step.is-done{color:var(--tgd-acc);font-weight:650;}
-      .ig-tgd-ico{width:20px;height:20px;border-radius:99px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-size:11px;font-weight:800;background:var(--tgd-bg);border:1px solid var(--tgd-bd);color:var(--tgd-ink3);}
-      .ig-tgd-step.is-done .ig-tgd-ico{background:var(--tgd-acc-bg);border-color:color-mix(in srgb,var(--tgd-acc) 45%,transparent);color:var(--tgd-acc);}
-      .ig-tgd-step.is-active .ig-tgd-ico{background:var(--tgd-acc-bg);border-color:var(--tgd-acc);}
-      .ig-tgd-foot{
-        padding:12px 24px 16px;border-top:1px solid var(--tgd-bd);background:var(--tgd-sub);
-        display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+      .ig-tgd-step.is-done{color:var(--tgd-ink2);font-weight:600;}
+      .ig-tgd-ico{
+        position:relative;z-index:1;width:20px;height:20px;border-radius:99px;
+        display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;
+        font-size:10.5px;font-weight:800;background:var(--tgd-bg);border:1.5px solid var(--tgd-bd2);color:var(--tgd-ink3);
       }
-      .ig-tgd-note{font-size:12px;color:var(--tgd-ink3);font-weight:550;}
+      .ig-tgd-step.is-done .ig-tgd-ico{background:var(--tgd-acc);border-color:var(--tgd-acc);color:#FFFFFF;}
+      .ig-tgd-step.is-active .ig-tgd-ico{background:var(--tgd-acc-bg);border-color:var(--tgd-acc);}
+
+      .ig-tgd-foot{
+        padding:12px 22px 14px;border-top:1px solid var(--tgd-bd);background:var(--tgd-sub);
+        display:flex;align-items:center;justify-content:space-between;gap:12px;
+      }
+      .ig-tgd-note{font-size:11.8px;color:var(--tgd-ink3);font-weight:550;min-width:0;}
       .ig-tgd-min{
-        border:1px solid var(--tgd-bd);background:var(--tgd-bg);color:var(--tgd-ink2);
-        font-family:inherit;font-size:12.5px;font-weight:700;padding:6px 13px;border-radius:99px;cursor:pointer;
+        flex-shrink:0;display:inline-flex;align-items:center;gap:5px;
+        border:1px solid var(--tgd-bd2);background:var(--tgd-bg);color:var(--tgd-ink2);
+        font-family:inherit;font-size:12px;font-weight:700;padding:6px 12px;border-radius:99px;cursor:pointer;white-space:nowrap;
         transition:border-color 140ms ease,color 140ms ease,background-color 140ms ease;
       }
       @media(hover:hover){.ig-tgd-min:hover{border-color:var(--tgd-acc);color:var(--tgd-acc);background:var(--tgd-acc-bg);}}
@@ -3539,6 +3589,78 @@
           <span>${esc(clean)}</span>
         </div>
         <button type="button" class="ig-loading-open" onclick="window.IeltsCoachUI.showGradingModal('', { force: true, fromInline: true })">Mở cửa sổ Totoro</button>
+      </div>
+    `;
+  }
+
+  function render(report, opts = {}) {
+    injectStyles();
+    hideGradingModal();
+    if (!report) return '';
+    const rid = `ig_r_${++_SEQ}`;
+    const items = buildItems(report);
+    const hasS1 = items.some((x) => !x.isGood && x.stage === 1);
+    const hasS2 = items.some((x) => !x.isGood && x.stage === 2);
+    const tel = report?.telemetry || {};
+    const hasPaper = Boolean(String(tel.originalText || tel.rawText || '').trim()) || (Array.isArray(tel.wordStamps) && tel.wordStamps.length >= 3);
+    const pct = getSavedPct();
+
+    const st = {
+      rid,
+      report,
+      opts,
+      items,
+      stage: hasPaper ? (hasS1 ? 1 : (hasS2 ? 2 : 3)) : 1,
+      catFilter: 'ALL',
+      pillarFilter: 'ALL',
+      cmpLeft: 'old',
+      cmpDiff: true,
+      compareMode: 'side',
+      pct,
+      promptCollapsed: false,
+      openId: null,
+      activeTerm: null,
+      justOpenedPop: false,
+      fixes: Object.create(null),
+      repaired: Object.create(null),
+      hintLvl: Object.create(null),
+      lockNotice: '',
+      popErr: '',
+      popTop: 120,
+      popLeft: 20,
+      regrading: false,
+      v2Report: null,
+    };
+    _STORE[rid] = st;
+
+    return `<div id="${rid}" class="ig-report${pct >= 99 ? ' is-full-edge' : ''}" style="--ig-pct:${pct};--ig-z:${pctToScale(pct)};">${buildInnerHtml(st)}</div>`;
+  }
+
+  const CoachUI = {
+    render,
+    renderLoadingHtml,
+    showGradingModal: (label, opts) => showGradingModal(label || _modalLastLabel, opts),
+    minimizeGradingModal,
+    hideGradingModal,
+    _ui,
+    TERMS,
+  };
+
+  global.IeltsCoachUI = CoachUI;
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = CoachUI;
+  }
+})(typeof window !== 'undefined' ? window : globalThis);
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             owGradingModal(clean, { fromInline: true }), 0);
+    }
+    return `
+      <div class="ig-loading" role="status" aria-live="polite">
+        <div class="ig-loading-l">
+          <span class="ig-loading-mark">${TOTORO_MINI_SVG}</span>
+          <span class="ig-spin" aria-hidden="true"></span>
+          <span>${esc(clean)}</span>
+        </div>
+        <button type="button" class="ig-loading-open" onclick="window.IeltsCoachUI.showGradingModal('', { force: true, fromInline: true })">Xem tiến trình</button>
       </div>
     `;
   }
