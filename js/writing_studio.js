@@ -6350,10 +6350,21 @@
           })
         : '';
       hasInteractiveReport = Boolean(reportRendered);
+      const savedCritHtml = h.criteria
+        ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;">${['tr', 'cc', 'lr', 'gra'].map((k) => {
+            const lbl = k === 'tr' ? (h.isTask1 ? 'TA' : 'TR') : k.toUpperCase();
+            const val = h.criteria[k];
+            return val != null ? `<span class="ws-pill tabular" style="font-weight:750;">${lbl} ${Number(val).toFixed(1)}</span>` : '';
+          }).join('')}</div>`
+        : '';
       const fallbackPlainEssay = !reportRendered
         ? `
           <div style="padding:20px 24px;">
-            <div style="font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:var(--accent);margin-bottom:8px;">Bài viết của bạn (${h.wordCount || 0} words)</div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+              <div style="font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:var(--accent);">Bài viết của bạn (${h.wordCount || 0} words)</div>
+              ${h.essay && window.IeltsGrader?.gradeWriting ? `<button type="button" class="btn btn-primary" style="padding:7px 14px;font-size:12.5px;border-radius:99px;" onclick="WritingStudio.regradeHistoryItem(${Number(idx) || 0})">Chấm chi tiết &amp; Mở Coach UI →</button>` : ''}
+            </div>
+            ${savedCritHtml}
             <div style="white-space:pre-wrap;font-family:Georgia,serif;font-size:16px;line-height:1.88;color:var(--ink);">${h.essay ? esc(h.essay) : '<em style="color:var(--ink-3);">Lượt nộp cũ trước khi nâng cấp lưu bài viết chi tiết.</em>'}</div>
           </div>`
         : '';
@@ -6434,6 +6445,54 @@
       </header>
       <div style="padding:${useV8FullScreen ? '0' : '6px'};overflow:${h.isFull ? 'auto' : 'hidden'};flex:1;min-height:0;">${bodyHtml}</div>`;
     document.body.appendChild(overlay);
+  }
+
+  async function regradeHistoryItem(idx) {
+    const hist = getPracticeHist();
+    const i = Number(idx) || 0;
+    const h = hist[i];
+    if (!h || !h.essay || !window.IeltsGrader?.gradeWriting) {
+      toast('Chưa có nội dung bài viết để chấm chi tiết.');
+      return;
+    }
+    const isTask1 = Boolean(h.isTask1 || /^Task 1/i.test(String(h.type || '')));
+    const t1Obj = isTask1
+      ? ((DATA_T1().TASK1_PROMPTS || []).find((x) => x.id === h.promptId) || findCustomPromptById(h.promptId))
+      : null;
+    const isInlineDataImg = Boolean(t1Obj && /^data:image\//i.test(String(t1Obj.imageUrl || '')));
+    const lbl = isTask1
+      ? 'Đang chấm chi tiết lại bài Task 1 theo 4 tiêu chí TA / CC / LR / GRA...'
+      : 'Đang chấm chi tiết lại bài Task 2 theo 4 tiêu chí TR / CC / LR / GRA...';
+    window.IeltsCoachUI?.showGradingModal?.(lbl, { force: true, mode: isTask1 ? 'task1' : 'task2' });
+    try {
+      const report = await window.IeltsGrader.gradeWriting({
+        mode: isTask1 ? 'task1' : 'essay',
+        essayType: t1Obj?.type || h.type || (isTask1 ? 'Task 1' : 'Task 2'),
+        prompt: t1Obj?.prompt || h.prompt || '',
+        imageUrl: (t1Obj && !isInlineDataImg) ? (t1Obj.imageUrl || '') : '',
+        imageBase64: isInlineDataImg ? t1Obj.imageUrl : '',
+        imageMime: isInlineDataImg ? (t1Obj.imageMime || 'image/jpeg') : '',
+        text: h.essay,
+      });
+      if (report) {
+        h.report = report;
+        h.band = report.overall;
+        h.engine = report.engine || h.engine || 'ai-examiner';
+        h.criteria = {
+          tr: report.criteria.tr.band,
+          cc: report.criteria.cc.band,
+          lr: report.criteria.lr.band,
+          gra: report.criteria.gra.band,
+        };
+        savePracticeHist(hist);
+        openHistoryReview(i);
+        toast(`Đã mở bảng chấm chi tiết · Band ${Number(report.overall).toFixed(1)}!`);
+      }
+    } catch (err) {
+      toast('Không chấm chi tiết được lúc này — thử lại sau vài giây nhé.');
+    } finally {
+      window.IeltsCoachUI?.hideGradingModal?.();
+    }
   }
 
   function openHistoryReviewByPrompt(promptId) {
@@ -6763,6 +6822,7 @@
     renderPracticeHub,
     renderWritingHomePanel,
     openHistoryReview,
+    regradeHistoryItem,
     openHistoryReviewByPrompt,
     closeHistoryReview,
     getOverallStats,

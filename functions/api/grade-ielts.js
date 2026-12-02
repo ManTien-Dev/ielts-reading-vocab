@@ -271,7 +271,7 @@ CALIBRATED CAMBRIDGE EXAMINER PROTOCOL (NEITHER INFLATED NOR OVERLY PUNITIVE):
        \`{ "original": "technology play", "category": "GRA", "kind": "lang", "titleVi": "Hòa hợp chủ–vị", "questionLines": ["Chủ ngữ \`technology\` là **Countable** hay **Uncountable noun**?", "Động từ \`play\` chia vậy đã khớp chưa?"], "ruleLines": ["**Uncountable noun** luôn đi với động từ chia ngôi thứ 3 số ít."], "formula": "technology + V(s/es)", "issueVi": "Uncountable noun phải chia động từ số ít.", "hintVi": "Thêm -s vào động từ play.", "fix": "technology plays" }\`
 
 OUTPUT REQUIREMENTS:
-Return ONLY valid JSON (no markdown fences) matching this exact schema:
+Return ONLY valid JSON (no markdown fences; NEVER put raw double quotes " inside Vietnamese string values — use single quotes ' or backticks \` instead) matching this exact schema:
 {
   "sentenceAudit": [
     { "idx": 1, "hasError": true, "severity": "minor" | "major", "category": "GRA" | "LR" | "CC" | "TR" }
@@ -377,7 +377,7 @@ STRICT MULTIMODAL AUDIO & SPOKEN-LANGUAGE RULES (MANDATORY):
      \`{ "original": "worked", "category": "PR", "kind": "lang", "titleVi": "Final sound /t/", "questionLines": ["Audio nghe thành \`work\` — bị mất đuôi quá khứ \`-ed\`.", "Đuôi \`-ed\` sau âm \`/k/\` phải bật ra âm gì?"], "ruleLines": ["Đuôi \`-ed\` sau \`/k, p, f, s/\` đọc là \`/t/\`.", "→ Chỉ cần bật nhẹ hơi rồi nối sang từ sau."], "formula": "worked (/wɜːrkt/)  →  bật nhẹ /t/ nối sang từ sau", "issueVi": "Rớt âm cuối /t/ ở từ quá khứ.", "hintVi": "Bật nhẹ /t/ ở cuối worked.", "fix": "worked (/wɜːrkt/)" }\`
 
 OUTPUT REQUIREMENTS:
-Return ONLY valid JSON (no markdown fences) matching this exact schema:
+Return ONLY valid JSON (no markdown fences; NEVER put raw double quotes " inside Vietnamese string values — use single quotes ' or backticks \` instead) matching this exact schema:
 {
   "evidence": {
     "fcQuote": "<short verbatim quote or NONE>",
@@ -636,7 +636,77 @@ function buildUserMessage(payload, opts = {}) {
   return { message: msg, sentenceCount: 0 };
 }
 
-function parseAiJson(rawText) {
+function repairJsonString(input) {
+  let out = '';
+  let inStr = false;
+  let escaped = false;
+  const len = input.length;
+  for (let i = 0; i < len; i++) {
+    const ch = input[i];
+    if (inStr) {
+      if (escaped) {
+        out += ch;
+        escaped = false;
+        continue;
+      }
+      if (ch === '\\') {
+        out += ch;
+        escaped = true;
+        continue;
+      }
+      if (ch === '\n') { out += '\\n'; continue; }
+      if (ch === '\r') { out += '\\r'; continue; }
+      if (ch === '\t') { out += '\\t'; continue; }
+      if (ch === '"') {
+        // Peek next non-whitespace char to decide if this closes a JSON string or is an unescaped interior quote
+        let j = i + 1;
+        while (j < len && /\s/.test(input[j])) j++;
+        const next = j < len ? input[j] : '';
+        if (next === '' || next === ',' || next === '}' || next === ']' || next === ':') {
+          inStr = false;
+          out += '"';
+        } else {
+          out += '\\"';
+        }
+        continue;
+      }
+      out += ch;
+    } else {
+      if (ch === '"') inStr = true;
+      out += ch;
+    }
+  }
+  if (inStr) out += '"';
+  return out.replace(/,\s*([}\]])/g, '$1');
+}
+
+function closeTruncatedJson(str) {
+  let s = repairJsonString(str).trim();
+  // Strip incomplete trailing key/colon/comma fragments before closing open brackets
+  s = s.replace(/,\s*"[^"]*"\s*:\s*$/s, '');
+  s = s.replace(/,\s*"[^"]*"\s*$/s, '');
+  s = s.replace(/[,:]\s*$/s, '');
+  const stack = [];
+  let inStr = false;
+  let esc = false;
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (inStr) {
+      if (esc) { esc = false; continue; }
+      if (ch === '\\') { esc = true; continue; }
+      if (ch === '"') inStr = false;
+    } else {
+      if (ch === '"') inStr = true;
+      else if (ch === '{') stack.push('}');
+      else if (ch === '[') stack.push(']');
+      else if (ch === '}' || ch === ']') stack.pop();
+    }
+  }
+  while (stack.length) s += stack.pop();
+  return s.replace(/,\s*([}\]])/g, '$1');
+}
+
+export function parseAiJson(rawText) {
   const cleaned = String(rawText || '')
     .trim()
     .replace(/^```json\s*/i, '')
@@ -644,11 +714,28 @@ function parseAiJson(rawText) {
     .replace(/```\s*$/i, '')
     .trim();
   const firstBrace = cleaned.indexOf('{');
+  if (firstBrace < 0) {
+    const err = new Error('AI response missing JSON object');
+    err.status = 502;
+    throw err;
+  }
   const lastBrace = cleaned.lastIndexOf('}');
-  const slice = firstBrace >= 0 && lastBrace > firstBrace ? cleaned.slice(firstBrace, lastBrace + 1) : cleaned;
-  const obj = JSON.parse(slice);
+  const slice = lastBrace > firstBrace ? cleaned.slice(firstBrace, lastBrace + 1) : cleaned.slice(firstBrace);
+
+  let obj = null;
+  let lastErr = null;
+  for (const candidate of [slice, repairJsonString(slice), closeTruncatedJson(cleaned.slice(firstBrace))]) {
+    try {
+      obj = JSON.parse(candidate);
+      if (obj && typeof obj === 'object' && obj.criteria) break;
+    } catch (e) {
+      lastErr = e;
+    }
+  }
   if (!obj || typeof obj !== 'object' || !obj.criteria) {
-    throw new Error('AI JSON missing criteria block');
+    const err = new Error(lastErr ? `AI JSON parse failed: ${lastErr.message}` : 'AI JSON missing criteria block');
+    err.status = 502;
+    throw err;
   }
   return obj;
 }
@@ -1041,6 +1128,7 @@ async function callGeminiExaminer(systemPrompt, userMessage, apiKey, opts = {}) 
       const url = `${apiBase}/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
       const generationConfig = {
         temperature: 0.05,
+        maxOutputTokens: 4096,
         responseMimeType: 'application/json',
       };
       if (tb > 0) {
@@ -1109,7 +1197,7 @@ async function callGroqExaminer(systemPrompt, userMessage, apiKey, opts = {}) {
     const bodyObj = {
       model,
       temperature: 0.05,
-      max_tokens: 3600,
+      max_tokens: 4096,
       response_format: { type: 'json_object' },
       messages: [
         { role: 'system', content: systemPrompt },
@@ -1175,7 +1263,7 @@ async function callCloudflareExaminer(systemPrompt, userMessage, env) {
           { role: 'user', content: userMessage },
         ],
         temperature: 0.05,
-        max_tokens: 1600,
+        max_tokens: 2800,
       });
       const content = typeof out?.response === 'string'
         ? out.response
@@ -1493,7 +1581,7 @@ export async function onRequestPost({ request, env }) {
       }
     }
 
-    if (env.AI) {
+    if (env.AI && (Date.now() - t0) < 44000) {
       try {
         const res = await callCloudflareExaminer(systemPrompt, userMessage, env);
         const grade = finalizeGrade(res.raw, false);
