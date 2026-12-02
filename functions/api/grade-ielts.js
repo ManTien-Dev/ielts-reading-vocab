@@ -690,7 +690,7 @@ export function applyRevisionAntiRegressionGuard(grade, revisionContext, v2WordC
   return grade;
 }
 
-export function sanitizeParsedGrade(parsed, skill, hasAudio, sentenceCount = 0, hasNativeAudio = false, revisionContext = null, v2WordCount = 0) {
+export function sanitizeParsedGrade(parsed, skill, hasAudio, sentenceCount = 0, hasNativeAudio = false, revisionContext = null, v2WordCount = 0, mode = 'essay') {
   const c = parsed.criteria || {};
   const checklist = { ...(parsed.checklist || {}) };
   const sentenceAudit = Array.isArray(parsed.sentenceAudit)
@@ -803,9 +803,18 @@ export function sanitizeParsedGrade(parsed, skill, hasAudio, sentenceCount = 0, 
 
   if (skill === 'writing') {
     let graBand = normalizeBandInt(c.gra?.band, false);
-    const trBand = normalizeBandInt(c.tr?.band, false);
+    let trBand = normalizeBandInt(c.tr?.band, false);
     let ccBand = normalizeBandInt(c.cc?.band, false);
     const lrBand = normalizeBandInt(c.lr?.band, false);
+    // V2.7 Official May 2023 Task 1 TA 6 Consistency Floor:
+    // Missing or generic Overview blocks TA 7+, NEVER auto-slashes a 150+ word accurate comparative report down to TA 5!
+    if (mode === 'task1' && trBand === 5 && v2WordCount >= 150 && sentenceCount >= 6
+        && checklist.offTopicSeverity === 'none'
+        && checklist.answersAllPromptParts === true
+        && checklist.task1DataAccurate === true
+        && /overview|tổng quan/i.test(String(c.tr?.blockerVi || ''))) {
+      trBand = 6;
+    }
     // V2.6 Empirical CC Consistency Floors (May 2023 Descriptors):
     if (sentenceCount >= 8 && ccBand === 6 && trBand >= 6
         && checklist.eachParagraphClearTopic === true
@@ -813,6 +822,13 @@ export function sanitizeParsedGrade(parsed, skill, hasAudio, sentenceCount = 0, 
         && checklist.mechanicalLinkersHeavy === false
         && checklist.templateStuffingDetected === false) {
       ccBand = 7;
+    } else if (sentenceCount >= 8 && ccBand === 5 && trBand >= 6
+        && ((mode === 'task1' && v2WordCount >= 150) || v2WordCount >= 220)
+        && checklist.offTopicSeverity === 'none'
+        && checklist.logicGapsFound === false
+        && checklist.templateStuffingDetected === false) {
+      // May 2023 CC 6: coherent progression with slightly overused/mechanical linkers or uneven short paragraphs
+      ccBand = 6;
     } else if (sentenceCount >= 6 && ccBand === 4 && trBand >= 5 && checklist.offTopicSeverity === 'none') {
       ccBand = 5;
     }
@@ -1255,7 +1271,7 @@ export async function onRequestPost({ request, env }) {
     const hasAudio = Boolean(payload?.telemetry?.hasAudio || inlineAudio?.data);
     const revisionContext = payload?.revisionContext && typeof payload.revisionContext === 'object' ? payload.revisionContext : null;
     const v2WordCount = Number(payload?.telemetry?.wordCount) || (text ? text.split(/\s+/).filter(Boolean).length : 0);
-    const finalizeGrade = (rawObj, nativeAud) => sanitizeParsedGrade(rawObj, skill, hasAudio, sentenceCount, nativeAud, revisionContext, v2WordCount);
+    const finalizeGrade = (rawObj, nativeAud) => sanitizeParsedGrade(rawObj, skill, hasAudio, sentenceCount, nativeAud, revisionContext, v2WordCount, mode);
 
     const dualJudgeActive = isDualJudgeEnabled(env, skill, mode) && !revisionContext && geminiKeys.length > 0 && groqKeys.length > 0;
     const thinkingBudget = mode === 'body' ? 0 : 1024;
