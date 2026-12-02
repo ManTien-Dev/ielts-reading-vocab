@@ -1,6 +1,6 @@
 # Totoro IELTS Master — Live Multi-Chat Handoff Board (`AGENT_SYNC.md`)
 
-> **Last updated:** 2026-12-02 20:34 (+07) | **Current `origin/main` HEAD:** *(Track C pushing Live Reading Room + Teacher Preview F5 Reload Auto-Rejoin)*
+> **Last updated:** 2026-12-02 20:43 (+07) | **Current `origin/main` HEAD:** *(Track C pushing Live Reading answer DOM sync fix (TFNG/YNNG/MCQ/Gap/MH) + Realtime Teacher Submissions Board)*
 > Keep this file short & up to date (2–3 lines per push). Always check `git status -s` alongside this board.
 
 ---
@@ -11,7 +11,7 @@
 | :--- | :--- | :--- | :--- | :--- |
 | **Track A** (Reading / Live / GAS) | `06a27512-53c3-4162-8a04-dae4f79889f7` | `8842dbe` (Live Reading draw/laser), `74b7a91` (Passage Copy) | `sync/google_apps_script.gs` (auto-sync 2 Google Sheet training data tabs for all students) | Do NOT revert `js/reading_practice.js` (already cleanly at `8842dbe`). |
 | **Track B** (UI / Flashcards / Growing Up / Mindmap) | `be863234-3eed-4381-9e64-9577a43f4891` | *(pending push)* (Subtopic 03 10-module + Mindmap 41-lesson catalog, condensed `st03`/`st04` flows & Writing/Speaking flip parity) | None (clean) | Updated `st03` (10 modules, 143 vocab, 47 grammar, 26 prompts) + condensed `st04` & `st03` SmartFlow stages (`overflow=0`), unified 4-mode flip/step animations across all 4 skills, added 11 Subtopic 03 mindmaps to `mindmap_catalog_data.js` (`41` total) + `WRITING_TO_MINDMAP_ID` (`LazyDataLoader.js?v=20261202v16`). |
-| **Track C** (RBAC / History / Key Isolation / Home & Overviews) | `db6cdfbf-a44c-4cac-9061-e8431da8dc8b` | `0f0eb13` + *(pending push)* (Live Reading Room + Teacher Preview F5 Auto-Rejoin) | None (clean) | Updated `index.html`, `js/totoro_ui.js?v=20261202v70`, `js/app.js?v=20261202e`, `js/reading_practice.js?v=20261202c`, `js/core/LazyDataLoader.js?v=20261202v18`. |
+| **Track C** (RBAC / History / Key Isolation / Home & Overviews) | `db6cdfbf-a44c-4cac-9061-e8431da8dc8b` | `82d7686` + *(pending push)* (Live Reading Answer Sync Fix + Realtime Submissions Modal) | None (clean) | Updated `js/live_room.js?v=20261202b`, `js/reading_practice.js?v=20261202d`, `css/overview_visual.css?v=20261202b`, `js/core/LazyDataLoader.js?v=20261202v19`, `index.html`. |
 | **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `b7439bf` (**V2.9c Exhaustive Forensic Stage 1 Audit + Multi-Criterion 7.5+ Stage 2 + 36s Vision Cushion**) | None (clean) | Updated `functions/api/grade-ielts.js`, `js/ielts_grader.js`, `js/ielts_coach_ui.js` (`?v=20261202v16b`); 23/23 unit tests PASS. |
 
 ---
@@ -26,6 +26,8 @@
 ---
 
 ## 3. Handoff Log (Newest First — Keep Last ~15 Entries)
+
+- **2026-12-02 20:43 — Track C (`db6cdfbf`):** Fixed Live Reading Room answer sync & added **Realtime Teacher Submissions Board** (`js/live_room.js?v=20261202b`, `js/reading_practice.js?v=20261202d`, `css/overview_visual.css?v=20261202b`, `js/core/LazyDataLoader.js?v=20261202v19`, `index.html`). Fixed `applyLiveAnswersToDom()` (previously queried nonexistent `.ins-tf-btn`/`.ins-mcq-opt`, ignoring all TFNG/YNNG/MCQ radios, multi-blank/table inputs, and Matching Headings) by syncing `input[type="radio"][name]` + `.ins-radio-row.is-selected`, `data-qid` gap/select controls, `.ins-sel-chip`, and Matching Headings. Added `LiveReadingRoom.pushSubmission()` / `getSubmissions()` + automatic push in `confirmSubmit()` + Host Live Bar `📋 Bài nộp (N)` pill + realtime toast + `openLiveSubmissionsModal()` with full per-student Answer Sheet & 1-click `Đưa đáp án lên đề để chữa`. Verified live in 2-tab Chrome Playwright (`0` errors).
 
 - **2026-12-02 20:34 — Track C (`db6cdfbf`):** Extended F5 reload persistence to **Live Collaborative Reading Room (`?live=...&p=...`) & Teacher Study Preview** (`index.html`, `js/totoro_ui.js`, `js/app.js`, `js/reading_practice.js`, `js/core/LazyDataLoader.js`). Fixed missing `live`/`room` URL handling in `LazyDataLoader` lazy proxy so students auto-rejoin Live Rooms on F5 without loading `teacher_studio.js`; saved `live` room metadata in `totoro_rp_nav_v1` (cleared on `leaveLiveRoom()`); persisted `totoro_teacher_preview_v1` in `js/app.js` so Teachers reloading inside a Live Room stay in Host Live View instead of dropping to Teacher Dashboard. Verified live in Chrome Playwright across Student Live F5, Leave+F5, and Teacher Host Live F5 (`0` errors).
 

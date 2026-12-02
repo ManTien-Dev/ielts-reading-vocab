@@ -170,9 +170,9 @@
       scripts: [
         'data/reading_practice_data.js?v=20261202a',
         'data/reading_photo_map.js?v=20261125d',
-        'js/live_room.js?v=20261201a',
+        'js/live_room.js?v=20261202b',
         'js/live_draw.js?v=20261129a',
-        'js/reading_practice.js?v=20261202c',
+        'js/reading_practice.js?v=20261202d',
       ],
     },
     listening: {

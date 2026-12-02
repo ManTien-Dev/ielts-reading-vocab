@@ -715,6 +715,8 @@
   let _applyingLiveRemote = false;
   let _lastLiveFocusTs = 0;
   let _lastLiveTimerTs = 0;
+  let _lastLiveSubTs = 0;
+  let _liveSubSelectedUid = '';
   let _liveFocusToastTimer = null;
 
   function isTeacherBypass() {
@@ -2943,6 +2945,7 @@
     const s = state.session;
     if (!live || !s?.liveRoomId) return '';
     const members = window.LiveReadingRoom.getOnlineMembers();
+    const subs = window.LiveReadingRoom.getSubmissions ? window.LiveReadingRoom.getSubmissions() : [];
     const meta = live.state?.meta || {};
     const isHost = !!live.isHost;
     const isCollab = meta.permission !== 'watch';
@@ -2970,6 +2973,11 @@
       </div>
       <div class="rp-live-bar-r">
         ${isHost ? `
+          <button type="button" class="rp-live-chip ${subs.length > 0 ? 'is-on is-subs' : ''}" id="rp-live-subs-btn"
+            onclick="ReadingPracticeApp.openLiveSubmissionsModal()"
+            title="Xem danh sách bài nộp, điểm Band và đáp án chi tiết từng học viên trong phòng Live">
+            📋 Bài nộp (${subs.length})
+          </button>
           <button type="button" class="rp-live-chip ${isCollab ? 'is-on' : ''}" id="rp-live-perm-btn"
             onclick="ReadingPracticeApp.setLivePermission('${isCollab ? 'watch' : 'collab'}')"
             title="Chuyển quyền phòng giống Google Docs: Cùng tô &amp; làm chung hoặc Chỉ xem Thầy chữa">
@@ -3036,25 +3044,47 @@
     if (!s) return;
     const activeEl = document.activeElement;
     const allQ = getAllSessionQuestions();
+    const escAttr = (v) => String(v || '').replace(/"/g, '\"');
     allQ.forEach((q) => {
-      const val = String(s.answers[q._qid] ?? '');
-      const card = document.getElementById(`rp-qcard-${q._qid}`);
-      if (!card) return;
-      const inp = card.querySelector('input.ins-gap-input');
-      if (inp && inp !== activeEl && inp.value !== val) {
-        inp.value = val;
+      const qid = q._qid;
+      const val = String(s.answers[qid] ?? '');
+      const valUp = val.trim().toUpperCase();
+      const card = document.getElementById(`rp-qcard-${qid}`);
+
+      // 1. Gap text inputs (works for single, multi-blank, note, summary & table cells!)
+      const inp = document.querySelector(`input.ins-gap-input[data-qid="${escAttr(qid)}"]`) || card?.querySelector('input.ins-gap-input');
+      if (inp && inp !== activeEl) {
+        if (inp.value !== val) inp.value = val;
+        inp.classList.toggle('is-filled', val.trim().length > 0);
       }
-      const sel = card.querySelector('select.ins-inline-select');
-      if (sel && sel !== activeEl && sel.value !== val) {
-        sel.value = val;
-        sel.classList.toggle('is-filled', !!val);
+
+      // 2. Inline / large wordbank <select>
+      const sel = document.querySelector(`select.ins-inline-select[data-qid="${escAttr(qid)}"]`) || card?.querySelector('select.ins-inline-select');
+      if (sel && sel !== activeEl) {
+        if (sel.value !== val) sel.value = val;
+        sel.classList.toggle('is-filled', val.trim().length > 0);
       }
-      card.querySelectorAll('.ins-sel-chip, .ins-tf-btn, .ins-mcq-opt').forEach((btn) => {
-        const bVal = btn.getAttribute('data-val') || btn.textContent.trim();
-        if (btn.classList.contains('ins-sel-chip') || btn.classList.contains('ins-tf-btn')) {
-          btn.classList.toggle('is-selected', val.toUpperCase() === bVal.toUpperCase());
-        }
-      });
+
+      // 3. TFNG / YNNG / MCQ radio inputs + .ins-radio-row active styling!
+      const radios = document.querySelectorAll(`input[type="radio"][name="${escAttr(qid)}"]`);
+      if (radios.length) {
+        radios.forEach((radio) => {
+          const isMatch = valUp.length > 0 && String(radio.value || '').trim().toUpperCase() === valUp;
+          if (radio.checked !== isMatch) radio.checked = isMatch;
+          const row = radio.closest('.ins-radio-row');
+          if (row) row.classList.toggle('is-selected', isMatch);
+        });
+      }
+
+      // 4. Select chip buttons (.ins-sel-chip)
+      if (card) {
+        card.querySelectorAll('.ins-sel-chip, .ins-tf-btn, .ins-mcq-opt').forEach((btn) => {
+          const bVal = (btn.getAttribute('data-val') || btn.textContent || '').trim().toUpperCase();
+          const isMatch = valUp.length > 0 && valUp === bVal;
+          btn.classList.toggle('is-selected', isMatch);
+          btn.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
+        });
+      }
     });
     // Update bottom navigator boxes
     const pQs = allQ.filter((q) => q._pIdx === s.activePassageIdx);
@@ -3127,15 +3157,47 @@
       // 4. Sync Shared Answers (when syncAnswers !== false)
       if (meta.syncAnswers !== false && roomData.answers && typeof roomData.answers === 'object') {
         let answerChanged = false;
+        let headingChanged = false;
+        const mhQids = new Set(
+          getAllSessionQuestions()
+            .filter((q) => q.type === 'matching_headings' || document.querySelector(`[data-mh-qid="${q._qid}"]`))
+            .map((q) => q._qid)
+        );
         Object.entries(roomData.answers).forEach(([qid, rec]) => {
           const nextVal = rec && typeof rec === 'object' ? String(rec.val ?? '') : String(rec ?? '');
           if (String(s.answers[qid] ?? '') !== nextVal) {
             s.answers[qid] = nextVal;
             answerChanged = true;
+            if (mhQids.has(qid)) headingChanged = true;
           }
         });
-        if (answerChanged && !needsFullRerender) {
+        if (headingChanged) {
+          needsFullRerender = true;
+        } else if (answerChanged && !needsFullRerender) {
           applyLiveAnswersToDom(curPassage?.id);
+        }
+      }
+
+      // 4b. Sync Student Submissions (realtime notification + refresh modal if open!)
+      if (roomData.submissions && typeof roomData.submissions === 'object') {
+        const subList = Object.values(roomData.submissions).filter((x) => x && typeof x === 'object' && x.submittedAt);
+        let newestRemote = null;
+        subList.forEach((sub) => {
+          const ts = Number(sub.submittedAt || 0);
+          if (ts > _lastLiveSubTs) {
+            if (sub.byClientId !== window.LiveReadingRoom.getClientId()) {
+              if (!newestRemote || ts > Number(newestRemote.submittedAt || 0)) newestRemote = sub;
+            }
+          }
+        });
+        const maxTs = subList.reduce((m, x) => Math.max(m, Number(x.submittedAt || 0)), _lastLiveSubTs);
+        if (maxTs > _lastLiveSubTs) _lastLiveSubTs = maxTs;
+        if (newestRemote && live.isHost) {
+          showLiveFocusToast(`📩 ${newestRemote.name || 'Học viên'} vừa nộp bài: ${newestRemote.score}/${newestRemote.total} (Band ${newestRemote.band || '—'})`);
+        }
+        const subModal = document.getElementById('rp-live-subs-modal');
+        if (subModal && subModal.classList.contains('open')) {
+          ReadingPracticeApp.openLiveSubmissionsModal(_liveSubSelectedUid);
         }
       }
 
@@ -4608,7 +4670,7 @@
       : (isLockedOk ? 'is-ok' : (isWrongRetry ? (wrongState === 'edited' ? 'is-edited' : 'is-bad') : (isCur ? 'is-current' : '')));
     const gapCls = isReview ? (ok ? 'is-ok' : 'is-bad') : (isLockedOk ? 'is-ok' : (isWrongRetry && wrongState !== 'edited' ? 'is-bad' : ''));
     const anchorAttr = includeAnchorId ? ` id="rp-qcard-${esc(qid)}"` : '';
-    return `<span class="ins-note-blank-wrap"${anchorAttr}><span class="ins-note-qnum ${badgeStateCls}">${q.num}</span><input type="text" class="ins-gap-input ins-note-input ${gapCls}" value="${esc(userVal)}" ${isReadOnly ? 'readonly' : ''} aria-label="Question ${q.num}" onfocus="ReadingPracticeApp.focusQuestion('${esc(qid)}')" oninput="ReadingPracticeApp.setAnswer('${esc(qid)}', this.value, true)" autocomplete="off"></span>`;
+    return `<span class="ins-note-blank-wrap"${anchorAttr}><span class="ins-note-qnum ${badgeStateCls}">${q.num}</span><input type="text" class="ins-gap-input ins-note-input ${gapCls}" data-qid="${esc(qid)}" value="${esc(userVal)}" ${isReadOnly ? 'readonly' : ''} aria-label="Question ${q.num}" onfocus="ReadingPracticeApp.focusQuestion('${esc(qid)}')" oninput="ReadingPracticeApp.setAnswer('${esc(qid)}', this.value, true)" autocomplete="off"></span>`;
   }
 
   function buildSelectInlineBlankHtml(q, passage, isReview) {
@@ -4634,7 +4696,7 @@
       return `<option value="${esc(val)}" ${sel}>${esc(val)}</option>`;
     }).join('');
 
-    return `<span class="ins-note-blank-wrap ins-select-blank-wrap" id="rp-qcard-${esc(qid)}"><span class="ins-note-qnum ${badgeStateCls}">${q.num}</span><select class="ins-inline-select ${selCls}" ${isReadOnly ? 'disabled' : ''} aria-label="Question ${q.num}" onfocus="ReadingPracticeApp.focusQuestion('${esc(qid)}')" onchange="ReadingPracticeApp.setAnswer('${esc(qid)}', this.value)">${optsHtml}</select></span>`;
+    return `<span class="ins-note-blank-wrap ins-select-blank-wrap" id="rp-qcard-${esc(qid)}"><span class="ins-note-qnum ${badgeStateCls}">${q.num}</span><select class="ins-inline-select ${selCls}" data-qid="${esc(qid)}" ${isReadOnly ? 'disabled' : ''} aria-label="Question ${q.num}" onfocus="ReadingPracticeApp.focusQuestion('${esc(qid)}')" onchange="ReadingPracticeApp.setAnswer('${esc(qid)}', this.value)">${optsHtml}</select></span>`;
   }
 
   function renderNoteCompletionGroup(group, passage, isReview, frameKind) {
@@ -5081,7 +5143,7 @@
 
     if (q.type === 'gap') {
       const gapCls = isReview ? (ok ? 'is-ok' : 'is-bad') : (isLockedOk ? 'is-ok' : (isWrongRetry && wrongState !== 'edited' ? 'is-bad' : ''));
-      const inlineBox = `<span class="ins-note-blank-wrap"><span class="ins-note-qnum ${gapCls || (isCur ? 'is-current' : '')}">${q.num}</span><input type="text" class="ins-gap-input ins-note-input ${gapCls}" value="${esc(userVal)}" ${isReadOnly ? 'readonly' : ''} aria-label="Question ${q.num}" onfocus="ReadingPracticeApp.focusQuestion('${esc(qid)}')" oninput="ReadingPracticeApp.setAnswer('${esc(qid)}', this.value, true)" autocomplete="off"></span>`;
+      const inlineBox = `<span class="ins-note-blank-wrap"><span class="ins-note-qnum ${gapCls || (isCur ? 'is-current' : '')}">${q.num}</span><input type="text" class="ins-gap-input ins-note-input ${gapCls}" data-qid="${esc(qid)}" value="${esc(userVal)}" ${isReadOnly ? 'readonly' : ''} aria-label="Question ${q.num}" onfocus="ReadingPracticeApp.focusQuestion('${esc(qid)}')" oninput="ReadingPracticeApp.setAnswer('${esc(qid)}', this.value, true)" autocomplete="off"></span>`;
       const cleanPrompt = String(q.prompt || '')
         .replace(/^\s*(?:[•●○▪▸◦·\-–—]\s*)+/, '')
         .replace(/(?:…|\.{3,})\s*\.?\s*_{3,}/g, '_____')
@@ -6379,6 +6441,20 @@
         rows: reportRows
       };
 
+      // Broadcast submission to Live Room so Teacher sees student's score, band & answer sheet in real time!
+      if (s.liveRoomId && window.LiveReadingRoom?.isActive?.()) {
+        window.LiveReadingRoom.pushSubmission?.({
+          attempt: s.attemptCount,
+          score: res.score,
+          total: res.total,
+          band: res.band,
+          elapsedSec: res.elapsedSec,
+          isMastered: !mustAchieve100,
+          answers: { ...(s.answers || {}) },
+          rows: reportRows.map((r) => ({ num: r.num, qid: r.qid, answer: r.answer, ok: !!r.ok }))
+        });
+      }
+
       if (mustAchieve100) {
         const nextLocked = { ...(s.lockedCorrect || {}) };
         const nextWrong = {};
@@ -7195,6 +7271,114 @@
 
     closeLiveShareModal() {
       document.getElementById('rp-live-modal')?.classList.remove('open');
+    },
+
+    openLiveSubmissionsModal(selectUid = '') {
+      const s = state.session;
+      const live = window.LiveReadingRoom?.getActive?.();
+      if (!s || !live) return;
+      const subs = window.LiveReadingRoom.getSubmissions ? window.LiveReadingRoom.getSubmissions() : [];
+      if (selectUid) _liveSubSelectedUid = selectUid;
+      if (!_liveSubSelectedUid || !subs.some((x) => x.uid === _liveSubSelectedUid)) {
+        _liveSubSelectedUid = subs[0]?.uid || '';
+      }
+      const activeSub = subs.find((x) => x.uid === _liveSubSelectedUid) || null;
+      const allQ = getAllSessionQuestions();
+
+      let ov = document.getElementById('rp-live-subs-modal');
+      if (!ov) {
+        ov = document.createElement('div');
+        ov.id = 'rp-live-subs-modal';
+        ov.className = 'rp-live-modal-ov';
+        ov.onclick = (e) => { if (e.target === ov) ReadingPracticeApp.closeLiveSubmissionsModal(); };
+        document.body.appendChild(ov);
+      }
+
+      const listHtml = subs.length ? subs.map((sub) => {
+        const isSel = sub.uid === _liveSubSelectedUid;
+        const initials = String(sub.name || 'H').trim().split(/\s+/).slice(-2).map((w) => w[0] || '').join('').toUpperCase().slice(0, 2);
+        const pct = sub.total ? Math.round((sub.score / sub.total) * 100) : 0;
+        const timeStr = sub.submittedAt ? new Date(sub.submittedAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '';
+        return `
+          <button type="button" class="rp-live-sub-item ${isSel ? 'is-active' : ''}" onclick="ReadingPracticeApp.openLiveSubmissionsModal('${esc(sub.uid)}')">
+            <span class="rp-live-av" style="--av-bg:${esc(sub.color || '#4A7C59')};">${esc(initials)}</span>
+            <div class="rp-live-sub-meta">
+              <div class="rp-live-sub-name">${esc(sub.name || sub.uid)} ${sub.isMastered ? '<span class="rp-live-sub-ok">✓ 100%</span>' : `<span class="rp-live-sub-att">Lần ${sub.attempt || 1}</span>`}</div>
+              <div class="rp-live-sub-sub">Nộp lúc ${esc(timeStr)} · ${formatDuration(sub.elapsedSec || 0)}</div>
+            </div>
+            <div class="rp-live-sub-score">
+              <strong>${sub.score}/${sub.total}</strong>
+              <span>Band ${esc(sub.band || '—')} (${pct}%)</span>
+            </div>
+          </button>
+        `;
+      }).join('') : '<div class="rp-live-sub-empty">Chưa có học viên nào bấm Nộp bài trong phòng Live này. Khi học viên nộp bài, điểm và đáp án chi tiết sẽ tự động hiện ngay tại đây.</div>';
+
+      let detailHtml = '';
+      if (activeSub) {
+        const subAns = activeSub.answers || {};
+        const subRowMap = {};
+        (activeSub.rows || []).forEach((r) => { subRowMap[r.qid] = r; });
+        const rowsHtml = allQ.map((q) => {
+          const r = subRowMap[q._qid];
+          const stuVal = String((r ? r.answer : subAns[q._qid]) ?? '').trim();
+          const ok = r ? !!r.ok : isAnswerCorrect(q, stuVal);
+          const keyDisp = Array.isArray(q.answer) ? q.answer.join(' / ') : String(q.answer ?? '');
+          return `
+            <div class="rp-live-sub-qrow ${ok ? 'is-ok' : 'is-bad'}">
+              <span class="rp-live-sub-qnum">${q.num}</span>
+              <span class="rp-live-sub-qans">${stuVal ? esc(stuVal) : '<em>(bỏ trống)</em>'}</span>
+              <span class="rp-live-sub-qkey">${ok ? '✓ Đúng' : `✕ Đáp án: <strong>${esc(keyDisp)}</strong>`}</span>
+            </div>
+          `;
+        }).join('');
+
+        detailHtml = `
+          <div class="rp-live-sub-detail-head">
+            <div>
+              <strong>${esc(activeSub.name || activeSub.uid)}</strong>
+              <span class="rp-live-sub-badge">${activeSub.score}/${activeSub.total} · Band ${esc(activeSub.band || '—')} · Lần ${activeSub.attempt || 1}</span>
+            </div>
+            <button type="button" class="btn btn-primary rp-btn-sm" onclick="ReadingPracticeApp.loadLiveSubmissionOntoBoard('${esc(activeSub.uid)}')">
+              👁 Đưa đáp án lên đề để chữa
+            </button>
+          </div>
+          <div class="rp-live-sub-qgrid">${rowsHtml}</div>
+        `;
+      }
+
+      ov.innerHTML = `
+        <div class="rp-live-modal-card rp-live-subs-card" role="dialog" aria-modal="true" aria-label="Bài nộp học viên trong phòng Live">
+          <div class="rp-live-modal-head">
+            <div>
+              <h3 class="rp-live-modal-title">📋 Bài nộp phòng Live #${esc(live.roomId)}</h3>
+              <p class="rp-live-modal-sub">${esc(s.title)} · ${subs.length} bài nộp đã đồng bộ</p>
+            </div>
+            <button type="button" class="rp-live-modal-x" onclick="ReadingPracticeApp.closeLiveSubmissionsModal()" aria-label="Đóng">✕</button>
+          </div>
+          <div class="rp-live-subs-body">
+            <div class="rp-live-subs-list">${listHtml}</div>
+            ${detailHtml ? `<div class="rp-live-subs-detail">${detailHtml}</div>` : ''}
+          </div>
+        </div>
+      `;
+      ov.classList.add('open');
+    },
+
+    closeLiveSubmissionsModal() {
+      const ov = document.getElementById('rp-live-subs-modal');
+      if (ov) ov.classList.remove('open');
+    },
+
+    loadLiveSubmissionOntoBoard(uid) {
+      const s = state.session;
+      const subs = window.LiveReadingRoom?.getSubmissions?.() || [];
+      const target = subs.find((x) => x.uid === uid);
+      if (!s || !target) return;
+      s.answers = { ...(target.answers || {}) };
+      this.closeLiveSubmissionsModal();
+      renderExamWorkspace();
+      toast(`Đã nạp bài làm của ${target.name || target.uid} (${target.score}/${target.total}) lên màn hình để chữa bài!`);
     },
 
     copyLiveShareLink() {

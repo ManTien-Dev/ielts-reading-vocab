@@ -94,6 +94,7 @@
       timer: null,
       notes: [],
       answers: {},
+      submissions: {},
       focus: null,
       presence: {}
     };
@@ -132,6 +133,9 @@
       }
       if (raw.answers && typeof raw.answers === 'object') {
         base.answers = { ...raw.answers };
+      }
+      if (raw.submissions && typeof raw.submissions === 'object') {
+        base.submissions = { ...raw.submissions };
       }
       if (raw.focus && typeof raw.focus === 'object') {
         base.focus = { ...raw.focus };
@@ -658,6 +662,32 @@
         byClientId: clientId,
         ts: Date.now()
       }, 'PUT');
+    },
+    pushSubmission(subPayload) {
+      if (!active || !subPayload) return Promise.resolve(false);
+      const safeUid = String(active.user.uid || clientId).replace(/[^a-zA-Z0-9_-]/g, '_');
+      return writeRemote(`submissions/${encodeURIComponent(safeUid)}`, {
+        uid: active.user.uid,
+        name: active.user.name,
+        role: active.user.role,
+        color: active.user.color,
+        attempt: Number(subPayload.attempt || 1),
+        score: Number(subPayload.score || 0),
+        total: Number(subPayload.total || 0),
+        band: String(subPayload.band || ''),
+        elapsedSec: Number(subPayload.elapsedSec || 0),
+        isMastered: Boolean(subPayload.isMastered),
+        answers: subPayload.answers && typeof subPayload.answers === 'object' ? subPayload.answers : {},
+        rows: Array.isArray(subPayload.rows) ? subPayload.rows : [],
+        submittedAt: Date.now(),
+        byClientId: clientId
+      }, 'PUT');
+    },
+    getSubmissions() {
+      if (!active) return [];
+      return Object.values(active.state?.submissions || {})
+        .filter((x) => x && typeof x === 'object' && (x.uid || x.name))
+        .sort((a, b) => Number(b.submittedAt || 0) - Number(a.submittedAt || 0));
     },
     pushFocus(focusPayload) {
       if (!active || !focusPayload) return;
