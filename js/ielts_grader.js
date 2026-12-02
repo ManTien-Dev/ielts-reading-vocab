@@ -1157,7 +1157,7 @@
     if (isTask1 && tel.wordCount >= 90 && ck.hasTask1Overview === false) {
       const hasExplicitOverviewMarker = /(?:^|\n)\s*(?:overall|in\s+general|in\s+summary|to\s+sum\s+up|to\s+summari[sz]e|it\s+is\s+(?:clear|evident)\s+that)\b[^.\n]{35,}/i.test(tel.rawText || '');
       if (!hasExplicitOverviewMarker) {
-        tr = capCrit('TA', tr, 5, 'TA ≤ 5.0: Task 1 Academic bắt buộc có câu/đoạn Overview khái quát xu hướng nổi bật (ví dụ "Overall, ...").', true);
+        tr = capCrit('TA', tr, 6, 'TA ≤ 6.0: Chưa có đoạn Overview rõ ràng (ví dụ "Overall, ...") nên chưa thể đạt Band 7.0+ ở tiêu chí TA (vẫn giữ mức 6.0 nếu mô tả xu hướng & so sánh tốt).');
       }
     }
 
@@ -1595,7 +1595,7 @@
       if (tel.vocabHits != null && tel.vocabHits >= 3 && tel.grammarHits >= 2 && tel.wordCount >= 100 && tel.detectedIssueCount === 0) tr = Math.min(8, tr + 1);
     } else if (isTask1) {
       if (tel.wordCount >= 150 && tel.paragraphCount >= 3 && hasTask1Overview && hasDataFigures && tel.topicOverlapRatio >= 0.28) tr = 7;
-      else if (tel.wordCount >= 135 && tel.paragraphCount >= 3 && hasTask1Overview) tr = 6;
+      else if (tel.wordCount >= 135 && hasDataFigures) tr = 6;
       else if (tel.wordCount >= 105) tr = 5;
       else tr = 4;
     } else {

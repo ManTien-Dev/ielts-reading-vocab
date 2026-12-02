@@ -160,8 +160,8 @@
       styles: [],
       deps: [],
       scripts: [
-        'js/ielts_coach_ui.js?v=20261202v10c',
-        'js/ielts_grader.js?v=20261201v64',
+        'js/ielts_coach_ui.js?v=20261202v10d',
+        'js/ielts_grader.js?v=20261202v10d',
       ],
     },
     reading_practice: {
@@ -199,7 +199,7 @@
       scripts: [
         'data/writing_task2_public.js?v=20261128n',
         'data/writing_task1_data.js?v=20261128g',
-        'js/writing_studio.js?v=20261202v10c',
+        'js/writing_studio.js?v=20261202v10d',
       ],
     },
     speaking: {

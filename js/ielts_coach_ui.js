@@ -1020,7 +1020,7 @@
     if (missingOverviewSignal && !hasOverviewUpgrade && rawText) {
       const firstPara = rawText.split(/\n{2,}/)[0].trim();
       const firstSent = (firstPara.match(/^[^.!?]+[.!?]?/) || [firstPara])[0].trim();
-      const taBlocker = report?.criteria?.tr?.blockerVi || report?.nextBandBlockerVi || 'Thiếu đoạn Overview tóm tắt xu hướng lớn nhất của biểu đồ (bắt buộc để vượt mốc TA 5.0).';
+      const taBlocker = report?.criteria?.tr?.blockerVi || report?.nextBandBlockerVi || 'Thiếu đoạn Overview tóm tắt xu hướng lớn nhất của biểu đồ (cần bổ sung để mở khóa mốc TA 7.0+).';
       if (firstSent.length >= 12) {
         rawUpgrades.unshift({
           original: firstSent,
@@ -1033,7 +1033,7 @@
           ],
           formula: 'Overall, while [Nhóm tăng] rose markedly, [Nhóm giảm] declined, with [Điểm nổi bật nhất].',
           upgraded: `${firstSent}\n\nOverall, ... (tóm tắt 2 nhóm xu hướng lớn nhất & điểm cao/thấp nổi bật của biểu đồ)`,
-          noteVi: 'Có đoạn Overview rõ ràng là điều kiện bắt buộc để lên TA Band 6.0–7.0+.',
+          noteVi: 'Có đoạn Overview rõ ràng giúp mở khóa mốc TA Band 7.0+ theo chuẩn Cambridge May 2023.',
         });
       }
     }
