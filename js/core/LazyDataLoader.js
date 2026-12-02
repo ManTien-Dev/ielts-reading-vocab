@@ -172,7 +172,7 @@
         'data/reading_photo_map.js?v=20261125d',
         'js/live_room.js?v=20261201a',
         'js/live_draw.js?v=20261129a',
-        'js/reading_practice.js?v=20261202b',
+        'js/reading_practice.js?v=20261202c',
       ],
     },
     listening: {
@@ -541,6 +541,17 @@
       handleIncomingUrlIfMultiSkill() {
         try {
           const sp = new URLSearchParams(window.location.search || '');
+          const hasLive = sp.has('live') || sp.has('room');
+          if (hasLive) {
+            appLazyData.ensureBundle('reading_practice').then(() => {
+              const pLive = window.LiveReadingRoom?.peekPendingFromUrl?.();
+              if (pLive && pLive.roomId && pLive.passageId && !window.LiveReadingRoom?.isActive?.()) {
+                window.LiveReadingRoom.clearPendingFromUrl();
+                window.ReadingPracticeApp?.openLiveRoom?.(pLive.roomId, pLive.passageId, !!pLive.isFull, pLive.dbUrl || '');
+              }
+            });
+            return true;
+          }
           const hasDeepTask = sp.has('tasks') || sp.has('task') || sp.has('wtask') || sp.has('ltask') || sp.has('stask');
           if (!hasDeepTask) return false;
           appLazyData.ensureBundle('teacher').then(async () => {

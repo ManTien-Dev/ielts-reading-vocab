@@ -94,6 +94,7 @@
   function resolveInitialView() {
     try {
       const sp = new URLSearchParams(window.location.search || '');
+      if (sp.has('live') || sp.has('room')) return 'practice';
       const tParam = `${sp.get('task') || ''},${sp.get('tasks') || ''}`;
       if (/\b(?:rp|rp_full|lp|lp_full|wp|sp):/i.test(tParam)) return 'practice';
       if (sp.get('task') || sp.get('tasks') || sp.get('wtask') || sp.get('adminTest')) {

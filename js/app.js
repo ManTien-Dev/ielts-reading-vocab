@@ -6164,6 +6164,7 @@
   function toggleTeacherStudyPreview(forceVal) {
     if (!isTeacherUser()) return;
     teacherPreviewStudy = typeof forceVal === 'boolean' ? forceVal : !teacherPreviewStudy;
+    try { sessionStorage.setItem('totoro_teacher_preview_v1', teacherPreviewStudy ? '1' : '0'); } catch (_) {}
     updateClassReportHeaderAndActions();
     syncAntiCopyClasses();
     if (teacherPreviewStudy) {
@@ -6525,6 +6526,14 @@
 
     loadState();
     const interruptedRecallMsg = !isTeacherUser() ? checkInterruptedRecallOnLoad() : '';
+    if (isTeacherUser()) {
+      try {
+        const spLive = new URLSearchParams(window.location.search || '');
+        if (sessionStorage.getItem('totoro_teacher_preview_v1') === '1' || spLive.has('live') || spLive.has('room')) {
+          teacherPreviewStudy = true;
+        }
+      } catch (_) {}
+    }
     updateAutoSpeakUI();
     updateClassReportHeaderAndActions();
     syncAntiCopyClasses();
@@ -6534,6 +6543,11 @@
       updateCloudSyncBadge();
       syncPullClassData();
       window.TasksModule?.onUserEntered?.(account);
+      if (teacherPreviewStudy) {
+        populateScopeSelect();
+        applyFilterAndBuildDeck(null, { speak: false });
+        window.TotoroUI?.onUserEntered?.(account);
+      }
     } else {
       if (window.TasksModule?.onUserEntered) {
         window.TasksModule.onUserEntered(account);
@@ -6656,7 +6670,9 @@
         'totoro_rp_nav_v1',
         'totoro_lp_nav_v1',
         'totoro_ws_nav_v1',
-        'totoro_sp_nav_v1'
+        'totoro_sp_nav_v1',
+        'totoro_teacher_preview_v1',
+        'totoro_rp_live_pending_url'
       ].forEach((k) => sessionStorage.removeItem(k));
     } catch (_) {}
     try {

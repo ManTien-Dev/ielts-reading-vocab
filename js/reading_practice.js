@@ -1647,6 +1647,14 @@
             source: state.session.source || state.source,
             studyMode: state.session.studyMode || 'practice'
           }
+          : null,
+        live: (state.view === 'exam' && state.session && state.session.liveRoomId)
+          ? {
+            roomId: state.session.liveRoomId,
+            passageId: state.session.itemId,
+            isFull: !!state.session.isFull,
+            dbUrl: window.LiveReadingRoom?.getActive?.()?.dbUrl || ''
+          }
           : null
       };
       sessionStorage.setItem(RP_NAV_SESSION_KEY, JSON.stringify(payload));
@@ -1659,9 +1667,26 @@
     if (!uid || uid === 'guest') return false;
     _rpNavRestored = true;
     try {
+      // Priority 1: Live Collaborative Reading Room from URL (?live=...) or sessionStorage
+      const pendingLive = window.LiveReadingRoom?.peekPendingFromUrl?.();
       const raw = sessionStorage.getItem(RP_NAV_SESSION_KEY);
-      if (!raw) return false;
-      const saved = JSON.parse(raw);
+      const saved = raw ? JSON.parse(raw) : null;
+      const savedLive = (saved && saved.uid === uid && saved.live && saved.live.roomId && saved.live.passageId) ? saved.live : null;
+      const liveTarget = (pendingLive && pendingLive.roomId && pendingLive.passageId) ? pendingLive : savedLive;
+      if (liveTarget) {
+        try { window.LiveReadingRoom?.clearPendingFromUrl?.(); } catch (_) {}
+        if (isTeacherBypass() && typeof window.toggleTeacherStudyPreview === 'function') {
+          window.toggleTeacherStudyPreview(true);
+        }
+        ReadingPracticeApp.openLiveRoom(
+          liveTarget.roomId,
+          liveTarget.passageId,
+          !!liveTarget.isFull,
+          liveTarget.dbUrl || ''
+        );
+        return true;
+      }
+
       if (!saved || saved.uid !== uid) return false;
       if (saved.source) state.source = saved.source;
       if (saved.camGroup) state.camGroup = saved.camGroup;
@@ -7299,10 +7324,12 @@
       const s = state.session;
       window.LiveReadingDraw?.reset?.();
       window.LiveReadingRoom?.leaveRoom?.(true);
+      try { window.LiveReadingRoom?.clearPendingFromUrl?.(); } catch (_) {}
       this.closeLiveShareModal();
       if (s) {
         s.liveRoomId = null;
         s.liveHlFilter = 'all';
+        persistNavState();
         renderExamWorkspace();
       }
       toast('Đã rời phòng làm chung.');

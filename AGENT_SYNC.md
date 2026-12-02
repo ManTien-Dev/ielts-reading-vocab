@@ -1,6 +1,6 @@
 # Totoro IELTS Master — Live Multi-Chat Handoff Board (`AGENT_SYNC.md`)
 
-> **Last updated:** 2026-12-02 20:21 (+07) | **Current `origin/main` HEAD:** *(Track C pushing F5 Reload State Persistence across TotoroUI + all 4 Skills + Cloudflare `_redirects`)*
+> **Last updated:** 2026-12-02 20:34 (+07) | **Current `origin/main` HEAD:** *(Track C pushing Live Reading Room + Teacher Preview F5 Reload Auto-Rejoin)*
 > Keep this file short & up to date (2–3 lines per push). Always check `git status -s` alongside this board.
 
 ---
@@ -11,7 +11,7 @@
 | :--- | :--- | :--- | :--- | :--- |
 | **Track A** (Reading / Live / GAS) | `06a27512-53c3-4162-8a04-dae4f79889f7` | `8842dbe` (Live Reading draw/laser), `74b7a91` (Passage Copy) | `sync/google_apps_script.gs` (auto-sync 2 Google Sheet training data tabs for all students) | Do NOT revert `js/reading_practice.js` (already cleanly at `8842dbe`). |
 | **Track B** (UI / Flashcards / Growing Up / Mindmap) | `be863234-3eed-4381-9e64-9577a43f4891` | *(pending push)* (Subtopic 03 10-module + Mindmap 41-lesson catalog, condensed `st03`/`st04` flows & Writing/Speaking flip parity) | None (clean) | Updated `st03` (10 modules, 143 vocab, 47 grammar, 26 prompts) + condensed `st04` & `st03` SmartFlow stages (`overflow=0`), unified 4-mode flip/step animations across all 4 skills, added 11 Subtopic 03 mindmaps to `mindmap_catalog_data.js` (`41` total) + `WRITING_TO_MINDMAP_ID` (`LazyDataLoader.js?v=20261202v16`). |
-| **Track C** (RBAC / History / Key Isolation / Home & Overviews) | `db6cdfbf-a44c-4cac-9061-e8431da8dc8b` | `d19b1e7` + *(pending push)* (Full F5 Reload Persistence across Home/4 Skills + `_redirects`) | None (clean) | Updated `_redirects`, `index.html`, `js/totoro_ui.js?v=20261202v69`, `js/app.js?v=20261202d`, `js/reading_practice.js?v=20261202b`, `js/listening_practice.js?v=20261202b`, `js/writing_studio.js?v=20261202v69`, `js/speaking_studio.js?v=20261202v69`, `js/core/LazyDataLoader.js?v=20261202v17`. |
+| **Track C** (RBAC / History / Key Isolation / Home & Overviews) | `db6cdfbf-a44c-4cac-9061-e8431da8dc8b` | `0f0eb13` + *(pending push)* (Live Reading Room + Teacher Preview F5 Auto-Rejoin) | None (clean) | Updated `index.html`, `js/totoro_ui.js?v=20261202v70`, `js/app.js?v=20261202e`, `js/reading_practice.js?v=20261202c`, `js/core/LazyDataLoader.js?v=20261202v18`. |
 | **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `b7439bf` (**V2.9c Exhaustive Forensic Stage 1 Audit + Multi-Criterion 7.5+ Stage 2 + 36s Vision Cushion**) | None (clean) | Updated `functions/api/grade-ielts.js`, `js/ielts_grader.js`, `js/ielts_coach_ui.js` (`?v=20261202v16b`); 23/23 unit tests PASS. |
 
 ---
@@ -26,6 +26,8 @@
 ---
 
 ## 3. Handoff Log (Newest First — Keep Last ~15 Entries)
+
+- **2026-12-02 20:34 — Track C (`db6cdfbf`):** Extended F5 reload persistence to **Live Collaborative Reading Room (`?live=...&p=...`) & Teacher Study Preview** (`index.html`, `js/totoro_ui.js`, `js/app.js`, `js/reading_practice.js`, `js/core/LazyDataLoader.js`). Fixed missing `live`/`room` URL handling in `LazyDataLoader` lazy proxy so students auto-rejoin Live Rooms on F5 without loading `teacher_studio.js`; saved `live` room metadata in `totoro_rp_nav_v1` (cleared on `leaveLiveRoom()`); persisted `totoro_teacher_preview_v1` in `js/app.js` so Teachers reloading inside a Live Room stay in Host Live View instead of dropping to Teacher Dashboard. Verified live in Chrome Playwright across Student Live F5, Leave+F5, and Teacher Host Live F5 (`0` errors).
 
 - **2026-12-02 20:21 — Track C (`db6cdfbf`):** Fixed browser Reload (F5) jumping back to Global Home / top-level Portal (`_redirects`, `index.html`, `js/totoro_ui.js`, `js/app.js`, `js/reading_practice.js`, `js/listening_practice.js`, `js/writing_studio.js`, `js/speaking_studio.js`, `js/core/LazyDataLoader.js`). Added Cloudflare Pages SPA `_redirects` (`/home`, `/flashcard`, `/task`, `/practice` → `/index.html 200`); persisted `activeMode` (`totoro_active_mode_v1`), Listening Dictation sub-mode (`totoro_lp_sub_v1`), Task suite (`totoro_task_suite_v1`), and per-user sub-routes across all 4 skills (`totoro_rp_nav_v1` incl. active Reading passage + draft auto-resume, `totoro_lp_nav_v1`, `totoro_ws_nav_v1`, `totoro_sp_nav_v1`) in `sessionStorage` with clean reset on logout. Verified `node --check` (7/7 JS) + 6/6 live Playwright Chrome `page.reload()` gates PASS (`0` errors).
 
