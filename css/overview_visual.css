@@ -1450,3 +1450,40 @@ html[data-theme="dark"] .rp-res-progress-track {
     grid-template-columns: 1fr;
   }
 }
+
+/* --------------------------------------------------------------------------
+   11. READING QUESTION GROUP DIAGRAMS & EXPANDED BOOK TEST TABS
+   -------------------------------------------------------------------------- */
+.ins-group-diagrams {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 10px 0 12px;
+}
+
+.ins-diagram-fig {
+  margin: 0;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(54, 68, 56, 0.2);
+  background: #ffffff;
+  text-align: center;
+  box-shadow: 0 1px 3px rgba(20, 26, 22, 0.05);
+}
+
+.ins-diagram-fig img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+  border-radius: 6px;
+}
+
+html[data-theme="dark"] .ins-diagram-fig {
+  border-color: rgba(255, 255, 255, 0.16);
+  background: #f8faf8;
+}
+
+.rp-test-tabs {
+  flex-wrap: wrap;
+}

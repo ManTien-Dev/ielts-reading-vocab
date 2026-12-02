@@ -998,8 +998,8 @@
     }
   }
 
-  const BANK_VERSION = '20261201b';
-  const SOL_VERSION = '20261201b';
+  const BANK_VERSION = '20261202a';
+  const SOL_VERSION = '20261202a';
   const _loadedBanks = {};
   const _bankPromises = {};
   const _loadedSolutions = {};
@@ -1453,12 +1453,17 @@
     return tNums.size;
   }
 
-  function getBookTestStatusMap(bookId) {
+  function getBookTestStatusMap(bookId, testsCountHint) {
     const d = DATA();
     const ps = Object.values(d.PASSAGES || {}).filter((p) => p.bookId === bookId);
     const fts = (d.FULL_TESTS || []).filter((t) => t.bookId === bookId);
+    const maxT = Math.max(
+      Number(testsCountHint) || 4,
+      ...ps.map((p) => Number(p.testNum) || 1),
+      ...fts.map((f) => Number(f.testNum) || 1)
+    );
     const map = {};
-    for (let t = 1; t <= 4; t++) {
+    for (let t = 1; t <= maxT; t++) {
       const testPs = ps.filter((p) => (p.testNum || 1) === t);
       const testFt = fts.find((f) => (f.testNum || 1) === t);
       const hasData = testPs.length > 0 || !!testFt;
@@ -1984,12 +1989,18 @@
       const curBook = books.find((b) => b.id === state.selectedBookId) || books[0];
       const curMeta = getBookVisualMeta(curBook);
       const curReadyCount = countReadyTestsInBook(curBook?.id);
-      const curTestStatus = getBookTestStatusMap(curBook?.id);
       const bookPassages = Object.values(d.PASSAGES || {}).filter((p) => p.bookId === curBook?.id);
       const bookFullTests = (d.FULL_TESTS || []).filter((t) => t.bookId === curBook?.id);
+      const maxTestCount = Math.max(
+        Number(curBook?.testsCount) || 4,
+        ...bookPassages.map((p) => Number(p.testNum) || 1),
+        ...bookFullTests.map((f) => Number(f.testNum) || 1)
+      );
+      const curTestStatus = getBookTestStatusMap(curBook?.id, maxTestCount);
+      const testNums = Array.from({ length: maxTestCount }, (_, idx) => idx + 1);
 
-      // 4 Test tabs inside the selected Book (concise labels — no repeated "Sẵn sàng" clutter)
-      const testTabsHtml = [1, 2, 3, 4].map((tNum) => {
+      // Test tabs inside the selected Book (supports 4 tests or expanded 10-12 tests like Vol 10)
+      const testTabsHtml = testNums.map((tNum) => {
         const st = curTestStatus[tNum] || {};
         const hasP = st.hasData;
         const isAct = state.selectedTestNum === tNum;
@@ -4359,14 +4370,30 @@
     return trimmed;
   }
 
+  function renderGroupDiagramsHtml(group) {
+    const imgs = Array.isArray(group?.images) ? group.images.filter((im) => im && im.src) : [];
+    if (!imgs.length) return '';
+    return `
+      <div class="ins-group-diagrams">
+        ${imgs.map((im) => `
+          <figure class="ins-diagram-fig">
+            <img src="${esc(im.src)}" alt="${esc(im.alt || 'Reading diagram')}" loading="lazy" decoding="async" />
+          </figure>
+        `).join('')}
+      </div>
+    `;
+  }
+
   function renderGroupInstructionBlock(inst, group) {
+    const diagramsHtml = renderGroupDiagramsHtml(group);
     const effectiveInst = resolveEffectiveGroupInstruction(inst, group);
-    if (!effectiveInst) return '';
+    if (!effectiveInst) return diagramsHtml;
     const parsed = parseGroupInstructionAndBox(effectiveInst, group);
     const hasBox = parsed.items.length > 0 || parsed.chipWords.length > 0;
     if (!hasBox) {
       const cleanText = parsed.proseBefore.join('\n');
-      return cleanText ? `<p class="ins-group-inst">${formatGroupInstructionHtml(cleanText)}</p>` : '';
+      const pHtml = cleanText ? `<p class="ins-group-inst">${formatGroupInstructionHtml(cleanText)}</p>` : '';
+      return `${pHtml}${diagramsHtml}`;
     }
 
     const beforeHtml = parsed.proseBefore.length
@@ -4407,7 +4434,7 @@
       ? `<p class="ins-group-inst ins-group-inst-after">${formatGroupInstructionHtml(parsed.proseAfter.join('\n'))}</p>`
       : '';
 
-    return `${beforeHtml}${boxHtml}${afterHtml}`;
+    return `${beforeHtml}${boxHtml}${afterHtml}${diagramsHtml}`;
   }
 
   function getGapGroupFrameKind(group) {

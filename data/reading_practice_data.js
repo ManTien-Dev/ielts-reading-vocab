@@ -1142,7 +1142,7 @@
     });
   }
 
-  // Full 10-Volume Real Reading Test Shelf (Vol 1 -> Vol 10, 4 Tests per Vol)
+  // Full 10-Volume Real Reading Test Shelf (Vol 1-9: 4 Tests, Vol 10: 12 Tests)
   const VOLUME_BOOKS = [];
   for (let v = 1; v <= 10; v++) {
     VOLUME_BOOKS.push({
@@ -1152,13 +1152,13 @@
       shortLabel: `Vol ${v}`,
       title: `Real Reading Test · Volume ${v}`,
       group: 'all',
-      testsCount: 4
+      testsCount: v === 10 ? 12 : 4
     });
   }
 
-  // IELTS Reading Recent Actual Tests (23 Sets · 270 QA-Verified Passages, 4 Tests per Set)
+  // IELTS Reading Recent Actual Tests (26 Sets · 303 QA-Verified Passages, 4 Tests per Set)
   const ACTUAL_SETS = [];
-  for (let s = 1; s <= 23; s++) {
+  for (let s = 1; s <= 26; s++) {
     ACTUAL_SETS.push({
       id: `act_${String(s).padStart(2, '0')}`,
       source: 'actual',
@@ -1171,15 +1171,15 @@
   }
 
   const BANK_SUMMARY = {
-    cambridge: { booksReady: 20, booksTotal: 20, passages: 194 },
-    volume: { booksReady: 10, booksTotal: 10, passages: 114 },
-    actual: { booksReady: 23, booksTotal: 23, passages: 270 }
+    cambridge: { booksReady: 20, booksTotal: 20, passages: 203 },
+    volume: { booksReady: 10, booksTotal: 10, passages: 143 },
+    actual: { booksReady: 26, booksTotal: 26, passages: 303 }
   };
 
   const SOURCES = [
-    { id: 'cambridge', label: 'Cambridge', bookTitle: 'Cambridge IELTS 1 – 20', desc: 'Đầy đủ 20/20 cuốn Cambridge University Press (194 bài đọc · 71 Full Tests) — đã kiểm định sạch 0 lỗi đề & đáp án gốc.' },
-    { id: 'volume', label: 'Volume', bookTitle: 'Real Reading Test — Volume 1–10', desc: 'Đầy đủ 10/10 tập Real Reading Test (114 bài đọc · 38 Full Tests) — chia rõ Test 1–4, Passage 1–3 & Full Test.' },
-    { id: 'actual', label: 'Recent Actual', bookTitle: 'IELTS Reading Recent Actual Tests', desc: 'Ngân hàng bài đọc đề thi thật gần đây — chọn luyện trực tiếp theo Passage 1, Passage 2, Passage 3 hoặc Full Test 60 phút.' },
+    { id: 'cambridge', label: 'Cambridge', bookTitle: 'Cambridge IELTS 1 – 20', desc: 'Đầy đủ 20/20 cuốn Cambridge University Press (203 bài đọc · 73 Full Tests, full 100% Cam 10–20) — kiểm định sạch 0 lỗi đề & đáp án gốc.' },
+    { id: 'volume', label: 'Volume', bookTitle: 'Real Reading Test — Volume 1–10', desc: 'Đầy đủ 10/10 tập Real Reading Test (143 bài đọc · 48 Full Tests, Vol 10 mở rộng 12 Test) — chia rõ Passage 1–3 & Full Test.' },
+    { id: 'actual', label: 'Recent Actual', bookTitle: 'IELTS Reading Recent Actual Tests', desc: 'Ngân hàng 303 bài đọc đề thi thật cập nhật mới nhất (26 bộ · 101 Full Tests) — luyện trực tiếp theo Passage 1–3 hoặc Full Test 60 phút.' },
     { id: 'news', label: 'News', bookTitle: 'The Economist · Nature · BBC Future', desc: 'Đọc báo học thuật chọn lọc theo chủ đề — dịch song ngữ & bấm tra từ lưu thẳng về Flashcard.' }
   ];
 
