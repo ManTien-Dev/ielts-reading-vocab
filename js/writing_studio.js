@@ -5193,7 +5193,7 @@
           <span class="ins-resizer-box" aria-hidden="true"></span>
         </div>
         <div class="prac-sheet-shell prac-sheet-right">
-          <section class="ins-pane ins-pane-right ws-ins-right">
+          <section class="ins-pane ins-pane-right ws-ins-right" id="ws-ins-right">
             ${rightEditorHtml}
             <div id="ws-prac-result" class="ws-ins-result-card" style="${pracState.lastResultHtml ? 'display:block;' : ''}">${pracState.lastResultHtml || ''}</div>
           </section>
@@ -5204,7 +5204,7 @@
         <div class="ins-resizer" id="ws-ins-resizer" role="separator" aria-orientation="vertical" aria-label="Resize prompt and editor" aria-valuemin="${pracBounds.min}" aria-valuemax="${pracBounds.max}" aria-valuenow="${Math.round(pracState.splitRatio)}" tabindex="0" title="Kéo để chia lại khung đề và khung viết" onpointerdown="WritingStudio.startPracResize(event)" ondblclick="WritingStudio.resetPracSplit()" onkeydown="WritingStudio.onPracResizerKey(event)">
           <span class="ins-resizer-box" aria-hidden="true">↔</span>
         </div>
-        <section class="ins-pane ins-pane-right ws-ins-right">
+        <section class="ins-pane ins-pane-right ws-ins-right" id="ws-ins-right">
           ${rightEditorHtml}
           <div id="ws-prac-result" class="ws-ins-result-card" style="${pracState.lastResultHtml ? 'display:block;' : ''}">${pracState.lastResultHtml || ''}</div>
         </section>
@@ -5233,7 +5233,8 @@
 
     const room = document.getElementById('ws-practice-room');
     if (!room) return;
-    room.className = `ws-exam-room open ins-shell ${isPractice ? 'ins-mode-practice is-practice' : 'is-exam'} ins-contrast-${initContrast} ins-size-${pracState.textSize || 'regular'}`;
+    const isCoachReview = Boolean(pracState.submitted && pracState.lastResultHtml && !pracState.showSubmittedEditor);
+    room.className = `ws-exam-room open ins-shell ${isPractice ? 'ins-mode-practice is-practice' : 'is-exam'}${pracState.submitted ? ' is-submitted' : ''}${isCoachReview ? ' is-coach-review' : ''} ins-contrast-${initContrast} ins-size-${pracState.textSize || 'regular'}`;
     room.innerHTML = `
       <div class="ins-main-col" onclick="WritingStudio.togglePracOptions(false)">
         <header class="ins-header ${isExam ? '' : 'ws-prac-custom-hdr'}">
@@ -5742,14 +5743,30 @@
           </div>
           <button type="button" class="btn btn-primary" style="padding:7px 12px;font-size:12.5px;" onclick="WritingStudio.openHistoryReview(0)">Xem toàn văn bài đã nộp</button>
         </div>
-        ${r1 && window.IeltsGrader?.renderExaminerReportHtml ? window.IeltsGrader.renderExaminerReportHtml(r1, { title: 'Part 1 · Academic Task 1' }) : ''}
+        ${r1 && window.IeltsGrader?.renderExaminerReportHtml ? window.IeltsGrader.renderExaminerReportHtml(r1, {
+          title: 'Part 1 · Academic Task 1',
+          promptText: pracState.part1?.prompt || pracState.part1?.title || '',
+          task1Id: pracState.part1?.id || '',
+          task1ChartHtml: (pracState.part1?.imageUrl || pracState.part1?.chartData) ? renderTask1VisualHtml(pracState.part1, false) : '',
+        }) : ''}
         ${renderTask1GuideHtml(pracState.part1)}
-        <div style="margin-top:14px;">${r2 && window.IeltsGrader?.renderExaminerReportHtml ? window.IeltsGrader.renderExaminerReportHtml(r2, { title: 'Part 2 · Academic Task 2' }) : ''}</div>
+        <div style="margin-top:14px;">${r2 && window.IeltsGrader?.renderExaminerReportHtml ? window.IeltsGrader.renderExaminerReportHtml(r2, {
+          title: 'Part 2 · Academic Task 2',
+          promptText: pracState.part2?.prompt || '',
+        }) : ''}</div>
       `;
       activePracRef.lastResultHtml = fullHtml;
       if (pracState === activePracRef && document.getElementById('ws-prac-result')) {
+        const hasFullInteractive = Boolean((r1 || r2) && window.IeltsGrader?.renderExaminerReportHtml);
         const edWrap = document.getElementById('ws-ins-editor-wrap');
         if (edWrap && !pracState.showSubmittedEditor) edWrap.style.display = 'none';
+        if (hasFullInteractive) {
+          document.getElementById('ws-practice-room')?.classList.add('is-coach-review');
+          const splitEl = document.getElementById('ws-ins-split');
+          if (splitEl) { splitEl.classList.add('is-prompt-collapsed'); splitEl.style.padding = '0'; }
+          const rightPane = document.getElementById('ws-ins-right');
+          if (rightPane) { rightPane.style.padding = '0'; rightPane.style.border = 'none'; rightPane.style.borderRadius = '0'; }
+        }
         const curBox = document.getElementById('ws-prac-result');
         curBox.style.display = 'block';
         curBox.innerHTML = fullHtml;
@@ -5861,6 +5878,7 @@
         edWrap.style.display = 'none';
       }
       if (hasInteractiveReport) {
+        document.getElementById('ws-practice-room')?.classList.add('is-coach-review');
         const splitEl = document.getElementById('ws-ins-split');
         if (splitEl) {
           splitEl.classList.add('is-prompt-collapsed');
@@ -6165,7 +6183,7 @@
       <section class="rev-right" id="rev-mount" style="${useV8FullScreen ? 'border:none;border-radius:0;background:var(--bg);' : ''}"></section>
     </div>
   </main>
-  <script src="js/ielts_coach_ui.js?v=20261202v15"><\/script>
+  <script src="js/ielts_coach_ui.js?v=20261202v15b"><\/script>
   <script src="js/ielts_grader.js?v=20261202v11b"><\/script>
   <script>
     (function(){

@@ -4832,9 +4832,37 @@ mark.ws-cd-hl {
   height: 54px !important;
   background: var(--prac-accent);
 }
-.ws-exam-room.ins-mode-practice .ins-split-body.is-prompt-collapsed #ws-ins-left,
-.ws-exam-room.ins-mode-practice .ins-split-body.is-prompt-collapsed #ws-ins-resizer {
+.ws-exam-room .ins-split-body.is-prompt-collapsed #ws-ins-left,
+.ws-exam-room .ins-split-body.is-prompt-collapsed #ws-ins-resizer {
   display: none !important;
+}
+.ws-exam-room.is-exam.is-coach-review .ins-part-banner,
+.ws-exam-room.is-exam.is-coach-review .ins-footer {
+  display: none !important;
+}
+.ws-exam-room.is-exam.is-coach-review .ins-split-body {
+  padding: 0 !important;
+  gap: 0 !important;
+}
+.ws-exam-room.is-exam.is-coach-review .ws-ins-right {
+  flex: 1 1 100% !important;
+  padding: 0 !important;
+  background: var(--ig-canvas, #F2F4F3) !important;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+}
+.ws-exam-room.is-exam.is-coach-review .ws-ins-result-card {
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.ws-exam-room.is-exam.is-coach-review .ws-ins-result-card .ig-report {
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
 }
 .ws-exam-room.ins-mode-practice .ws-ins-left {
   padding: 16px 18px 24px !important;

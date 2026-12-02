@@ -160,7 +160,7 @@
       styles: [],
       deps: [],
       scripts: [
-        'js/ielts_coach_ui.js?v=20261202v15',
+        'js/ielts_coach_ui.js?v=20261202v15b',
         'js/ielts_grader.js?v=20261202v14b',
       ],
     },
@@ -194,12 +194,12 @@
       ],
     },
     writing: {
-      styles: ['css/writing.css?v=20261202b'],
+      styles: ['css/writing.css?v=20261202v15b'],
       deps: ['grader'],
       scripts: [
         'data/writing_task2_public.js?v=20261128n',
         'data/writing_task1_data.js?v=20261128g',
-        'js/writing_studio.js?v=20261202v14',
+        'js/writing_studio.js?v=20261202v15b',
       ],
     },
     speaking: {

@@ -2234,13 +2234,16 @@
     const hasAudio = low.includes(':audio') || Boolean(report?.nativeAudio);
     const modeTag = hasVision ? ' · Vision' : (hasAudio ? ' · Audio' : '');
 
+    if (low.includes('gemini-3.5-flash-lite')) return { label: `Gemini 3.5 Lite (dự phòng)${modeTag}`, isFallback: true, raw };
+    if (low.includes('gemini-3.5-flash')) return { label: `Gemini 3.5 Flash${modeTag}`, isFallback: false, raw };
     if (low.includes('gemini-3-flash')) return { label: `Gemini 3 Flash${modeTag}`, isFallback: false, raw };
-    if (low.includes('gemini-2.5-pro') || low.includes('gemini-3-pro')) return { label: `Gemini Pro${modeTag}`, isFallback: false, raw };
-    if (low.includes('gemini-2.5-flash-lite') || low.includes('flash-lite') || low.includes('lite')) {
-      return { label: `Gemini Flash Lite (dự phòng)`, isFallback: true, raw };
+    if (low.includes('gemini-2.5-pro') || low.includes('gemini-3-pro') || low.includes('gemini-3.1-pro')) return { label: `Gemini Pro${modeTag}`, isFallback: false, raw };
+    if (low.includes('flash-lite') || low.includes('lite')) {
+      return { label: `Gemini Flash Lite (dự phòng)${modeTag}`, isFallback: true, raw };
     }
     if (low.includes('gemini-2.5-flash')) return { label: `Gemini 2.5 Flash${modeTag}`, isFallback: false, raw };
-    if (low.includes('qwen3-32b') || low.includes('qwen')) return { label: 'Groq Qwen3 32B (dự phòng)', isFallback: false, raw };
+    if (low.includes('qwen3.8')) return { label: 'Groq Qwen3.8 27B (dự phòng)', isFallback: false, raw };
+    if (low.includes('qwen')) return { label: 'Groq Qwen3 (dự phòng)', isFallback: false, raw };
     if (low.includes('llama-3.3-70b')) return { label: 'Groq Llama 3.3 70B (dự phòng)', isFallback: false, raw };
     if (low.includes('groq')) return { label: 'Groq AI (dự phòng)', isFallback: true, raw };
     if (low.includes('cloudflare')) return { label: 'Cloudflare AI (dự phòng)', isFallback: true, raw };

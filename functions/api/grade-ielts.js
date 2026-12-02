@@ -33,22 +33,22 @@ const MAX_INLINE_AUDIO_B64 = 3_800_000;
 // Tier 1: Full Thinking + Vision + Native Audio Gemini models
 export const GEMINI_FULL_MODELS = [
   'gemini-3-flash-preview',
-  'gemini-2.5-flash',
+  'gemini-3.5-flash',
 ];
-// Tier 3 (Emergency only after Tier 1 Gemini Full AND Tier 2 Groq 32B/70B fail)
+// Tier 3 (Emergency only after Tier 1 Gemini Full AND Tier 2 Groq fail)
 export const GEMINI_LITE_MODELS = [
-  'gemini-2.5-flash-lite',
+  'gemini-3.5-flash-lite',
   'gemini-3.1-flash-lite',
 ];
 export const GEMINI_MODELS_LIVE = [
   ...GEMINI_FULL_MODELS,
   ...GEMINI_LITE_MODELS,
 ];
-// Tier 2: Heavyweight Groq reasoning & dense 70B models (replaces downward-biased gpt-oss-20b/120b as primary Groq!)
+// Tier 2: Live 2026 Groq reasoning models (replaces retired qwen3-32b & llama-3.3-70b-versatile)
 export const GROQ_MODELS_LIVE = [
-  'qwen/qwen3-32b',
-  'llama-3.3-70b-versatile',
+  'qwen/qwen3.8-27b',
   'openai/gpt-oss-120b',
+  'openai/gpt-oss-20b',
 ];
 
 function isOriginAllowed(origin, requestUrl, env) {
@@ -814,7 +814,7 @@ export function sanitizeParsedGrade(parsed, skill, hasAudio, sentenceCount = 0, 
     let graBand = normalizeBandInt(c.gra?.band, false);
     let trBand = normalizeBandInt(c.tr?.band, false);
     let ccBand = normalizeBandInt(c.cc?.band, false);
-    const lrBand = normalizeBandInt(c.lr?.band, false);
+    let lrBand = normalizeBandInt(c.lr?.band, false);
     // V2.7 Official May 2023 Task 1 TA 6 Consistency Floor:
     // Missing or generic Overview blocks TA 7+, NEVER auto-slashes a 150+ word accurate comparative report down to TA 5!
     if (mode === 'task1' && trBand === 5 && v2WordCount >= 150 && sentenceCount >= 6
@@ -850,7 +850,13 @@ export function sanitizeParsedGrade(parsed, skill, hasAudio, sentenceCount = 0, 
         graBand = 6;
       }
     }
-    if (sentenceCount >= 6 && graBand === 4 && trBand >= 5 && ccBand >= 5 && checklist.offTopicSeverity === 'none' && (!Number.isFinite(efrVal) || efrVal >= 0.20)) {
+    // May 2023 Band 4 GRA/LR strictly means errors frequently impede meaning / cause reader strain.
+    // A readable 140+w coherent script (TA/TR >= 5, CC >= 5, on-topic) must NEVER be slashed to 4.0 even when minor slips appear across most sentences!
+    if (sentenceCount >= 6 && lrBand === 4 && trBand >= 5 && ccBand >= 5 && v2WordCount >= 140 && checklist.offTopicSeverity === 'none') {
+      lrBand = 5;
+    }
+    if (sentenceCount >= 6 && graBand === 4 && trBand >= 5 && ccBand >= 5 && lrBand >= 5 && checklist.offTopicSeverity === 'none'
+        && (v2WordCount >= 140 || !Number.isFinite(efrVal) || efrVal >= 0.20)) {
       graBand = 5;
     }
     out.criteria = {
@@ -1049,7 +1055,7 @@ async function callGeminiExaminer(systemPrompt, userMessage, apiKey, opts = {}) 
         }),
       };
       if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
-        fetchInit.signal = AbortSignal.timeout(32000);
+        fetchInit.signal = AbortSignal.timeout(isLite ? 14000 : 22000);
       }
       const res = await fetch(url, fetchInit);
       if (!res.ok) {
@@ -1103,7 +1109,7 @@ async function callGroqExaminer(systemPrompt, userMessage, apiKey) {
     } else if (isQwen) {
       bodyObj.reasoning_effort = 'none';
     }
-    const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    const gFetchInit = {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${apiKey}`,
@@ -1111,7 +1117,11 @@ async function callGroqExaminer(systemPrompt, userMessage, apiKey) {
         'User-Agent': 'TotoroIeltsGrader/2.1',
       },
       body: JSON.stringify(bodyObj),
-    });
+    };
+    if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+      gFetchInit.signal = AbortSignal.timeout(16000);
+    }
+    const res = await fetch('https://api.groq.com/openai/v1/chat/completions', gFetchInit);
     if (!res.ok) {
       const txt = await res.text().catch(() => '');
       const err = new Error(`Groq ${model} HTTP ${res.status}: ${txt.slice(0, 180)}`);
@@ -1174,7 +1184,9 @@ async function runWithRotatedKeys(keys, callerFn) {
     } catch (err) {
       lastErr = err;
       const st = Number(err?.status || 0);
-      if (st !== 429 && st !== 500 && st !== 502 && st !== 503 && st !== 504 && st !== 401 && st !== 403 && st !== 400) {
+      // Only rotate API keys for key-level quota/auth issues (429/401/403).
+      // Model-wide overload/outage/retirement (503/500/502/504/404/Timeout) must cascade immediately to the next model!
+      if (st !== 429 && st !== 401 && st !== 403) {
         break;
       }
     }
@@ -1284,7 +1296,7 @@ export async function onRequestPost({ request, env }) {
     const finalizeGrade = (rawObj, nativeAud) => sanitizeParsedGrade(rawObj, skill, hasAudio, sentenceCount, nativeAud, revisionContext, v2WordCount, mode);
 
     const dualJudgeActive = isDualJudgeEnabled(env, skill, mode) && !revisionContext && geminiKeys.length > 0 && groqKeys.length > 0;
-    const thinkingBudget = mode === 'body' ? 0 : 512;
+    const thinkingBudget = mode === 'body' ? 0 : 256;
     const geminiApiBase = String(env.GEMINI_API_BASE || '').trim();
     const geminiRelayToken = String(env.GEMINI_RELAY_TOKEN || '').trim();
     let lastErr = null;
