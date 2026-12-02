@@ -812,17 +812,17 @@ export function sanitizeParsedGrade(parsed, skill, hasAudio, sentenceCount = 0, 
         && checklist.offTopicSeverity === 'none'
         && checklist.answersAllPromptParts === true
         && checklist.task1DataAccurate === true
-        && /overview|tổng quan/i.test(String(c.tr?.blockerVi || ''))) {
+        && (checklist.hasTask1Overview === false || /overview|tổng quan|khái quát/i.test(String(c.tr?.blockerVi || '')))) {
       trBand = 6;
     }
-    // V2.6 Empirical CC Consistency Floors (May 2023 Descriptors):
+    // V2.6 Empirical CC Consistency Floors (May 2023 Descriptors — strictly independent of TA):
     if (sentenceCount >= 8 && ccBand === 6 && trBand >= 6
         && checklist.eachParagraphClearTopic === true
         && checklist.logicGapsFound === false
         && checklist.mechanicalLinkersHeavy === false
         && checklist.templateStuffingDetected === false) {
       ccBand = 7;
-    } else if (sentenceCount >= 8 && ccBand === 5 && trBand >= 6
+    } else if (sentenceCount >= 8 && ccBand === 5 && trBand >= 5
         && ((mode === 'task1' && v2WordCount >= 150) || v2WordCount >= 220)
         && checklist.offTopicSeverity === 'none'
         && checklist.logicGapsFound === false
@@ -1040,7 +1040,7 @@ async function callGeminiExaminer(systemPrompt, userMessage, apiKey, opts = {}) 
         }),
       };
       if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
-        fetchInit.signal = AbortSignal.timeout(24000);
+        fetchInit.signal = AbortSignal.timeout(32000);
       }
       const res = await fetch(url, fetchInit);
       if (!res.ok) {
@@ -1274,7 +1274,7 @@ export async function onRequestPost({ request, env }) {
     const finalizeGrade = (rawObj, nativeAud) => sanitizeParsedGrade(rawObj, skill, hasAudio, sentenceCount, nativeAud, revisionContext, v2WordCount, mode);
 
     const dualJudgeActive = isDualJudgeEnabled(env, skill, mode) && !revisionContext && geminiKeys.length > 0 && groqKeys.length > 0;
-    const thinkingBudget = mode === 'body' ? 0 : 1024;
+    const thinkingBudget = mode === 'body' ? 0 : 512;
     const geminiApiBase = String(env.GEMINI_API_BASE || '').trim();
     const geminiRelayToken = String(env.GEMINI_RELAY_TOKEN || '').trim();
     let lastErr = null;
