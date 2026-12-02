@@ -7755,6 +7755,16 @@
     w_st01_m13: 'ow-ct-09-childcare',
     w_st01_m14: 'ow-ct-10-marriage',
     w_st01_m15: 'ow-ct-11-fertility',
+    w_st03_m01: 'tech-3-1-remote-benefits',
+    w_st03_m02: 'tech-3-2-face-to-face-loss',
+    w_st03_m03: 'tech-3-3-ai-benefits',
+    w_st03_m04: 'tech-3-4-ai-risks',
+    w_st03_m05: 'tech-3-5-human-strengths',
+    w_st03_m06: 'tech-3-6-self-employment',
+    w_st03_m07: 'tech-ct-1a-online-edu-pros',
+    w_st03_m08: 'tech-ct-1b-online-edu-limits',
+    w_st03_m09: 'tech-ct-2a-digital-data-pros',
+    w_st03_m10: 'tech-ct-2b-cybercrime-risks',
     w_st04_m01: 'gu-1-1-parental-time',
     w_st04_m02: 'gu-1-2-screen-effects',
     w_st04_m03: 'gu-1-3-rebuilding-time',
@@ -7849,11 +7859,15 @@
     }
 
     function openFromWriting(modId) {
-      const mapped = WRITING_TO_MINDMAP_ID[String(modId || '')];
+      const idStr = String(modId || '');
+      const mapped = WRITING_TO_MINDMAP_ID[idStr];
       if (mapped) {
+        const groupTitle = idStr.startsWith('w_st04_')
+          ? 'Unit 01: Growing Up'
+          : (idStr.startsWith('w_st03_') ? 'Subtopic 03: Technology & Work' : 'Overwork');
         open({
           lessonId: mapped,
-          title: `Mindmap · ${String(modId).startsWith('w_st04_') ? 'Unit 01: Growing Up' : 'Overwork'}`,
+          title: `Mindmap · ${groupTitle}`,
         });
         return;
       }

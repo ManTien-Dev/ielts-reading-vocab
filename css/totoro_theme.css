@@ -1683,17 +1683,18 @@ html[data-motion="morph"] #screen-study .fc-motion-wrap.in-prev  { animation: mo
 }
 
 /* Shared real 3D geometry for Mode 1 (Lật 3D / pro) & Mode 2 (Cổ điển / classic)
-   Razor-sharp ClearType fix: only promote to 3D GPU layer while #fc-scene.is-3d-flipping!
-   When settled, both front & back render flat (transform: none) with 100% native subpixel sharpness. */
-html[data-motion="pro"] #screen-study #fc-scene:not(.is-3d-flipping),
-html[data-motion="classic"] #screen-study #fc-scene:not(.is-3d-flipping) {
+   Razor-sharp ClearType fix: only promote to 3D GPU layer while .fc-scene.is-3d-flipping!
+   When settled, both front & back render flat (transform: none) with 100% native subpixel sharpness.
+   Applies uniformly across Reading, Listening, Writing (#ws-fc-scene) & Speaking (#sp-fc-scene). */
+html[data-motion="pro"] #screen-study .fc-scene:not(.is-3d-flipping),
+html[data-motion="classic"] #screen-study .fc-scene:not(.is-3d-flipping) {
   perspective: none !important;
   -webkit-perspective: none !important;
 }
-html[data-motion="pro"] #screen-study #fc-scene:not(.is-3d-flipping) #fc-card,
-html[data-motion="classic"] #screen-study #fc-scene:not(.is-3d-flipping) #fc-card,
-html[data-motion="pro"] #screen-study #fc-scene:not(.is-3d-flipping) #fc-card.flipped,
-html[data-motion="classic"] #screen-study #fc-scene:not(.is-3d-flipping) #fc-card.flipped {
+html[data-motion="pro"] #screen-study .fc-scene:not(.is-3d-flipping) .fc-card,
+html[data-motion="classic"] #screen-study .fc-scene:not(.is-3d-flipping) .fc-card,
+html[data-motion="pro"] #screen-study .fc-scene:not(.is-3d-flipping) .fc-card.flipped,
+html[data-motion="classic"] #screen-study .fc-scene:not(.is-3d-flipping) .fc-card.flipped {
   position: relative !important;
   width: 100% !important;
   height: 100% !important;
@@ -1703,8 +1704,8 @@ html[data-motion="classic"] #screen-study #fc-scene:not(.is-3d-flipping) #fc-car
   transition: none !important;
   will-change: auto !important;
 }
-html[data-motion="pro"] #screen-study #fc-scene:not(.is-3d-flipping) #fc-card .fc-face,
-html[data-motion="classic"] #screen-study #fc-scene:not(.is-3d-flipping) #fc-card .fc-face {
+html[data-motion="pro"] #screen-study .fc-scene:not(.is-3d-flipping) .fc-card .fc-face,
+html[data-motion="classic"] #screen-study .fc-scene:not(.is-3d-flipping) .fc-card .fc-face {
   position: absolute !important;
   inset: 0 !important;
   width: 100% !important;
@@ -1714,40 +1715,40 @@ html[data-motion="classic"] #screen-study #fc-scene:not(.is-3d-flipping) #fc-car
   -webkit-backface-visibility: visible !important;
   transition: none !important;
 }
-html[data-motion="pro"] #screen-study #fc-scene:not(.is-3d-flipping) #fc-card:not(.flipped) .fc-face-front,
-html[data-motion="classic"] #screen-study #fc-scene:not(.is-3d-flipping) #fc-card:not(.flipped) .fc-face-front {
+html[data-motion="pro"] #screen-study .fc-scene:not(.is-3d-flipping) .fc-card:not(.flipped) .fc-face-front,
+html[data-motion="classic"] #screen-study .fc-scene:not(.is-3d-flipping) .fc-card:not(.flipped) .fc-face-front {
   display: flex !important;
   opacity: 1 !important;
   z-index: 2;
   pointer-events: auto;
 }
-html[data-motion="pro"] #screen-study #fc-scene:not(.is-3d-flipping) #fc-card:not(.flipped) .fc-face-back,
-html[data-motion="classic"] #screen-study #fc-scene:not(.is-3d-flipping) #fc-card:not(.flipped) .fc-face-back {
+html[data-motion="pro"] #screen-study .fc-scene:not(.is-3d-flipping) .fc-card:not(.flipped) .fc-face-back,
+html[data-motion="classic"] #screen-study .fc-scene:not(.is-3d-flipping) .fc-card:not(.flipped) .fc-face-back {
   display: none !important;
   opacity: 0 !important;
   pointer-events: none;
 }
-html[data-motion="pro"] #screen-study #fc-scene:not(.is-3d-flipping) #fc-card.flipped .fc-face-front,
-html[data-motion="classic"] #screen-study #fc-scene:not(.is-3d-flipping) #fc-card.flipped .fc-face-front {
+html[data-motion="pro"] #screen-study .fc-scene:not(.is-3d-flipping) .fc-card.flipped .fc-face-front,
+html[data-motion="classic"] #screen-study .fc-scene:not(.is-3d-flipping) .fc-card.flipped .fc-face-front {
   display: none !important;
   opacity: 0 !important;
   pointer-events: none;
 }
-html[data-motion="pro"] #screen-study #fc-scene:not(.is-3d-flipping) #fc-card.flipped .fc-face-back,
-html[data-motion="classic"] #screen-study #fc-scene:not(.is-3d-flipping) #fc-card.flipped .fc-face-back {
+html[data-motion="pro"] #screen-study .fc-scene:not(.is-3d-flipping) .fc-card.flipped .fc-face-back,
+html[data-motion="classic"] #screen-study .fc-scene:not(.is-3d-flipping) .fc-card.flipped .fc-face-back {
   display: flex !important;
   opacity: 1 !important;
   z-index: 2;
   pointer-events: auto;
 }
 
-html[data-motion="pro"] #screen-study #fc-scene.is-3d-flipping,
-html[data-motion="classic"] #screen-study #fc-scene.is-3d-flipping {
+html[data-motion="pro"] #screen-study .fc-scene.is-3d-flipping,
+html[data-motion="classic"] #screen-study .fc-scene.is-3d-flipping {
   perspective: 1400px !important;
   -webkit-perspective: 1400px !important;
 }
-html[data-motion="pro"] #screen-study #fc-scene.is-3d-flipping #fc-card,
-html[data-motion="classic"] #screen-study #fc-scene.is-3d-flipping #fc-card {
+html[data-motion="pro"] #screen-study .fc-scene.is-3d-flipping .fc-card,
+html[data-motion="classic"] #screen-study .fc-scene.is-3d-flipping .fc-card {
   position: relative !important;
   width: 100% !important;
   height: 100% !important;
@@ -1756,12 +1757,12 @@ html[data-motion="classic"] #screen-study #fc-scene.is-3d-flipping #fc-card {
   transform: rotateY(0deg) !important;
   will-change: transform;
 }
-html[data-motion="pro"] #screen-study #fc-scene.is-3d-flipping #fc-card.flipped,
-html[data-motion="classic"] #screen-study #fc-scene.is-3d-flipping #fc-card.flipped {
+html[data-motion="pro"] #screen-study .fc-scene.is-3d-flipping .fc-card.flipped,
+html[data-motion="classic"] #screen-study .fc-scene.is-3d-flipping .fc-card.flipped {
   transform: rotateY(180deg) !important;
 }
-html[data-motion="pro"] #screen-study #fc-scene.is-3d-flipping #fc-card .fc-face,
-html[data-motion="classic"] #screen-study #fc-scene.is-3d-flipping #fc-card .fc-face {
+html[data-motion="pro"] #screen-study .fc-scene.is-3d-flipping .fc-card .fc-face,
+html[data-motion="classic"] #screen-study .fc-scene.is-3d-flipping .fc-card .fc-face {
   position: absolute !important;
   inset: 0 !important;
   width: 100% !important;
@@ -1770,39 +1771,39 @@ html[data-motion="classic"] #screen-study #fc-scene.is-3d-flipping #fc-card .fc-
   backface-visibility: hidden !important;
   -webkit-backface-visibility: hidden !important;
 }
-html[data-motion="pro"] #screen-study #fc-scene.is-3d-flipping #fc-card .fc-face-front,
-html[data-motion="classic"] #screen-study #fc-scene.is-3d-flipping #fc-card .fc-face-front {
+html[data-motion="pro"] #screen-study .fc-scene.is-3d-flipping .fc-card .fc-face-front,
+html[data-motion="classic"] #screen-study .fc-scene.is-3d-flipping .fc-card .fc-face-front {
   transform: rotateY(0deg) !important;
   z-index: 2;
   opacity: 1;
   pointer-events: auto;
   transition: opacity 0s linear 190ms;
 }
-html[data-motion="pro"] #screen-study #fc-scene.is-3d-flipping #fc-card .fc-face-back,
-html[data-motion="classic"] #screen-study #fc-scene.is-3d-flipping #fc-card .fc-face-back {
+html[data-motion="pro"] #screen-study .fc-scene.is-3d-flipping .fc-card .fc-face-back,
+html[data-motion="classic"] #screen-study .fc-scene.is-3d-flipping .fc-card .fc-face-back {
   transform: rotateY(180deg) !important;
   z-index: 1;
   opacity: 0;
   pointer-events: none;
   transition: opacity 0s linear 190ms;
 }
-html[data-mode="calm"][data-motion="pro"] #screen-study #fc-scene.is-3d-flipping #fc-card .fc-face-front,
-html[data-mode="calm"][data-motion="pro"] #screen-study #fc-scene.is-3d-flipping #fc-card .fc-face-back {
+html[data-mode="calm"][data-motion="pro"] #screen-study .fc-scene.is-3d-flipping .fc-card .fc-face-front,
+html[data-mode="calm"][data-motion="pro"] #screen-study .fc-scene.is-3d-flipping .fc-card .fc-face-back {
   transition-delay: 335ms;
 }
-html[data-motion="classic"] #screen-study #fc-scene.is-3d-flipping #fc-card .fc-face-front,
-html[data-motion="classic"] #screen-study #fc-scene.is-3d-flipping #fc-card .fc-face-back {
+html[data-motion="classic"] #screen-study .fc-scene.is-3d-flipping .fc-card .fc-face-front,
+html[data-motion="classic"] #screen-study .fc-scene.is-3d-flipping .fc-card .fc-face-back {
   transition-delay: 250ms;
 }
-html[data-motion="pro"] #screen-study #fc-scene.is-3d-flipping #fc-card.flipped .fc-face-front,
-html[data-motion="classic"] #screen-study #fc-scene.is-3d-flipping #fc-card.flipped .fc-face-front {
+html[data-motion="pro"] #screen-study .fc-scene.is-3d-flipping .fc-card.flipped .fc-face-front,
+html[data-motion="classic"] #screen-study .fc-scene.is-3d-flipping .fc-card.flipped .fc-face-front {
   transform: rotateY(0deg) !important;
   z-index: 1;
   opacity: 0;
   pointer-events: none;
 }
-html[data-motion="pro"] #screen-study #fc-scene.is-3d-flipping #fc-card.flipped .fc-face-back,
-html[data-motion="classic"] #screen-study #fc-scene.is-3d-flipping #fc-card.flipped .fc-face-back {
+html[data-motion="pro"] #screen-study .fc-scene.is-3d-flipping .fc-card.flipped .fc-face-back,
+html[data-motion="classic"] #screen-study .fc-scene.is-3d-flipping .fc-card.flipped .fc-face-back {
   transform: rotateY(180deg) !important;
   z-index: 2;
   opacity: 1;
@@ -1810,24 +1811,24 @@ html[data-motion="classic"] #screen-study #fc-scene.is-3d-flipping #fc-card.flip
 }
 
 /* 1. Lật 3D (Pro — Exact demo_v3: Vibrant 380ms ease-out; Calm 115ms delay + 440ms cubic-bezier) */
-html[data-motion="pro"] #screen-study #fc-card {
+html[data-motion="pro"] #screen-study .fc-card {
   transition: transform 380ms var(--ease-out) !important;
 }
-html[data-mode="calm"][data-motion="pro"] #screen-study #fc-card {
+html[data-mode="calm"][data-motion="pro"] #screen-study .fc-card {
   transition: transform 440ms cubic-bezier(0.4, 0.2, 0.2, 1) 115ms !important;
 }
 
 /* 2. Cổ điển (Classic — Exact demo_v3: 500ms cubic-bezier(0.4, 0.2, 0.2, 1)) */
-html[data-motion="classic"] #screen-study #fc-card {
+html[data-motion="classic"] #screen-study .fc-card {
   transition: transform 500ms cubic-bezier(0.4, 0.2, 0.2, 1) !important;
 }
 
 /* 3. Tức thì (Morph — Exact demo_v3: flat depth crossfade 170ms/190ms) */
-html[data-motion="morph"] #screen-study #fc-scene {
+html[data-motion="morph"] #screen-study .fc-scene {
   perspective: none !important;
 }
-html[data-motion="morph"] #screen-study #fc-card,
-html[data-motion="morph"] #screen-study #fc-card.flipped {
+html[data-motion="morph"] #screen-study .fc-card,
+html[data-motion="morph"] #screen-study .fc-card.flipped {
   position: relative !important;
   width: 100% !important;
   height: 100% !important;
@@ -1835,7 +1836,7 @@ html[data-motion="morph"] #screen-study #fc-card.flipped {
   transform: none !important;
   transition: none !important;
 }
-html[data-motion="morph"] #screen-study #fc-card .fc-face {
+html[data-motion="morph"] #screen-study .fc-card .fc-face {
   position: absolute !important;
   inset: 0 !important;
   width: 100% !important;
@@ -1846,33 +1847,33 @@ html[data-motion="morph"] #screen-study #fc-card .fc-face {
   transform: scale(1) !important;
   transition: opacity 170ms var(--ease-out), transform 190ms var(--ease-out) !important;
 }
-html[data-motion="morph"] #screen-study #fc-card .fc-face-front { opacity: 1; pointer-events: auto; }
-html[data-motion="morph"] #screen-study #fc-card .fc-face-back { opacity: 0; pointer-events: none; transform: scale(0.975) !important; }
-html[data-motion="morph"] #screen-study #fc-card.flipped .fc-face-front { opacity: 0; pointer-events: none; transform: scale(0.975) !important; }
-html[data-motion="morph"] #screen-study #fc-card.flipped .fc-face-back { opacity: 1; pointer-events: auto; transform: scale(1) !important; }
+html[data-motion="morph"] #screen-study .fc-card .fc-face-front { opacity: 1; pointer-events: auto; }
+html[data-motion="morph"] #screen-study .fc-card .fc-face-back { opacity: 0; pointer-events: none; transform: scale(0.975) !important; }
+html[data-motion="morph"] #screen-study .fc-card.flipped .fc-face-front { opacity: 0; pointer-events: none; transform: scale(0.975) !important; }
+html[data-motion="morph"] #screen-study .fc-card.flipped .fc-face-back { opacity: 1; pointer-events: auto; transform: scale(1) !important; }
 
 /* 4. Trượt nảy (Original index.html — instant face-swap + bouncy spring slide from motion.js) */
-html[data-motion="original"] #screen-study #fc-scene {
+html[data-motion="original"] #screen-study .fc-scene {
   perspective: none !important;
 }
 html[data-motion="original"] #screen-study .fc-motion-wrap {
   transform-style: flat !important;
 }
-html[data-motion="original"] #screen-study #fc-card,
-html[data-motion="original"] #screen-study #fc-card.flipped {
+html[data-motion="original"] #screen-study .fc-card,
+html[data-motion="original"] #screen-study .fc-card.flipped {
   transform: none !important;
   transform-style: flat !important;
   transition: none !important;
 }
-html[data-motion="original"] #screen-study #fc-card .fc-face {
+html[data-motion="original"] #screen-study .fc-card .fc-face {
   position: relative !important;
   transform: none !important;
   transition: none !important;
 }
-html[data-motion="original"] #screen-study #fc-card .fc-face-front { display: flex !important; }
-html[data-motion="original"] #screen-study #fc-card .fc-face-back { display: none !important; }
-html[data-motion="original"] #screen-study #fc-card.flipped .fc-face-front { display: none !important; }
-html[data-motion="original"] #screen-study #fc-card.flipped .fc-face-back { display: flex !important; }
+html[data-motion="original"] #screen-study .fc-card .fc-face-front { display: flex !important; }
+html[data-motion="original"] #screen-study .fc-card .fc-face-back { display: none !important; }
+html[data-motion="original"] #screen-study .fc-card.flipped .fc-face-front { display: none !important; }
+html[data-motion="original"] #screen-study .fc-card.flipped .fc-face-back { display: flex !important; }
 
 /* Peeking Totoro perched on TOP-RIGHT of #widget-study-timer (EXACT demo_v3 match!) */
 #widget-study-timer {

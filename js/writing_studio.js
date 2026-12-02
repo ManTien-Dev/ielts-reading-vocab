@@ -217,17 +217,16 @@
     w_st02_m13: 'Ngăn chặn chảy máu chất xám',
     w_st02_m14: 'Đi làm sớm sau lớp 12',
     w_st02_m15: 'Phá trần sự nghiệp đi làm sớm',
-    w_st03_m01: 'Convenience & Dual Productivity',
-    w_st03_m02: 'Loss of Interaction & Isolation',
-    w_st03_m03: 'Automation, AI & Workforce Shift',
-    w_st03_m04: 'AI Limits & Human Creativity',
-    w_st03_m05: 'Always-On Stress & Disconnect',
-    w_st03_m06: 'Self-Employment Trade-Offs',
-    w_st03_m07: 'Màn hình & Gia đình / Trẻ em',
-    w_st03_m08: 'Học trực tuyến & Sách số',
-    w_st03_m09: 'Rủi ro dữ liệu & Tội phạm mạng',
-    w_st03_m10: 'Bảo mật dữ liệu & Chống lừa đảo',
-    w_st03_m11: 'Giãn doanh nghiệp ra vùng ven',
+    w_st03_m01: 'Remote Work & Online Benefits',
+    w_st03_m02: 'Reduced Face-to-Face & Isolation',
+    w_st03_m03: 'Automation & AI Benefits',
+    w_st03_m04: 'Automation & AI Over-Reliance',
+    w_st03_m05: 'AI Limits & Lifelong Learning',
+    w_st03_m06: 'Self-Employment & Contract Risks',
+    w_st03_m07: 'CT1A • Học trực tuyến (Lợi ích)',
+    w_st03_m08: 'CT1B • Học màn hình vs Trường lớp',
+    w_st03_m09: 'CT2A • Dữ liệu số & Hỗ trợ an ninh',
+    w_st03_m10: 'CT2B • Lộ dữ liệu & Tội phạm mạng',
     w_st04_m01: 'Less Family Time (Causes)',
     w_st04_m02: 'Screen Reliance (Effects)',
     w_st04_m03: 'Rebuilding Family Time',
@@ -1710,13 +1709,34 @@
     const mod = getActiveMod();
     autoSpeakFrontCard(getVisibleCards(mod)[state.cardIdx]);
   }
+  let wsFlipSettleTimer = null;
+  let wsStepOutTimer = null;
+  let wsStepInTimer = null;
+
   function flipCard() {
     if (window.TotoroStudySwipe?.isClickSuppressed?.()) return;
     const mod = getActiveMod();
     const card = getVisibleCards(mod)[state.cardIdx];
     const isAnyFlow = card?.kind === 'flow' || card?.kind === 'branch_flow';
     state.flipped = !state.flipped;
-    document.getElementById('ws-fc-card')?.classList.toggle('flipped', state.flipped);
+    if (state.flipped) {
+      const backScrollEl = document.querySelector('#ws-fc-card .fc-back-scrollable');
+      if (backScrollEl) backScrollEl.scrollTop = 0;
+    }
+    const sceneEl = document.getElementById('ws-fc-scene');
+    const cardEl = document.getElementById('ws-fc-card');
+    if (sceneEl && cardEl) {
+      if (wsFlipSettleTimer) clearTimeout(wsFlipSettleTimer);
+      sceneEl.classList.add('is-3d-flipping');
+      void cardEl.offsetWidth;
+      cardEl.classList.toggle('flipped', state.flipped);
+      wsFlipSettleTimer = setTimeout(() => {
+        sceneEl.classList.remove('is-3d-flipping');
+        wsFlipSettleTimer = null;
+      }, 620);
+    } else if (cardEl) {
+      cardEl.classList.toggle('flipped', state.flipped);
+    }
     const btn = document.getElementById('ws-btn-flip');
     if (btn) btn.textContent = state.flipped ? 'Mặt trước' : (isAnyFlow ? 'Xem mạch Flow' : 'Xem nghĩa');
     if (card && (card.kind === 'vocab' || card.kind === 'paraphrase')) {
@@ -1732,12 +1752,60 @@
     const mod = getActiveMod();
     const cards = getVisibleCards(mod);
     const nxt = state.cardIdx + delta;
-    if (nxt >= 0 && nxt < cards.length) {
+    if (nxt < 0 || nxt >= cards.length) return;
+
+    if (wsFlipSettleTimer) { clearTimeout(wsFlipSettleTimer); wsFlipSettleTimer = null; }
+    if (wsStepOutTimer) { clearTimeout(wsStepOutTimer); wsStepOutTimer = null; }
+    if (wsStepInTimer) { clearTimeout(wsStepInTimer); wsStepInTimer = null; }
+
+    const mode = document.documentElement.dataset.motion || 'pro';
+    const scene = document.getElementById('ws-fc-scene');
+    const motionWrap = document.getElementById('ws-fc-motion-wrap');
+
+    if (mode === 'original' || !window.IELTSMotion?.enabled || !scene || !motionWrap) {
       state.cardIdx = nxt;
       state.flipped = false;
       renderFlashcardWorkspace();
       autoSpeakFrontCard(cards[nxt]);
+      const newScene = document.getElementById('ws-fc-scene');
+      if (mode === 'original' && window.IELTSMotion?.enabled && newScene && typeof newScene.animate === 'function') {
+        newScene.animate([
+          { opacity: 0, transform: `translate3d(${delta * 38}px, 0, 0) scale(.975)` },
+          { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)' }
+        ], { duration: 420, easing: 'cubic-bezier(.18, 1.3, .32, 1)' });
+      }
+      return;
     }
+
+    const outCls = delta > 0 ? 'out-next' : 'out-prev';
+    const inCls = delta > 0 ? 'in-next' : 'in-prev';
+    const isCalmPro = (document.documentElement.dataset.mode || 'calm') === 'calm' && mode === 'pro';
+    const outMs = isCalmPro ? 285 : (mode === 'morph' ? 125 : 150);
+    const inMs = isCalmPro ? 270 : (mode === 'morph' ? 185 : 210);
+
+    motionWrap.classList.remove('out-next', 'in-next', 'out-prev', 'in-prev');
+    void motionWrap.offsetWidth;
+    scene.classList.add('shifting');
+    motionWrap.classList.add(outCls);
+    autoSpeakFrontCard(cards[nxt]);
+
+    wsStepOutTimer = setTimeout(() => {
+      wsStepOutTimer = null;
+      state.cardIdx = nxt;
+      state.flipped = false;
+      renderFlashcardWorkspace();
+      const newScene = document.getElementById('ws-fc-scene');
+      const newWrap = document.getElementById('ws-fc-motion-wrap');
+      if (newWrap) {
+        newScene?.classList.add('shifting');
+        newWrap.classList.add(inCls);
+        wsStepInTimer = setTimeout(() => {
+          wsStepInTimer = null;
+          newWrap.classList.remove(inCls);
+          newScene?.classList.remove('shifting');
+        }, inMs + 20);
+      }
+    }, outMs);
   }
   function jumpCard(idx) {
     const mod = getActiveMod();
@@ -6097,7 +6165,7 @@
       <section class="rev-right" id="rev-mount" style="${useV8FullScreen ? 'border:none;border-radius:0;background:var(--bg);' : ''}"></section>
     </div>
   </main>
-  <script src="js/ielts_coach_ui.js?v=20261202v14d"><\/script>
+  <script src="js/ielts_coach_ui.js?v=20261202v15"><\/script>
   <script src="js/ielts_grader.js?v=20261202v11b"><\/script>
   <script>
     (function(){

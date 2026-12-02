@@ -25,7 +25,7 @@
     Object.freeze({ key: 'listening_paraphrase_bank',  url: 'data/listening_paraphrase_bank.js?v=20261124y' }),
     Object.freeze({ key: 'tasks_data',                 url: 'data/tasks_data.js?v=20261119t' }),
     Object.freeze({ key: 'listening_tasks_data',       url: 'data/listening_tasks_data.js?v=20261124g' }),
-    Object.freeze({ key: 'writing_data',               url: 'data/writing_data.js?v=20261202a' }),
+    Object.freeze({ key: 'writing_data',               url: 'data/writing_data.js?v=20261202c' }),
     Object.freeze({ key: 'speaking_data',              url: 'data/speaking_data.js?v=20261126b' }),
   ]);
 

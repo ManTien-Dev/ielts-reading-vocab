@@ -85,14 +85,23 @@ html[data-skill="writing"] #wp-app-root {
   flex-shrink: 0;
   margin-top: 0 !important;
 }
+#writing-flashcard-root .fc-face-back .fc-back-scrollable {
+  justify-content: flex-start !important;
+}
 #writing-flashcard-root .fc-back-body-stack {
   display: flex !important;
   flex-direction: column !important;
-  justify-content: center !important;
+  justify-content: flex-start !important;
   align-items: stretch !important;
   flex: 1 1 auto !important;
   padding: 6px 0 !important;
-  gap: 18px !important;
+  gap: 14px !important;
+}
+#writing-flashcard-root .fc-back-body-stack > :first-child {
+  margin-top: auto;
+}
+#writing-flashcard-root .fc-back-body-stack > :last-child {
+  margin-bottom: auto;
 }
 #writing-flashcard-root .fc-back-meaning {
   font-family: var(--font-ui) !important;

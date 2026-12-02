@@ -1465,7 +1465,7 @@
           <div class="study-controls">
             <div class="nav-buttons-group">
               <button type="button" class="btn" ${state.cardIdx === 0 ? 'disabled' : ''} onclick="SpeakingStudio.stepCard(-1)">← Trước</button>
-              <button type="button" class="btn btn-primary btn-flip-action" onclick="SpeakingStudio.flipCard()">${state.flipped ? 'Mặt trước' : (isAnyFlow ? 'Xem mạch kể' : 'Xem nghĩa')}</button>
+              <button type="button" class="btn btn-primary btn-flip-action" id="sp-btn-flip" onclick="SpeakingStudio.flipCard()">${state.flipped ? 'Mặt trước' : (isAnyFlow ? 'Xem mạch kể' : 'Xem nghĩa')}</button>
               <button type="button" class="btn" ${state.cardIdx >= cards.length - 1 ? 'disabled' : ''} onclick="SpeakingStudio.stepCard(1)">Tiếp →</button>
             </div>
           </div>
@@ -1550,12 +1550,36 @@
     });
   }
 
+  let spFlipSettleTimer = null;
+  let spStepOutTimer = null;
+  let spStepInTimer = null;
+
   function flipCard() {
     if (window.TotoroStudySwipe?.isClickSuppressed?.()) return;
     state.flipped = !state.flipped;
     const cards = getVisibleCards();
     const card = cards[state.cardIdx];
-    renderFlashcardWorkspace();
+    const isAnyFlow = card?.kind === 'story_flow' || card?.kind === 'section_flow';
+    if (state.flipped) {
+      const backScrollEl = document.querySelector('#sp-fc-card .fc-back-scrollable');
+      if (backScrollEl) backScrollEl.scrollTop = 0;
+    }
+    const sceneEl = document.getElementById('sp-fc-scene');
+    const cardEl = document.getElementById('sp-fc-card');
+    if (sceneEl && cardEl) {
+      if (spFlipSettleTimer) clearTimeout(spFlipSettleTimer);
+      sceneEl.classList.add('is-3d-flipping');
+      void cardEl.offsetWidth;
+      cardEl.classList.toggle('flipped', state.flipped);
+      spFlipSettleTimer = setTimeout(() => {
+        sceneEl.classList.remove('is-3d-flipping');
+        spFlipSettleTimer = null;
+      }, 620);
+    } else {
+      renderFlashcardWorkspace();
+    }
+    const btn = document.getElementById('sp-btn-flip');
+    if (btn) btn.textContent = state.flipped ? 'Mặt trước' : (isAnyFlow ? 'Xem mạch kể' : 'Xem nghĩa');
     if (card && card.kind === 'chunk') {
       speakText(card.en, state.flipped ? 'en-GB' : 'en-US');
     }
@@ -1564,11 +1588,61 @@
     const cards = getVisibleCards();
     const next = Math.max(0, Math.min(cards.length - 1, state.cardIdx + delta));
     if (next === state.cardIdx) return;
-    state.cardIdx = next;
-    state.flipped = false;
-    renderFlashcardWorkspace();
-    const c = cards[state.cardIdx];
-    if (c && c.kind === 'chunk') speakText(c.en, 'en-US');
+
+    if (spFlipSettleTimer) { clearTimeout(spFlipSettleTimer); spFlipSettleTimer = null; }
+    if (spStepOutTimer) { clearTimeout(spStepOutTimer); spStepOutTimer = null; }
+    if (spStepInTimer) { clearTimeout(spStepInTimer); spStepInTimer = null; }
+
+    const mode = document.documentElement.dataset.motion || 'pro';
+    const scene = document.getElementById('sp-fc-scene');
+    const motionWrap = document.getElementById('sp-fc-motion-wrap');
+
+    if (mode === 'original' || !window.IELTSMotion?.enabled || !scene || !motionWrap) {
+      state.cardIdx = next;
+      state.flipped = false;
+      renderFlashcardWorkspace();
+      const c = cards[state.cardIdx];
+      if (c && c.kind === 'chunk') speakText(c.en, 'en-US');
+      const newScene = document.getElementById('sp-fc-scene');
+      if (mode === 'original' && window.IELTSMotion?.enabled && newScene && typeof newScene.animate === 'function') {
+        newScene.animate([
+          { opacity: 0, transform: `translate3d(${delta * 38}px, 0, 0) scale(.975)` },
+          { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)' }
+        ], { duration: 420, easing: 'cubic-bezier(.18, 1.3, .32, 1)' });
+      }
+      return;
+    }
+
+    const outCls = delta > 0 ? 'out-next' : 'out-prev';
+    const inCls = delta > 0 ? 'in-next' : 'in-prev';
+    const isCalmPro = (document.documentElement.dataset.mode || 'calm') === 'calm' && mode === 'pro';
+    const outMs = isCalmPro ? 285 : (mode === 'morph' ? 125 : 150);
+    const inMs = isCalmPro ? 270 : (mode === 'morph' ? 185 : 210);
+
+    motionWrap.classList.remove('out-next', 'in-next', 'out-prev', 'in-prev');
+    void motionWrap.offsetWidth;
+    scene.classList.add('shifting');
+    motionWrap.classList.add(outCls);
+    const nxtCard = cards[next];
+    if (nxtCard && nxtCard.kind === 'chunk') speakText(nxtCard.en, 'en-US');
+
+    spStepOutTimer = setTimeout(() => {
+      spStepOutTimer = null;
+      state.cardIdx = next;
+      state.flipped = false;
+      renderFlashcardWorkspace();
+      const newScene = document.getElementById('sp-fc-scene');
+      const newWrap = document.getElementById('sp-fc-motion-wrap');
+      if (newWrap) {
+        newScene?.classList.add('shifting');
+        newWrap.classList.add(inCls);
+        spStepInTimer = setTimeout(() => {
+          spStepInTimer = null;
+          newWrap.classList.remove(inCls);
+          newScene?.classList.remove('shifting');
+        }, inMs + 20);
+      }
+    }, outMs);
   }
   function jumpCard(idx) {
     state.cardIdx = idx;
