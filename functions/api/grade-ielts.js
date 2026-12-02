@@ -301,18 +301,15 @@ Return ONLY valid JSON (no markdown fences) matching this exact schema:
   ],
   "upgrades": [
     {
-      "original": "<cụm từ hoặc câu nguyên văn trong bài để nâng cấp lên Band 7.5–8.0+ (Stage 2: Nâng cấp 5 trục)>",
-      "pillar": "IDEA" | "DEV" | "CC" | "LR" | "GRA",
-      "category": "TR" | "TA" | "CC" | "LR" | "GRA",
-      "titleVi": "<nhãn ngắn 2-5 từ: Mở rộng góc nhìn / Triển khai A→B→C / Gộp đoạn & Liên kết / Collocation 7.5+ / Câu phức học thuật>",
-      "questionLines": ["<1 dòng ngắn nhận xét điểm có thể nâng lên 7.5+>", "<1 dòng hỏi gợi mở ngắn>"],
-      "ruleLines": ["<1-2 dòng hướng dẫn nâng cấp ngắn gọn, dễ áp dụng>"],
-      "steps": ["<CHỈ dùng cho pillar IDEA/DEV/CC: bước tư duy 1>", "<bước 2>", "<bước 3>"],
-      "pairs": [["<CHỈ dùng cho pillar LR: cụm phổ thông>", "<collocation 7.5+>"]],
-      "formula": "<CHỈ dùng cho pillar GRA/LR: 1 khung mẫu ngắn (vd: While some argue that [A], others contend that [B])>",
+      "original": "<cụm từ hoặc câu KHÔNG sai nhưng còn cơ bản (Stage 2: Nâng cấp 7.5–8.0+)>",
+      "category": "LR" | "GRA",
+      "titleVi": "<nhãn ngắn 2-4 từ: Từ học thuật / Collocation / Cấu trúc câu>",
+      "questionLines": ["<dòng 1 nhận xét cụm hiện tại còn phổ thông>", "<dòng 2 gợi mở nâng cấp>"],
+      "ruleLines": ["<1-2 dòng quy tắc nâng cấp rõ ràng, dễ hiểu>"],
+      "formula": "<1 khung mẫu ngắn (vd: a pivotal / vital role)>",
       "hintVi": "<gợi ý nâng cấp ngắn>",
       "upgraded": "<Sample học thuật Band 7.5–8.0+>",
-      "noteVi": "<lý do phiên bản mới ghi điểm>"
+      "noteVi": "<lý do cụm mới ghi điểm>"
     }
   ],
   "strengths": [
@@ -577,7 +574,7 @@ function buildUserMessage(payload, opts = {}) {
       `NUMBERED STUDENT SUBMISSION (Audit defective sentences S1..S${numbered.length} in \`sentenceAudit\` BEFORE choosing band scores):\n"""\n${numberedBlock}\n"""`,
       revisionBlock
         ? 'Evaluate strictly in V1 -> V2 REVISION VERIFICATION MODE: include `revisionAudit` and `checklist.newSevereErrorsIntroduced`, anchor scores fairly to V1, and do not nitpick untouched sentences.'
-        : 'Evaluate strictly using the Evidence-First JSON schema with `sentenceAudit` + `calibrationCheck`. Report ALL genuine errors (up to 12): on Task 2 (`essay`/`body`), whenever TR <= 7 or CC <= 7 due to A -> C logic jumps, repetition across paragraphs, weak progression, or unclear ideas, ALWAYS place 1 to 2 `category: "TR" | "CC"` (`kind: "flow"`) items FIRST in `errors[]` before GRA/LR items; cover TA data/overview (Task 1), LR spelling/word choice, GRA tense/article/SVA, AND GRA punctuation & capitalization (lowercase sentence starts, broken periods, missing commas/question marks, run-on sentences) without altering May 2023 band scores and without inventing fake errors on clean Band 7.5–9.0 scripts; plus 3 to 5 concrete `upgrades[]` anchored to exact verbatim `original` spans covering distinct pillars (`pillar`: `IDEA` = Idea/Overview, `DEV` = Develop Idea A→B→C / Data comparison, `CC` = Coherence & paragraph flow, `LR` = Academic collocations, `GRA` = Complex sentence range).',
+        : 'Evaluate strictly using the Evidence-First JSON schema with `sentenceAudit` + `calibrationCheck`. Report ALL genuine errors (up to 12): on Task 2 (`essay`/`body`), whenever TR <= 7 or CC <= 7 due to A -> C logic jumps, repetition across paragraphs, weak progression, or unclear ideas, ALWAYS place 1 to 2 `category: "TR" | "CC"` (`kind: "flow"`) items FIRST in `errors[]` before GRA/LR items; cover TA data/overview (Task 1), LR spelling/word choice, GRA tense/article/SVA, AND GRA punctuation & capitalization (lowercase sentence starts, broken periods, missing commas/question marks, run-on sentences) without altering May 2023 band scores and without inventing fake errors on clean Band 7.5–9.0 scripts; plus 2 to 4 concrete `upgrades`.',
     ].filter(Boolean).join('\n\n');
     return { message: msg, sentenceCount: numbered.length };
   }
