@@ -5604,32 +5604,38 @@
     const box = document.getElementById('ws-prac-result');
 
     if (pracState.isFull) {
+      const fullLbl = 'Đang chấm Full Writing Test (Part 1 TA · 1/3 + Part 2 TR · 2/3)...';
+      window.IeltsCoachUI?.showGradingModal?.(fullLbl, { force: true, mode: 'full' });
       if (box) {
         box.style.display = 'block';
-        box.innerHTML = (window.IeltsGrader?.renderLoadingHtml('Giám khảo IELTS AI đang chấm Full Test (Part 1 TA · 1/3 + Part 2 TR · 2/3)...') || '<div>Đang chấm Full Writing Test...</div>');
+        box.innerHTML = (window.IeltsGrader?.renderLoadingHtml(fullLbl) || '<div>Đang chấm Full Writing Test...</div>');
         box.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
       }
       let r1 = null, r2 = null;
-      if (wc1 > 0 && window.IeltsGrader?.gradeWriting) {
-        try {
-          r1 = await window.IeltsGrader.gradeWriting({
-            mode: 'task1', essayType: pracState.part1.type, prompt: pracState.part1.prompt,
-            imageUrl: pracState.part1.imageUrl || '',
-            curriculumContext: [
-              pracState.part1.modelOverview ? `GROUND-TRUTH OVERVIEW: ${pracState.part1.modelOverview}` : '',
-              (pracState.part1.overviewChecklist || []).length ? `KEY FEATURES: ${(pracState.part1.overviewChecklist || []).join(' | ')}` : ''
-            ].filter(Boolean).join('\n'),
-            curriculumKeywords: (pracState.part1.keyVocab || []).join(' '), text: essay1
-          });
-        } catch (_) {}
-      }
-      if (wc2 > 0 && window.IeltsGrader?.gradeWriting) {
-        try {
-          r2 = await window.IeltsGrader.gradeWriting({
-            mode: 'essay', essayType: pracState.part2.type, prompt: pracState.part2.prompt,
-            curriculumContext: (pracState.part2.bodyGuide || []).join(' | '), text: essay2
-          });
-        } catch (_) {}
+      try {
+        if (wc1 > 0 && window.IeltsGrader?.gradeWriting) {
+          try {
+            r1 = await window.IeltsGrader.gradeWriting({
+              mode: 'task1', essayType: pracState.part1.type, prompt: pracState.part1.prompt,
+              imageUrl: pracState.part1.imageUrl || '',
+              curriculumContext: [
+                pracState.part1.modelOverview ? `GROUND-TRUTH OVERVIEW: ${pracState.part1.modelOverview}` : '',
+                (pracState.part1.overviewChecklist || []).length ? `KEY FEATURES: ${(pracState.part1.overviewChecklist || []).join(' | ')}` : ''
+              ].filter(Boolean).join('\n'),
+              curriculumKeywords: (pracState.part1.keyVocab || []).join(' '), text: essay1
+            });
+          } catch (_) {}
+        }
+        if (wc2 > 0 && window.IeltsGrader?.gradeWriting) {
+          try {
+            r2 = await window.IeltsGrader.gradeWriting({
+              mode: 'essay', essayType: pracState.part2.type, prompt: pracState.part2.prompt,
+              curriculumContext: (pracState.part2.bodyGuide || []).join(' | '), text: essay2
+            });
+          } catch (_) {}
+        }
+      } finally {
+        window.IeltsCoachUI?.hideGradingModal?.();
       }
       const b1 = r1 ? r1.overall : (wc1 >= 150 ? 6.0 : (wc1 >= 80 ? 5.0 : 4.0));
       const b2 = r2 ? r2.overall : (wc2 >= 250 ? 6.0 : (wc2 >= 140 ? 5.0 : 4.0));
@@ -5692,35 +5698,45 @@
     const paras = isTask1 ? [] : cleanPromptParaphrases(p);
     const guideHtml = '';
 
+    const pracLbl = isTask1
+      ? 'Đang xem bài Task 1 & đối chiếu 4 tiêu chí TA / CC / LR / GRA...'
+      : 'Đang xem bài Task 2 & đối chiếu 4 tiêu chí TR / CC / LR / GRA...';
+    if (wc > 0) {
+      window.IeltsCoachUI?.showGradingModal?.(pracLbl, { force: true, mode: isTask1 ? 'task1' : 'task2' });
+    }
     if (box) {
       box.style.display = 'block';
-      box.innerHTML = (window.IeltsGrader?.renderLoadingHtml(`Giám khảo IELTS AI đang chấm bài ${isTask1 ? 'Task 1 theo 4 tiêu chí TA / CC / LR / GRA' : 'Task 2 theo 4 tiêu chí TR / CC / LR / GRA'}...`) || '<div>Đang chấm điểm chuẩn IELTS...</div>') + guideHtml;
+      box.innerHTML = (window.IeltsGrader?.renderLoadingHtml(pracLbl) || '<div>Đang chấm điểm chuẩn IELTS...</div>') + guideHtml;
       box.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
     }
 
     let report = null;
-    if (wc > 0 && window.IeltsGrader?.gradeWriting) {
-      const isInlineDataImg = isTask1 && /^data:image\//i.test(String(p.imageUrl || ''));
-      try {
-        report = await window.IeltsGrader.gradeWriting({
-          mode: isTask1 ? 'task1' : 'essay',
-          essayType: p.type || (isTask1 ? 'Task 1' : 'Task 2'),
-          prompt: p.prompt || '',
-          imageUrl: (isTask1 && !isInlineDataImg) ? (p.imageUrl || '') : '',
-          imageBase64: isInlineDataImg ? p.imageUrl : '',
-          imageMime: isInlineDataImg ? (p.imageMime || 'image/jpeg') : '',
-          curriculumContext: isTask1
-            ? [
-                p.modelOverview ? `GROUND-TRUTH OVERVIEW: ${p.modelOverview}` : '',
-                (p.overviewChecklist || []).length ? `KEY FEATURES: ${(p.overviewChecklist || []).join(' | ')}` : ''
-              ].filter(Boolean).join('\n')
-            : (p.bodyGuide || []).join(' | '),
-          curriculumKeywords: isTask1 ? (p.keyVocab || []).join(' ') : [...(p.bodyGuide || []), ...paras].join(' '),
-          text: essay,
-        });
-      } catch (err) {
-        console.warn('[WritingStudio] Practice IELTS grader error:', err);
+    try {
+      if (wc > 0 && window.IeltsGrader?.gradeWriting) {
+        const isInlineDataImg = isTask1 && /^data:image\//i.test(String(p.imageUrl || ''));
+        try {
+          report = await window.IeltsGrader.gradeWriting({
+            mode: isTask1 ? 'task1' : 'essay',
+            essayType: p.type || (isTask1 ? 'Task 1' : 'Task 2'),
+            prompt: p.prompt || '',
+            imageUrl: (isTask1 && !isInlineDataImg) ? (p.imageUrl || '') : '',
+            imageBase64: isInlineDataImg ? p.imageUrl : '',
+            imageMime: isInlineDataImg ? (p.imageMime || 'image/jpeg') : '',
+            curriculumContext: isTask1
+              ? [
+                  p.modelOverview ? `GROUND-TRUTH OVERVIEW: ${p.modelOverview}` : '',
+                  (p.overviewChecklist || []).length ? `KEY FEATURES: ${(p.overviewChecklist || []).join(' | ')}` : ''
+                ].filter(Boolean).join('\n')
+              : (p.bodyGuide || []).join(' | '),
+            curriculumKeywords: isTask1 ? (p.keyVocab || []).join(' ') : [...(p.bodyGuide || []), ...paras].join(' '),
+            text: essay,
+          });
+        } catch (err) {
+          console.warn('[WritingStudio] Practice IELTS grader error:', err);
+        }
       }
+    } finally {
+      window.IeltsCoachUI?.hideGradingModal?.();
     }
 
     const finalBand = report ? report.overall : (wc >= (isTask1 ? 150 : 250) ? 6.0 : (wc >= (isTask1 ? 100 : 160) ? 5.0 : 4.0));
@@ -6081,7 +6097,7 @@
       <section class="rev-right" id="rev-mount" style="${useV8FullScreen ? 'border:none;border-radius:0;background:var(--bg);' : ''}"></section>
     </div>
   </main>
-  <script src="js/ielts_coach_ui.js?v=20261202v11"><\/script>
+  <script src="js/ielts_coach_ui.js?v=20261202v14"><\/script>
   <script src="js/ielts_grader.js?v=20261202v11b"><\/script>
   <script>
     (function(){

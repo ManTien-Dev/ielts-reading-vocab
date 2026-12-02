@@ -777,10 +777,132 @@
         .ig-doc-header,.ig-filters-bar,.ig-ceil-bar,.ig-paper,.ig-paper-foot,.ig-rubric-sec,.ig-unmatched{padding-inline:1.2em;}
         .ig-bar{padding:8px 12px;}
       }
-      .ig-loading{display:flex;align-items:center;gap:10px;padding:14px 16px;border-radius:14px;background:var(--surface-panel,#f6f3ec);border:1px dashed var(--accent,#1B6B46);font-size:14px;font-weight:600;color:var(--accent,#1B6B46);}
-      .ig-spin{width:16px;height:16px;border-radius:50%;border:2.4px solid color-mix(in srgb,var(--accent,#1B6B46) 25%,transparent);border-top-color:var(--accent,#1B6B46);animation:igSpin .8s linear infinite;flex-shrink:0;}
+      .ig-loading{
+        display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+        padding:12px 16px;border-radius:14px;
+        background:color-mix(in srgb,var(--accent,#1B6B46) 7%,var(--surface-card,#FFFFFF));
+        border:1px solid color-mix(in srgb,var(--accent,#1B6B46) 24%,transparent);
+        font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:13.5px;font-weight:650;color:var(--accent,#1B6B46);
+      }
+      .ig-loading-l{display:flex;align-items:center;gap:10px;min-width:0;}
+      .ig-loading-ava{width:34px;height:34px;border-radius:99px;object-fit:contain;background:#F3F7F4;padding:2px;border:1px solid color-mix(in srgb,var(--accent,#1B6B46) 22%,transparent);flex-shrink:0;}
+      .ig-loading-open{
+        border:1px solid color-mix(in srgb,var(--accent,#1B6B46) 35%,transparent);
+        background:var(--surface-card,#FFFFFF);color:var(--accent,#1B6B46);
+        font-family:inherit;font-size:12px;font-weight:700;padding:5px 11px;border-radius:99px;cursor:pointer;white-space:nowrap;
+      }
+      @media(hover:hover){.ig-loading-open:hover{background:var(--accent,#1B6B46);color:#FFFFFF;}}
+      .ig-spin{width:15px;height:15px;border-radius:50%;border:2.2px solid color-mix(in srgb,var(--accent,#1B6B46) 22%,transparent);border-top-color:var(--accent,#1B6B46);animation:igSpin .85s linear infinite;flex-shrink:0;}
       @keyframes igSpin{to{transform:rotate(360deg);}}
-      @media(prefers-reduced-motion:reduce){.ig-btn:active{transform:none;}}
+      @keyframes igPulseDot{0%,100%{transform:scale(1);opacity:1;}50%{transform:scale(1.45);opacity:.45;}}
+      @keyframes igShimmer{0%{transform:translateX(-100%);}100%{transform:translateX(220%);}}
+
+      /* 9. Examiner Totoro Grading Modal (<dialog> top-layer + scroll containment + @starting-style) */
+      dialog.ig-tgd{
+        --tgd-bg:#FFFFFF;--tgd-sub:#F6F8F6;--tgd-ink:#141B17;--tgd-ink2:#4C5A52;--tgd-ink3:#7A877F;
+        --tgd-bd:#E2E8E4;--tgd-acc:#1B6B46;--tgd-acc-bg:#EBF6F0;--tgd-warm:#B45309;
+        margin:auto;padding:0;border:1px solid var(--tgd-bd);border-radius:24px;
+        width:min(520px,calc(100vw - 28px));max-height:calc(100dvh - 32px);
+        background:var(--tgd-bg);color:var(--tgd-ink);
+        box-shadow:0 18px 50px -12px rgba(15,28,21,.28),0 4px 16px rgba(15,28,21,.10);
+        font-family:'Plus Jakarta Sans',system-ui,-apple-system,sans-serif;
+        overflow:auto;
+        opacity:0;
+        transition-property:opacity,transform,display,overlay;
+        transition-duration:280ms;
+        transition-timing-function:cubic-bezier(.22,1,.36,1);
+        transition-behavior:allow-discrete;
+      }
+      @media(prefers-reduced-motion:no-preference){
+        dialog.ig-tgd{transform:translateY(14px) scale(.95);}
+      }
+      [data-theme="dark"] dialog.ig-tgd,body.dark-mode dialog.ig-tgd{
+        --tgd-bg:#141916;--tgd-sub:#1C241F;--tgd-ink:#ECF2EE;--tgd-ink2:#B1BFB7;--tgd-ink3:#7C8E84;
+        --tgd-bd:#27332C;--tgd-acc:#47C48B;--tgd-acc-bg:#163024;--tgd-warm:#F2B857;
+        box-shadow:0 24px 60px -10px rgba(0,0,0,.62),0 0 0 1px rgba(71,196,139,.14);
+      }
+      dialog.ig-tgd:modal{overscroll-behavior:contain;}
+      dialog.ig-tgd::backdrop{
+        overflow:hidden;
+        overscroll-behavior:contain;
+        background-color:rgba(13,24,18,0);
+        backdrop-filter:blur(0px);
+        transition-property:background-color,backdrop-filter,display,overlay;
+        transition-duration:280ms;
+        transition-timing-function:ease-out;
+        transition-behavior:allow-discrete;
+      }
+      dialog.ig-tgd[open]:not([data-closing]){
+        display:flex;flex-direction:column;opacity:1;
+      }
+      @starting-style{
+        dialog.ig-tgd[open]:not([data-closing]){opacity:0;}
+      }
+      @media(prefers-reduced-motion:no-preference){
+        dialog.ig-tgd[open]:not([data-closing]){transform:translateY(0) scale(1);}
+        @starting-style{
+          dialog.ig-tgd[open]:not([data-closing]){transform:translateY(14px) scale(.95);}
+        }
+      }
+      dialog.ig-tgd[open]:not([data-closing])::backdrop{
+        background-color:rgba(13,24,18,.52);
+        backdrop-filter:blur(6px);
+      }
+      @starting-style{
+        dialog.ig-tgd[open]:not([data-closing])::backdrop{
+          background-color:rgba(13,24,18,0);
+          backdrop-filter:blur(0px);
+        }
+      }
+      @media(prefers-reduced-motion:reduce){
+        dialog.ig-tgd,dialog.ig-tgd::backdrop{transition-duration:100ms;}
+        .ig-tgd-dot,.ig-tgd-bar-shine,.ig-spin{animation:none!important;}
+        .ig-btn:active{transform:none;}
+      }
+      .ig-tgd-hero{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:#DCE7DF;flex-shrink:0;}
+      .ig-tgd-img{width:100%;height:100%;object-fit:cover;object-position:center 24%;display:block;}
+      .ig-tgd-fade{position:absolute;inset:auto 0 0 0;height:44%;background:linear-gradient(to top,var(--tgd-bg) 0%,color-mix(in srgb,var(--tgd-bg) 45%,transparent) 55%,transparent 100%);pointer-events:none;}
+      .ig-tgd-topbadges{
+        position:absolute;top:14px;left:14px;right:14px;
+        display:flex;align-items:center;justify-content:space-between;gap:8px;pointer-events:none;
+      }
+      .ig-tgd-pill{
+        display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:99px;
+        background:rgba(17,29,22,.72);backdrop-filter:blur(8px);
+        color:#F4F8F5;font-size:11.5px;font-weight:750;letter-spacing:.01em;
+        border:1px solid rgba(255,255,255,.16);
+      }
+      .ig-tgd-dot{width:7px;height:7px;border-radius:99px;background:#4ADE80;box-shadow:0 0 0 3px rgba(74,222,128,.28);animation:igPulseDot 1.6s ease-in-out infinite;}
+      .ig-tgd-time{
+        font-variant-numeric:tabular-nums;padding:5px 10px;border-radius:99px;
+        background:rgba(17,29,22,.68);backdrop-filter:blur(8px);
+        color:#E5EFE8;font-size:11.5px;font-weight:700;border:1px solid rgba(255,255,255,.14);
+      }
+      .ig-tgd-body{padding:6px 24px 18px;display:flex;flex-direction:column;gap:14px;}
+      .ig-tgd-hd{display:flex;flex-direction:column;gap:4px;}
+      .ig-tgd-title{margin:0;font-size:19px;font-weight:800;letter-spacing:-0.025em;line-height:1.3;color:var(--tgd-ink);}
+      .ig-tgd-sub{margin:0;font-size:13.2px;line-height:1.5;color:var(--tgd-ink2);font-weight:500;}
+      .ig-tgd-bar{position:relative;height:7px;border-radius:99px;background:var(--tgd-sub);border:1px solid var(--tgd-bd);overflow:hidden;}
+      .ig-tgd-bar-fill{position:relative;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--tgd-acc),#2E9A68);transition:width 650ms cubic-bezier(.22,1,.36,1);overflow:hidden;}
+      .ig-tgd-bar-shine{position:absolute;inset:0;width:45%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.48),transparent);animation:igShimmer 1.8s ease-in-out infinite;}
+      .ig-tgd-steps{list-style:none;margin:0;padding:12px 14px;border-radius:14px;background:var(--tgd-sub);border:1px solid var(--tgd-bd);display:flex;flex-direction:column;gap:9px;}
+      .ig-tgd-step{display:flex;align-items:center;gap:10px;font-size:13px;line-height:1.42;color:var(--tgd-ink3);font-weight:550;transition:color 200ms ease;}
+      .ig-tgd-step.is-active{color:var(--tgd-ink);font-weight:700;}
+      .ig-tgd-step.is-done{color:var(--tgd-acc);font-weight:650;}
+      .ig-tgd-ico{width:20px;height:20px;border-radius:99px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-size:11px;font-weight:800;background:var(--tgd-bg);border:1px solid var(--tgd-bd);color:var(--tgd-ink3);}
+      .ig-tgd-step.is-done .ig-tgd-ico{background:var(--tgd-acc-bg);border-color:color-mix(in srgb,var(--tgd-acc) 45%,transparent);color:var(--tgd-acc);}
+      .ig-tgd-step.is-active .ig-tgd-ico{background:var(--tgd-acc-bg);border-color:var(--tgd-acc);}
+      .ig-tgd-foot{
+        padding:12px 24px 16px;border-top:1px solid var(--tgd-bd);background:var(--tgd-sub);
+        display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+      }
+      .ig-tgd-note{font-size:12px;color:var(--tgd-ink3);font-weight:550;}
+      .ig-tgd-min{
+        border:1px solid var(--tgd-bd);background:var(--tgd-bg);color:var(--tgd-ink2);
+        font-family:inherit;font-size:12.5px;font-weight:700;padding:6px 13px;border-radius:99px;cursor:pointer;
+        transition:border-color 140ms ease,color 140ms ease,background-color 140ms ease;
+      }
+      @media(hover:hover){.ig-tgd-min:hover{border-color:var(--tgd-acc);color:var(--tgd-acc);background:var(--tgd-acc-bg);}}
     `;
     document.head.appendChild(style);
   }
@@ -3040,6 +3162,7 @@
       st.stage = 3;
       st.openId = null;
       rerender(rid);
+      showGradingModal('Giám khảo Totoro đang chấm lại Bản Nâng cấp V2 & nghiệm thu từng lỗi đã sửa...', { force: true, mode: st.report?.skill === 'speaking' ? 'speaking' : (st.report?.mode === 'task1' ? 'task1' : 'task2') });
       try {
         const ctx = st.report._regradeContext || {};
         const v1Criteria = {};
@@ -3085,6 +3208,7 @@
       } catch (err) {
         st.lockNotice = `Không chấm lại được Bản Nâng cấp: ${err?.message || 'lỗi kết nối'}`;
       } finally {
+        hideGradingModal();
         st.regrading = false;
         rerender(rid);
       }
@@ -3166,13 +3290,237 @@
     }, { passive: false });
   }
 
+  /* =========================================================================
+     EXAMINER TOTORO GRADING MODAL (Native <dialog> Top-Layer + Smooth Exit)
+     ========================================================================= */
+  const MODAL_ID = 'ig-totoro-grading-dialog';
+  let _modalTimer = null;
+  let _modalStartMs = 0;
+  let _modalMinimized = false;
+  let _modalLastLabel = '';
+  let _modalCheckInline = false;
+  let _supportsDisplayTransition;
+
+  function canTransitionDisplay() {
+    if (_supportsDisplayTransition !== undefined) return _supportsDisplayTransition;
+    if (typeof window === 'undefined' || !window.CSS?.supports?.('transition-behavior', 'allow-discrete') || !document?.body) {
+      return false;
+    }
+    try {
+      const probe = document.createElement('div');
+      probe.style.cssText = 'transition: display 1s allow-discrete !important; display: block;';
+      document.body.appendChild(probe);
+      window.getComputedStyle(probe).display;
+      probe.style.display = 'none';
+      _supportsDisplayTransition = window.getComputedStyle(probe).display === 'block';
+      probe.remove();
+      return _supportsDisplayTransition;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function supportsTopLayerExit() {
+    return typeof window !== 'undefined' && Boolean(window.CSS?.supports?.('overlay', 'auto')) && canTransitionDisplay();
+  }
+
+  async function closeTopLayerDialog(dlg) {
+    if (!dlg || !dlg.open) return;
+    if (!supportsTopLayerExit()) {
+      dlg.setAttribute('data-closing', '');
+      const anims = typeof dlg.getAnimations === 'function' ? dlg.getAnimations({ subtree: true }) : [];
+      if (anims.length > 0) {
+        await Promise.race([
+          Promise.allSettled(anims.map((a) => a.finished)),
+          new Promise((r) => setTimeout(r, 340)),
+        ]);
+      }
+      if (!dlg.hasAttribute('data-closing')) return;
+      dlg.removeAttribute('data-closing');
+    }
+    try { dlg.close(); } catch (_) {}
+  }
+
+  function inferModalSteps(label, modeHint) {
+    const raw = `${modeHint || ''} ${label || ''}`.toLowerCase();
+    if (/speaking|fc\s*\/\s*lr/.test(raw)) {
+      return [
+        'Nghe bản ghi & đọc toàn bộ bài nói của bạn',
+        'Chấm độc lập 4 tiêu chí Cambridge (FC · LR · GRA · PR)',
+        'Soi lỗi phát âm, ngữ pháp & gợi ý nâng Band 7.5+',
+      ];
+    }
+    if (/full\s*test|part\s*1\s*ta/.test(raw)) {
+      return [
+        'Đọc bài làm Part 1 & Part 2 cùng yêu cầu đề',
+        'Chấm độc lập 4 tiêu chí & tính trọng số 1/3 + 2/3',
+        'Soi lỗi từng câu & tổng hợp gợi ý phá trần điểm',
+      ];
+    }
+    if (/task\s*1|ta\s*\/\s*cc/.test(raw)) {
+      return [
+        'Đọc bài làm & đối chiếu xu hướng, số liệu trên biểu đồ gốc',
+        'Chấm độc lập 4 tiêu chí Cambridge May 2023 (TA · CC · LR · GRA)',
+        'Soi lỗi từng câu & thiết kế gợi ý phá trần điểm',
+      ];
+    }
+    return [
+      'Đọc toàn văn bài viết & đối chiếu yêu cầu đề bài',
+      'Chấm độc lập 4 tiêu chí Cambridge May 2023 (TR · CC · LR · GRA)',
+      'Soi lỗi từng câu & thiết kế gợi ý phá trần điểm',
+    ];
+  }
+
+  function updateGradingModalProgress(dlg) {
+    if (!dlg || !dlg.open) return;
+    const elapsedSec = Math.max(0, Math.floor((Date.now() - _modalStartMs) / 1000));
+    const timeEl = dlg.querySelector('[data-ig-tgd-time]');
+    if (timeEl) timeEl.textContent = `${String(elapsedSec).padStart(2, '0')}s`;
+
+    const activeIdx = elapsedSec < 4 ? 0 : (elapsedSec < 10 ? 1 : 2);
+    const pct = elapsedSec < 4
+      ? Math.min(34, 14 + elapsedSec * 5)
+      : (elapsedSec < 10 ? Math.min(68, 36 + (elapsedSec - 4) * 5) : Math.min(92, 70 + Math.floor((elapsedSec - 10) * 1.4)));
+    const barFill = dlg.querySelector('[data-ig-tgd-bar]');
+    if (barFill) barFill.style.width = `${pct}%`;
+
+    const stepEls = dlg.querySelectorAll('[data-ig-tgd-step]');
+    stepEls.forEach((el, idx) => {
+      const ico = el.querySelector('.ig-tgd-ico');
+      el.classList.toggle('is-done', idx < activeIdx);
+      el.classList.toggle('is-active', idx === activeIdx);
+      if (ico) {
+        ico.innerHTML = idx < activeIdx
+          ? '✓'
+          : (idx === activeIdx ? '<span class="ig-spin" style="width:11px;height:11px;border-width:2px;" aria-hidden="true"></span>' : String(idx + 1));
+      }
+    });
+
+    // Safety guard: if opened via renderLoadingHtml and the inline .ig-loading disappeared (e.g. error/navigation), auto-close!
+    if (_modalCheckInline && elapsedSec >= 2 && typeof document !== 'undefined' && !document.querySelector('.ig-loading')) {
+      hideGradingModal();
+    }
+  }
+
+  function ensureGradingDialog() {
+    if (typeof document === 'undefined' || !document.body || typeof document.createElement !== 'function') return null;
+    injectStyles();
+    let dlg = document.getElementById(MODAL_ID);
+    if (!dlg) {
+      dlg = document.createElement('dialog');
+      dlg.id = MODAL_ID;
+      dlg.className = 'ig-tgd';
+      dlg.setAttribute('aria-labelledby', 'ig-tgd-title');
+      dlg.setAttribute('closedby', 'none');
+      dlg.addEventListener('cancel', (ev) => {
+        ev.preventDefault();
+        _modalMinimized = true;
+        closeTopLayerDialog(dlg);
+      });
+      dlg.addEventListener('close', () => {
+        if (_modalTimer) { clearInterval(_modalTimer); _modalTimer = null; }
+      });
+      document.body.appendChild(dlg);
+    }
+    return dlg;
+  }
+
+  function showGradingModal(label, opts = {}) {
+    if (typeof document === 'undefined' || !document.body) return false;
+    if (_modalMinimized && !opts.force) return false;
+    const dlg = ensureGradingDialog();
+    if (!dlg || typeof dlg.showModal !== 'function') return false;
+
+    const cleanLabel = String(label || 'Giám khảo Totoro đang chấm 4 tiêu chí chuẩn Cambridge & soi lỗi chi tiết...').trim();
+    _modalLastLabel = cleanLabel;
+    _modalCheckInline = Boolean(opts.fromInline);
+    if (opts.force) _modalMinimized = false;
+
+    const steps = inferModalSteps(cleanLabel, opts.mode);
+    const isAlreadyOpen = dlg.open && !dlg.hasAttribute('data-closing');
+
+    if (!isAlreadyOpen) {
+      _modalStartMs = Date.now();
+      dlg.removeAttribute('data-closing');
+      dlg.innerHTML = `
+        <div class="ig-tgd-hero">
+          <img class="ig-tgd-img" src="assets/images/home_scene_writing.webp" alt="Giám khảo Totoro đang đeo kính và chấm bài cẩn thận bên bàn gỗ" decoding="async" />
+          <div class="ig-tgd-fade" aria-hidden="true"></div>
+          <div class="ig-tgd-topbadges">
+            <span class="ig-tgd-pill"><span class="ig-tgd-dot" aria-hidden="true"></span><span>Giám khảo Totoro · Cambridge May 2023</span></span>
+            <span class="ig-tgd-time" data-ig-tgd-time>00s</span>
+          </div>
+        </div>
+        <div class="ig-tgd-body">
+          <div class="ig-tgd-hd">
+            <h1 id="ig-tgd-title" class="ig-tgd-title">Giám khảo Totoro đang xem xét bài của bạn</h1>
+            <p class="ig-tgd-sub" data-ig-tgd-sub>${esc(cleanLabel)}</p>
+          </div>
+          <div class="ig-tgd-bar" aria-hidden="true">
+            <div class="ig-tgd-bar-fill" data-ig-tgd-bar style="width:14%;"><span class="ig-tgd-bar-shine"></span></div>
+          </div>
+          <ol class="ig-tgd-steps">
+            ${steps.map((txt, i) => `
+              <li class="ig-tgd-step${i === 0 ? ' is-active' : ''}" data-ig-tgd-step="${i}">
+                <span class="ig-tgd-ico" aria-hidden="true">${i === 0 ? '<span class="ig-spin" style="width:11px;height:11px;border-width:2px;"></span>' : (i + 1)}</span>
+                <span>${esc(txt)}</span>
+              </li>
+            `).join('')}
+          </ol>
+        </div>
+        <div class="ig-tgd-foot">
+          <span class="ig-tgd-note">Thường mất ~12–20 giây · Xong sẽ tự mở trang chấm chi tiết</span>
+          <button type="button" class="ig-tgd-min" autofocus onclick="window.IeltsCoachUI.minimizeGradingModal()">Thu gọn xuống nền</button>
+        </div>
+      `;
+      try { dlg.showModal(); } catch (_) { return false; }
+    } else {
+      const sub = dlg.querySelector('[data-ig-tgd-sub]');
+      if (sub) sub.textContent = cleanLabel;
+    }
+
+    if (_modalTimer) clearInterval(_modalTimer);
+    updateGradingModalProgress(dlg);
+    _modalTimer = setInterval(() => updateGradingModalProgress(dlg), 900);
+    return true;
+  }
+
+  function minimizeGradingModal() {
+    _modalMinimized = true;
+    const dlg = typeof document !== 'undefined' ? document.getElementById(MODAL_ID) : null;
+    if (dlg && dlg.open) closeTopLayerDialog(dlg);
+  }
+
+  function hideGradingModal() {
+    _modalMinimized = false;
+    _modalCheckInline = false;
+    if (_modalTimer) { clearInterval(_modalTimer); _modalTimer = null; }
+    const dlg = typeof document !== 'undefined' ? document.getElementById(MODAL_ID) : null;
+    if (dlg && dlg.open) closeTopLayerDialog(dlg);
+  }
+
   function renderLoadingHtml(label) {
     injectStyles();
-    return `<div class="ig-loading"><span class="ig-spin" aria-hidden="true"></span><span>${esc(label || 'Đang chấm 4 tiêu chí & tạo hướng dẫn tự sửa...')}</span></div>`;
+    const clean = String(label || 'Giám khảo Totoro đang xem xét bài của bạn theo 4 tiêu chí Cambridge...').trim();
+    _modalLastLabel = clean;
+    if (typeof document !== 'undefined' && document.body && typeof setTimeout === 'function') {
+      setTimeout(() => showGradingModal(clean, { fromInline: true }), 0);
+    }
+    return `
+      <div class="ig-loading" role="status" aria-live="polite">
+        <div class="ig-loading-l">
+          <img class="ig-loading-ava" src="assets/images/totoro_professor.webp" alt="" aria-hidden="true" />
+          <span class="ig-spin" aria-hidden="true"></span>
+          <span>${esc(clean)}</span>
+        </div>
+        <button type="button" class="ig-loading-open" onclick="window.IeltsCoachUI.showGradingModal('', { force: true, fromInline: true })">Mở cửa sổ Totoro</button>
+      </div>
+    `;
   }
 
   function render(report, opts = {}) {
     injectStyles();
+    hideGradingModal();
     if (!report) return '';
     const rid = `ig_r_${++_SEQ}`;
     const items = buildItems(report);
@@ -3216,6 +3564,9 @@
   const CoachUI = {
     render,
     renderLoadingHtml,
+    showGradingModal: (label, opts) => showGradingModal(label || _modalLastLabel, opts),
+    minimizeGradingModal,
+    hideGradingModal,
     _ui,
     TERMS,
   };
