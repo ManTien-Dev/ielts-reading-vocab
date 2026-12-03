@@ -1,6 +1,6 @@
 # Totoro IELTS Master — Live Multi-Chat Handoff Board (`AGENT_SYNC.md`)
 
-> **Last updated:** 2026-12-03 17:22 (+07) | **Current `origin/main` HEAD:** `eb309e2` (Track D **V3.3b Reason-Before-Band Anti-Halo + Illegal JSON Escape Guard**)
+> **Last updated:** 2026-12-03 17:50 (+07) | **Current `origin/main` HEAD:** `c45f27c` (Fix Writing Paraphrase Recall Check: 60 missing `accepted` arrays in `st03`/`st04` + `getParaphraseAccepted()` fallback)
 > Keep this file short & up to date (2–3 lines per push). Always check `git status -s` alongside this board.
 
 ---
@@ -26,6 +26,8 @@
 ---
 
 ## 3. Handoff Log (Newest First — Keep Last ~15 Entries)
+
+- **2026-12-03 17:50 — Writing Hotfix (`57e2ed43`):** Pushed `c45f27c` — **Fix Unpassable Writing Paraphrase Recall Cards (`companies` / `employers` & all 60 `st03`/`st04` cards)** (`data/writing_data.js?v=20261203a`, `js/writing_studio.js?v=20261203v24`, `js/core/AccessPolicy.js?v=20261203a`, surgical 1–2 line cache-buster hunks in `js/core/LazyDataLoader.js` & `index.html`). All 60 module paraphrase cards in `st03` & `st04` (plus 12 top-level `PARAPHRASES`) were missing `accepted: [...]`, causing `submitRecallTyping()` to check `[].includes(typed)` (always `false`!). Populated all 158/158 module + 60/60 top-level `accepted` arrays, added `getParaphraseAccepted()` fallback to `items[].en` across `buildModuleCards`, `submitRecallTyping`, and `validateRecallSentence`, and added a zero-penalty hint when students accidentally type the front base word (`companies`) instead of a back-side C1–C2 paraphrase. `node --check` + 158/158 schema verification PASS.
 
 - **2026-12-03 17:22 — Track D (`a046d3d7`):** Pushed `eb309e2` — **V3.3b Eliminate False 502 Timeouts / Groq Drops from Illegal JSON Backslash Escapes** (`functions/api/grade-ielts.js` only). Live probe revealed lines 246–247 contained `\\\`they\\\`` which rendered literal `\` + `` ` `` into the prompt, causing Gemini 3 Flash & 3.5 Flash Lite to emit invalid JSON escapes (`Bad escaped character`) and trigger false 502 retry storms across keys/tiers even though Gemini finished in ~15s! Removed literal backslash-backticks from golden examples AND hardened `repairJsonString()` to strip any non-RFC-8259 backslash escape (`\``, `\'`, etc.). 32/32 unit tests PASS.
 
