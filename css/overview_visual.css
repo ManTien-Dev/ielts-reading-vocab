@@ -1704,3 +1704,538 @@ html[data-theme="dark"] .rp-live-chip.is-subs {
     grid-template-columns: 1fr;
   }
 }
+
+/* ============================================================================
+   READING PRACTICE — SINGLE-BAR WORKSPACE CHROME & NATIVE LIVE POPOVER
+   Collapses stacked Header + Live Bar + Retry/Review Bars into 1 crisp 48px bar
+   ============================================================================ */
+
+.ins-main-col {
+  position: relative;
+}
+
+.ins-mode-practice .ins-header {
+  gap: 6px;
+}
+
+.ins-mode-practice .ins-hdr-left {
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.ins-mode-practice .ins-hdr-meta {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.ins-mode-practice .ins-hdr-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ins-mode-practice .ins-hdr-right {
+  gap: 6px;
+}
+
+/* Compact Anti-Cheat Shield (icon-only when live/retry with 0 strikes) */
+.rp-ac-shield {
+  height: 30px;
+  padding: 0 9px;
+}
+
+.rp-ac-shield.is-icon-only {
+  width: 30px;
+  padding: 0;
+  justify-content: center;
+}
+
+/* Slimmer PAUSED indicator so timer pill never bloats Row 1 */
+.ins-mode-practice .ins-paused-tag {
+  font-size: 9.5px;
+  padding: 1px 5px;
+  letter-spacing: 0.03em;
+}
+
+/* Floating Non-Layout-Shifting Anti-Cheat Alert Toast */
+.rp-ac-banner.is-floating {
+  position: absolute;
+  top: 54px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 28;
+  max-width: min(640px, calc(100% - 28px));
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid #f59e0b;
+  box-shadow: 0 10px 24px -10px rgba(120, 53, 15, 0.28);
+}
+
+/* 1-Click Compact Draw Icon Button in Row 1 */
+.rp-hdr-draw-btn.is-draw-on {
+  background: #eff6ff !important;
+  border-color: rgba(37, 99, 235, 0.45) !important;
+  color: #1d4ed8 !important;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+}
+
+/* Unified Compact Live Room Trigger Pill (replaces duplicate button + 44px Live Bar) */
+#rp-live-trigger.rp-hdr-live-btn {
+  height: 32px;
+  padding: 0 9px 0 10px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.rp-live-trig-inner {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.rp-live-trig-lbl {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+
+.rp-live-avatars.is-mini {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 1px;
+}
+
+.rp-live-av.is-mini {
+  width: 19px;
+  height: 19px;
+  font-size: 8.5px;
+  border-width: 1.5px;
+  border-color: var(--prac-sheet, #fdfcf8);
+  margin-left: -4px;
+}
+
+.rp-live-av.is-mini:first-child {
+  margin-left: 0;
+}
+
+.rp-live-trig-cnt {
+  font-size: 11.5px;
+  font-weight: 750;
+  opacity: 0.85;
+}
+
+.rp-live-trig-subs {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 19px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #1f6b3a;
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 800;
+}
+
+.rp-live-trig-chev {
+  width: 13px;
+  height: 13px;
+  opacity: 0.72;
+  flex-shrink: 0;
+}
+
+/* Native Top-Layer Live Room Control Popover (Zero z-index conflicts, auto light-dismiss) */
+@supports not selector(:popover-open) {
+  .rp-live-popover[popover]:not(.\:popover-open) {
+    display: none;
+  }
+}
+
+.rp-live-popover[popover] {
+  width: min(352px, calc(100vw - 24px));
+  padding: 0;
+  border: 1px solid var(--prac-bd, rgba(44, 52, 46, 0.14));
+  border-radius: 16px;
+  background: var(--prac-sheet, #fdfcf8);
+  color: var(--prac-ink, #232a25);
+  box-shadow: 0 22px 48px -18px rgba(18, 28, 22, 0.34), 0 4px 12px -4px rgba(18, 28, 22, 0.1);
+  overflow: visible;
+  font-family: inherit;
+}
+
+.rp-live-popover[popover]:is(:popover-open, .\:popover-open) {
+  display: flex;
+  flex-direction: column;
+}
+
+@supports (position-area: block-end) {
+  .rp-live-popover[popover] {
+    inset: auto;
+    margin: 6px 0 0 0;
+    position-area: block-end span-inline-start;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  }
+}
+
+@supports not (position-area: block-end) {
+  .rp-live-popover[popover] {
+    position: fixed;
+    inset: 54px 12px auto auto;
+    margin: 0;
+  }
+}
+
+#rp-live-popover-body {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding: 13px 14px;
+}
+
+.rp-live-pop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--prac-bd, rgba(44, 52, 46, 0.1));
+}
+
+.rp-live-pop-head .rp-live-chip {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.rp-live-pop-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.rp-live-pop-stat {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-3, #667369);
+}
+
+.rp-live-pop-members {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.rp-live-pop-member {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px 2px 3px;
+  border-radius: 999px;
+  background: var(--prac-sand, #f3efe4);
+  border: 1px solid var(--prac-bd, rgba(44, 52, 46, 0.1));
+  font-size: 11.5px;
+  font-weight: 650;
+  max-width: 155px;
+}
+
+.rp-live-pop-mname {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rp-live-pop-more {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-3, #667369);
+}
+
+.rp-live-pop-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rp-live-pop-lbl {
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-3, #667369);
+}
+
+.rp-live-pop-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.rp-live-pop-grid .rp-live-chip {
+  width: 100%;
+  justify-content: flex-start;
+  height: 32px;
+  padding: 0 9px;
+  font-size: 11.8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rp-live-pop-role-bar .rp-live-chip.is-static {
+  width: 100%;
+  justify-content: center;
+  height: 30px;
+}
+
+.rp-live-pop-foot {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 8px;
+  border-top: 1px solid var(--prac-bd, rgba(44, 52, 46, 0.1));
+}
+
+.rp-live-pop-foot .rp-live-chip.is-exit {
+  width: 100%;
+  justify-content: center;
+  height: 31px;
+}
+
+/* Inline Retry Mastery Pill Group (replaces 48px full-width pink Bar 3!) */
+.rp-retry-inline {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--prac-danger, #b86557) 34%, transparent);
+  background: color-mix(in srgb, var(--prac-danger, #b86557) 8%, var(--prac-sheet, #ffffff));
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.rp-retry-stat-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 100%;
+  padding: 0 9px;
+  border: 0;
+  background: transparent;
+  color: var(--prac-ink, #232a25);
+  font-size: 11.8px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 140ms ease;
+}
+
+.rp-retry-stat-btn:hover {
+  background: color-mix(in srgb, var(--prac-danger, #b86557) 12%, transparent);
+}
+
+.rp-retry-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--prac-danger, #b86557);
+  flex-shrink: 0;
+}
+
+.rp-retry-att {
+  color: var(--prac-danger, #b86557);
+  font-weight: 850;
+}
+
+.rp-retry-ok {
+  color: var(--prac-accent, #2e6b46);
+  font-weight: 800;
+}
+
+.rp-retry-bad {
+  color: var(--prac-danger, #b86557);
+  font-weight: 800;
+}
+
+.rp-retry-next-btn {
+  display: inline-flex;
+  align-items: center;
+  height: 100%;
+  padding: 0 10px;
+  border: 0;
+  border-left: 1px solid color-mix(in srgb, var(--prac-danger, #b86557) 26%, transparent);
+  background: var(--prac-danger, #b86557);
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 750;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: filter 140ms ease;
+}
+
+.rp-retry-next-btn:hover {
+  filter: brightness(0.92);
+}
+
+.ins-mode-exam .rp-retry-inline {
+  border-color: #fca5a5;
+  background: #fef2f2;
+}
+
+.ins-mode-exam .rp-retry-next-btn {
+  background: #dc2626;
+}
+
+/* Inline Review KPI Pill in Row 1 (replaces 44px .ins-review-strip!) */
+.rp-rev-inline-kpi {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--prac-accent, #3f6e4a) 32%, transparent);
+  background: color-mix(in srgb, var(--prac-accent, #3f6e4a) 10%, var(--prac-sheet, #ffffff));
+  color: var(--prac-accent, #215b38);
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.rp-rev-inline-kpi:hover {
+  background: color-mix(in srgb, var(--prac-accent, #3f6e4a) 18%, var(--prac-sheet, #ffffff));
+}
+
+.rp-rev-kpi-sep {
+  opacity: 0.45;
+}
+
+.rp-rev-kpi-sc {
+  font-weight: 700;
+  color: var(--prac-ink, #232a25);
+}
+
+.rp-rev-kpi-ok {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--prac-accent, #2f6b47);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 900;
+}
+
+/* Dark Mode Parity (scoped strictly to .ins-contrast-dark so light Washi paper stays high-contrast!) */
+.ins-contrast-dark .rp-live-popover[popover] {
+  background: #1c221e;
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #e8ede9;
+  box-shadow: 0 24px 52px -14px rgba(0, 0, 0, 0.62);
+}
+
+.ins-contrast-dark .rp-live-pop-head,
+.ins-contrast-dark .rp-live-pop-foot {
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.ins-contrast-dark .rp-live-pop-member {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.1);
+  color: #e2e8e4;
+}
+
+.ins-contrast-dark .rp-live-popover .rp-live-chip {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.13);
+  color: #e5ebe7;
+}
+
+.ins-contrast-dark .rp-live-popover .rp-live-chip:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.ins-contrast-dark .rp-live-popover .rp-live-chip.is-on {
+  background: rgba(74, 160, 106, 0.22);
+  border-color: rgba(114, 198, 145, 0.45);
+  color: #b7efc8;
+}
+
+.ins-contrast-dark .rp-live-popover .rp-live-chip.is-exit {
+  background: rgba(220, 38, 38, 0.14);
+  border-color: rgba(248, 113, 113, 0.35);
+  color: #fca5a5;
+}
+
+.ins-contrast-dark .rp-live-av.is-mini {
+  border-color: #1c221e;
+}
+
+.ins-contrast-dark .rp-retry-inline {
+  background: rgba(220, 88, 72, 0.15);
+  border-color: rgba(248, 113, 113, 0.36);
+}
+
+.ins-contrast-dark .rp-retry-stat-btn {
+  color: #f3e8e6;
+}
+
+.ins-contrast-dark .rp-retry-ok {
+  color: #86efac;
+}
+
+.ins-contrast-dark .rp-retry-att,
+.ins-contrast-dark .rp-retry-bad {
+  color: #fca5a5;
+}
+
+.ins-contrast-dark .rp-rev-inline-kpi {
+  background: rgba(74, 160, 106, 0.18);
+  border-color: rgba(114, 198, 145, 0.38);
+  color: #9be8b4;
+}
+
+.ins-contrast-dark .rp-rev-kpi-sc {
+  color: #e8ede9;
+}
+
+/* Responsive Single-Row Safeguards (keeps 1 crisp row down to tablet!) */
+@media (max-width: 1220px) {
+  .ins-mode-practice #ins-btn-options span {
+    display: none;
+  }
+  .ins-mode-practice #ins-btn-options {
+    padding: 0 8px;
+  }
+  .rp-ac-shield .rp-ac-lbl {
+    display: none;
+  }
+}
+
+@media (max-width: 1060px) {
+  .rp-live-avatars.is-mini,
+  .rp-retry-ok {
+    display: none;
+  }
+  .ins-mode-practice .prac-prog-track {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .ins-mode-practice .prac-back-btn span,
+  .ins-mode-practice .prac-totoro-ico,
+  .rp-live-trig-lbl {
+    display: none;
+  }
+  .rp-retry-next-btn {
+    padding: 0 7px;
+    font-size: 11px;
+  }
+}

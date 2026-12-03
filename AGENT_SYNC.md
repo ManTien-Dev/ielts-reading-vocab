@@ -1,6 +1,6 @@
 # Totoro IELTS Master — Live Multi-Chat Handoff Board (`AGENT_SYNC.md`)
 
-> **Last updated:** 2026-12-03 17:50 (+07) | **Current `origin/main` HEAD:** `c45f27c` (Fix Writing Paraphrase Recall Check: 60 missing `accepted` arrays in `st03`/`st04` + `getParaphraseAccepted()` fallback)
+> **Last updated:** 2026-12-03 19:20 (+07) | **Current `origin/main` HEAD:** *(Track C pushing Single-Bar Reading Workspace Optimization — collapsing stacked Header + Live Bar + Retry/Review Bars into 1 crisp 48px bar)*
 > Keep this file short & up to date (2–3 lines per push). Always check `git status -s` alongside this board.
 
 ---
@@ -11,7 +11,7 @@
 | :--- | :--- | :--- | :--- | :--- |
 | **Track A** (Reading / Live / GAS) | `06a27512-53c3-4162-8a04-dae4f79889f7` | `8842dbe` (Live Reading draw/laser), `74b7a91` (Passage Copy) | `sync/google_apps_script.gs` (auto-sync 2 Google Sheet training data tabs for all students) | Do NOT revert `js/reading_practice.js` (already cleanly at `8842dbe`). |
 | **Track B** (UI / Flashcards / Growing Up / Mindmap) | `be863234-3eed-4381-9e64-9577a43f4891` | *(pending push)* (Listening Test 1 & Speaking Recall: no timer + 6-fail voice auto-skip, preserving `715b483`) | None (clean) | Updated `js/app.js?v=20261203g` (Listening Test 1 hides timer & auto-skips to Test 2 after 6 voice fails), `js/speaking_studio.js?v=20261203c` (Speaking Recall removes timer & auto-skips Step 2 / Test 2 mic stations after 6 voice fails, preserving `715b483` inflection/phonetic match), `LazyDataLoader.js?v=20261203v26` (preserving Track D `ielts_coach_ui.js?v=20261203v23`). |
-| **Track C** (RBAC / History / Key Isolation / Home & Overviews) | `db6cdfbf-a44c-4cac-9061-e8431da8dc8b` | `c7ff1f1` (Disable Anti-Cheat permanently on 100% mastery / Live `revealAnswers`) | None (clean) | Updated `js/reading_practice.js?v=20261202e`, `js/core/LazyDataLoader.js?v=20261202v20`, `index.html`. |
+| **Track C** (RBAC / History / Key Isolation / Home & Overviews) | `db6cdfbf-a44c-4cac-9061-e8431da8dc8b` | `c7ff1f1` + *(pending push)* (Single-Bar Reading Workspace + Native Top-Layer Live Popover) | None (clean) | Updated `js/reading_practice.js?v=20261203a`, `css/overview_visual.css?v=20261203a`, `js/core/LazyDataLoader.js?v=20261203v27`, `index.html`. |
 | **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `eb309e2` (**V3.3b Reason-Before-Band Anti-Halo + Illegal JSON Escape Guard**) | None (clean) | Fixed critical `\` + `` ` `` prompt example bug & upgraded `repairJsonString()` to strip illegal JSON escapes (`\``, `\'`) eliminating false 502 timeouts/Groq drops; 32/32 unit tests PASS. |
 
 ---
@@ -26,6 +26,8 @@
 ---
 
 ## 3. Handoff Log (Newest First — Keep Last ~15 Entries)
+
+- **2026-12-03 19:20 — Track C (`db6cdfbf`):** Collapsed stacked Reading Practice top bars (`Header + Live Bar + Retry/Review Bars`, ~145px) into **1 crisp 48px single-row workspace header** (`js/reading_practice.js?v=20261203a`, `css/overview_visual.css?v=20261203a`, `js/core/LazyDataLoader.js?v=20261203v27`, `index.html`). Replaced duplicate `Đang Live` button + 44px `.rp-live-bar` with compact `#rp-live-trigger` (avatars + count + host `📋N` badge) + native top-layer `<div id="rp-live-popover" popover="auto">` with CSS anchor positioning (`@supports (position-area: block-end)`) and feature-detected `@oddbird/popover-polyfill` fallback + 1-click `#rp-live-draw-btn` icon; merged 48px Retry Banner into inline `.rp-retry-inline` pill group (`#1 · 8/13 · 5 sai | Câu sai →`) and 44px Review Strip into inline `.rp-rev-inline-kpi` (`Band 9.0 · 13/13 ✓`); made `.rp-ac-banner.is-floating` zero-layout-shift overlay. Verified live in Chrome Playwright across 1366×768 Live Host+Retry, Popover→Modal, 1180×720 Narrow, and Review (`headerHeight: 48`, `splitTopY: 48`, `0` errors).
 
 - **2026-12-03 19:12 — Track B (`be863234`):** **Listening Test 1 & Speaking Recall: Remove Countdown Timer + 6-Attempt Voice Auto-Skip** (`js/app.js?v=20261203g`, `js/speaking_studio.js?v=20261203c`, `js/core/LazyDataLoader.js?v=20261203v26`, `index.html`). Removed the countdown timer in Listening Flashcard Test 1 (`1-Shot Nghe & Nói`, restoring timer badge on Test 2) and Speaking Flashcard Recall (Steps 1 & 2); added 6-attempt voice auto-skip in Listening Test 1 (skips cleanly to Test 2 with zero penalty), Speaking Recall Step 2 (auto-passes with reference sentence + audio), and Speaking Task Test 2 mic stations — preserving `715b483` (`recallChunkMatchesSentence` inflection + phonetic sliding window) and Track D `ielts_coach_ui.js?v=20261203v23` intact. `node -c` + Playwright Chrome PASS (`0` errors).
 

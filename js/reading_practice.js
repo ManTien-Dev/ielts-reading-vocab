@@ -2944,7 +2944,53 @@
     }, 4200);
   }
 
-  function renderLiveRoomBarInnerHtml() {
+  function ensurePopoverPolyfill() {
+    if (typeof HTMLElement === 'undefined' || Object.hasOwn(HTMLElement.prototype, 'popover')) return;
+    if (document.getElementById('rp-popover-polyfill-script')) return;
+    try {
+      const sc = document.createElement('script');
+      sc.id = 'rp-popover-polyfill-script';
+      sc.type = 'module';
+      sc.src = 'https://unpkg.com/@oddbird/popover-polyfill@latest/dist/popover.min.js';
+      document.head.appendChild(sc);
+    } catch (_) {}
+  }
+
+  function hideLivePopover() {
+    try {
+      const pop = document.getElementById('rp-live-popover');
+      if (pop && typeof pop.hidePopover === 'function' && pop.matches(':popover-open')) {
+        pop.hidePopover();
+      }
+    } catch (_) {}
+  }
+
+  function renderLiveRoomTriggerInnerHtml() {
+    const live = window.LiveReadingRoom?.getActive?.();
+    const s = state.session;
+    if (!live || !s?.liveRoomId) return '';
+    const members = window.LiveReadingRoom.getOnlineMembers();
+    const subs = window.LiveReadingRoom.getSubmissions ? window.LiveReadingRoom.getSubmissions() : [];
+    const isHost = !!live.isHost;
+    const statusCls = live.status === 'connected' ? 'is-online' : (live.status === 'error' ? 'is-err' : 'is-local');
+
+    const miniAvs = members.slice(0, 3).map((m) => {
+      const initials = String(m.name || 'U').trim().split(/\s+/).slice(-2).map((w) => w[0] || '').join('').toUpperCase().slice(0, 2);
+      const isT = m.role === 'teacher';
+      return `<span class="rp-live-av is-mini ${isT ? 'is-teacher' : ''}" style="--av-bg:${esc(m.color || '#4A7C59')};">${isT ? 'GV' : esc(initials)}</span>`;
+    }).join('');
+
+    return `
+      <span class="rp-hdr-live-dot ${statusCls}" aria-hidden="true"></span>
+      <span class="rp-live-trig-lbl">Live</span>
+      <span class="rp-live-avatars is-mini" aria-hidden="true">${miniAvs}</span>
+      <span class="rp-live-trig-cnt tabular">${members.length}</span>
+      ${(isHost && subs.length > 0) ? `<span class="rp-live-trig-subs tabular" title="${subs.length} học viên đã nộp bài">📋${subs.length}</span>` : ''}
+      <svg class="rp-live-trig-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    `;
+  }
+
+  function renderLiveRoomPopoverBodyHtml() {
     const live = window.LiveReadingRoom?.getActive?.();
     const s = state.session;
     if (!live || !s?.liveRoomId) return '';
@@ -2954,93 +3000,129 @@
     const isHost = !!live.isHost;
     const isCollab = meta.permission !== 'watch';
     const hlFilter = s.liveHlFilter || 'all';
+    const canEdit = !!window.LiveReadingRoom.canLocalUserEdit();
+    const drawOn = !!window.LiveReadingDraw?.isDrawMode?.();
+    const drawHidden = !!window.LiveReadingDraw?.isHidden?.();
     const statusLabel = live.status === 'connected'
       ? 'Realtime < 0.3s'
       : (live.status === 'connecting' ? 'Đang kết nối...' : 'Cục bộ (2 tab)');
     const statusCls = live.status === 'connected' ? 'is-online' : (live.status === 'error' ? 'is-err' : 'is-local');
 
-    const avatarsHtml = members.slice(0, 6).map((m) => {
+    const membersHtml = members.slice(0, 8).map((m) => {
       const initials = String(m.name || 'U').trim().split(/\s+/).slice(-2).map((w) => w[0] || '').join('').toUpperCase().slice(0, 2);
       const isT = m.role === 'teacher';
-      return `<span class="rp-live-av ${isT ? 'is-teacher' : ''}" style="--av-bg:${esc(m.color || '#4A7C59')};" title="${esc(m.name)}${isT ? ' (Giáo viên)' : ''}${m.isMe ? ' · Bạn' : ''}">${isT ? 'GV' : esc(initials)}</span>`;
-    }).join('') + (members.length > 6 ? `<span class="rp-live-av is-more">+${members.length - 6}</span>` : '');
+      return `
+        <span class="rp-live-pop-member" title="${esc(m.name)}${isT ? ' (Giáo viên)' : ''}${m.isMe ? ' · Bạn' : ''}">
+          <span class="rp-live-av is-mini ${isT ? 'is-teacher' : ''}" style="--av-bg:${esc(m.color || '#4A7C59')};">${isT ? 'GV' : esc(initials)}</span>
+          <span class="rp-live-pop-mname">${esc(m.name || (isT ? 'Giáo viên' : 'Học viên'))}${m.isMe ? ' (Bạn)' : ''}</span>
+        </span>
+      `;
+    }).join('') + (members.length > 8 ? `<span class="rp-live-pop-more">+${members.length - 8}</span>` : '');
 
     return `
-      <div class="rp-live-bar-l">
-        <span class="rp-live-badge ${statusCls}" title="${esc(statusLabel)}">
-          <span class="rp-live-dot" aria-hidden="true"></span>
-          <span>LIVE</span>
-        </span>
-        <span class="rp-live-code tabular" title="Mã phòng làm chung">#${esc(live.roomId)}</span>
-        <div class="rp-live-avatars" title="Đang trong phòng (${members.length})">${avatarsHtml}</div>
-        <span class="rp-live-count tabular">${members.length} người</span>
-      </div>
-      <div class="rp-live-bar-r">
-        ${isHost ? `
-          <button type="button" class="rp-live-chip ${subs.length > 0 ? 'is-on is-subs' : ''}" id="rp-live-subs-btn"
-            onclick="ReadingPracticeApp.openLiveSubmissionsModal()"
-            title="Xem danh sách bài nộp, điểm Band và đáp án chi tiết từng học viên trong phòng Live">
-            📋 Bài nộp (${subs.length})
-          </button>
-          <button type="button" class="rp-live-chip ${isCollab ? 'is-on' : ''}" id="rp-live-perm-btn"
-            onclick="ReadingPracticeApp.setLivePermission('${isCollab ? 'watch' : 'collab'}')"
-            title="Chuyển quyền phòng giống Google Docs: Cùng tô &amp; làm chung hoặc Chỉ xem Thầy chữa">
-            ${isCollab ? '✏️ Cùng làm chung' : '👁 Chỉ xem Thầy chữa'}
-          </button>
-          <button type="button" class="rp-live-chip ${meta.revealAnswers ? 'is-on' : ''}" id="rp-live-reveal-btn"
-            onclick="ReadingPracticeApp.toggleLiveRevealAnswers()"
-            title="Bật/tắt chế độ Hiện đáp án &amp; Locate cho cả lớp cùng lúc">
-            ${meta.revealAnswers ? '✓ Đang hiện đáp án lớp' : 'Hiện đáp án lớp'}
-          </button>
-          <button type="button" class="rp-live-chip ${meta.antiCheat !== false ? 'is-on' : ''}" id="rp-live-ac-btn"
-            onclick="ReadingPracticeApp.toggleLiveAntiCheat()"
-            title="Bật/tắt Chống gian lận (chặn Ctrl+F &amp; cảnh báo rời tab) cho học sinh trong phòng Live">
-            ${meta.antiCheat !== false ? '🛡️ Anti-Cheat: Bật' : '🛡️ Anti-Cheat: Tắt'}
-          </button>
-        ` : `
-          <span class="rp-live-chip is-static">${isCollab ? '✏️ Cùng làm chung' : '👁 Chỉ xem Thầy chữa'}</span>
-        `}
-        ${window.LiveReadingRoom.canLocalUserEdit() ? `
-          <button type="button" class="rp-live-chip ${window.LiveReadingDraw?.isDrawMode?.() ? 'is-draw-on' : ''}" id="rp-live-draw-btn"
-            onclick="window.LiveReadingDraw?.toggleDrawMode()"
-            title="Bật/Tắt bảng vẽ thuyết trình &amp; Tia Laser đồng bộ sang học sinh (Phím D)">
-            ✏️ <span class="rp-draw-btn-lbl">${window.LiveReadingDraw?.isDrawMode?.() ? 'Đang vẽ' : 'Vẽ'}</span>
-          </button>
-          <button type="button" class="rp-live-chip" id="rp-live-pull-btn"
-            onclick="ReadingPracticeApp.broadcastLiveFocus()"
-            title="Kéo màn hình cả lớp tới đúng câu hỏi / đoạn văn bạn đang chọn">
-            📍 Kéo lớp tới đây
-          </button>
-        ` : `
-          <button type="button" class="rp-live-chip ${window.LiveReadingDraw?.isHidden?.() ? 'is-on' : ''}" id="rp-live-drawhide-btn"
-            onclick="window.LiveReadingDraw?.toggleHidden()"
-            title="Ẩn/Hiện các nét vẽ thuyết trình của Giáo viên">
-            ${window.LiveReadingDraw?.isHidden?.() ? '👁 Đang ẩn nét vẽ' : '👁 Nét vẽ Thầy'}
-          </button>
-        `}
-        <button type="button" class="rp-live-chip ${hlFilter !== 'all' ? 'is-on' : ''}" id="rp-live-hlfilter-btn"
-          onclick="ReadingPracticeApp.cycleLiveHighlightFilter()"
-          title="Lọc hiển thị highlight trong phòng">
-          ${hlFilter === 'teacher' ? '🎨 Chỉ màu Thầy' : (hlFilter === 'none' ? '🎨 Đang ẩn màu' : '🎨 Tất cả màu')}
-        </button>
+      <div class="rp-live-pop-head">
+        <div class="rp-live-pop-title-row">
+          <span class="rp-live-badge ${statusCls}" title="${esc(statusLabel)}">
+            <span class="rp-live-dot" aria-hidden="true"></span>
+            <span>LIVE</span>
+          </span>
+          <span class="rp-live-code tabular">#${esc(live.roomId)}</span>
+          <span class="rp-live-pop-stat">${esc(statusLabel)}</span>
+        </div>
         <button type="button" class="rp-live-chip is-accent" id="rp-live-copy-btn"
           onclick="ReadingPracticeApp.openLiveShareModal()"
           title="Lấy link chia sẻ phòng làm chung &amp; cấu hình Realtime">
-          🔗 Chia sẻ link
+          🔗 Chia sẻ
         </button>
+      </div>
+
+      <div class="rp-live-pop-members" aria-label="Thành viên đang trong phòng (${members.length})">
+        ${membersHtml}
+      </div>
+
+      ${isHost ? `
+        <div class="rp-live-pop-sec">
+          <div class="rp-live-pop-lbl">Điều khiển lớp học</div>
+          <div class="rp-live-pop-grid">
+            <button type="button" class="rp-live-chip ${subs.length > 0 ? 'is-on is-subs' : ''}" id="rp-live-subs-btn"
+              onclick="ReadingPracticeApp.openLiveSubmissionsModal()"
+              title="Xem danh sách bài nộp, điểm Band và đáp án chi tiết từng học viên">
+              📋 Bài nộp (${subs.length})
+            </button>
+            <button type="button" class="rp-live-chip ${isCollab ? 'is-on' : ''}" id="rp-live-perm-btn"
+              onclick="ReadingPracticeApp.setLivePermission('${isCollab ? 'watch' : 'collab'}')"
+              title="Chuyển quyền phòng: Cùng làm chung hoặc Chỉ xem Thầy chữa">
+              ${isCollab ? '✏️ Cùng làm chung' : '👁 Chỉ xem chữa'}
+            </button>
+            <button type="button" class="rp-live-chip ${meta.revealAnswers ? 'is-on' : ''}" id="rp-live-reveal-btn"
+              onclick="ReadingPracticeApp.toggleLiveRevealAnswers()"
+              title="Bật/tắt chế độ Hiện đáp án &amp; Locate cho cả lớp cùng lúc">
+              ${meta.revealAnswers ? '✓ Đang hiện đáp án' : 'Hiện đáp án lớp'}
+            </button>
+            <button type="button" class="rp-live-chip ${meta.antiCheat !== false ? 'is-on' : ''}" id="rp-live-ac-btn"
+              onclick="ReadingPracticeApp.toggleLiveAntiCheat()"
+              title="Bật/tắt Chống gian lận (chặn Ctrl+F &amp; cảnh báo rời tab)">
+              ${meta.antiCheat !== false ? '🛡️ Anti-Cheat: Bật' : '🛡️ Anti-Cheat: Tắt'}
+            </button>
+          </div>
+        </div>
+      ` : `
+        <div class="rp-live-pop-role-bar">
+          <span class="rp-live-chip is-static">${isCollab ? '✏️ Chế độ: Cùng làm chung' : '👁 Chế độ: Chỉ xem Thầy chữa'}</span>
+        </div>
+      `}
+
+      <div class="rp-live-pop-sec">
+        <div class="rp-live-pop-lbl">Công cụ tương tác</div>
+        <div class="rp-live-pop-grid">
+          ${canEdit ? `
+            <button type="button" class="rp-live-chip ${drawOn ? 'is-draw-on' : ''}"
+              onclick="window.LiveReadingDraw?.toggleDrawMode(); document.getElementById('rp-live-popover')?.hidePopover?.();"
+              title="Bật/Tắt bảng vẽ thuyết trình &amp; Tia Laser (Phím D)">
+              ✏️ ${drawOn ? 'Đang vẽ (D)' : 'Bảng vẽ (D)'}
+            </button>
+            <button type="button" class="rp-live-chip" id="rp-live-pull-btn"
+              onclick="ReadingPracticeApp.broadcastLiveFocus()"
+              title="Kéo màn hình cả lớp tới đúng câu hỏi / đoạn văn bạn đang chọn">
+              📍 Kéo lớp tới đây
+            </button>
+          ` : `
+            <button type="button" class="rp-live-chip ${drawHidden ? 'is-on' : ''}" id="rp-live-drawhide-btn"
+              onclick="window.LiveReadingDraw?.toggleHidden()"
+              title="Ẩn/Hiện các nét vẽ thuyết trình của Giáo viên">
+              ${drawHidden ? '👁 Đang ẩn nét vẽ' : '👁 Nét vẽ Thầy'}
+            </button>
+          `}
+          <button type="button" class="rp-live-chip ${hlFilter !== 'all' ? 'is-on' : ''}" id="rp-live-hlfilter-btn"
+            onclick="ReadingPracticeApp.cycleLiveHighlightFilter()"
+            title="Lọc hiển thị highlight trong phòng">
+            ${hlFilter === 'teacher' ? '🎨 Chỉ màu Thầy' : (hlFilter === 'none' ? '🎨 Đang ẩn màu' : '🎨 Tất cả màu')}
+          </button>
+          ${(isHost && s.mode !== 'review') ? `
+            <button type="button" class="rp-live-chip" id="rp-btn-teacher-solutions"
+              onclick="ReadingPracticeApp.openReviewFromResult()"
+              title="Quyền Giáo viên: Xem riêng toàn bộ đáp án &amp; lời giải trên máy bạn (không hiện sang học sinh)">
+              🔑 Xem đáp án (GV)
+            </button>
+          ` : ''}
+        </div>
+      </div>
+
+      <div class="rp-live-pop-foot">
         <button type="button" class="rp-live-chip is-exit" id="rp-live-leave-btn"
           onclick="ReadingPracticeApp.leaveLiveRoom()"
           title="Rời khỏi phòng làm chung">
-          Rời phòng
+          Rời phòng Live
         </button>
       </div>
     `;
   }
 
   function refreshLiveRoomBarInPlace() {
-    const bar = document.getElementById('rp-live-bar');
-    if (!bar) return;
-    bar.innerHTML = renderLiveRoomBarInnerHtml();
+    const trig = document.getElementById('rp-live-trigger-inner');
+    if (trig) trig.innerHTML = renderLiveRoomTriggerInnerHtml();
+    const popBody = document.getElementById('rp-live-popover-body');
+    if (popBody) popBody.innerHTML = renderLiveRoomPopoverBodyHtml();
   }
 
   function applyLiveAnswersToDom(passageId) {
@@ -3528,46 +3610,34 @@
     const modeCls = isPractice ? 'ins-mode-practice' : 'ins-mode-exam';
     const timerUrgency = !isPractice && s.remainingSec <= 300 ? ' is-critical' : (!isPractice && s.remainingSec <= 600 ? ' is-warn' : '');
 
-    // Polished Review Metrics Ribbon (Ảnh 2 + Ảnh 3: clean 3 KPI pills, NO "Solution & Từ điển đã mở khóa", NO duplicate "Về kho đề")
+    // Single-Bar Architecture: Review KPI & Retry Status are merged straight into Row 1 (.ins-header) to eliminate stacked bars!
     const firstTry = s.firstAttemptResult || s.reviewResult;
     const isMasteredNow = !!(s.reviewResult && s.reviewResult.total > 0 && s.reviewResult.score === s.reviewResult.total);
-    const reviewStripHtml = isReview && s.reviewResult ? `
-      <div class="ins-review-strip is-refined">
-        <div class="rp-rev-kpi-group">
-          <div class="rp-rev-kpi-pill is-band">
-            <span class="rp-rk-lbl">Band lần đầu</span>
-            <strong class="rp-rk-val tabular">${(firstTry?.band ?? s.reviewResult.band).toFixed(1)}</strong>
-          </div>
-          <div class="rp-rev-kpi-pill">
-            <span class="rp-rk-lbl">Điểm lần đầu</span>
-            <strong class="rp-rk-val tabular">${firstTry?.score ?? s.reviewResult.score} / ${s.reviewResult.total}</strong>
-          </div>
-          <div class="rp-rev-kpi-pill ${isMasteredNow ? 'is-done' : ''}">
-            <span class="rp-rk-lbl">${isMasteredNow ? 'Hoàn thành 100%' : 'Tổng thời gian'}</span>
-            <strong class="rp-rk-val tabular">${Math.max(1, s.attemptCount || 1)} lần nộp · ${formatDuration(s.reviewResult.elapsedSec)}</strong>
-          </div>
-        </div>
-        <div class="rp-rev-hint-txt">Bấm vào từ để tra &amp; lưu · Bấm Locate xem dẫn chứng</div>
+    const reviewStripHtml = '';
+
+    // Inline Retry Mastery Gate Pill Group (merged into Row 1 — replaces the old 48px full-width pink bar!)
+    const retryInlineHtml = isRetryPhase ? `
+      <div class="rp-retry-inline" id="rp-retry-banner" role="status">
+        <button type="button" class="rp-retry-stat-btn tabular"
+          onclick="ReadingPracticeApp.openResultModal()"
+          title="Lần nộp #${s.attemptCount}: Đã đúng ${lockedCount}/${allQ.length} câu · Còn ${wrongCount} câu sai — sửa câu báo đỏ rồi bấm Nộp lại · Bấm để xem bảng kết quả">
+          <span class="rp-retry-dot" aria-hidden="true"></span>
+          <span class="rp-retry-att">#${s.attemptCount}</span>
+          <span class="rp-retry-ok">${lockedCount}/${allQ.length}</span>
+          <span class="rp-retry-bad">${wrongCount} sai</span>
+        </button>
+        <button type="button" class="rp-retry-next-btn"
+          onclick="ReadingPracticeApp.jumpToNextWrong()"
+          title="Nhảy ngay tới câu sai tiếp theo">
+          Câu sai →
+        </button>
       </div>
     ` : '';
+    const retryBannerHtml = '';
 
-    // Retry Mastery Gate Banner (shown after submitting with wrong answers — NO answer key revealed!)
-    const retryBannerHtml = isRetryPhase ? `
-      <div class="rp-retry-banner" id="rp-retry-banner" role="status">
-        <div class="rp-retry-copy">
-          <span class="rp-retry-pill tabular">Lần nộp #${s.attemptCount}</span>
-          <span>Đã đúng <strong>${lockedCount}/${allQ.length}</strong> câu · Còn <strong>${wrongCount} câu sai</strong> — sửa các câu báo đỏ rồi bấm <strong>Nộp lại</strong>.</span>
-        </div>
-        <div class="rp-retry-actions">
-          <button type="button" class="rp-retry-result-btn" onclick="ReadingPracticeApp.openResultModal()">Xem bảng kết quả</button>
-          <button type="button" class="rp-retry-jump-btn" onclick="ReadingPracticeApp.jumpToNextWrong()">Câu sai tiếp theo →</button>
-        </div>
-      </div>
-    ` : '';
-
-    // Anti-Cheat Warning Banner (visible when strike occurred)
+    // Anti-Cheat Warning Toast (floating overlay — ZERO vertical layout shift!)
     const antiCheatBannerHtml = (!isReview && s.antiCheatNotice) ? `
-      <div class="rp-ac-banner" id="rp-ac-banner" role="alert">
+      <div class="rp-ac-banner is-floating" id="rp-ac-banner" role="alert">
         <span>⚠ ${esc(s.antiCheatNotice)}</span>
         <button type="button" class="rp-ac-dismiss" onclick="ReadingPracticeApp.dismissAntiCheatNotice()" aria-label="Đóng thông báo">✕</button>
       </div>
@@ -3821,20 +3891,23 @@
         `)
       : '';
 
-    const practiceProgPillHtml = (isPractice && !isReview) ? `
+    const practiceProgPillHtml = (isPractice && !isReview && !isRetryPhase) ? `
       <div class="prac-prog-pill tabular" title="Tiến độ trả lời bài hiện tại">
-        <span><strong>${totalAnswered}</strong>/${allQ.length} câu</span>
+        <span><strong>${totalAnswered}</strong>/${allQ.length}</span>
         <span class="prac-prog-track" aria-hidden="true"><span class="prac-prog-fill" style="width:${progressPct}%;"></span></span>
       </div>
     ` : '';
 
-    // Anti-Cheat Shield Status Pill (active in solo Practice/Exam AND in Live Room when Anti-Cheat is ON)
+    // Anti-Cheat Shield Status Pill (compact in Row 1; active in solo Practice/Exam AND Live Room when Anti-Cheat is ON & not mastered)
     const liveAcOn = !s.liveRoomId || (window.LiveReadingRoom?.getActive?.()?.state?.meta?.antiCheat !== false);
-    const antiCheatPillHtml = (!isReview && !s.isNews && liveAcOn) ? `
-      <span class="rp-ac-shield ${s.antiCheatStrikes > 0 ? 'is-warn' : ''}" id="rp-ac-shield"
-        title="Chống gian lận đang bật: khóa Ctrl+F, khóa từ điển &amp; cảnh báo chuyển tab (tối đa 2 lần) · Cho phép Copy/Paste chuẩn CD-IELTS">
+    const acCompact = Boolean(s.liveRoomId || isRetryPhase);
+    const antiCheatPillHtml = (!isReview && !s.isNews && !s.isMastered && !s.lastSubmitReport?.isMastered && liveAcOn) ? `
+      <span class="rp-ac-shield ${s.antiCheatStrikes > 0 ? 'is-warn' : ''} ${acCompact && s.antiCheatStrikes === 0 ? 'is-icon-only' : ''}" id="rp-ac-shield"
+        title="${s.antiCheatStrikes > 0 ? `Cảnh báo rời tab ${s.antiCheatStrikes}/2 · ` : ''}Chống gian lận đang bật: khóa Ctrl+F, khóa từ điển &amp; cảnh báo chuyển tab (tối đa 2 lần) · Tự tắt khi đúng 100%">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-        <span>${s.antiCheatStrikes > 0 ? `Cảnh báo ${s.antiCheatStrikes}/2` : 'Anti-Cheat'}</span>
+        ${s.antiCheatStrikes > 0
+          ? `<span class="tabular">${s.antiCheatStrikes}/2</span>`
+          : (acCompact ? '' : '<span class="rp-ac-lbl">Anti-Cheat</span>')}
       </span>
     ` : '';
 
@@ -3887,16 +3960,56 @@
       </div>
     `;
 
-    // Review Header Actions (unified directly into Row 1 so there is ZERO duplicate "Về kho đề" or bloated double action bar!)
+    // Review Header Actions (unified directly into Row 1 with compact Band KPI pill — ZERO 2nd review bar!)
     const reviewHeaderActionsHtml = isReview ? `
       <div class="rp-hdr-rev-acts">
-        <button type="button" class="prac-hdr-btn is-compact" onclick="ReadingPracticeApp.openResultModal()">Bảng kết quả</button>
-        <button type="button" class="prac-hdr-btn is-compact ${s.showBilingual ? 'is-on' : ''}" id="rp-btn-bilingual" onclick="ReadingPracticeApp.toggleBilingual()">
-          ${s.showBilingual ? '✓ Dịch song ngữ' : 'Dịch song ngữ'}
+        ${s.reviewResult ? `
+          <button type="button" class="rp-rev-inline-kpi tabular ${isMasteredNow ? 'is-done' : ''}"
+            onclick="ReadingPracticeApp.openResultModal()"
+            title="Band lần đầu: ${(firstTry?.band ?? s.reviewResult.band).toFixed(1)} (${firstTry?.score ?? s.reviewResult.score}/${s.reviewResult.total}) · ${Math.max(1, s.attemptCount || 1)} lần nộp · ${formatDuration(s.reviewResult.elapsedSec)} — Bấm xem bảng kết quả chi tiết">
+            <span class="rp-rev-kpi-band">Band ${(firstTry?.band ?? s.reviewResult.band).toFixed(1)}</span>
+            <span class="rp-rev-kpi-sep">·</span>
+            <span class="rp-rev-kpi-sc">${firstTry?.score ?? s.reviewResult.score}/${s.reviewResult.total}</span>
+            ${isMasteredNow ? '<span class="rp-rev-kpi-ok" aria-label="Hoàn thành 100%">✓</span>' : ''}
+          </button>
+        ` : `
+          <button type="button" class="prac-hdr-btn is-compact" onclick="ReadingPracticeApp.openResultModal()">Kết quả</button>
+        `}
+        <button type="button" class="prac-hdr-btn is-compact ${s.showBilingual ? 'is-on' : ''}" id="rp-btn-bilingual" onclick="ReadingPracticeApp.toggleBilingual()" title="Bật/tắt chế độ Dịch song ngữ">
+          ${s.showBilingual ? '✓ Song ngữ' : 'Song ngữ'}
         </button>
         <button type="button" class="prac-hdr-btn is-compact" onclick="ReadingPracticeApp.retryCurrent()">Làm lại</button>
       </div>
     ` : '';
+
+    // Unified Single-Bar Live Room Controls (1 compact trigger pill + native top-layer popover — ZERO 2nd Live Bar!)
+    const canLiveEditNow = !!(s.liveRoomId && window.LiveReadingRoom?.canLocalUserEdit?.());
+    const liveHeaderHtml = s.liveRoomId ? `
+      ${canLiveEditNow ? `
+        <button type="button" class="ins-hdr-ico ${isPractice ? 'prac-hdr-ico' : ''} rp-hdr-draw-btn ${window.LiveReadingDraw?.isDrawMode?.() ? 'is-draw-on' : ''}" id="rp-live-draw-btn"
+          onclick="window.LiveReadingDraw?.toggleDrawMode()"
+          title="Bật/Tắt bảng vẽ thuyết trình &amp; Tia Laser (Phím D)" aria-label="Bảng vẽ thuyết trình">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+          <span class="rp-draw-btn-lbl sr-only">${window.LiveReadingDraw?.isDrawMode?.() ? 'Đang vẽ' : 'Vẽ'}</span>
+        </button>
+      ` : ''}
+      <button type="button" class="ins-hdr-pill rp-hdr-live-btn is-live-on" id="rp-live-trigger"
+        popovertarget="rp-live-popover"
+        title="Mở bảng điều khiển Phòng Live (Thành viên, Bài nộp, Quyền, Chia sẻ)">
+        <span class="rp-live-trig-inner" id="rp-live-trigger-inner">${renderLiveRoomTriggerInnerHtml()}</span>
+      </button>
+      <div id="rp-live-popover" popover="auto" class="rp-live-popover" aria-label="Điều khiển phòng Live">
+        <div id="rp-live-popover-body">${renderLiveRoomPopoverBodyHtml()}</div>
+      </div>
+    ` : ((isTeacherBypass() && !s.isNews) ? `
+      <button type="button" class="ins-hdr-pill rp-hdr-live-btn" id="rp-btn-live-share"
+        onclick="ReadingPracticeApp.openLiveShareModal()"
+        title="Tạo link phòng làm chung (Live Highlight, Ghi chú &amp; Locate theo thời gian thực)">
+        <span class="rp-hdr-live-dot" aria-hidden="true"></span>
+        <span>Làm chung</span>
+      </button>
+    ` : '');
+    if (s.liveRoomId) ensurePopoverPolyfill();
 
     // Bilingual Translation Input Studio on the right pane when user enables "Dịch song ngữ"
     const rightPaneContentHtml = (s.showBilingual && enableDict)
@@ -3911,12 +4024,12 @@
         style="${palCssVars}"
         onclick="${isPractice && s.optionsOpen ? 'ReadingPracticeApp.toggleOptionsOverlay(false)' : ''}">
         <div class="ins-main-col">
-          <!-- Workspace Header -->
+          <!-- Single Compact Workspace Header (48px — Zero Stacked Bars!) -->
           <header class="ins-header">
             <div class="ins-hdr-left">
               ${brandBlockHtml}
               <div class="ins-hdr-meta">
-                <div class="ins-hdr-title">${esc(s.title)}</div>
+                <div class="ins-hdr-title" title="${esc(s.title)}">${esc(s.title)}</div>
                 ${!isPractice ? timerBlockHtml : ''}
               </div>
             </div>
@@ -3925,25 +4038,19 @@
               ${antiCheatPillHtml}
               ${isPractice ? timerBlockHtml : ''}
               ${practiceProgPillHtml}
-              ${(isTeacherBypass() && !isReview && !s.isNews) ? `
+              ${retryInlineHtml}
+              ${(isTeacherBypass() && !isReview && !s.isNews && !s.liveRoomId) ? `
                 <button type="button" class="ins-hdr-pill" id="rp-btn-teacher-solutions"
                   onclick="ReadingPracticeApp.openReviewFromResult()"
                   title="Quyền Giáo viên: Xem ngay toàn bộ đáp án, lời giải, dịch song ngữ &amp; Locate mà không cần làm hết">
                   Xem đáp án
                 </button>
               ` : ''}
-              ${((isTeacherBypass() || s.liveRoomId) && !s.isNews) ? `
-                <button type="button" class="ins-hdr-pill rp-hdr-live-btn ${s.liveRoomId ? 'is-live-on' : ''}" id="rp-btn-live-share"
-                  onclick="ReadingPracticeApp.openLiveShareModal()"
-                  title="${s.liveRoomId ? 'Phòng làm chung đang bật — Bấm để sao chép link &amp; chỉnh quyền' : 'Tạo link phòng làm chung (Live Highlight, Ghi chú &amp; Locate theo thời gian thực như Google Docs)'}">
-                  <span class="rp-hdr-live-dot" aria-hidden="true"></span>
-                  <span>${s.liveRoomId ? 'Đang Live' : 'Làm chung'}</span>
-                </button>
-              ` : ''}
+              ${liveHeaderHtml}
               ${reviewHeaderActionsHtml}
               ${s.isNews && !isReview ? `
                 <button type="button" class="ins-hdr-pill ${s.showBilingual ? 'active' : ''}" id="rp-btn-bilingual" onclick="ReadingPracticeApp.toggleBilingual()">
-                  ${s.showBilingual ? '✓ Dịch song ngữ' : 'Dịch song ngữ'}
+                  ${s.showBilingual ? '✓ Song ngữ' : 'Song ngữ'}
                 </button>
               ` : ''}
               ${!isPractice ? `
@@ -3966,7 +4073,6 @@
             </div>
           </header>
 
-          ${s.liveRoomId ? `<div class="rp-live-bar" id="rp-live-bar">${renderLiveRoomBarInnerHtml()}</div>` : ''}
           ${antiCheatBannerHtml}
           ${retryBannerHtml}
           ${reviewStripHtml}
@@ -7186,6 +7292,7 @@
     },
 
     openLiveShareModal() {
+      hideLivePopover();
       const s = state.session;
       if (!s || !window.LiveReadingRoom) return;
       if (!s.liveRoomId) {
@@ -7284,6 +7391,7 @@
     },
 
     openLiveSubmissionsModal(selectUid = '') {
+      hideLivePopover();
       const s = state.session;
       const live = window.LiveReadingRoom?.getActive?.();
       if (!s || !live) return;
@@ -7458,6 +7566,7 @@
     },
 
     broadcastLiveFocus() {
+      hideLivePopover();
       const s = state.session;
       if (!s?.liveRoomId || !window.LiveReadingRoom?.isActive()) return;
       if (s.activeEvidenceLoc) {
@@ -7515,6 +7624,7 @@
     },
 
     leaveLiveRoom() {
+      hideLivePopover();
       const s = state.session;
       window.LiveReadingDraw?.reset?.();
       window.LiveReadingRoom?.leaveRoom?.(true);
