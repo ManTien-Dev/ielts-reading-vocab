@@ -5313,10 +5313,11 @@
     const room = document.getElementById('ws-practice-room');
     if (!room) return;
     const isCoachReview = Boolean(pracState.submitted && pracState.lastResultHtml && !pracState.showSubmittedEditor);
+    const hideRoomHeaderForUnifiedBar = Boolean(isCoachReview && !isFull);
     room.className = `ws-exam-room open ins-shell ${isPractice ? 'ins-mode-practice is-practice' : 'is-exam'}${pracState.submitted ? ' is-submitted' : ''}${isCoachReview ? ' is-coach-review' : ''} ins-contrast-${initContrast} ins-size-${pracState.textSize || 'regular'}`;
     room.innerHTML = `
       <div class="ins-main-col" onclick="WritingStudio.togglePracOptions(false)">
-        <header class="ins-header ${isExam ? '' : 'ws-prac-custom-hdr'}">
+        <header class="ins-header ${isExam ? '' : 'ws-prac-custom-hdr'}"${hideRoomHeaderForUnifiedBar ? ' style="display:none;"' : ''}>
           <div class="ins-hdr-left">
             ${headerBrandHtml}
             <div class="ins-hdr-meta">
@@ -5940,11 +5941,18 @@
 
     const promptTextVal = isTask1 ? (p.prompt || p.title || '') : (p.prompt || '');
     const task1ChartHtmlVal = isTask1 && (p.imageUrl || p.chartData) ? renderTask1VisualHtml(p, false) : '';
+    const unifiedTopLeftHtml = `<button type="button" class="ig-bar-act" onclick="WritingStudio.closePracticeRoom()">← Quay lại</button>`;
+    const unifiedTopRightHtml = activePracRef.mode === 'exam'
+      ? ''
+      : `<button type="button" class="ig-bar-act ig-bar-act-primary" onclick="WritingStudio.retryCurrentPracticePrompt()">Viết lại đề này →</button>`;
     const renderedCoachHtml = safeRenderExaminerReportHtml(report, {
       title: isTask1 ? 'Kết quả chấm IELTS Writing Task 1' : 'Kết quả chấm IELTS Writing Task 2',
       promptText: promptTextVal,
       task1Id: isTask1 ? (p.id || '') : '',
       task1ChartHtml: task1ChartHtmlVal,
+      topBarLeftHtml: unifiedTopLeftHtml,
+      topBarRightHtml: unifiedTopRightHtml,
+      hideStickyBand: true,
     });
     const hasInteractiveReport = Boolean(renderedCoachHtml);
     const submittedEssayBannerHtml = hasInteractiveReport
@@ -5968,7 +5976,10 @@
         edWrap.style.display = 'none';
       }
       if (hasInteractiveReport) {
-        document.getElementById('ws-practice-room')?.classList.add('is-coach-review');
+        const roomEl = document.getElementById('ws-practice-room');
+        roomEl?.classList.add('is-coach-review');
+        const roomHdr = roomEl?.querySelector('.ins-header');
+        if (roomHdr) roomHdr.style.display = 'none';
         const splitEl = document.getElementById('ws-ins-split');
         if (splitEl) {
           splitEl.classList.add('is-prompt-collapsed');
@@ -6256,7 +6267,7 @@
   </style>
 </head>
 <body>
-  <header class="rev-hdr">
+  ${useV8FullScreen ? '' : `<header class="rev-hdr">
     <div class="rev-hdr-left">
       <span class="rev-pill warm">${esc(h.type || 'Writing')}</span>
       ${!(h.report && !h.isFull) ? `<span class="rev-pill">${h.band ? `Band ${Number(h.band).toFixed(1)}` : `${h.wordCount || 0}w`}</span>` : ''}
@@ -6267,7 +6278,7 @@
       ${hasLeftPrompt ? `<button type="button" class="rev-btn" id="rev-toggle-prompt" aria-pressed="false" title="Thu gọn hoặc hiện lại khung đề bài">${WS_UI_SVG.panelLeft}<span>Ẩn đề</span></button>` : ''}
       <button type="button" class="rev-btn" onclick="window.close()">${WS_UI_SVG.close}<span>Đóng tab</span></button>
     </div>
-  </header>
+  </header>`}
   <main class="rev-main" style="${useV8FullScreen ? 'padding:0;' : ''}">
     <div class="rev-split" id="rev-split">
       ${promptBlockHtml}
@@ -6275,7 +6286,7 @@
       <section class="rev-right" id="rev-mount" style="${useV8FullScreen ? 'border:none;border-radius:0;background:var(--bg);' : ''}"></section>
     </div>
   </main>
-  <script src="js/ielts_coach_ui.js?v=20261203v33"><\/script>
+  <script src="js/ielts_coach_ui.js?v=20261203v34"><\/script>
   <script src="js/ielts_grader.js?v=20261203v22"><\/script>
   <script>
     (function(){
@@ -6295,7 +6306,9 @@
           mount.innerHTML = render(data.report, {
             title: data.isTask1 ? 'Kết quả chấm IELTS Writing Task 1' : 'Kết quả chấm IELTS Writing Task 2',
             promptText: data.promptText || '',
-            task1ChartHtml: data.task1ChartHtml || ''
+            task1ChartHtml: data.task1ChartHtml || '',
+            topBarRightHtml: '<button type="button" class="ig-bar-act" onclick="window.close()">Đóng tab</button>',
+            hideStickyBand: true
           });
         } else {
           mount.innerHTML = '<div class="rev-plain">' + escHtml(data.essay || 'Chưa có nội dung bài viết.') + '</div>';
@@ -6379,6 +6392,13 @@
     const revPromptText = t1Obj ? (t1Obj.prompt || h.prompt || '') : (h.prompt || '');
     const revChartHtml = t1Obj && (t1Obj.imageUrl || t1Obj.chartData) ? renderTask1VisualHtml(t1Obj, false) : '';
 
+    const retryCall = `WritingStudio.retryHistoryItem(${Number(idx) || 0})`;
+    const unifiedTopLeftHtml = `<button type="button" class="ig-bar-act" onclick="WritingStudio.closeHistoryReview()">← Quay lại</button>`;
+    const unifiedTopRightHtml = `
+      <button type="button" class="ig-bar-act" onclick="WritingStudio.openHistoryReviewInNewTab(${Number(idx) || 0})" title="Mở toàn màn hình ở một tab trình duyệt mới">${WS_UI_SVG.externalLink}<span>Mở tab mới</span></button>
+      <button type="button" class="ig-bar-act ig-bar-act-primary" onclick="${retryCall}">Viết lại đề này →</button>
+    `;
+
     let bodyHtml = '';
     let hasInteractiveReport = false;
     if (h.isFull) {
@@ -6408,6 +6428,9 @@
         promptText: revPromptText,
         task1Id: t1Obj ? (t1Obj.id || '') : '',
         task1ChartHtml: revChartHtml,
+        topBarLeftHtml: useV8FullScreen ? unifiedTopLeftHtml : '',
+        topBarRightHtml: useV8FullScreen ? unifiedTopRightHtml : '',
+        hideStickyBand: useV8FullScreen,
       });
       hasInteractiveReport = Boolean(reportRendered);
       const savedCritHtml = h.criteria
@@ -6480,13 +6503,15 @@
       }
     }
 
-    const retryCall = `WritingStudio.retryHistoryItem(${Number(idx) || 0})`;
+    const useUnifiedSingleBar = Boolean(useV8FullScreen && hasInteractiveReport);
 
     const overlay = document.createElement('div');
     overlay.id = 'ws-hist-review-modal';
     overlay.className = 'ws-rev-modal';
     overlay.style.cssText = 'position:fixed;inset:0;z-index:10050;background:var(--bg, #F3F1EA);display:flex;flex-direction:column;overflow:hidden;';
-    overlay.innerHTML = `
+    overlay.innerHTML = useUnifiedSingleBar
+      ? `<div style="padding:0;overflow:hidden;flex:1;min-height:0;">${bodyHtml}</div>`
+      : `
       <header style="padding:8px 14px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:nowrap;flex-shrink:0;">
         <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;overflow:hidden;">
           <button type="button" class="btn ws-hdr-ico-btn" style="flex-shrink:0;" onclick="WritingStudio.closeHistoryReview()">← Quay lại</button>

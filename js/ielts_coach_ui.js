@@ -215,11 +215,11 @@
   function injectStyles() {
     if (typeof document === 'undefined') return;
     const prev = document.getElementById('ielts-coach-ui-css');
-    if (prev && prev.dataset && prev.dataset.ver === 'v15c') return;
+    if (prev && prev.dataset && prev.dataset.ver === 'v15d') return;
     if (prev && prev.remove) prev.remove();
     const style = document.createElement('style');
     style.id = 'ielts-coach-ui-css';
-    if (style.dataset) style.dataset.ver = 'v15c';
+    if (style.dataset) style.dataset.ver = 'v15d';
     style.textContent = `
       .ig-report{
         --ig-ease:cubic-bezier(0.23,1,0.32,1);
@@ -278,16 +278,30 @@
       .ig-btn:disabled{opacity:.42;cursor:not-allowed;transform:none;}
       .ig-tabnum{font-variant-numeric:tabular-nums;}
 
-      /* 1. Sticky Topbar with 3-Step Segmented Rail & 60fps Smooth Zoom */
+      /* 1. Unified Single Sticky Topbar with Embedded Actions, 3-Step Rail & Smooth Zoom */
       .ig-bar{
-        position:sticky;top:0;z-index:30;padding:8px 20px;
+        position:sticky;top:0;z-index:30;padding:7px 16px;min-height:50px;
         border-bottom:1px solid var(--ig-bd);
-        background:color-mix(in srgb,var(--ig-bg) 92%,transparent);
+        background:color-mix(in srgb,var(--ig-bg) 94%,transparent);
         backdrop-filter:blur(12px);
-        display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+        display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
       }
-      .ig-bar-left{display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 auto;}
-      .ig-bar-right{display:flex;align-items:center;gap:10px;flex-shrink:0;}
+      .ig-bar-left{display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 auto;flex-wrap:wrap;}
+      .ig-bar-right{display:flex;align-items:center;gap:8px;flex-shrink:0;flex-wrap:wrap;}
+      .ig-bar-sep{width:1px;height:20px;background:var(--ig-bd2);flex-shrink:0;margin:0 2px;}
+      .ig-bar-act{
+        display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:9px;
+        border:1px solid var(--ig-bd2);background:var(--ig-bg);color:var(--ig-ink);
+        font-family:var(--ig-sans);font-size:12.8px;font-weight:700;white-space:nowrap;cursor:pointer;line-height:1.2;
+        transition:background-color 140ms var(--ig-ease),border-color 140ms var(--ig-ease),color 140ms var(--ig-ease),transform 140ms var(--ig-ease);
+      }
+      .ig-bar-act svg{width:14px;height:14px;flex-shrink:0;}
+      @media(hover:hover){.ig-bar-act:hover{background:var(--ig-sub);border-color:var(--ig-ink3);}}
+      .ig-bar-act:active{transform:scale(.98);}
+      .ig-bar-act-primary{
+        background:var(--ig-acc);border-color:var(--ig-acc);color:var(--ig-acc-ink);
+      }
+      @media(hover:hover){.ig-bar-act-primary:hover{background:var(--ig-acc-hover);border-color:var(--ig-acc-hover);color:var(--ig-acc-ink);}}
       .ig-steps{
         display:inline-flex;align-items:center;gap:3px;padding:3.5px;border-radius:11px;
         background:var(--ig-sub);border:1px solid var(--ig-bd);
@@ -347,7 +361,7 @@
       .ig-notice{padding:9px 20px;background:var(--ig-tr-bg);color:var(--ig-tr);font-size:13px;font-weight:600;border-bottom:1px solid var(--ig-bd);}
 
       /* 2. Gallery Canvas & 55%..100% Continuous Resizable Sheet */
-      .ig-stage-wrap{padding:18px 0 56px;}
+      .ig-stage-wrap{padding:12px 0 48px;}
       .ig-report.is-full-edge .ig-stage-wrap{padding:0 0 32px;}
       .ig-sheet{
         font-size:calc(16px * var(--ig-z));
@@ -393,8 +407,8 @@
       }
       @media(hover:hover){.ig-pill-btn:hover{color:var(--ig-ink);background:var(--ig-sub);}}
       .ig-pill-btn.on{background:var(--ig-acc-bg);color:var(--ig-acc);border-color:color-mix(in srgb,var(--ig-acc) 35%,transparent);}
-      .ig-prompt-h1{margin:0;font-size:1.06em;font-weight:700;letter-spacing:-0.016em;line-height:1.52;color:var(--ig-ink);}
-      .ig-prompt-h1.is-col{font-size:0.94em;font-weight:500;color:var(--ig-ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+      .ig-prompt-h1{margin:0;font-size:1.16em;font-weight:700;letter-spacing:-0.016em;line-height:1.56;color:var(--ig-ink);}
+      .ig-prompt-h1.is-col{font-size:0.98em;font-weight:500;color:var(--ig-ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
       .ig-t1-plate{
         padding:1.05em 1.2em;border-radius:0.9em;background:var(--ig-sub);border:1px solid var(--ig-bd);
         display:flex;flex-direction:column;align-items:center;gap:0.55em;
@@ -513,15 +527,15 @@
       }
       @media(hover:hover){.ig-caps-cta:hover{background:var(--ig-acc);color:var(--ig-acc-ink);border-color:var(--ig-acc);}}
 
-      /* 5. Clean Rag-Right Editorial Essay Paper (No Justified Word-Rivers!) */
+      /* 5. Spacious Justified Editorial Essay Paper (V15.4 Larger Readable Typography) */
       .ig-paper-wrap{position:relative;overflow:visible;}
       .ig-paper{
-        padding:2em 3em 2.45em;
-        font-family:var(--ig-serif);font-size:1.13em;line-height:1.92;color:var(--ig-ink);
-        word-break:break-word;text-align:left;
+        padding:1.85em 2.6em 2.4em;
+        font-family:var(--ig-serif);font-size:1.32em;line-height:1.92;color:var(--ig-ink);
+        word-break:break-word;text-align:justify;text-justify:inter-word;
       }
-      .ig-paper.is-justified{text-align:left;hyphens:none;-webkit-hyphens:none;}
-      .ig-paper p{margin:0 0 1.15em;}
+      .ig-paper.is-justified{text-align:justify;text-justify:inter-word;hyphens:none;-webkit-hyphens:none;}
+      .ig-paper p{margin:0 0 1.15em;text-align:justify;text-justify:inter-word;}
       .ig-paper p:last-child{margin-bottom:0;}
 
       .ig-hl{
@@ -928,11 +942,11 @@
       .ig-band-num{font-size:1.22em;font-weight:800;color:var(--ig-tr);line-height:1;}
       .ig-band-num.high{color:var(--ig-acc);}
       .ig-cmp-body{
-        padding:1.85em 2.35em 2.6em;font-family:var(--ig-serif);font-size:1.11em;line-height:1.9;
-        color:var(--ig-ink);word-break:break-word;text-align:left;
+        padding:1.75em 2.25em 2.5em;font-family:var(--ig-serif);font-size:1.24em;line-height:1.9;
+        color:var(--ig-ink);word-break:break-word;text-align:justify;text-justify:inter-word;
       }
-      .ig-cmp-body.is-justified{text-align:left;hyphens:none;-webkit-hyphens:none;}
-      .ig-cmp-body p{margin:0 0 1.12em;}
+      .ig-cmp-body.is-justified{text-align:justify;text-justify:inter-word;hyphens:none;-webkit-hyphens:none;}
+      .ig-cmp-body p{margin:0 0 1.12em;text-align:justify;text-justify:inter-word;}
       .ig-cmp-body p:last-child{margin-bottom:0;}
       .ig-v1-del{background:var(--ig-gra-bg);color:var(--ig-gra);text-decoration:line-through;padding:0.05em 0.24em;border-radius:0.26em;}
       .ig-v2-add{background:var(--ig-acc-bg);color:var(--ig-acc);font-weight:600;padding:0.05em 0.28em;border-radius:0.26em;}
@@ -2471,8 +2485,6 @@
             <span class="ig-task-badge">${esc(tagLabel)}</span>
             <span>${words} từ${!isSpeaking ? ` · ${paras} đoạn` : ''}</span>
             ${engBadge ? `<span style="opacity:.4;">·</span><span title="Engine: ${esc(engBadge.raw)}" style="${engBadge.isFallback ? 'color:var(--ig-tr);font-weight:750;' : 'opacity:.78;'}">${esc(engBadge.label)}</span>` : ''}
-            <span style="opacity:.4;">·</span>
-            <span>Kéo 2 mép giấy để thu phóng</span>
           </div>
           ${(promptText || hasChart) ? `
             <button type="button" class="ig-btn ig-pill-btn ${!col && hasChart ? 'on' : ''}" onclick="window.IeltsCoachUI._ui.togglePrompt('${st.rid}')">
@@ -3260,9 +3272,14 @@
         ? `<button type="button" class="ig-btn ig-step-link" onclick="window.IeltsCoachUI._ui.open('${st.rid}',${nextS2.id},event)"><span>Nâng cấp tiếp</span>${SVG.arrow}</button>`
         : (activeStage === 2 ? `<button type="button" class="ig-btn ig-step-link" onclick="window.IeltsCoachUI._ui.setStage('${st.rid}',3)"><span>Sang So sánh</span>${SVG.arrow}</button>` : ''));
 
+    const topBarLeftHtml = String(st.opts?.topBarLeftHtml || '').trim();
+    const topBarRightHtml = String(st.opts?.topBarRightHtml || '').trim();
+    const showStickyBand = !(st.opts?.hideStickyBand || topBarRightHtml);
+
     return `
       <div class="ig-bar">
         <div class="ig-bar-left">
+          ${topBarLeftHtml ? `${topBarLeftHtml}<span class="ig-bar-sep" aria-hidden="true"></span>` : ''}
           <div class="ig-steps" role="tablist" aria-label="Chế độ xem và tự sửa bài">
             <button type="button" id="ig-tab-${st.rid}-1" role="tab" aria-selected="${activeStage === 1 ? 'true' : 'false'}" class="ig-btn ig-step ${activeStage === 1 ? 'on' : (ok1 ? 'done' : '')}" onclick="window.IeltsCoachUI._ui.setStage('${st.rid}',1)">
               <span class="ig-step-num">${ok1 ? SVG.check : '1'}</span>
@@ -3289,7 +3306,8 @@
             <button id="ig-zv-${st.rid}" type="button" class="ig-btn ig-zoom-val ig-tabnum" onclick="window.IeltsCoachUI._ui.resetZoom('${st.rid}')" title="Về mặc định 75%">${st.pct}%</button>
             <button id="ig-zp-${st.rid}" type="button" class="ig-btn ig-zoom-btn" ${st.pct >= MAX_PCT ? 'disabled' : ''} onclick="window.IeltsCoachUI._ui.stepZoom('${st.rid}',5)" title="Phóng to 5%" aria-label="Phóng to 5%">${SVG.plus}</button>
           </div>
-          <span class="ig-sticky-band ig-tabnum ${bandTone(band)}">Band ${Number(band).toFixed(1)}${v2 && delta > 0 ? ` (+${delta.toFixed(1)})` : ''}</span>
+          ${showStickyBand ? `<span class="ig-sticky-band ig-tabnum ${bandTone(band)}">Band ${Number(band).toFixed(1)}${v2 && delta > 0 ? ` (+${delta.toFixed(1)})` : ''}</span>` : ''}
+          ${topBarRightHtml}
         </div>
       </div>
 
