@@ -4095,6 +4095,7 @@
     ensureOverlays();
     const root = document.getElementById('wp-app-root');
     if (!root) return;
+    if (!_wsRoomAutoRestoreDone && !pracState) tryRestoreActiveWsRoom();
     const t1Prompts = DATA_T1().TASK1_PROMPTS || [];
     const t2Prompts = DATA().PRACTICE_PROMPTS || [];
     const fullTests = DATA_T1().FULL_TESTS || [];
@@ -4531,14 +4532,35 @@
     }
   }
 
-  function persistWsNav() {
+  let _wsRoomAutoRestoreDone = false;
+  function getSavedActiveWsRoom() {
     try {
+      const s = JSON.parse(sessionStorage.getItem('totoro_ws_nav_v1') || '{}');
+      if (s && s.activeRoom && s.activeRoom.id && (!s.activeRoom.uid || s.activeRoom.uid === getUid())) {
+        return s.activeRoom;
+      }
+    } catch (_) {}
+    return null;
+  }
+  function persistWsNav(explicitActiveRoom) {
+    try {
+      const curRoom = explicitActiveRoom !== undefined
+        ? explicitActiveRoom
+        : (pracState
+            ? {
+                id: pracState.isFull ? pracState.fullMeta?.id : pracState.prompt?.id,
+                mode: pracState.mode || 'practice',
+                isFull: Boolean(pracState.isFull),
+                uid: getUid()
+              }
+            : null);
       sessionStorage.setItem('totoro_ws_nav_v1', JSON.stringify({
         taskHubSubtopic: state.taskHubSubtopic,
         pracView: state.pracView,
         pracT1Type: state.pracT1Type,
         pracSubtopic: state.pracSubtopic,
-        pracType: state.pracType
+        pracType: state.pracType,
+        activeRoom: curRoom && curRoom.id ? curRoom : null
       }));
     } catch (_) {}
   }
@@ -4663,6 +4685,7 @@
       if (saved.activePart === 1 || saved.activePart === 2) pracState.activePart = saved.activePart;
       toast('Đã khôi phục bài viết Full Test đang làm dở.');
     }
+    persistWsNav();
     renderActivePracticeRoom();
     startPracRoomTimer();
   }
@@ -4730,6 +4753,7 @@
       if (Number(saved.secsLeft) > 10) pracState.secsLeft = Number(saved.secsLeft);
       toast('Đã khôi phục bài viết đang làm dở của đề này.');
     }
+    persistWsNav();
     renderActivePracticeRoom();
     startPracRoomTimer();
   }
@@ -5972,6 +5996,7 @@
     if (pracState && !pracState.submitted) savePracDraftToStorage(true);
     if (pracState?.timerId) clearInterval(pracState.timerId);
     pracState = null;
+    persistWsNav(null);
     document.body.classList.remove('rp-exam-fullscreen');
     const room = document.getElementById('ws-practice-room');
     if (room) room.className = 'ws-exam-room';
@@ -6813,11 +6838,33 @@
     } catch (_) {}
   }
 
+  window.addEventListener('beforeunload', () => {
+    if (pracState && !pracState.submitted) savePracDraftToStorage(true);
+  });
+
+  function tryRestoreActiveWsRoom() {
+    if (_wsRoomAutoRestoreDone || pracState) return;
+    const savedRoom = getSavedActiveWsRoom();
+    if (!savedRoom || !savedRoom.id) {
+      _wsRoomAutoRestoreDone = true;
+      return;
+    }
+    const activeView = window.TotoroUI?.getActiveView?.() || '';
+    if (activeView && activeView !== 'practice') return;
+    _wsRoomAutoRestoreDone = true;
+    setTimeout(() => {
+      if (pracState) return;
+      if (savedRoom.isFull) startFullWritingTest(savedRoom.id, savedRoom.mode || 'practice');
+      else startPracticePrompt(savedRoom.id, savedRoom.mode || 'practice');
+    }, 60);
+  }
+
   document.addEventListener('totoro:skill-changed', (e) => {
     const sk = String(e?.detail?.skill || '').toLowerCase();
     if (sk === 'writing') {
       renderFlashcardWorkspace();
       renderPracticeHub();
+      tryRestoreActiveWsRoom();
     }
   });
 

@@ -6505,18 +6505,24 @@
     initialCloudPullUid = '';
     initialCloudPullSettled = !getSyncUrl();
 
+    const gateEl = document.getElementById('auth-gate');
+    const shellEl = document.getElementById('app-shell');
+    if (gateEl) gateEl.style.display = 'none';
+
     // Enforce RBAC & Tenant Curriculum Isolation BEFORE rendering any UI or reading curriculum globals
     if (window.AccessPolicy?.enforceForUser) {
-      await window.AccessPolicy.enforceForUser(account);
+      try {
+        await window.AccessPolicy.enforceForUser(account);
+      } catch (err) {
+        console.warn('[App] AccessPolicy.enforceForUser warning:', err);
+      }
       wordLookupCache = null;
       _lemmaPeersCache = null;
       _idToLemmaCache = null;
     }
 
-    const gateEl = document.getElementById('auth-gate');
-    const shellEl = document.getElementById('app-shell');
-    if (gateEl) gateEl.style.display = 'none';
     if (shellEl) shellEl.style.display = 'block';
+    document.documentElement.classList.remove('auth-restoring');
 
     const idEl = document.getElementById('header-user-id');
     if (idEl) {
@@ -6659,6 +6665,7 @@
     closeMenuModal();
     document.getElementById('anki-due-reminder')?.classList.remove('visible');
 
+    document.documentElement.classList.remove('auth-restoring');
     const gateEl = document.getElementById('auth-gate');
     const shellEl = document.getElementById('app-shell');
     try {
@@ -6721,6 +6728,7 @@
       if (isLocalPersistent) persistAuthSession(matched, true);
       enterAppForUser(matched, { autoSpeakOnEnter: false });
     } else {
+      document.documentElement.classList.remove('auth-restoring');
       const gateEl = document.getElementById('auth-gate');
       const shellEl = document.getElementById('app-shell');
       if (shellEl) shellEl.style.display = 'none';

@@ -30,8 +30,45 @@
           window.history.replaceState({ view: cleanView }, '', base + '/' + cleanView + (window.location.search || '') + (window.location.hash || ''));
         }
       } catch (_) {}
+      try {
+        var savedTheme = localStorage.getItem('ielts_reading_theme_v1');
+        if (savedTheme === 'dark' || savedTheme === 'light') {
+          document.documentElement.setAttribute('data-theme', savedTheme);
+        }
+        var sesAuth = sessionStorage.getItem('ielts_reading_auth_session_v1');
+        var locAuth = localStorage.getItem('ielts_reading_auth_session_v1');
+        var rawAuth = sesAuth || locAuth;
+        if (rawAuth) {
+          var parsedAuth = JSON.parse(rawAuth);
+          var loginAt = Number(parsedAuth && parsedAuth.loginAt || 0);
+          var isLoc = !sesAuth && Boolean(locAuth);
+          if (parsedAuth && parsedAuth.id && (!isLoc || !loginAt || (Date.now() - loginAt <= 30 * 24 * 60 * 60 * 1000))) {
+            document.documentElement.classList.add('auth-restoring');
+            setTimeout(function () { document.documentElement.classList.remove('auth-restoring'); }, 6000);
+          }
+        }
+      } catch (_) {}
     })();
   </script>
+  <style id="auth-boot-splash-css">
+    html.auth-restoring #auth-gate { display: none !important; }
+    #app-boot-splash {
+      display: none; position: fixed; inset: 0; z-index: 9999;
+      align-items: center; justify-content: center; flex-direction: column; gap: 14px;
+      background: #f7f4eb; color: #1f2a24;
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    }
+    html[data-theme="dark"] #app-boot-splash { background: #141916; color: #e8ede9; }
+    html.auth-restoring #app-boot-splash { display: flex; }
+    .abs-ring {
+      width: 34px; height: 34px; border-radius: 50%;
+      border: 3px solid rgba(47, 107, 74, 0.18); border-top-color: #2f6b4a;
+      animation: absSpin .75s linear infinite;
+    }
+    html[data-theme="dark"] .abs-ring { border-color: rgba(114, 189, 146, 0.2); border-top-color: #72bd92; }
+    .abs-txt { font-size: 13.5px; font-weight: 600; opacity: 0.78; letter-spacing: 0.01em; }
+    @keyframes absSpin { to { transform: rotate(360deg); } }
+  </style>
   <link rel="icon" type="image/svg+xml" href="assets/images/totoro_favicon.svg">
   <link rel="alternate icon" type="image/png" href="assets/images/totoro_favicon.png">
   <link rel="apple-touch-icon" href="assets/images/totoro_favicon.png">
@@ -48,6 +85,11 @@
 <body>
 
   <div class="toast-notice" id="app-toast" role="status" aria-live="polite"></div>
+
+  <div id="app-boot-splash" aria-live="polite" aria-label="Đang khôi phục phiên làm việc">
+    <div class="abs-ring" aria-hidden="true"></div>
+    <div class="abs-txt">Đang mở lại trang trước đó...</div>
+  </div>
 
   <!-- Cổng Đăng Nhập: Editorial Pastel Stage · Thẻ Giữa Rộng + Totoro 2 Bên -->
   <section class="auth-gate" id="auth-gate" aria-label="Đăng nhập học viên">
@@ -2382,7 +2424,7 @@
   <script src="data/ipa_dict.js?v=20261119t"></script>
   <script src="js/motion.js?v=20261121c"></script>
   <script src="js/core/EventBus.js?v=20261119t"></script>
-  <script src="js/core/LazyDataLoader.js?v=20261203v19"></script>
+  <script src="js/core/LazyDataLoader.js?v=20261203v20"></script>
   <script src="js/core/AccessPolicy.js?v=20261202c"></script>
   <script src="js/core/AudioEngine.js?v=20261125b"></script>
   <script src="js/core/MyVocabStore.js?v=20261127f"></script>
@@ -2395,7 +2437,7 @@
   <script src="js/recognition_test.js?v=20261202a"></script>
   <script src="js/speech_stt.js?v=20261129b"></script>
   <script src="js/voice_lab.js?v=20261123c"></script>
-  <script src="js/app.js?v=20261202e"></script>
+  <script src="js/app.js?v=20261203f"></script>
   <script src="js/tasks.js?v=20261128s"></script>
   <script src="js/totoro_ui.js?v=20261202v70"></script>
 </body>
