@@ -210,12 +210,29 @@ const WRITING_SHARED_OUTPUT_RULES = `PEDAGOGICAL FEEDBACK STYLE (SHARED — EXHA
   * \`{ "original": "they will be difficult to gain high scores", "category": "GRA", "kind": "lang", "titleVi": "Sai chủ ngữ", "questionLines": ["\\\`they\\\` là người, \\\`difficult\\\` chỉ đặc tính sự việc.", "Đổi cấu trúc nào để nói họ gặp khó khăn?"], "ruleLines": ["\\\`difficult\\\` không đứng sau chủ ngữ người để chỉ sự khó khăn.", "VD: \\\`the exam is difficult\\\` → đổi sang \\\`struggle to V\\\`."], "formula": "S + find it difficult to V  |  S + struggle to V", "fix": "they may struggle to achieve high scores" }\`
   * \`{ "original": "technology play", "category": "GRA", "kind": "lang", "titleVi": "Hòa hợp chủ–vị", "questionLines": ["Chủ ngữ \\\`technology\\\` là **Countable** hay **Uncountable noun**?", "Động từ \\\`play\\\` chia vậy đã khớp chưa?"], "ruleLines": ["**Uncountable noun** luôn đi với động từ chia ngôi thứ 3 số ít."], "formula": "technology + V(s/es)", "fix": "technology plays" }\`
 
+POSITIVE-FIRST SCORING SEPARATION RULE (CRITICAL — ZERO NEGATIVITY BIAS):
+- Finding 6–15 small coaching items in \`errors[]\` is for student learning and MUST NEVER artificially deflate your Band scores! Real Official Cambridge Band 6.5, 7.0, and 7.5 scripts STILL contain minor slips in articles, prepositions, punctuation, or word choice while earning 7–8 in stronger criteria.
+- ALWAYS evaluate in this exact Positive-First Cambridge Examiner sequence: (1) \`strengths\` (what the candidate did well), (2) \`calibrationCheck\` (direct comparison against the Official Cambridge Calibration Anchors: clearly ABOVE, AT, or BELOW which anchor?), (3) \`criteria\` (score TR/TA, CC, LR, GRA strictly independently using Best-Fit May 2023 descriptors — NEVER lazily flatten all 4 scores to identical 6/6/6/6!), and ONLY AFTER awarding bands, (4) \`checklist\`, \`sentenceAudit\`, \`errors[]\`, and \`upgrades[]\`.
+
 OUTPUT REQUIREMENTS:
-Return ONLY valid JSON (no markdown fences; NEVER put raw double quotes " inside Vietnamese string values — use single quotes ' or backticks \` instead) matching this exact schema:
+Return ONLY valid JSON (no markdown fences; NEVER put raw double quotes " inside Vietnamese string values — use single quotes ' or backticks \` instead) matching this exact POSITIVE-FIRST key order:
 {
-  "sentenceAudit": [
-    { "idx": 1, "hasError": true, "severity": "minor" | "major", "category": "GRA" | "LR" | "CC" | "TR" }
+  "strengths": [
+    {
+      "original": "<1–2 câu/cụm hay nguyên văn trong bài học sinh (Điểm sáng)>",
+      "titleVi": "<nhãn ngắn>",
+      "noteVi": "<giải thích ngắn vì sao cụm này ghi điểm>"
+    }
   ],
+  "calibrationCheck": "<1-2 câu tiếng Việt so sánh thẳng bài này với các mẫu Cambridge Official (cao hơn / ngang bằng / thấp hơn mẫu Band nào và vì sao)>",
+  "criteria": {
+    "tr": { "band": <integer 1-9>, "commentVi": "<1-2 câu tiếng Việt nhận xét sắc bén>", "blockerVi": "<1 câu siêu ngắn rào cản +0.5 Band>", "goodVi": ["<điểm làm tốt 1>", "<điểm làm tốt 2>"], "fixVi": ["<điểm cần khắc phục 1>", "<điểm cần khắc phục 2>"], "nextStepVi": "<1 câu hướng bứt band>", "subScores": [{"label": "<tên chỉ số phụ ngắn>", "score": <number 1.0-9.0>}] },
+    "cc": { "band": <integer 1-9>, "commentVi": "<1-2 câu tiếng Việt nhận xét bố cục, mạch nối>", "blockerVi": "<1 câu siêu ngắn rào cản +0.5 Band>", "goodVi": ["<tốt 1>", "<tốt 2>"], "fixVi": ["<sửa 1>", "<sửa 2>"], "nextStepVi": "<1 câu hướng bứt band>", "subScores": [{"label": "<tên chỉ số phụ>", "score": <number 1.0-9.0>}] },
+    "lr": { "band": <integer 1-9>, "commentVi": "<1-2 câu tiếng Việt nhận xét từ vựng, collocation>", "blockerVi": "<1 câu siêu ngắn rào cản +0.5 Band>", "goodVi": ["<tốt 1>", "<tốt 2>"], "fixVi": ["<sửa 1>", "<sửa 2>"], "nextStepVi": "<1 câu hướng bứt band>", "subScores": [{"label": "<tên chỉ số phụ>", "score": <number 1.0-9.0>}] },
+    "gra": { "band": <integer 1-9>, "commentVi": "<1-2 câu tiếng Việt nhận xét câu phức & lỗi ngữ pháp>", "blockerVi": "<1 câu siêu ngắn rào cản +0.5 Band>", "goodVi": ["<tốt 1>", "<tốt 2>"], "fixVi": ["<sửa 1>", "<sửa 2>"], "nextStepVi": "<1 câu hướng bứt band>", "subScores": [{"label": "<tên chỉ số phụ>", "score": <number 1.0-9.0>}] }
+  },
+  "nextBandBlockerVi": "<1 câu ngắn chỉ đích danh rào cản #1 (negative feature theo May 2023) đang chặn học sinh lên +0.5/+1.0 Band>",
+  "overallCommentVi": "<nhận xét tổng quan 2-3 câu thẳng thắn như Giám khảo Cambridge bằng tiếng Việt>",
   "evidence": {
     "trQuote": "<short verbatim quote or NONE>",
     "ccQuote": "<short verbatim quote or NONE>",
@@ -235,14 +252,9 @@ Return ONLY valid JSON (no markdown fences; NEVER put raw double quotes " inside
     "informalToneDetected": true | false,
     "errorFreeSentenceRatio": <number 0.0 to 1.0>
   },
-  "calibrationCheck": "<1-2 câu tiếng Việt nêu rõ bài này giống mẫu Cambridge nào nhất và cao/thấp hơn vì sao>",
-  "nextBandBlockerVi": "<1 câu ngắn chỉ đích danh rào cản #1 (negative feature theo May 2023) đang chặn học sinh lên +0.5/+1.0 Band>",
-  "criteria": {
-    "tr": { "band": <integer 1-9>, "commentVi": "<1-2 câu tiếng Việt nhận xét sắc bén>", "blockerVi": "<1 câu siêu ngắn rào cản +0.5 Band>", "goodVi": ["<điểm làm tốt 1>", "<điểm làm tốt 2>"], "fixVi": ["<điểm cần khắc phục 1>", "<điểm cần khắc phục 2>"], "nextStepVi": "<1 câu hướng bứt band>", "subScores": [{"label": "<tên chỉ số phụ ngắn>", "score": <number 1.0-9.0>}] },
-    "cc": { "band": <integer 1-9>, "commentVi": "<1-2 câu tiếng Việt nhận xét bố cục, mạch nối>", "blockerVi": "<1 câu siêu ngắn rào cản +0.5 Band>", "goodVi": ["<tốt 1>", "<tốt 2>"], "fixVi": ["<sửa 1>", "<sửa 2>"], "nextStepVi": "<1 câu hướng bứt band>", "subScores": [{"label": "<tên chỉ số phụ>", "score": <number 1.0-9.0>}] },
-    "lr": { "band": <integer 1-9>, "commentVi": "<1-2 câu tiếng Việt nhận xét từ vựng, collocation>", "blockerVi": "<1 câu siêu ngắn rào cản +0.5 Band>", "goodVi": ["<tốt 1>", "<tốt 2>"], "fixVi": ["<sửa 1>", "<sửa 2>"], "nextStepVi": "<1 câu hướng bứt band>", "subScores": [{"label": "<tên chỉ số phụ>", "score": <number 1.0-9.0>}] },
-    "gra": { "band": <integer 1-9>, "commentVi": "<1-2 câu tiếng Việt nhận xét câu phức & lỗi ngữ pháp>", "blockerVi": "<1 câu siêu ngắn rào cản +0.5 Band>", "goodVi": ["<tốt 1>", "<tốt 2>"], "fixVi": ["<sửa 1>", "<sửa 2>"], "nextStepVi": "<1 câu hướng bứt band>", "subScores": [{"label": "<tên chỉ số phụ>", "score": <number 1.0-9.0>}] }
-  },
+  "sentenceAudit": [
+    { "idx": 1, "hasError": true, "severity": "minor" | "major", "category": "GRA" | "LR" | "CC" | "TR" }
+  ],
   "errors": [
     {
       "original": "<exact erroneous phrase/sentence from student text (Stage 1: Sửa cho ĐÚNG)>",
@@ -271,19 +283,11 @@ Return ONLY valid JSON (no markdown fences; NEVER put raw double quotes " inside
       "noteVi": "<lý do phiên bản mới ghi điểm>"
     }
   ],
-  "strengths": [
-    {
-      "original": "<1–2 câu/cụm hay nguyên văn trong bài học sinh (Điểm sáng)>",
-      "titleVi": "<nhãn ngắn>",
-      "noteVi": "<giải thích ngắn vì sao cụm này ghi điểm>"
-    }
-  ],
   "topUpgradesVi": [
     "<lời khuyên nâng band thực chiến số 1>",
     "<lời khuyên nâng band thực chiến số 2>",
     "<lời khuyên nâng band thực chiến số 3>"
-  ],
-  "overallCommentVi": "<nhận xét tổng quan 2-3 câu thẳng thắn như Giám khảo Cambridge bằng tiếng Việt>"
+  ]
 }`;
 
 const WRITING_TASK1_SYSTEM_PROMPT = `You are a veteran Senior Cambridge IELTS Academic Writing Task 1 Examiner (15+ years marking experience), trained strictly on the May 2023 IELTS Writing Task 1 Public Band Descriptors and Official Cambridge Candidate Sample Scripts.
@@ -303,7 +307,7 @@ DEDICATED ACADEMIC WRITING TASK 1 EXAMINER PROTOCOL (VISUAL DATA / MAP / PROCESS
      * LR = 5 when recurring word-choice lapses noticeably reduce precision (e.g. writing "as a healthcare" instead of "healthcare workers"); LR = 6 when adequate topic/trend lexis is used ("approximately", "dramatically", "significantly", "declined") with some noticeable spelling/collocation slips not impeding meaning; LR = 7–8 when precise data/trend collocations and natural paraphrasing are used flexibly with few slips.
      * GRA = 5 ONLY when structures are not well controlled and frequent errors cause difficulty (tenses, countables like "four different kind of", articles like "as a same number"); GRA = 6 when simple and complex structures mix with recurring errors that rarely impede communication; GRA = 7–8 when varied complex structures (relative clauses, participial clauses, contrast clauses) are controlled with frequent error-free sentences (~60–80%+).
    - ANTI-COMPRESSION & ANTI-HALO: Score TA, CC, LR, and GRA strictly independently as WHOLE BAND INTEGERS (1–9). Compare directly against the Official Cambridge Task 1 Calibration Anchors provided in \`calibrationCheck\`.
-2. GRAMMAR-ONLY SENTENCE AUDIT FIRST: Inspect S1..Sn and populate \`sentenceAudit\` listing ONLY sentences with a clear GRAMMATICAL error (\`category: "GRA"\`). Accidental mid-sentence typing dots (e.g. \`had. decreased.\`) are punctuation slips — NEVER treat them as severe structural breakdown (GRA = 4).
+2. GRAMMAR-ONLY SENTENCE AUDIT (AFTER SCORING): Inspect S1..Sn and populate \`sentenceAudit\` listing ONLY sentences with a clear GRAMMATICAL error (\`category: "GRA"\`). Do NOT count stylistic word choices as GRA errors; accidental mid-sentence typing dots (e.g. \`had. decreased.\`) are punctuation slips — NEVER treat them as severe structural breakdown (GRA = 4).
 3. VISION & GROUND-TRUTH DATA VERIFICATION (CRITICAL):
    - When a chart/map/process IMAGE or GROUND-TRUTH KEY FEATURES is attached, verify EVERY reported number, unit (e.g. \`million\`, \`%\`), multiplier, peak, and trend directly against the visual/ground truth!
    - If any figure, unit, category swap, or trend is wrong, set \`checklist.task1DataAccurate = false\` and report the exact wrong quote as a \`category: "TA"\` error in \`errors[]\` with the true value!
@@ -344,7 +348,7 @@ DEDICATED ACADEMIC WRITING TASK 2 EXAMINER PROTOCOL (ESSAY & BODY PARAGRAPH):
      * GRA = 6 when simple and complex structures mix AND recurring errors occur without impeding communication.
      * GRA = 7–8 (CAMBRIDGE P.127) when sentences are varied with complex multi-clause structures and modal verbs even if a few grammar/punctuation errors remain without impeding communication (~60–80%+ error-free sentences)!
    - ANTI-COMPRESSION & ANTI-HALO: Score TR, CC, LR, and GRA strictly independently as WHOLE BAND INTEGERS (1–9). Compare directly against the Official Cambridge Task 2 Calibration Anchors provided in \`calibrationCheck\`. Set \`checklist.hasTask1Overview = true\` and \`checklist.task1DataAccurate = true\` (N/A for Task 2).
-2. GRAMMAR-ONLY SENTENCE AUDIT FIRST: Inspect S1..Sn and populate \`sentenceAudit\` listing ONLY sentences with a clear GRAMMATICAL error (\`category: "GRA"\` — broken clause, SVA, wrong tense/form, comma splice, serious preposition/article breakdown). Do NOT count purely stylistic preferences as GRA errors.
+2. GRAMMAR-ONLY SENTENCE AUDIT (AFTER SCORING): Inspect S1..Sn and populate \`sentenceAudit\` listing ONLY sentences with a clear GRAMMATICAL error (\`category: "GRA"\` — broken clause, SVA, wrong tense/form, comma splice, serious preposition/article breakdown). Do NOT count purely stylistic preferences as GRA errors.
 3. TASK 2 LOGIC & COHERENCE AUDIT: Actively catch genuine A → C logic jumps (jumping from cause A straight to conclusion C without mechanism B) and missing halves of two-part / discuss-both-views prompts.
 4. TRUST PROVIDED TELEMETRY: Do NOT recount words or paragraphs yourself; trust the objective telemetry JSON provided.
 5. TASK 2 STAGE 1 MUST-CATCH CHECKLIST (\`errors[]\`):
@@ -617,12 +621,12 @@ function buildUserMessage(payload, opts = {}) {
       opts.languageToolAudit && opts.languageToolAudit.totalIssues > 0
         ? `LANGUAGETOOL OBJECTIVE GRAMMAR & SPELLING PRE-AUDIT (6,000+ rules — verify & include real errors in sentenceAudit/errors; never penalize valid UK/US variants):\n${JSON.stringify(opts.languageToolAudit, null, 2)}`
         : '',
-      `NUMBERED STUDENT SUBMISSION (Audit defective sentences S1..S${numbered.length} in \`sentenceAudit\` BEFORE choosing band scores):\n"""\n${numberedBlock}\n"""`,
+      `NUMBERED STUDENT SUBMISSION (S1..S${numbered.length} — evaluate Positive-First: strengths -> calibrationCheck -> independent TR/TA, CC, LR, GRA bands FIRST, then sentenceAudit + Stage 1 errors[] + Stage 2 upgrades[]):\n"""\n${numberedBlock}\n"""`,
       revisionBlock
         ? 'Evaluate strictly in V1 -> V2 REVISION VERIFICATION MODE: include `revisionAudit` and `checklist.newSevereErrorsIntroduced`, anchor scores fairly to V1, and do not nitpick untouched sentences.'
         : (mode === 'task1'
-          ? 'Evaluate strictly as IELTS Academic Writing TASK 1 using the Evidence-First JSON schema (`sentenceAudit` + `calibrationCheck`). MANDATORY COVERAGE: if `sentenceAudit` marks K sentences as `hasError: true`, return AT LEAST `min(K, 10)` (up to 16) concise `kind: "lang"` items in `errors[]` covering every distinct defect (chart/data/unit accuracy, faulty referencing that/those, SVA, verb forms, spelling typos, punctuation; omit unused flow fields). In `upgrades[]` (4–5 concise items — NEVER put errors here!), target Task 1 ceilings: if `hasTask1Overview === false`, ALWAYS include 1 `category: "TA"` upgrade anchored verbatim to the opening sentence guiding a 2-sentence `Overall, ...` overview right after it; add upgrades for omitted key peaks/comparisons, smooth trend cohesion (CC), academic data collocations (LR), and complex trend syntax (GRA).'
-          : 'Evaluate strictly as IELTS Academic Writing TASK 2 using the Evidence-First JSON schema (`sentenceAudit` + `calibrationCheck`). MANDATORY COVERAGE: if `sentenceAudit` marks K sentences as `hasError: true`, return AT LEAST `min(K, 10)` (up to 16) concise items in `errors[]` covering every distinct defect (place 1–2 `kind: "flow"` TR/CC items FIRST if genuine A->C logic jumps appear; omit unused flow fields on `kind: "lang"` items). In `upgrades[]` (4–5 concise items — NEVER put errors here!), target Task 2 ceilings & Band 7.5–8.0+ growth: thesis/position or comparing alternative solutions (TR), A->B->C causal expansion (TR), paragraph/intra-sentence cohesion (CC), precise academic collocations (LR), and varied complex clauses (GRA).'),
+          ? 'Evaluate strictly as IELTS Academic Writing TASK 1 in POSITIVE-FIRST JSON order: (1) identify `strengths`, compare directly against the Official Cambridge Task 1 Anchors in `calibrationCheck`, and score `tr` (TA), `cc`, `lr`, `gra` strictly independently using Best-Fit May 2023 descriptors (do NOT flatten all 4 to 6/6/6/6; reward real Band 6.5–8.5 reports fairly!). (2) AFTER scoring, run `sentenceAudit` and return concise `kind: "lang"` coaching items in `errors[]` (up to 16 distinct defects: chart/data/unit accuracy, faulty referencing, SVA, verb forms, spelling, punctuation; omit unused flow fields) plus 4–5 Band 7.5+ `upgrades[]` (if `hasTask1Overview === false`, always anchor 1 TA Overview upgrade to S1; add key peak/comparison, CC cohesion, LR collocations, GRA complex syntax).'
+          : 'Evaluate strictly as IELTS Academic Writing TASK 2 in POSITIVE-FIRST JSON order: (1) identify `strengths`, compare directly against the Official Cambridge Task 2 Anchors in `calibrationCheck`, and score `tr`, `cc`, `lr`, `gra` strictly independently using Best-Fit May 2023 descriptors (do NOT flatten all 4 to 6/6/6/6; real Cambridge Band 6.5–8.0 scripts still contain minor slips while earning 7–8 in stronger criteria!). (2) AFTER scoring, run `sentenceAudit` and return concise coaching items in `errors[]` (up to 16 distinct defects; place 1–2 `kind: "flow"` TR/CC items FIRST only if genuine A->C logic jumps appear; omit unused flow fields on `kind: "lang"` items) plus 4–5 Band 7.5+ `upgrades[]` (TR thesis/position/alternative comparison or A->B->C depth, CC cohesion, LR collocations, GRA complex clauses).'),
     ].filter(Boolean).join('\n\n');
     return { message: msg, sentenceCount: numbered.length };
   }
@@ -1159,11 +1163,11 @@ async function callGeminiExaminer(systemPrompt, userMessage, apiKey, opts = {}) 
         responseMimeType: 'application/json',
       };
       if (!skipThinking) {
-        if (tb > 0) {
+        if (isGemini3Full) {
+          // Gemini 3 Flash uses thinkingLevel ('minimal' | 'low' | 'medium'), NOT legacy thinkingBudget!
+          generationConfig.thinkingConfig = { thinkingLevel: tb > 0 ? 'low' : 'minimal' };
+        } else if (tb > 0) {
           generationConfig.thinkingConfig = { thinkingBudget: tb };
-        } else if (isGemini3Full) {
-          // Gemini 3 Flash defaults to slow unlimited dynamic thinking when thinkingConfig is omitted!
-          generationConfig.thinkingConfig = { thinkingLevel: 'minimal' };
         }
       }
 
