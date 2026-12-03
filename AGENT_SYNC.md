@@ -1,6 +1,6 @@
 # Totoro IELTS Master — Live Multi-Chat Handoff Board (`AGENT_SYNC.md`)
 
-> **Last updated:** 2026-12-03 21:07 (+07) | **Current `origin/main` HEAD:** `0e8a146` (Track D **V15.2 Popover 18px Large Text + Square Uniform-Border Formula/Callout Frames**)
+> **Last updated:** 2026-12-03 21:10 (+07) | **Current `origin/main` HEAD:** `920c469` (Track D **V15.3 Rich 4-Criterion Examiner Breakdown + Clean Band Header without 9-Segment Bar**)
 > Keep this file short & up to date (2–3 lines per push). Always check `git status -s` alongside this board.
 
 ---
