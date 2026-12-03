@@ -215,11 +215,11 @@
   function injectStyles() {
     if (typeof document === 'undefined') return;
     const prev = document.getElementById('ielts-coach-ui-css');
-    if (prev && prev.dataset && prev.dataset.ver === 'v15b') return;
+    if (prev && prev.dataset && prev.dataset.ver === 'v15c') return;
     if (prev && prev.remove) prev.remove();
     const style = document.createElement('style');
     style.id = 'ielts-coach-ui-css';
-    if (style.dataset) style.dataset.ver = 'v15b';
+    if (style.dataset) style.dataset.ver = 'v15c';
     style.textContent = `
       .ig-report{
         --ig-ease:cubic-bezier(0.23,1,0.32,1);
@@ -833,44 +833,76 @@
       }
       @media(hover:hover){.ig-hint-link:hover{color:var(--ig-acc);border-color:color-mix(in srgb,var(--ig-acc) 40%,transparent);background:var(--ig-acc-bg);}}
 
-      /* 7. Full 4-Criterion Examiner Matrix (Crisp Architectural Cards Below Essay on Tab 1!) */
-      .ig-rubric-sec{padding:1.95em 2.8em 2.55em;border-top:1px solid var(--ig-bd);background:color-mix(in srgb,var(--ig-sub) 55%,var(--ig-bg));border-radius:0 0 1.05em 1.05em;}
+      /* 7. V15.3 Full 4-Criterion Examiner Matrix (Rich Detailed Cards — Clean Band Header + Sub-Score Bars + Full Examiner Breakdown) */
+      .ig-rubric-sec{padding:2em 2.8em 2.6em;border-top:1px solid var(--ig-bd);background:color-mix(in srgb,var(--ig-sub) 55%,var(--ig-bg));border-radius:0 0 1.05em 1.05em;}
       .ig-rubric-head{display:flex;align-items:baseline;justify-content:space-between;gap:1em;margin-bottom:1.15em;flex-wrap:wrap;}
-      .ig-rubric-head h3{margin:0;font-size:1.04em;font-weight:800;letter-spacing:-0.02em;color:var(--ig-ink);}
-      .ig-rubric-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.05em;}
-      @media(max-width:740px){.ig-rubric-grid{grid-template-columns:1fr;}}
-      .ig-cell{
-        padding:1.25em 1.38em;border-radius:0.92em;background:var(--ig-bg);border:1px solid var(--ig-bd);
-        box-shadow:0 1px 3px rgba(16,24,20,.035);display:flex;flex-direction:column;gap:0.88em;
+      .ig-rubric-head h3{margin:0;font-size:1.12em;font-weight:800;letter-spacing:-0.02em;color:var(--ig-ink);}
+      .ig-rubric-overview{
+        margin-bottom:1.15em;padding:1em 1.25em;background:var(--ig-bg);border:1px solid var(--ig-bd2);
+        display:flex;flex-direction:column;gap:0.45em;font-size:0.95em;line-height:1.64;color:var(--ig-ink);
       }
-      .ig-cell-top{display:flex;align-items:center;justify-content:space-between;gap:0.7em;}
-      .ig-tag{font-size:0.74em;font-weight:800;padding:0.22em 0.62em;border-radius:0.45em;letter-spacing:.03em;flex-shrink:0;}
+      .ig-rubric-ov-lbl{font-size:0.78em;font-weight:800;letter-spacing:0.05em;text-transform:uppercase;color:var(--ig-acc);}
+      .ig-rubric-ov-cal{font-size:0.92em;color:var(--ig-ink2);padding-top:0.4em;border-top:1px solid var(--ig-bd);}
+      .ig-rubric-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.15em;}
+      @media(max-width:780px){.ig-rubric-grid{grid-template-columns:1fr;}}
+      .ig-cell{
+        padding:1.3em 1.45em;border-radius:0.88em;background:var(--ig-bg);border:1px solid var(--ig-bd2);
+        box-shadow:0 1px 3px rgba(16,24,20,.04);display:flex;flex-direction:column;gap:0.92em;
+      }
+      .ig-cell-top{
+        display:flex;align-items:center;justify-content:space-between;gap:0.7em;
+        padding-bottom:0.75em;border-bottom:1px solid var(--ig-bd);
+      }
+      .ig-tag{font-size:0.78em;font-weight:800;padding:0.26em 0.68em;border-radius:0.45em;letter-spacing:.03em;flex-shrink:0;}
       .ig-tag-TR,.ig-tag-TA,.ig-tag-PR,.ig-tag-IDEA{background:var(--ig-tr-bg);color:var(--ig-tr);}
       .ig-tag-DEV{background:var(--ig-dev-bg);color:var(--ig-dev);}
       .ig-tag-CC,.ig-tag-FC{background:var(--ig-cc-bg);color:var(--ig-cc);}
       .ig-tag-LR{background:var(--ig-lr-bg);color:var(--ig-lr);}
       .ig-tag-GRA{background:var(--ig-gra-bg);color:var(--ig-gra);}
       .ig-tag-GOOD{background:var(--ig-acc-bg);color:var(--ig-acc);}
-      .ig-cell-name{font-size:0.92em;font-weight:700;color:var(--ig-ink);}
-      .ig-cell-score{font-size:1.28em;font-weight:800;color:var(--ig-ink);line-height:1;}
-      .ig-segs{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:0.25em;}
-      .ig-seg{height:0.30em;border-radius:99px;background:var(--ig-muted);}
-      .ig-subs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0.65em 1.15em;}
-      .ig-sub-top{display:flex;justify-content:space-between;font-size:0.80em;color:var(--ig-ink2);margin-bottom:0.25em;}
+      .ig-cell-name{font-size:0.98em;font-weight:750;color:var(--ig-ink);}
+      .ig-cell-score-wrap{display:inline-flex;align-items:baseline;gap:0.32em;flex-shrink:0;}
+      .ig-cell-band-lbl{font-size:0.74em;font-weight:750;text-transform:uppercase;letter-spacing:0.05em;color:var(--ig-ink3);}
+      .ig-cell-score{font-size:1.42em;font-weight:850;color:var(--ig-ink);line-height:1;}
+      .ig-subs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0.7em 1.2em;}
+      .ig-sub-top{display:flex;justify-content:space-between;font-size:0.86em;color:var(--ig-ink2);margin-bottom:0.28em;}
       .ig-sub-top strong{color:var(--ig-ink);font-weight:750;}
       .ig-sub-top strong.weak{color:var(--ig-gra);}
-      .ig-sub-track{height:0.26em;border-radius:99px;background:var(--ig-muted);overflow:hidden;}
+      .ig-sub-track{height:0.30em;border-radius:99px;background:var(--ig-muted);overflow:hidden;}
       .ig-sub-fill{height:100%;border-radius:99px;}
-      .ig-cell-foot{
-        display:flex;align-items:flex-start;justify-content:space-between;gap:0.8em;
-        padding-top:0.78em;border-top:1px solid var(--ig-bd);font-size:0.82em;line-height:1.54;color:var(--ig-ink2);
+      .ig-cell-cmt{font-size:0.94em;line-height:1.64;color:var(--ig-ink);padding-top:0.1em;}
+      .ig-cell-lists{display:flex;flex-direction:column;gap:0.65em;}
+      .ig-cell-blk{display:flex;flex-direction:column;gap:0.32em;}
+      .ig-cell-blk-hd{font-size:0.78em;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;}
+      .ig-cell-blk-hd.is-good{color:var(--ig-acc);}
+      .ig-cell-blk-hd.is-fix{color:var(--ig-gra);}
+      .ig-cell-ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:0.32em;font-size:0.90em;line-height:1.58;color:var(--ig-ink2);}
+      .ig-cell-ul li{display:flex;align-items:baseline;gap:0.48em;}
+      .ig-cell-ul .ic-good{color:var(--ig-acc);font-weight:800;flex-shrink:0;}
+      .ig-cell-ul .ic-fix{color:var(--ig-gra);font-weight:800;flex-shrink:0;}
+      .ig-cell-quote{
+        padding:0.62em 0.85em;background:var(--ig-sub);border:1px solid var(--ig-bd);
+        font-family:var(--ig-serif);font-size:0.90em;font-style:italic;line-height:1.56;color:var(--ig-ink2);
       }
-      .ig-cell-foot strong{color:var(--ig-ink);font-weight:700;}
+      .ig-cell-quote-lbl{font-family:var(--ig-sans);font-style:normal;font-size:0.84em;font-weight:750;color:var(--ig-ink3);margin-right:0.35em;}
+      .ig-cell-foot{
+        margin-top:auto;display:flex;align-items:flex-start;justify-content:space-between;gap:0.85em;
+        padding-top:0.82em;border-top:1px solid var(--ig-bd);font-size:0.88em;line-height:1.58;color:var(--ig-ink2);
+      }
+      .ig-cell-foot-txt{display:flex;flex-direction:column;gap:0.35em;min-width:0;}
+      .ig-cell-foot strong{color:var(--ig-ink);font-weight:750;}
+      .ig-cell-next{color:var(--ig-acc);font-weight:600;}
+      .ig-cell-next strong{color:var(--ig-acc);}
       .ig-jump{
-        flex-shrink:0;display:inline-flex;align-items:center;gap:0.28em;padding:0.35em 0.78em;border-radius:99px;
-        border:1px solid var(--ig-bd2);background:var(--ig-bg);color:var(--ig-ink);font-size:0.88em;font-weight:650;white-space:nowrap;
+        flex-shrink:0;display:inline-flex;align-items:center;gap:0.28em;padding:0.4em 0.86em;border-radius:99px;
+        border:1px solid var(--ig-bd2);background:var(--ig-bg);color:var(--ig-ink);font-size:0.90em;font-weight:700;white-space:nowrap;
       }
       @media(hover:hover){.ig-jump:hover{border-color:var(--ig-acc);color:var(--ig-acc);background:var(--ig-acc-bg);}}
+      .ig-rubric-roadmap{
+        margin-top:1.15em;padding:1em 1.25em;background:var(--ig-bg);border:1px solid var(--ig-bd2);
+        display:flex;flex-direction:column;gap:0.5em;
+      }
+      .ig-rubric-roadmap ol{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:0.38em;font-size:0.92em;line-height:1.6;color:var(--ig-ink2);}
 
       /* 8. Step 3 Clean Split Diff Studio (NO chart/prompt toggle clutter!) */
       .ig-cmp-full{background:var(--ig-bg);font-size:calc(15px * var(--ig-z));}
@@ -3091,23 +3123,44 @@
     const words = Number(tel.wordCount || (getDisplayText(rep).split(/\s+/).filter(Boolean).length));
     const engBadge = formatEngineBadge(v2 || rep);
 
+    const ovComment = String((v2 || rep).overallCommentVi || rep.overallCommentVi || '').trim();
+    const calCheck = String((v2 || rep).calibrationCheck || rep.calibrationCheck || '').trim();
+    const topUpgrades = Array.isArray((v2 || rep).topUpgradesVi) && (v2 || rep).topUpgradesVi.length
+      ? (v2 || rep).topUpgradesVi
+      : (Array.isArray(rep.topUpgradesVi) ? rep.topUpgradesVi : []);
+    const evObj = (v2 || rep).evidence || rep.evidence || {};
+
     return `
       <section id="ig-rubric-${st.rid}" class="ig-rubric-sec">
         <div class="ig-rubric-head">
           <h3>Phân tích chi tiết 4 tiêu chí &amp; Chỉ số phụ</h3>
-          <span class="ig-tabnum" style="font-size:0.80em;color:var(--ig-ink3);font-weight:600;">Chuẩn Cambridge May 2023 · ${words} từ${engBadge ? ` · <span title="Engine: ${esc(engBadge.raw)}" style="${engBadge.isFallback ? 'color:var(--ig-tr);font-weight:750;' : ''}">${esc(engBadge.label)}</span>` : ''}</span>
+          <span class="ig-tabnum" style="font-size:0.84em;color:var(--ig-ink3);font-weight:600;">Chuẩn Cambridge May 2023 · ${words} từ${engBadge ? ` · <span title="Engine: ${esc(engBadge.raw)}" style="${engBadge.isFallback ? 'color:var(--ig-tr);font-weight:750;' : ''}">${esc(engBadge.label)}</span>` : ''}</span>
         </div>
+        ${(ovComment || calCheck) ? `
+          <div class="ig-rubric-overview">
+            <span class="ig-rubric-ov-lbl">Nhận xét tổng quát của Giám khảo</span>
+            ${ovComment ? `<div>${fmtRich(ovComment, st.rid, st.activeTerm)}</div>` : ''}
+            ${calCheck ? `<div class="ig-rubric-ov-cal"><strong>Đối chiếu thang Cambridge:</strong> ${fmtRich(calCheck, st.rid, st.activeTerm)}</div>` : ''}
+          </div>
+        ` : ''}
         <div class="ig-rubric-grid">
           ${order.map((k) => {
             const c = rep.criteria?.[k] || {};
             const v2c = v2?.criteria?.[k];
+            const srcC = v2c || c;
             const short = c.short || k.toUpperCase();
             const b = v2c?.band != null ? v2c.band : c.band;
             const cl = catColor(short);
-            const subs = buildSubScores(rep, k, c);
+            const subs = buildSubScores(rep, k, srcC);
             const errCnt = st.items.filter((x) => !x.isGood && x.stage === 1 && x.category === short).length;
             const upCnt = st.items.filter((x) => !x.isGood && x.stage === 2 && x.category === short).length;
-            const blocker = c.blockerVi || c.commentVi || '';
+            const comment = String(srcC.commentVi || c.commentVi || '').trim();
+            const goodList = (Array.isArray(srcC.goodVi) && srcC.goodVi.length ? srcC.goodVi : (Array.isArray(c.goodVi) ? c.goodVi : [])).filter(Boolean);
+            const fixList = (Array.isArray(srcC.fixVi) && srcC.fixVi.length ? srcC.fixVi : (Array.isArray(c.fixVi) ? c.fixVi : [])).filter(Boolean);
+            const blocker = String(srcC.blockerVi || c.blockerVi || '').trim();
+            const nextStep = String(srcC.nextStepVi || c.nextStepVi || '').trim();
+            const rawQuote = String(k === 'pr' ? (evObj.prObservation || '') : (evObj[`${k}Quote`] || '')).trim();
+            const quote = (rawQuote && !/^(none|no_audio|n\/a|-+)$/i.test(rawQuote)) ? rawQuote : '';
             const jumpBtn = errCnt > 0
               ? `<button type="button" class="ig-btn ig-jump" onclick="window.IeltsCoachUI._ui.jumpCat('${st.rid}','${esc(short)}')"><span>Soi ${errCnt} lỗi</span>${SVG.arrowUp}</button>`
               : (upCnt > 0
@@ -3120,9 +3173,11 @@
                     <span class="ig-tag ig-tag-${esc(short)}">${esc(short)}</span>
                     <span class="ig-cell-name">${esc(c.label || short)}</span>
                   </div>
-                  <span class="ig-cell-score ig-tabnum">${b == null ? '—' : (v2c && c.band != null && v2c.band !== c.band ? `${c.band}→${v2c.band}` : `${b}.0`)}</span>
+                  <span class="ig-cell-score-wrap">
+                    <span class="ig-cell-band-lbl">Band</span>
+                    <span class="ig-cell-score ig-tabnum">${b == null ? '—' : (v2c && c.band != null && v2c.band !== c.band ? `${c.band}→${v2c.band}` : `${b}.0`)}</span>
+                  </span>
                 </div>
-                ${renderSegs(b, cl)}
                 <div class="ig-subs">
                   ${subs.map((sub) => {
                     const pct = Math.max(10, Math.min(100, Math.round((Number(sub.score) / 9) * 100)));
@@ -3135,9 +3190,30 @@
                     `;
                   }).join('')}
                 </div>
-                ${(blocker || jumpBtn) ? `
+                ${comment ? `<div class="ig-cell-cmt">${fmtRich(comment, st.rid, st.activeTerm)}</div>` : ''}
+                ${(goodList.length || fixList.length) ? `
+                  <div class="ig-cell-lists">
+                    ${goodList.length ? `
+                      <div class="ig-cell-blk">
+                        <span class="ig-cell-blk-hd is-good">Điểm làm tốt</span>
+                        <ul class="ig-cell-ul">${goodList.map((g) => `<li><span class="ic-good">✓</span><span>${fmtRich(g, st.rid, st.activeTerm)}</span></li>`).join('')}</ul>
+                      </div>
+                    ` : ''}
+                    ${fixList.length ? `
+                      <div class="ig-cell-blk">
+                        <span class="ig-cell-blk-hd is-fix">Cần khắc phục</span>
+                        <ul class="ig-cell-ul">${fixList.map((f) => `<li><span class="ic-fix">×</span><span>${fmtRich(f, st.rid, st.activeTerm)}</span></li>`).join('')}</ul>
+                      </div>
+                    ` : ''}
+                  </div>
+                ` : ''}
+                ${quote ? `<div class="ig-cell-quote"><span class="ig-cell-quote-lbl">${k === 'pr' ? 'Ghi nhận audio:' : 'Trích dẫn:'}</span>"${esc(quote)}"</div>` : ''}
+                ${(blocker || nextStep || jumpBtn) ? `
                   <div class="ig-cell-foot">
-                    <span>${blocker ? `<strong>Rào cản +0.5:</strong> ${esc(blocker)}` : ''}</span>
+                    <div class="ig-cell-foot-txt">
+                      ${blocker ? `<div><strong>Rào cản +0.5:</strong> ${fmtRich(blocker, st.rid, st.activeTerm)}</div>` : ''}
+                      ${nextStep ? `<div class="ig-cell-next"><strong>→ Hướng bứt band:</strong> ${fmtRich(nextStep, st.rid, st.activeTerm)}</div>` : ''}
+                    </div>
                     ${jumpBtn}
                   </div>
                 ` : ''}
@@ -3145,6 +3221,12 @@
             `;
           }).join('')}
         </div>
+        ${topUpgrades.length ? `
+          <div class="ig-rubric-roadmap">
+            <span class="ig-rubric-ov-lbl">Chiến lược ưu tiên để lên +0.5 / +1.0 Band</span>
+            <ol>${topUpgrades.map((u) => `<li>${fmtRich(u, st.rid, st.activeTerm)}</li>`).join('')}</ol>
+          </div>
+        ` : ''}
       </section>
     `;
   }
