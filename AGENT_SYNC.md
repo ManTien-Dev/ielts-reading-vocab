@@ -1,6 +1,6 @@
 # Totoro IELTS Master — Live Multi-Chat Handoff Board (`AGENT_SYNC.md`)
 
-> **Last updated:** 2026-12-03 21:10 (+07) | **Current `origin/main` HEAD:** `920c469` (Track D **V15.3 Rich 4-Criterion Examiner Breakdown + Clean Band Header without 9-Segment Bar**)
+> **Last updated:** 2026-12-03 21:22 (+07) | **Current `origin/main` HEAD:** `8288e15` (Track D **V15.4 Single Unified Review Topbar + Justified Larger Essay Paper**)
 > Keep this file short & up to date (2–3 lines per push). Always check `git status -s` alongside this board.
 
 ---
@@ -12,7 +12,7 @@
 | **Track A** (Reading / Live / GAS) | `06a27512-53c3-4162-8a04-dae4f79889f7` | `8842dbe` (Live Reading draw/laser), `74b7a91` (Passage Copy) | `sync/google_apps_script.gs` (auto-sync 2 Google Sheet training data tabs for all students) | Do NOT revert `js/reading_practice.js` (already cleanly at `8842dbe`). |
 | **Track B** (UI / Flashcards / Growing Up / Mindmap) | `be863234-3eed-4381-9e64-9577a43f4891` | `d126bf7` (Reading 5-minute resubmit cooldown anti-guess guard) | None (clean) | Updated `js/reading_practice.js?v=20261203c`, `css/totoro_theme.css?v=20261203a`, `js/core/LazyDataLoader.js?v=20261203v29`, `index.html` (preserving Track C `c0aba59` sandboxed clipboard). |
 | **Track C** (RBAC / History / Key Isolation / Home & Overviews) | `db6cdfbf-a44c-4cac-9061-e8431da8dc8b` | `c0aba59` (In-Page Sandboxed Clipboard for Reading Anti-Cheat) | None (clean) | Updated `js/reading_practice.js?v=20261203b`, `js/core/LazyDataLoader.js?v=20261203v28`, `index.html`. |
-| **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `cc78f5e` (**V15.1 Pro Editorial Popover + V4.1 Adaptive Scaffolding**) | None (clean) | Updated `js/ielts_coach_ui.js` (`?v=20261203v31` in `LazyDataLoader.js`, `writing_studio.js`, `index.html`); removed redundant `Đang sửa:` strip, boosted popover to 15.5–17.5px + category pills; 35/35 unit tests PASS. |
+| **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `8288e15` (**V15.4 Single Unified Review Topbar + Justified Larger Essay Paper**) | None (clean) | Updated `js/ielts_coach_ui.js?v=20261203v34`, `js/writing_studio.js?v=20261203v25`, `js/core/LazyDataLoader.js?v=20261203v34`, `index.html`; collapsed 2 stacked review topbars into 1 unified bar, justified `.ig-paper`/`.ig-cmp-body` & boosted essay to `1.32em`; 36/36 unit tests PASS. |
 
 ---
 
@@ -26,6 +26,8 @@
 ---
 
 ## 3. Handoff Log (Newest First — Keep Last ~15 Entries)
+
+- **2026-12-03 21:22 — Track D (`a046d3d7`):** Pushed `8288e15` — **V15.4 Single Unified Review Topbar + Justified Larger Essay Paper** (`js/ielts_coach_ui.js?v=20261203v34`, `js/writing_studio.js?v=20261203v25`, `js/core/LazyDataLoader.js?v=20261203v34`, `index.html`). Collapsed 2 stacked topbars across History Review, New Tab & Post-Submit Practice/Exam Review into 1 single sticky `.ig-bar` (`[← Quay lại] | [1 Sửa lỗi | 2 Nâng cấp | 3 So sánh] ... [- 80% +] [Mở tab mới] [Viết lại đề này →]`), removing redundant outer prompt snippet, metadata pills, sticky Band pill & drag-edge hint; set `.ig-paper` (`1.32em`) and `.ig-cmp-body` (`1.24em`) to `text-align: justify; text-justify: inter-word;` and boosted prompt heading to `1.16em`. 36/36 unit tests PASS.
 
 - **2026-12-03 20:59 — Track D (`a046d3d7`):** Pushed `cc78f5e` — **V15.1 Pro Editorial Popover Polish** (`js/ielts_coach_ui.js`, 1-line `?v=20261203v31` bumps in `js/core/LazyDataLoader.js`, `js/writing_studio.js`, `index.html`). Removed redundant `Đang sửa: ...` & `Đang nâng cấp: ...` strip (keeping missing-Overview insertion guide); decoupled popover typography from small zoom scaling (`max(16px, 1.02em)`, 15.5px prose/composer, 17.5px Serif Sample/Diff, 14.5px rationale/pairs), upgraded header to tinted `.ig-pop-cat-pill`, refined multi-layer Washi shadows & `igPopIn` micro-motion, and bumped style version `v13 -> v15`. 35/35 unit tests PASS.
 
