@@ -185,6 +185,42 @@ export function rotateFromRandomStart(keys, randFn = Math.random) {
   return [...keys.slice(start), ...keys.slice(0, start)];
 }
 
+const _rrCursor = Object.create(null);
+const _keyCooldownUntil = new Map();
+const KEY_429_COOLDOWN_MS = 60_000;
+
+export function markKeyRateLimited(key, nowMs = Date.now(), cooldownMs = KEY_429_COOLDOWN_MS) {
+  if (!key) return;
+  _keyCooldownUntil.set(String(key), nowMs + cooldownMs);
+}
+
+export function resetKeySchedulerState() {
+  Object.keys(_rrCursor).forEach((k) => { delete _rrCursor[k]; });
+  _keyCooldownUntil.clear();
+}
+
+/**
+ * Deterministic per-pool Round-Robin + 429 Cooldown ordering:
+ * - Strictly alternates 1 -> 2 -> 3 -> 1 across consecutive requests (zero random clustering on 1 key!).
+ * - Automatically deprioritizes any key that hit HTTP 429 in the last 60s to the tail (still usable as last resort).
+ * - Strictly scoped per poolTag (class1 vs class2) — zero cross-class key leakage!
+ */
+export function selectOrderedKeys(keys, poolTag = 'default', nowMs = Date.now()) {
+  if (!Array.isArray(keys) || keys.length <= 1) return Array.isArray(keys) ? [...keys] : [];
+  const n = keys.length;
+  const idx = (_rrCursor[poolTag] || 0) % n;
+  _rrCursor[poolTag] = (idx + 1) % n;
+  const rotated = [...keys.slice(idx), ...keys.slice(0, idx)];
+  const healthy = [];
+  const cooled = [];
+  for (const k of rotated) {
+    const until = _keyCooldownUntil.get(String(k)) || 0;
+    if (until > nowMs) cooled.push(k);
+    else healthy.push(k);
+  }
+  return [...healthy, ...cooled];
+}
+
 export function isDualJudgeEnabled(env = {}, skill = 'writing', mode = 'essay') {
   if (skill !== 'writing') return false;
   if (mode === 'body') return false; // Always disabled for fast single-paragraph practice
@@ -1321,20 +1357,36 @@ async function callCloudflareExaminer(systemPrompt, userMessage, env) {
   throw lastErr || new Error('Cloudflare AI grading failed');
 }
 
-async function runWithRotatedKeys(keys, callerFn) {
-  const ordered = rotateFromRandomStart(keys);
+async function runWithRotatedKeys(keys, callerFn, opts = {}) {
+  const poolTag = opts.poolTag || 'default';
+  const ordered = selectOrderedKeys(keys, poolTag);
+  const max503Retries = Number.isFinite(Number(opts.max503Retries)) ? Number(opts.max503Retries) : 1;
+  let transient503Used = 0;
   let lastErr = null;
-  for (const key of ordered) {
+  for (let i = 0; i < ordered.length; i++) {
+    const key = ordered[i];
     try {
       return await callerFn(key);
     } catch (err) {
       lastErr = err;
       const st = Number(err?.status || 0);
-      // Only rotate API keys for key-level quota/auth issues (429/401/403).
-      // Model-wide overload/outage/retirement (503/500/502/504/404/Timeout) must cascade immediately to the next model!
-      if (st !== 429 && st !== 401 && st !== 403) {
-        break;
+      if (st === 429) {
+        markKeyRateLimited(key);
+        continue;
       }
+      if (st === 401 || st === 403) {
+        continue;
+      }
+      // Transient Google/Groq shard spike (503/500/502/504): allow up to 1 fast retry on the NEXT key
+      // in the SAME class pool if enough deadline remains (>= 14s), instead of bailing straight to fallback!
+      const isTransient5xx = st === 503 || st === 500 || st === 502 || st === 504;
+      const hasBudget = !opts.deadlineMs || (opts.deadlineMs - Date.now()) >= 14000;
+      if (isTransient5xx && transient503Used < max503Retries && i < ordered.length - 1 && hasBudget) {
+        transient503Used += 1;
+        await new Promise((r) => setTimeout(r, 350));
+        continue;
+      }
+      break;
     }
   }
   throw lastErr || new Error('No provider keys available');
@@ -1358,8 +1410,10 @@ async function runGeminiModelKeyCascade(keys, systemPrompt, userMessage, opts = 
   for (const model of models) {
     if (opts.deadlineMs && (opts.deadlineMs - Date.now()) < 5000) break;
     try {
-      return await runWithRotatedKeys(keys, (k) =>
-        callGeminiExaminer(systemPrompt, userMessage, k, { ...opts, model, singleModelOnly: true })
+      return await runWithRotatedKeys(
+        keys,
+        (k) => callGeminiExaminer(systemPrompt, userMessage, k, { ...opts, model, singleModelOnly: true }),
+        { poolTag: `${opts.poolTag || 'gemini'}:${model}`, deadlineMs: opts.deadlineMs, max503Retries: opts.max503Retries ?? 1 }
       );
     } catch (err) {
       lastErr = err;
@@ -1530,11 +1584,11 @@ export async function onRequestPost({ request, env }) {
     } else {
       let geminiFailReason = null;
       const deadlineMs = t0 + 48000;
-      // Tier 1: Gemini Full Thinking + Vision + Native Audio (gemini-3-flash-preview -> gemini-3.5-flash)
+      // Tier 1: Gemini Full Thinking + Vision + Native Audio (gemini-3-flash-preview)
       if (geminiKeys.length > 0) {
         try {
-          const t1Cap = (inlineImage?.data || inlineAudio?.data) ? 35000 : 25000;
-          const res = await runGeminiModelKeyCascade(geminiKeys, systemPrompt, userMessage, { models: GEMINI_FULL_MODELS, inlineImage, inlineAudio, thinkingBudget, geminiApiBase, geminiRelayToken, deadlineMs: t0 + t1Cap });
+          const t1Cap = (inlineImage?.data || inlineAudio?.data) ? 36000 : 32000;
+          const res = await runGeminiModelKeyCascade(geminiKeys, systemPrompt, userMessage, { models: GEMINI_FULL_MODELS, inlineImage, inlineAudio, thinkingBudget, geminiApiBase, geminiRelayToken, deadlineMs: t0 + t1Cap, poolTag: `${keyPool}:gemini`, max503Retries: 1 });
           const grade = finalizeGrade(res.raw, Boolean(inlineAudio?.data));
           return jsonResponse(
             {
@@ -1565,8 +1619,10 @@ export async function onRequestPost({ request, env }) {
       // Tier 2: Groq Heavyweight Reasoning & Dense 70B (qwen/qwen3-32b -> llama-3.3-70b-versatile -> openai/gpt-oss-120b)
       if (groqKeys.length > 0 && (deadlineMs - Date.now()) >= 4500) {
         try {
-          const res = await runWithRotatedKeys(groqKeys, (k) =>
-            callGroqExaminer(systemPrompt, userMessage, k, { deadlineMs })
+          const res = await runWithRotatedKeys(
+            groqKeys,
+            (k) => callGroqExaminer(systemPrompt, userMessage, k, { deadlineMs }),
+            { poolTag: `${keyPool}:groq`, deadlineMs, max503Retries: 1 }
           );
           const grade = finalizeGrade(res.raw, false);
           return jsonResponse(
@@ -1598,7 +1654,7 @@ export async function onRequestPost({ request, env }) {
       // Tier 3 (Emergency last resort): Gemini Flash Lite (ONLY if BOTH Tier 1 Full Gemini AND Tier 2 Groq failed!)
       if (geminiKeys.length > 0 && (deadlineMs - Date.now()) >= 4500) {
         try {
-          const res = await runGeminiModelKeyCascade(geminiKeys, systemPrompt, userMessage, { models: GEMINI_LITE_MODELS, inlineImage, inlineAudio, thinkingBudget: 0, geminiApiBase, geminiRelayToken, deadlineMs });
+          const res = await runGeminiModelKeyCascade(geminiKeys, systemPrompt, userMessage, { models: GEMINI_LITE_MODELS, inlineImage, inlineAudio, thinkingBudget: 0, geminiApiBase, geminiRelayToken, deadlineMs, poolTag: `${keyPool}:gemini_lite`, max503Retries: 0 });
           const grade = finalizeGrade(res.raw, Boolean(inlineAudio?.data));
           return jsonResponse(
             {
