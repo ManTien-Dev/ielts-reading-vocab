@@ -1,6 +1,6 @@
 # Totoro IELTS Master — Live Multi-Chat Handoff Board (`AGENT_SYNC.md`)
 
-> **Last updated:** 2026-12-03 21:28 (+07) | **Current `origin/main` HEAD:** `0e737ea` (Track D **V15.5 True Google Docs/Word 1:1 Document Zoom**)
+> **Last updated:** 2026-12-03 21:48 (+07) | **Current `origin/main` HEAD:** `2b7ae0c` (Track D **V4.2/V15.6 Strict Flow/Lang Anti-Crosswire Guard + Aligned Flow Stepper**)
 > Keep this file short & up to date (2–3 lines per push). Always check `git status -s` alongside this board.
 
 ---
@@ -12,7 +12,7 @@
 | **Track A** (Reading / Live / GAS) | `06a27512-53c3-4162-8a04-dae4f79889f7` | `8842dbe` (Live Reading draw/laser), `74b7a91` (Passage Copy) | `sync/google_apps_script.gs` (auto-sync 2 Google Sheet training data tabs for all students) | Do NOT revert `js/reading_practice.js` (already cleanly at `8842dbe`). |
 | **Track B** (UI / Flashcards / Growing Up / Mindmap) | `be863234-3eed-4381-9e64-9577a43f4891` | `d126bf7` (Reading 5-minute resubmit cooldown anti-guess guard) | None (clean) | Updated `js/reading_practice.js?v=20261203c`, `css/totoro_theme.css?v=20261203a`, `js/core/LazyDataLoader.js?v=20261203v29`, `index.html` (preserving Track C `c0aba59` sandboxed clipboard). |
 | **Track C** (RBAC / History / Key Isolation / Home & Overviews) | `db6cdfbf-a44c-4cac-9061-e8431da8dc8b` | `c0aba59` (In-Page Sandboxed Clipboard for Reading Anti-Cheat) | None (clean) | Updated `js/reading_practice.js?v=20261203b`, `js/core/LazyDataLoader.js?v=20261203v28`, `index.html`. |
-| **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `0e737ea` (**V15.5 True Google Docs/Word 1:1 Document Zoom**) | None (clean) | Updated `js/ielts_coach_ui.js?v=20261203v35`, `js/writing_studio.js?v=20261203v26`, `js/core/LazyDataLoader.js?v=20261203v35`, `index.html`; switched `.ig-sheet` to fixed `58em` width + `pct/100` (`50%–150%`, default `100%`) so page + text + charts zoom 1:1 with zero line reflow; 36/36 unit tests PASS. |
+| **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `2b7ae0c` (**V4.2/V15.6 Strict Flow/Lang Guard + Aligned Flow Stepper**) | None (clean) | Updated `functions/api/grade-ielts.js`, `js/ielts_coach_ui.js?v=20261203v36`, `js/writing_studio.js`, `js/core/LazyDataLoader.js?v=20261203v36`, `index.html`; blocked GRA/LR/TA from leaking into Flow mode, fixed Stage 2 upgrade field locking (`steps`/`pairs`/`formula`), upgraded Flow display to clean inline/vertical stepper; 37/37 unit tests PASS. |
 
 ---
 
@@ -26,6 +26,8 @@
 ---
 
 ## 3. Handoff Log (Newest First — Keep Last ~15 Entries)
+
+- **2026-12-03 21:48 — Track D (`a046d3d7`):** Pushed `2b7ae0c` — **V4.2/V15.6 Strict Flow/Lang Anti-Crosswire Guard + Criterion-Locked Upgrades + Clean Aligned Flow Stepper** (`functions/api/grade-ielts.js`, `js/ielts_coach_ui.js?v=20261203v36`, `js/writing_studio.js`, `js/core/LazyDataLoader.js?v=20261203v36`, `index.html`). Removed Flow fields from default `errors[]` schema & dropped "place 1–2 flow items first" pressure so Lite stops cross-wiring GRA grammar errors with TR Flow popovers; enforced hard `isFlow` gate (`TR`/`CC` only & non-grammar title) in both backend `sanitizeParsedGrade()` and frontend `buildItems()`; fixed Stage 2 `upgrades[]` ternary bug so `steps` only appears on `TR`/`TA`, `pairs` only on `LR`, and `formula` only on `GRA`/`CC`; replaced wrapped-arrow Flow text with a clean inline (≤2 short nodes) or vertical stepped Flow diagram (`A/B/C` square badges + vertical connector, zero dangling `→`). 37/37 unit tests PASS.
 
 - **2026-12-03 21:28 — Track D (`a046d3d7`):** Pushed `0e737ea` — **V15.5 True Google Docs/Word 1:1 Proportional Document Zoom** (`js/ielts_coach_ui.js?v=20261203v35`, `js/writing_studio.js?v=20261203v26`, `js/core/LazyDataLoader.js?v=20261203v35`, `index.html`). Replaced mismatched viewport-`%` width vs `0.86%` font scale with canonical `58em` (`928px` at `100%`) page width + exact linear `--ig-z = pct / 100` (`50%..150%`, default `100%`, ±10% step buttons, `totoro_ig_pct_v15` storage key, `BASE_SHEET_PX` edge drag) so paper, text, charts & cards scale 1:1 together with zero line re-wrap or justify stretching. 36/36 unit tests PASS.
 
