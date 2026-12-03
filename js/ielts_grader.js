@@ -1317,8 +1317,9 @@
     const serverAuditEfr = Number.isFinite(Number(ck.computedErrorFreeRatio))
       ? Number(ck.computedErrorFreeRatio)
       : (Number.isFinite(Number(ck.errorFreeSentenceRatio)) ? Number(ck.errorFreeSentenceRatio) : null);
+    // V2.12: Trust sentence-level serverAuditEfr directly when available (prevents exhaustive Stage 1 multi-error-per-sentence forensic lists from double-counting as defective sentences!)
     const efRatio = serverAuditEfr !== null
-      ? Math.min(serverAuditEfr, derivedEfFromErrs + 0.08)
+      ? serverAuditEfr
       : derivedEfFromErrs;
 
     // May 2023 GRA ceilings: ratio-driven (fair for both 10-sentence & 20-sentence scripts) + Best-Fit punctuation tiers
@@ -1338,7 +1339,8 @@
     } else if (efRatio < 0.72) {
       gra = capCrit('GRA', gra, 7, `GRA ≤ 7.0: Còn lỗi ngữ pháp tồn đọng (${Math.round(efRatio * 100)}% câu sạch lỗi — Band 8 cần đa số câu sạch lỗi).`);
     }
-    const lrErrCapThresh = tel.wordCount >= 300 ? 6 : 5;
+    // V2.12: Decouple exhaustive Stage 1 forensic coaching from LR Band 7 deflation (only cap LR <= 6 when dense lexical breakdown >= 8 on Band 7+, or >= 5/6 on already-<=6 scripts)
+    const lrErrCapThresh = lr >= 7 ? 8 : (tel.wordCount >= 300 ? 6 : 5);
     if (aiLrErrs >= lrErrCapThresh || (tel.grammarIssues || []).filter((i) => i.category === 'LR').length >= lrErrCapThresh) {
       lr = capCrit('LR', lr, 6, `LR ≤ 6.0: Còn nhiều lỗi chọn từ / chính tả / collocation (≥ ${lrErrCapThresh} lỗi LR).`);
     }

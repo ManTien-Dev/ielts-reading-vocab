@@ -148,6 +148,24 @@ export const CALIBRATION_ANCHORS = [
     "prompt": "Nowadays, a growing number of people with health problems are trying alternative medicines and treatments instead of visiting their usual doctor. Do you think this is a positive or a negative development? Write",
     "excerpt": "Since ancient times people tried to treat themselves by herbals and another natural products. In these days this type of treatment is named as alternative medicine. Nowadays, more and more people with some diseases decide to use alternative medicines instead of classic medicine. In this essay I will try to discuss pros and cons.\n\nIn my opinion, the disadvantages outweigh the advantages of using traditional medicine. The first reason is that nobody knows how this treatment will affect to a person's health. There are a lot of cases when using different herbals caused allergic reaction and some people dead. The next reason is that people who do not have any medical education try alternative medicines. They do not know what the result will be and hope that it will be positive but not always is like that.\n\nAlthoug ...",
     "verdict": "**Per-criterion (inferred from examiner comment):** - Task Response: ~6 — addresses both sides and states position in paragraph 2; disadvantages (unknown effects, allergic reactions, untrained practitioners) and advantages (eco-friendly, cheaper) both covered; conclusion present. - Coherence & Cohesion: ~6 — ideas arranged coherently with range of cohesive d"
+  },
+  {
+    "id": "cam_p125_us_occupations",
+    "task": "task1",
+    "sub": "line",
+    "band": 5.5,
+    "prompt": "The graph below shows changes in the number of jobs in four different occupations in the US from 1960 to 2020. Summarise the information by selecting and reporting the main features, and make comparisons where relevant.",
+    "excerpt": "The graph shows how changes are occupations in four different kind of jobs in the US from 1960 to 2020.\n\nIn 1960, the number of Manufacturing is the highest in these four sectors, 15 millions, and the second highest is Retail and. Agriculture as a same number (5 million). I can see the hugh gap between highest number of occupations and second's in 1960. Moreover; Healthcare is lowest number at approximately 2.5 million.\n\nFirstly, the number of healthcare increace dramatically rather than the other three sectors. People who work as a healthcare had grown more than six times in 60 years, which is the highest number in 2020 with Retail sector. Furthermore, the number of Retail is also great rise.\n\nManufacturing was most common jobs in 1960, however these declined from 15 million to 13 million in 2020.\n\nIn addition, Agriculture was third highest in 1960 and had. decreased. 6 million to 2 million, which is the lowest in 2020.\n\nTo sum up, it can be seen that the economy in the US changed. significantly in 60 years from 1960 to 2020, and at the same time occupations had been altered.",
+    "verdict": "**Official Cambridge Examiner (Band 5.5 — TA 6, CC 6, LR 5, GRA 5):** Good attempt covering main chart info, though misses Manufacturing 1980 peak (20M) and final overview ('economy changed significantly') is too generic (blocks TA 7+). Ideas coherent with nice cohesive devices ('Moreover', 'Firstly', 'In addition', 'To sum up') but some overuse ('Furthermore', 'however') -> CC 6. Effective vocab ('second highest', 'approximately', 'dramatically', 'significantly', 'altered') but word-choice lapses ('as a healthcare') hurt score; spelling generally good with minor slips ('hugh') -> LR 5. Grammar not well controlled with frequent errors in tenses, countables ('four different kind of', 'most common jobs'), and articles ('as a same number') -> GRA 5."
+  },
+  {
+    "id": "cam_p127_tall_apartments",
+    "task": "task2",
+    "sub": "opinion",
+    "band": 7.0,
+    "prompt": "The best way to provide enough homes in large cities is to build tall apartment blocks. To what extent do you agree or disagree with this statement? Write at least 250 words.",
+    "excerpt": "Firstly, tall apartment blocks economize land area since it makes use of its vertical space compared to multiple residential areas which waste a major portion of area, multiple apartments can squeeze in more homes at each floor. Besides, heavily populated cities are rife with locals and expatriates seeking a place to live in while they go about their business there. By utilising the apartment's geometrical structure, more homes can be provided for them at a cheaper cost.\n\nMoreover, apartment blocks usually offer homes at a price lower than the ones set for onland homes. Bungalows, semi-detached, double story houses and others would usually be a pain in the wallet for someone without a stable or sufficient income, much like those who are new to the city. By building more apartments, more affordable housing can be accessed by many layers of the society. To paint a picture, we can visualize an example of a rookie worker at a major firm in a big city like Kuala Lumpur. He or she might not be planning to permanently reside there and raise a family but they definitely have the option of a stable house to return to at the end of a day's work. For families, they definitely can benefit the most as they do not have to pay a throat-choking price while still juggling the cost of raising children and dealing with bills and taxes.\n\nIn conclusion, governments should implement an urban-planning scheme which involve building more tall apartment blocks in large cities. In doing so, the percentage of homelessness may decrease largely. Not only that, the productivity of the city will improve and boost the country's overall economy. Homes are crucial for a harmonious and safe community as well as healing one's mental health. Although there may be other mechanisms in place to achieve this common goal, I still stand firm with my reasons.",
+    "verdict": "**Official Cambridge Examiner (Band 7.0 — TR 7, CC 7, LR 7, GRA 7):** Strong response overall covering vertical space, cheaper costs, and affordability with concrete examples (rookie workers, families in Kuala Lumpur). Does NOT need to discuss advantages of other home types for Band 7.0 (comparing alternatives is how to reach 7.5–8.0+). Logical progression; linking expressions are appropriate ('Firstly', 'Besides', 'By...', 'Moreover', 'To paint a picture') with good referencing ('the ones', 'those who are', 'which') -> CC 7. Strong vocabulary with precise meanings and effective collocation ('squeeze in', 'rife with', 'stable or sufficient income', 'implement', 'boost', 'harmonious', 'healing one's mental health', 'mechanisms in place', 'common goal'); small slips ('onland homes', 'throat-choking price') do not blur meaning -> LR 7. Varied complex multi-clause sentences with modals ('might', 'can', 'should'), with a few errors remaining -> GRA 7."
   }
 ];
 
@@ -186,16 +204,26 @@ export function selectCalibrationAnchors(mode, essayType = '', prompt = '', k = 
   const other = bank.filter((a) => a.sub !== sub);
   const pool = [...same, ...other];
 
-  const tiers = [
-    (b) => b <= 5.5,
-    (b) => b >= 6.0 && b <= 6.5,
-    (b) => b >= 7.5,
-  ];
+  const tiers = task === 'task2'
+    ? [
+        (b) => b <= 6.0,
+        (b) => b >= 6.5 && b <= 7.2,
+        (b) => b >= 7.5,
+      ]
+    : [
+        (b) => b <= 5.5,
+        (b) => b >= 6.0 && b <= 6.5,
+        (b) => b >= 7.5,
+      ];
   const chosen = [];
   const used = new Set();
   for (const pred of tiers) {
-    let pick = same.find((a) => pred(a.band) && !used.has(a.id));
-    if (!pick) pick = pool.find((a) => pred(a.band) && !used.has(a.id));
+    let pick = same.find((a) => pred(a.band) && a.band === 7.0 && !used.has(a.id))
+      || same.find((a) => pred(a.band) && !used.has(a.id));
+    if (!pick) {
+      pick = pool.find((a) => pred(a.band) && a.band === 7.0 && !used.has(a.id))
+        || pool.find((a) => pred(a.band) && !used.has(a.id));
+    }
     if (pick) {
       chosen.push(pick);
       used.add(pick.id);
