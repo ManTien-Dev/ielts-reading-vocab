@@ -94,6 +94,21 @@
   function normStr(s) {
     return String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
   }
+  function getParaphraseAccepted(p) {
+    const fromAcc = Array.isArray(p?.accepted) ? p.accepted : [];
+    const fromItems = Array.isArray(p?.items) ? p.items.map((it) => it?.en).filter(Boolean) : [];
+    const seen = new Set();
+    const out = [];
+    [...fromAcc, ...fromItems].forEach((x) => {
+      const k = normStr(x);
+      if (k && !seen.has(k)) {
+        seen.add(k);
+        out.push(String(x).trim());
+      }
+    });
+    if (!out.length && p?.en) out.push(String(p.en).trim());
+    return out;
+  }
   function fmtMmSs(totalSec) {
     const s = Math.max(0, Math.floor(totalSec));
     return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
@@ -332,7 +347,7 @@
         en: p.en,
         vi: p.vi,
         items: p.items || [],
-        accepted: p.accepted || [],
+        accepted: getParaphraseAccepted(p),
         example: p.example || '',
         viPrompt: p.viPrompt || '',
         enRef: p.enRef || '',
@@ -1997,7 +2012,7 @@
     const low = normStr(text);
     const words = (text.match(/[A-Za-z'-]+/g) || []);
     const acceptedList = card.kind === 'paraphrase'
-      ? (card.accepted && card.accepted.length ? card.accepted : [card.items?.[0]?.en || card.en])
+      ? getParaphraseAccepted(card)
       : [card.en];
     const primaryPhrase = acceptedList[0] || card.en;
     const phraseWords = normStr(primaryPhrase).replace(/^to\s+/, '').split(' ').filter(Boolean);
@@ -2159,7 +2174,7 @@
       if (!passedModel) setTimeout(() => document.getElementById('ws-recall-sent-input')?.focus(), 40);
     } else {
       const promptLine = card.kind === 'paraphrase'
-        ? `Gõ chính xác 1 cụm Paraphrase C1-C2 vừa học · còn ${attemptsLeft} lần.`
+        ? `Gõ chính xác 1 cụm Paraphrase C1–C2 thay thế cho "${esc(card.en)}" · còn ${attemptsLeft} lần.`
         : `Gõ chính xác cụm từ tiếng Anh vừa học · còn ${attemptsLeft} lần.`;
       cardEl.innerHTML = `
         <div class="ws-modal-head">
@@ -2198,7 +2213,7 @@
 
     const card = recallState.card;
     const accepted = card.kind === 'paraphrase'
-      ? (card.accepted || []).map(normStr)
+      ? getParaphraseAccepted(card).map(normStr)
       : [normStr(card.en)];
 
     if (accepted.includes(typed)) {
@@ -2210,6 +2225,16 @@
       recallState.lastErrors = [];
       renderRecallModal();
       toast('Chính tả chuẩn xác! Bây giờ hãy viết lại câu Tiếng Việt sang Tiếng Anh.');
+      return;
+    }
+
+    if (card.kind === 'paraphrase' && typed === normStr(card.en) && !accepted.includes(typed)) {
+      if (fb) {
+        fb.className = 'ws-feedback err';
+        fb.textContent = `"${rawTyped}" là từ gốc trong đề — hãy gõ 1 cụm Paraphrase C1–C2 ở mặt sau thẻ (không bị trừ lượt).`;
+      }
+      inp?.select();
+      inp?.focus();
       return;
     }
 
