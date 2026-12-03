@@ -132,6 +132,7 @@
       cat: 'GRA',
       issueVi: 'Sai cấu trúc "despite of" — dùng "despite + N/V-ing" hoặc "in spite of + N/V-ing".',
       tip: 'Đổi thành "despite" hoặc "in spite of".',
+      fixFn: (h) => h.replace(/\s+of\b/i, ''),
     },
     {
       re: /\bmore\s+(smart|good|bad|big|small|fast|slow|easy|hard|rich|poor|high|low|happy|cheap|strong|weak)\b/gi,
@@ -140,10 +141,22 @@
       tip: 'Dùng dạng so sánh chuẩn (-er / better / worse).',
     },
     {
-      re: /\b(?:can|could|will|would|should|must|may|might)\s+(?:to\s+\w+|is|are|was|were|\w+ed|\w+ing)\b/gi,
+      re: /\b(?:can|could|will|would|should|must|may|might)\s+(?:to\s+[a-z]{2,}|is|are|was|were|(?!(?:need|feed|seed|weed|heed|bleed|breed|speed|succeed|exceed|proceed|shed|shred|embed|wed|sled|overfeed|outbreed|mislead|bed|red|med)\b)[a-z]{3,}ed|(?!(?:bring|sing|ring|spring|swing|cling|fling|sting|string|wring|wing|ping|ding|zing|king|thing|being)\b)[a-z]{2,}ing)\b/gi,
       cat: 'GRA',
       issueVi: 'Sau động từ khuyết thiếu (can/should/will/must...) phải dùng động từ nguyên mẫu không "to" (bare infinitive).',
       tip: 'Chuyển động từ ngay sau modal về dạng nguyên mẫu.',
+      fixFn: (h) => {
+        const m = h.match(/^([a-z]+)\s+(.+)$/i);
+        if (!m) return '';
+        const mod = m[1];
+        const rest = m[2].trim();
+        if (/^to\s+/i.test(rest)) return `${mod} ${rest.replace(/^to\s+/i, '')}`;
+        if (/^(?:is|are|was|were)$/i.test(rest)) return `${mod} be`;
+        if (/ing$/i.test(rest) && rest.length > 4) return `${mod} ${rest.replace(/ing$/i, '')}`;
+        if (/ied$/i.test(rest) && rest.length > 4) return `${mod} ${rest.replace(/ied$/i, 'y')}`;
+        if (/ed$/i.test(rest) && rest.length > 4) return `${mod} ${rest.replace(/ed$/i, '')}`;
+        return '';
+      },
     },
     {
       re: /\bthere\s+(?:have|has)\s+(?:a|an|many|much|some|several|numerous|few)\b/gi,
@@ -152,7 +165,7 @@
       tip: 'Đổi "there have/has" thành "there is/are".',
     },
     {
-      re: /\b(?:is|are|was|were)\s+(?:agree|disagree|depend|consist|belong|happen|occur|exist|lack|stay|go|come|work|study|help)\b/gi,
+      re: /\b(?:is|are|was|were)\s+(?:agree|disagree|depend|consist|belong|happen|occur|exist|lack|stay|go|come)\b/gi,
       cat: 'GRA',
       issueVi: 'Dư trợ động từ "be" trước động từ thường chủ động (ví dụ "I am agree" → "I agree", "was stay" → "stayed").',
       tip: 'Bỏ "be" hoặc chia đúng dạng chủ động/tiếp diễn.',
@@ -170,7 +183,7 @@
       tip: 'Đổi động từ sang dạng số nhiều (are / were / have).',
     },
     {
-      re: /\b(?:he|she|it|this|everybody|everyone|nobody|government|society)\s+(?:are|were|have)\b/gi,
+      re: /\b(?:he|she|it|this|everybody|everyone|nobody)\s+(?:are|were|have)\b/gi,
       cat: 'GRA',
       issueVi: 'Sai hòa hợp chủ ngữ số ít – động từ số nhiều.',
       tip: 'Đổi động từ sang dạng số ít (is / was / has).',
@@ -236,7 +249,7 @@
       tip: 'Thêm đuôi số nhiều (-s/-es) cho danh từ (ví dụ: "one of the best places").',
     },
     {
-      re: /\b(?:many|several|numerous|a\s+lot\s+of|two|three|four|five)\s+(?:friend|book|year|day|hour|student|teacher|problem|reason|way|place|city|country|job|skill|benefit|advantage|company|opportunity)\b/gi,
+      re: /\b(?:many|several|numerous|a\s+lot\s+of|two|three|four|five)\s+(?:friend|book|year|day|hour|student|teacher|problem|reason|way|place|city|country|job|skill|benefit|advantage|company|opportunity)(?!\s*-|\s+(?:old|long|wide|term|period|plan|week|day|year|hour|time|life|work|market|sector|growth|policy|policies|system|systems|group|groups|organization|organizations|opportunity|opportunities|center|centre|area|areas|program|programme|course|courses|trip|trips|flight|flights|break|shift|gap|cost|costs|price|prices|level|levels|rate|rates|issue|issues|service|services|skill|skills|benefit|benefits|worker|workers|student|students|teacher|teachers|member|members|owner|owners|driver|drivers|user|users|data|report|study|survey|project|bill|law|rule|tax|fund|grant|loan|aid)\b)\b/gi,
       cat: 'GRA',
       issueVi: 'Thiếu đuôi số nhiều (-s/-es) sau từ chỉ số lượng nhiều (many / several / a lot of / two...).',
       tip: 'Chuyển danh từ sang dạng số nhiều (friends, years, reasons...).',
@@ -285,7 +298,7 @@
       tip: 'Chia động từ ở dạng số nhiều (were / are / have) khớp với danh từ chính số nhiều.',
     },
     {
-      re: /\b(?:how\s+many|how\s+much)\s+[a-z]+(?:\s+[a-z]+){0,2}\s+[a-z]{3,}ing\b/gi,
+      re: /\b(?:how\s+many|how\s+much)\s+(?!.*\b(?:are|is|were|was|been|be|keep|start|stop|enjoy|avoid|finish|continue|spend)\b)[a-z]+(?:\s+[a-z]+){0,1}\s+(?!(?:bring|during|something|everything|nothing|anything|morning|evening|building|housing|funding|training|spending|living|working)\b)[a-z]{3,}ing\b/gi,
       cat: 'GRA',
       issueVi: 'Mệnh đề danh ngữ sau "how many / how much" thiếu động từ chia thì (ví dụ "how many people joining" → "how many people joined").',
       tip: 'Thay V-ing bằng động từ chia thì phù hợp (joined / participated / spent...).',
@@ -313,12 +326,14 @@
       cat: 'GRA',
       issueVi: 'Đơn vị triệu/nghìn/trăm đi ngay sau số đếm cụ thể KHÔNG thêm -s (ví dụ "15 millions" → "15 million").',
       tip: 'Bỏ đuôi -s sau số đếm cụ thể (15 million, 2 thousand...).',
+      fixFn: (h) => h.replace(/s$/i, ''),
     },
     {
       re: /\b(?:as\s+)?a\s+same\b/gi,
       cat: 'GRA',
       issueVi: 'Tính từ "same" luôn đi với mạo từ xác định "the" ("the same"), không dùng "a same".',
       tip: 'Đổi thành "the same" (ví dụ: "at the same level / with the same figure").',
+      fixFn: (h) => h.replace(/\ba\s+same\b/i, 'the same'),
     },
     {
       re: /\b(?:two|three|four|five|six|several|many|various)\s+(?:different\s+)?(?:kind|type|sort|way|sector|reason)\s+of\b/gi,
@@ -509,11 +524,15 @@
           const key = `${rule.cat}:${hit.toLowerCase().trim()}`;
           if (seen.has(key)) return;
           seen.add(key);
+          const cleanHit = hit.trim();
+          const sampleFix = typeof rule.fixFn === 'function' ? String(rule.fixFn(cleanHit) || '').trim() : '';
           issues.push({
-            original: hit.trim(),
+            original: cleanHit,
             category: rule.cat,
             issueVi: rule.issueVi,
-            fix: rule.tip,
+            hintVi: rule.tip,
+            ruleLines: [rule.issueVi, rule.tip].filter(Boolean),
+            fix: sampleFix,
           });
         });
       }
