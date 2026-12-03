@@ -1,6 +1,6 @@
 # Totoro IELTS Master — Live Multi-Chat Handoff Board (`AGENT_SYNC.md`)
 
-> **Last updated:** 2026-12-03 11:20 (+07) | **Current `origin/main` HEAD:** `38fe4fe` (Track D **Fix `Viết lại` button in Writing History Preview & Post-Submit Preview**)
+> **Last updated:** 2026-12-03 13:22 (+07) | **Current `origin/main` HEAD:** `22d2a2a` (Track D **V3.0b Fix `can bring` / `will need` Modal Regex False Positive + Real English Sample Fixes**)
 > Keep this file short & up to date (2–3 lines per push). Always check `git status -s` alongside this board.
 
 ---
@@ -12,7 +12,7 @@
 | **Track A** (Reading / Live / GAS) | `06a27512-53c3-4162-8a04-dae4f79889f7` | `8842dbe` (Live Reading draw/laser), `74b7a91` (Passage Copy) | `sync/google_apps_script.gs` (auto-sync 2 Google Sheet training data tabs for all students) | Do NOT revert `js/reading_practice.js` (already cleanly at `8842dbe`). |
 | **Track B** (UI / Flashcards / Growing Up / Mindmap) | `be863234-3eed-4381-9e64-9577a43f4891` | *(pending push)* (Subtopic 03 10-module + Mindmap 41-lesson catalog, condensed `st03`/`st04` flows & Writing/Speaking flip parity) | None (clean) | Updated `st03` (10 modules, 143 vocab, 47 grammar, 26 prompts) + condensed `st04` & `st03` SmartFlow stages (`overflow=0`), unified 4-mode flip/step animations across all 4 skills, added 11 Subtopic 03 mindmaps to `mindmap_catalog_data.js` (`41` total) + `WRITING_TO_MINDMAP_ID` (`LazyDataLoader.js?v=20261202v16`). |
 | **Track C** (RBAC / History / Key Isolation / Home & Overviews) | `db6cdfbf-a44c-4cac-9061-e8431da8dc8b` | `c7ff1f1` (Disable Anti-Cheat permanently on 100% mastery / Live `revealAnswers`) | None (clean) | Updated `js/reading_practice.js?v=20261202e`, `js/core/LazyDataLoader.js?v=20261202v20`, `index.html`. |
-| **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `38fe4fe` (**Fix `Viết lại` in History Preview & Post-Submit Preview**) | None (clean) | Updated `js/writing_studio.js`, `js/core/LazyDataLoader.js`, `index.html` (`?v=20261203v21`); 28/28 unit tests PASS. |
+| **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `22d2a2a` (**V3.0b Fix `can bring`/`will need` Regex False Positives + English Sample Fixes**) | None (clean) | Updated `js/ielts_grader.js`, `js/writing_studio.js`, 1-line `?v=20261203v22` hunks in `js/core/LazyDataLoader.js` & `index.html`; 29/29 unit tests PASS. |
 
 ---
 
@@ -26,6 +26,8 @@
 ---
 
 ## 3. Handoff Log (Newest First — Keep Last ~15 Entries)
+
+- **2026-12-03 13:22 — Track D (`a046d3d7`):** Pushed `22d2a2a` — **V3.0b Eliminate Modal Regex False Positives (`can bring`, `will need`, `will succeed`, etc.) & Real English Sample Fixes** (`js/ielts_grader.js`, 1-line `?v=20261203v22` bumps in `js/writing_studio.js`, `js/core/LazyDataLoader.js`, `index.html` without staging other track's uncommitted work). Fixed `SHARED_GRAMMAR_PATTERNS` modal+verb regex that falsely matched valid English base verbs ending in `-ing` (`bring/sing/ring/spring/swing/cling...`) and `-ed` (`need/feed/succeed/exceed/proceed/shed/embed...`), eliminated false positives on UK collective `government are`, compound modifiers (`many job opportunities`), and `how many people are using`; replaced `fix: rule.tip` (Vietnamese hint text) with genuine English `fixFn` samples while moving `rule.tip` to `hintVi`/`ruleLines`. 29/29 unit tests PASS.
 
 - **2026-12-03 11:20 — Track D (`a046d3d7`):** Pushed `38fe4fe` — **Fix `Viết lại` button in Writing History Preview & Post-Submit Preview** (`js/writing_studio.js`, 1-line `?v=20261203v21` bumps in `js/core/LazyDataLoader.js` & `index.html`). Replaced fragile synchronous inline `retryCall` in `openHistoryReview()` with `async retryHistoryItem(idx)` (awaits `writing` bundle + `enterSkillMode('Writing', 'practice')` and synthesizes fallback prompt from history metadata so custom/cross-device prompts always open); preserved `prevPrompt` fallback + draft cleanup inside `retryCurrentPracticePrompt()` and `startPracticePrompt(..., fallbackPromptObj)`. 28/28 unit tests PASS.
 
