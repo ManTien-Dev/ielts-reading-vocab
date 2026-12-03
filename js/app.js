@@ -3964,6 +3964,7 @@
     const badge = document.getElementById('recall-timer-badge');
     if (!badge || !recallTargetItem || recallSubmitted) return;
     if (recallTimerPausedAt) return;
+    if (recallDeadlineAt <= 0 || (recallMode === 'listening_shadow' && recallStage === 1)) return;
     const remMs = Math.max(0, recallDeadlineAt - Date.now());
     const rem = Math.max(0, Math.ceil(remMs / 1000));
     badge.textContent = `${rem}s`;
@@ -4566,6 +4567,7 @@
 
       if (stageBadge) stageBadge.textContent = 'Test 2 · Ghi lại từ';
       if (timerBadge) {
+        timerBadge.style.display = '';
         timerBadge.textContent = `${limitSec}s`;
         timerBadge.classList.remove('is-urgent', 'is-speed-pulse');
       }
@@ -4628,6 +4630,7 @@
       document.getElementById('recall-word-input')?.blur();
       if (stageBadge) stageBadge.textContent = 'Test 2 · Paraphrase';
       if (timerBadge) {
+        timerBadge.style.display = '';
         timerBadge.textContent = `${limitSec}s`;
         timerBadge.classList.remove('is-urgent', 'is-speed-pulse');
       }
@@ -4681,6 +4684,7 @@
       resetRecallSpeedBarUI(true);
       if (stageBadge) stageBadge.textContent = 'Test 2 · Nghĩa Việt';
       if (timerBadge) {
+        timerBadge.style.display = '';
         timerBadge.textContent = `${Math.round(RECALL_QUICK_VI_MS / 1000)}s`;
         timerBadge.classList.remove('is-urgent', 'is-speed-pulse');
       }
@@ -4741,6 +4745,7 @@
         : (stepType === 'antonym' ? 'Test 2 · Trái nghĩa' : 'Test 2 · Đồng nghĩa');
     }
     if (timerBadge) {
+      timerBadge.style.display = '';
       timerBadge.textContent = `${limitSec}s`;
       timerBadge.classList.remove('is-urgent');
     }
@@ -4799,6 +4804,7 @@
     inp?.blur();
     if (stageBadge) stageBadge.textContent = wbExercise ? 'Test 2 · Word Box' : 'Test 2';
     if (timerBadge) {
+      timerBadge.style.display = '';
       timerBadge.textContent = `${limitSec}s`;
       timerBadge.classList.remove('is-urgent');
     }
@@ -5002,6 +5008,43 @@
     advanceRecallStage2Queue(item);
   }
 
+  const LISTENING_SPEAK_MAX_ATTEMPTS = 6;
+
+  function handleListeningStage1Miss(item, fb, heardBox, { heardHtml = '', heardCls = 'is-fail', reasonText = '' } = {}) {
+    recallAttemptsLeft = Math.max(0, recallAttemptsLeft - 1);
+    const usedTries = Math.min(LISTENING_SPEAK_MAX_ATTEMPTS, LISTENING_SPEAK_MAX_ATTEMPTS - recallAttemptsLeft);
+    if (heardBox && heardHtml) {
+      heardBox.style.display = 'block';
+      heardBox.className = `rl-heard-box ${heardCls}`;
+      heardBox.innerHTML = heardHtml;
+    }
+
+    if (recallAttemptsLeft > 0) {
+      setListeningMicUI(
+        'idle',
+        `Đã thử <strong>${usedTries}/${LISTENING_SPEAK_MAX_ATTEMPTS}</strong> · còn <strong>${recallAttemptsLeft}</strong> lần (nói 6 lần chưa đạt sẽ tự bỏ qua sang Test 2)`
+      );
+      if (fb) {
+        fb.style.display = 'block';
+        fb.className = 'recall-feedback err';
+        fb.textContent = reasonText || `Chưa khớp từ mẫu! Hãy nhớ lại trọng âm & âm cuối rồi nói lại (còn ${recallAttemptsLeft}/${LISTENING_SPEAK_MAX_ATTEMPTS} lần thử).`;
+      }
+      return;
+    }
+
+    stopRecallInputTimer();
+    setListeningMicUI('passed', 'Đã thử nói 6/6 lần chưa khớp · tự động bỏ qua Test 1 sang Test 2…');
+    if (fb) {
+      fb.style.display = 'block';
+      fb.className = 'recall-feedback ok';
+      fb.textContent = 'Đã thử nói 6 lần chưa nhận diện được — tự động bỏ qua bước nói và chuyển sang Test 2!';
+    }
+    setTimeout(() => {
+      if (!recallTargetItem || recallTargetItem.id !== item.id || recallSubmitted) return;
+      advanceFromListeningStage1Pass(item);
+    }, 600);
+  }
+
   async function toggleListeningRecallMic() {
     if (!recallTargetItem || recallSubmitted || recallMode !== 'listening_shadow' || recallStage !== 1) return;
     const stt = window.TotoroSpeechSTT;
@@ -5037,7 +5080,7 @@
       onStart: () => {
         setListeningMicUI(
           'recording',
-          'Hãy nói rõ từ vừa nghe (tự dừng khi nói xong · còn <strong>' + recallAttemptsLeft + '</strong> lần thử)'
+          'Hãy nói rõ từ vừa nghe (tự dừng khi nói xong · còn <strong>' + recallAttemptsLeft + '/' + LISTENING_SPEAK_MAX_ATTEMPTS + '</strong> lần)'
         );
       },
       onLevel: ({ bars, speechDetected }) => {
@@ -5068,12 +5111,10 @@
         if (!recallTargetItem || recallTargetItem.id !== item.id || recallSubmitted) return;
 
         if (res.silent) {
-          setListeningMicUI('idle', 'Chưa nghe thấy tiếng từ mic — hãy bấm nút và nói gần micro hơn nhé (không mất lượt thử).');
-          if (fb) {
-            fb.style.display = 'block';
-            fb.className = 'recall-feedback err';
-            fb.textContent = 'Chưa phát hiện âm thanh giọng nói. Kiểm tra mic chưa bị tắt tiếng rồi thử nói lại!';
-          }
+          handleListeningStage1Miss(item, fb, heardBox, {
+            heardHtml: '',
+            reasonText: `Chưa phát hiện âm thanh giọng nói. Kiểm tra mic rồi thử nói lại (còn ${Math.max(0, recallAttemptsLeft - 1)}/${LISTENING_SPEAK_MAX_ATTEMPTS} lần)!`,
+          });
           return;
         }
 
@@ -5082,12 +5123,11 @@
         const boostBadge = res.boosted ? ` · +Gain ${res.gainApplied}×` : '';
 
         if (check.isNoise) {
-          setListeningMicUI('idle', `Không mất lượt thử · bấm nút hoặc <strong>Space</strong> để nói rõ lại (còn <strong>${recallAttemptsLeft}</strong> lần).`);
-          if (heardBox) {
-            heardBox.style.display = 'block';
-            heardBox.className = 'rl-heard-box is-warn';
-            heardBox.innerHTML = `<span class="rl-heard-lbl">Chưa bắt được từ rõ ràng</span><span class="rl-heard-meta">${escapeHtml(engineTag)}${escapeHtml(boostBadge)}</span>`;
-          }
+          handleListeningStage1Miss(item, fb, heardBox, {
+            heardCls: 'is-warn',
+            heardHtml: `<span class="rl-heard-lbl">Chưa bắt được từ rõ ràng</span><span class="rl-heard-meta">${escapeHtml(engineTag)}${escapeHtml(boostBadge)}</span>`,
+            reasonText: `Chưa nghe rõ từ — hãy nói rõ gần micro hơn (còn ${Math.max(0, recallAttemptsLeft - 1)}/${LISTENING_SPEAK_MAX_ATTEMPTS} lần).`,
+          });
           return;
         }
 
@@ -5106,37 +5146,22 @@
           return;
         }
 
-        recallAttemptsLeft = Math.max(0, recallAttemptsLeft - 1);
-        if (heardBox) {
-          heardBox.style.display = 'block';
-          heardBox.className = 'rl-heard-box is-fail';
-          heardBox.innerHTML = `<span class="rl-heard-lbl">AI nghe thành: <strong>"${escapeHtml(check.heard)}"</strong></span><span class="rl-heard-meta">${escapeHtml(engineTag)}${escapeHtml(boostBadge)}</span>`;
-        }
-
-        if (recallAttemptsLeft > 0) {
-          setListeningMicUI('idle', `Còn <strong>${recallAttemptsLeft}</strong> lần thử · bấm nút hoặc nhấn <strong>Space</strong> nói rõ lại (không phát lại audio)!`);
-          if (fb) {
-            fb.style.display = 'block';
-            fb.className = 'recall-feedback err';
-            fb.textContent = `Chưa khớp từ mẫu! Hãy nhớ lại trọng âm & âm cuối rồi nói lại (còn ${recallAttemptsLeft} lần thử).`;
-          }
-          return;
-        }
-
-        setListeningMicUI('disabled', 'Đã hết lượt thử cho thẻ này.');
-        failRecallCheck(item, 'Phát âm chưa khớp!');
+        handleListeningStage1Miss(item, fb, heardBox, {
+          heardCls: 'is-fail',
+          heardHtml: `<span class="rl-heard-lbl">AI nghe thành: <strong>"${escapeHtml(check.heard)}"</strong></span><span class="rl-heard-meta">${escapeHtml(engineTag)}${escapeHtml(boostBadge)}</span>`,
+          reasonText: `Chưa khớp từ mẫu! Hãy nhớ lại trọng âm & âm cuối rồi nói lại (còn ${Math.max(0, recallAttemptsLeft - 1)}/${LISTENING_SPEAK_MAX_ATTEMPTS} lần).`,
+        });
       },
       onError: (msg) => {
         listeningRecallBusy = false;
         pauseRecallCountdown(false);
         const subEl = document.getElementById('rl-mic-sub');
         if (subEl) delete subEl.dataset.voiceHit;
-        setListeningMicUI('idle', `Không mất lượt thử · còn <strong>${recallAttemptsLeft}</strong> lần thử.`);
-        if (fb) {
-          fb.style.display = 'block';
-          fb.className = 'recall-feedback err';
-          fb.textContent = msg || 'Lỗi micro hoặc kết nối STT. Hãy thử lại!';
-        }
+        if (!recallTargetItem || recallTargetItem.id !== item.id || recallSubmitted) return;
+        handleListeningStage1Miss(item, fb, heardBox, {
+          heardHtml: '',
+          reasonText: msg || 'Lỗi micro hoặc kết nối STT. Hãy thử lại!',
+        });
       },
     });
 
@@ -5224,14 +5249,14 @@
     const useListeningShadow = isListeningSkillActive() && Boolean(window.TotoroSpeechSTT?.isSupported?.());
     const useQuickVi = !useListeningShadow && isReadingQuickScopeKey(currentScopeKey) && Boolean(window.RecognitionTestModule?.buildMeaningDistractors);
     recallMode = useListeningShadow ? 'listening_shadow' : (useQuickVi ? 'quick_vi' : 'standard');
-    recallAttemptsLeft = useListeningShadow ? (rule.strict ? 2 : 3) : (useQuickVi ? 1 : rule.maxAttempts);
+    recallAttemptsLeft = useListeningShadow ? LISTENING_SPEAK_MAX_ATTEMPTS : (useQuickVi ? 1 : rule.maxAttempts);
     recallLeaveWarnings = 0;
     lastRecallLeaveAt = 0;
     recallSynOptions = [];
     recallSynSelected = new Set();
 
-    const limitSec = useListeningShadow ? 45 : (useQuickVi ? 5 : getRecallTimeLimitSec(item, 1));
-    recallDeadlineAt = Date.now() + limitSec * 1000;
+    const limitSec = useListeningShadow ? 0 : (useQuickVi ? 5 : getRecallTimeLimitSec(item, 1));
+    recallDeadlineAt = limitSec > 0 ? (Date.now() + limitSec * 1000) : 0;
 
     const stageBadge = document.getElementById('recall-stage-badge');
     const timerBadge = document.getElementById('recall-timer-badge');
@@ -5251,7 +5276,8 @@
       resetRecallSpeedBarUI(false);
       if (stageBadge) stageBadge.textContent = '1-Shot Nghe & Nói';
       if (timerBadge) {
-        timerBadge.textContent = `${limitSec}s`;
+        timerBadge.textContent = '';
+        timerBadge.style.display = 'none';
         timerBadge.classList.remove('is-urgent', 'is-speed-pulse');
       }
       if (hintBox) hintBox.style.display = 'none';
@@ -5274,7 +5300,7 @@
       }
       setListeningMicUI(
         'idle',
-        `Nhấn <strong>Space</strong> hoặc bấm Mic để nói (còn <strong>${recallAttemptsLeft}</strong> lần)`
+        `Nhấn <strong>Space</strong> hoặc bấm Mic để nói (tối đa <strong>${LISTENING_SPEAK_MAX_ATTEMPTS}</strong> lần · nói chưa được sau 6 lần sẽ tự bỏ qua sang Test 2)`
       );
       listeningAutoPlayTimer = setTimeout(() => {
         if (recallTargetItem && recallTargetItem.id === item.id && recallMode === 'listening_shadow' && !recallSubmitted) {
@@ -5288,6 +5314,7 @@
       recallSynOptions = choices.map((c) => ({ text: c.meaning, isCorrect: c.isCorrect }));
       if (stageBadge) stageBadge.textContent = 'Phản xạ 5s';
       if (timerBadge) {
+        timerBadge.style.display = '';
         timerBadge.textContent = `${limitSec}s`;
         timerBadge.classList.remove('is-urgent');
       }
@@ -5308,6 +5335,7 @@
       resetRecallSpeedBarUI(false);
       if (stageBadge) stageBadge.textContent = 'Test 1';
       if (timerBadge) {
+        timerBadge.style.display = '';
         timerBadge.textContent = `${limitSec}s`;
         timerBadge.classList.remove('is-urgent', 'is-speed-pulse');
       }
@@ -5345,7 +5373,9 @@
     document.getElementById('fc-scene')?.style.setProperty('visibility', 'hidden');
     document.querySelector('#modal-recall-check .recall-check-card')?.style.removeProperty('visibility');
     document.getElementById('modal-recall-check')?.classList.add('open');
-    recallDeadlineTimer = setInterval(updateRecallCountdownBadge, 250);
+    if (!useListeningShadow && recallDeadlineAt > 0) {
+      recallDeadlineTimer = setInterval(updateRecallCountdownBadge, 250);
+    }
     if (!useQuickVi && !useListeningShadow) setTimeout(() => inp?.focus(), 40);
   }
 

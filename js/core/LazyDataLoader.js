@@ -211,7 +211,7 @@
         'js/speaking_vad_engine.js?v=20261128l',
         'js/speaking_gemini_live.js?v=20261129b',
         'js/speaking_examiner_cinema.js?v=20261129a',
-        'js/speaking_studio.js?v=20261203b',
+        'js/speaking_studio.js?v=20261203c',
       ],
     },
     teacher: {

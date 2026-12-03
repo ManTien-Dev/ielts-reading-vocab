@@ -1720,44 +1720,54 @@
     stepCard(1);
   }
 
-  /* ================= 2-STEP RECALL MODAL (BƯỚC 1: GÕ LẠI · BƯỚC 2: NÓI LẠI) ================= */
+  const SPEAKING_VOICE_MAX_ATTEMPTS = 6;
+
+  /* ================= 2-STEP RECALL MODAL (BƯỚC 1: GÕ LẠI · BƯỚC 2: NÓI LẠI · KHÔNG TÍNH GIỜ) ================= */
   function startRecallTest(card) {
     ensureOverlays();
     STT()?.abort?.();
     recallState = {
       card,
-      step: 1, // 1: Gõ lại chính xác (45s, default type) | 2: Nói lại câu (90s, default voice)
+      step: 1, // 1: Gõ lại chính xác (không tính giờ) | 2: Nói lại câu (không tính giờ, tự bỏ qua sau 6 lần nói chưa đạt)
       inputMode: 'type',
       recording: false,
       processing: '',
       transcript: '',
       audioUrl: '',
       feedback: null,
-      secsLeft: 45,
+      voiceFails: 0,
       timerId: null
     };
     document.getElementById('sp-recall-modal').classList.add('open');
     const scene = document.getElementById('sp-fc-scene');
     if (scene) scene.style.visibility = 'hidden';
-    startRecallTimer();
     renderRecallModal();
   }
 
-  function startRecallTimer() {
-    clearInterval(recallState?.timerId);
-    recallState.timerId = setInterval(() => {
-      if (!recallState) return;
-      recallState.secsLeft--;
-      const el = document.getElementById('sp-recall-timer');
-      if (el) el.textContent = `${Math.max(0, recallState.secsLeft)}s`;
-      if (recallState.secsLeft <= 0) {
-        clearInterval(recallState.timerId);
-        STT()?.abort?.();
-        state.cooldownMap[recallState.card.id] = Date.now() + COOLDOWN_SEC * 1000;
-        toast('Hết thời gian kiểm tra! Hãy ôn lại thẻ và thử lại.');
-        closeRecall();
-      }
-    }, 1000);
+  function handleRecallVoiceFail(reasonMsg) {
+    if (!recallState || recallState.step !== 2) return;
+    recallState.voiceFails = (recallState.voiceFails || 0) + 1;
+    if (recallState.voiceFails >= SPEAKING_VOICE_MAX_ATTEMPTS) {
+      clearInterval(recallState.timerId);
+      const card = recallState.card;
+      const mmap = getMasteryMap();
+      mmap[card.id] = { level: 3, updatedAt: Date.now() };
+      saveMasteryMap(mmap);
+      recallState.feedback = {
+        ok: true,
+        passedAll: true,
+        skippedByLimit: true,
+        msg: `Đã thử nói ${SPEAKING_VOICE_MAX_ATTEMPTS}/${SPEAKING_VOICE_MAX_ATTEMPTS} lần chưa khớp — tự động bỏ qua bước nói! Hãy xem lại câu tham khảo rồi bấm Tiếp tục.`
+      };
+      renderRecallModal();
+      return;
+    }
+    const left = SPEAKING_VOICE_MAX_ATTEMPTS - recallState.voiceFails;
+    recallState.feedback = {
+      ok: false,
+      msg: `${reasonMsg} (Thử nói ${recallState.voiceFails}/${SPEAKING_VOICE_MAX_ATTEMPTS} · còn ${left} lần — nói 6 lần chưa đạt sẽ tự động bỏ qua.)`
+    };
+    renderRecallModal();
   }
 
   function toggleRecallMode() {
@@ -1999,11 +2009,10 @@
           if (!recallState) return;
           recallState.step = 2;
           recallState.inputMode = 'voice';
-          recallState.secsLeft = 90;
+          recallState.voiceFails = 0;
           recallState.transcript = '';
           recallState.audioUrl = '';
           recallState.feedback = null;
-          startRecallTimer();
           renderRecallModal();
         }, 650);
       } else {
@@ -2022,13 +2031,16 @@
         recallState.feedback = { ok: true, passedAll: true, msg: 'Xuất sắc! Bạn đã vượt qua cả 2 bước (Gõ lại + Nói lại).' };
         renderRecallModal();
       } else {
-        recallState.feedback = {
-          ok: false,
-          msg: !chunkHit
-            ? 'Câu nói chưa chứa cụm từ tiếng Anh vừa học cho ý trên. Hãy thử nói lại!'
-            : 'Câu còn ngắn — hãy nói trọn vẹn câu Tiếng Việt ở trên.'
-        };
-        renderRecallModal();
+        const heardNote = fromVoice && rawText ? ` (AI nghe: "${String(rawText).trim()}")` : '';
+        const failMsg = !chunkHit
+          ? `Câu nói chưa chứa cụm từ tiếng Anh vừa học cho ý trên${heardNote}. Hãy thử nói lại!`
+          : `Câu còn ngắn (${wc} từ) — hãy nói trọn vẹn câu Tiếng Việt ở trên${heardNote}.`;
+        if (fromVoice) {
+          handleRecallVoiceFail(failMsg);
+        } else {
+          recallState.feedback = { ok: false, msg: failMsg };
+          renderRecallModal();
+        }
       }
     }
   }
@@ -2089,7 +2101,9 @@
             <span>${recording ? 'Đang thu âm · Bấm để dừng' : 'Bấm Mic nói trọn câu'}</span>
           </button>
           <div style="font-size:12.5px;color:var(--ink-2);">
-            ${processing ? esc(processing) : (recording ? 'Đang nghe giọng bạn...' : 'Nói trọn câu Tiếng Anh diễn đạt ý Tiếng Việt ở trên')}
+            ${processing ? esc(processing) : (recording ? 'Đang nghe giọng bạn...' : (recallState.voiceFails > 0
+              ? `Đã thử nói ${recallState.voiceFails}/${SPEAKING_VOICE_MAX_ATTEMPTS} lần · sau 6 lần chưa đạt sẽ tự động bỏ qua`
+              : 'Nói trọn câu Tiếng Anh diễn đạt ý Tiếng Việt ở trên (tối đa 6 lần nói, không giới hạn thời gian)'))}
           </div>
           ${audioUrl ? `<audio class="sp-audio-replay" controls src="${esc(audioUrl)}"></audio>` : ''}
           ${transcript ? `<div class="sp-transcript-box"><strong>Bạn vừa nói:</strong> ${esc(transcript)}</div>` : ''}
@@ -2118,7 +2132,6 @@
             </button>
           ` : ''}
           ${isTeacherBypass() ? `<button type="button" class="btn" style="padding:5px 10px;font-size:12px;" onclick="SpeakingStudio.teacherPassRecall()">Bỏ qua (GV)</button>` : ''}
-          <span class="sp-pill urgent tabular" id="sp-recall-timer">${recallState.secsLeft}s</span>
         </div>
       </div>
 
@@ -2665,6 +2678,7 @@
       // Test 2: Speak Full Story B1 -> B5 via 5 Mic stations
       t2ActiveStation: 1,
       t2Results: {},
+      t2Fails: {},
       t2TypeMode: {},
       t2ShowHints: {},
       t2RecordingStation: null,
@@ -3159,18 +3173,16 @@
         examState.t2RecordingStation = null;
         examState.t2ProcessingStation = null;
         if (res.silent || !res.text) {
-          toast('Chưa nghe rõ giọng bạn — hãy nói gần Micro hơn nhé!');
-          renderExamModal();
+          handleT2VoiceFail(stationNum, '', res.audioUrl || '', null, 'Chưa nghe rõ giọng bạn — hãy nói gần Micro hơn nhé!');
           return;
         }
-        gradeT2Station(stationNum, res.text, res.audioUrl || '');
+        gradeT2Station(stationNum, res.text, res.audioUrl || '', { fromVoice: true });
       },
       onError: (msg) => {
         if (!examState) return;
         examState.t2RecordingStation = null;
         examState.t2ProcessingStation = null;
-        toast(String(msg || 'Lỗi thu âm Micro.'));
-        renderExamModal();
+        handleT2VoiceFail(stationNum, '', '', null, String(msg || 'Lỗi thu âm Micro.'));
       }
     });
   }
@@ -3181,16 +3193,53 @@
     renderExamModal();
   }
 
-  function gradeT2Station(stationNum, text, audioUrl) {
+  function handleT2VoiceFail(stationNum, text, audioUrl, ev, baseMsg) {
+    if (!examState) return;
+    examState.t2Fails = examState.t2Fails || {};
+    const fails = (examState.t2Fails[stationNum] || 0) + 1;
+    examState.t2Fails[stationNum] = fails;
+    const stations = examState.story.speakStations || [];
+    if (fails >= SPEAKING_VOICE_MAX_ATTEMPTS) {
+      examState.t2Results[stationNum] = {
+        text: text || '(Đã tự động bỏ qua sau 6 lần thử nói)',
+        audioUrl: audioUrl || '',
+        hits: ev?.hits || [],
+        misses: ev?.misses || [],
+        words: ev?.words || 0,
+        pass: true,
+        skippedByLimit: true
+      };
+      toast(`Đã thử nói ${SPEAKING_VOICE_MAX_ATTEMPTS}/${SPEAKING_VOICE_MAX_ATTEMPTS} lần ở Trạm ${stationNum} chưa khớp — tự động bỏ qua trạm này!`);
+      if (stationNum < stations.length) {
+        examState.t2ActiveStation = stationNum + 1;
+      }
+      renderExamModal();
+      return;
+    }
+    if (ev) {
+      examState.t2Results[stationNum] = { text, audioUrl, hits: ev.hits, misses: ev.misses, words: ev.words, pass: false };
+    }
+    toast(`${baseMsg} (Thử nói ${fails}/${SPEAKING_VOICE_MAX_ATTEMPTS} — sau 6 lần chưa đạt sẽ tự động bỏ qua trạm này)`);
+    renderExamModal();
+  }
+
+  function gradeT2Station(stationNum, text, audioUrl, { fromVoice = false } = {}) {
     const stations = examState.story.speakStations || [];
     const st = stations.find((s) => s.station === stationNum);
     if (!st) return;
     const ev = evaluateKeywords(text, st.keywords);
     const pass = ev.words >= 10 && (ev.hits.length >= 2 || ev.ratio >= 0.25);
-    examState.t2Results[stationNum] = { text, audioUrl, hits: ev.hits, misses: ev.misses, words: ev.words, pass };
     if (pass) {
+      examState.t2Results[stationNum] = { text, audioUrl, hits: ev.hits, misses: ev.misses, words: ev.words, pass: true };
       toast(`Đạt Trạm ${stationNum}/${stations.length} (${ev.hits.length}/${st.keywords.length} từ khóa)!`);
+      renderExamModal();
+      return;
     }
+    if (fromVoice) {
+      handleT2VoiceFail(stationNum, text, audioUrl, ev, `Chưa đủ từ khóa hoặc câu ngắn ở Trạm ${stationNum}.`);
+      return;
+    }
+    examState.t2Results[stationNum] = { text, audioUrl, hits: ev.hits, misses: ev.misses, words: ev.words, pass: false };
     renderExamModal();
   }
   function checkTaskTest2() {
