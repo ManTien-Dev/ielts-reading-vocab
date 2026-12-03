@@ -4690,8 +4690,8 @@
     startPracRoomTimer();
   }
 
-  function startPracticePrompt(promptId, mode) {
-    if ((DATA_T1().FULL_TESTS || []).some((x) => x.id === promptId)) {
+  function startPracticePrompt(promptId, mode, fallbackPromptObj) {
+    if (promptId && (DATA_T1().FULL_TESTS || []).some((x) => x.id === promptId)) {
       startFullWritingTest(promptId, mode);
       return;
     }
@@ -4705,12 +4705,15 @@
       );
       return;
     }
-    const t1 = (DATA_T1().TASK1_PROMPTS || []).find((x) => x.id === promptId);
-    const t2 = !t1 ? (DATA().PRACTICE_PROMPTS || []).find((x) => x.id === promptId) : null;
-    const customP = (!t1 && !t2) ? findCustomPromptById(promptId) : null;
-    const p = t1 || t2 || customP;
-    if (!p) return;
-    const isTask1 = Boolean(t1 || customP?.isTask1);
+    const t1 = promptId ? (DATA_T1().TASK1_PROMPTS || []).find((x) => x.id === promptId) : null;
+    const t2 = (!t1 && promptId) ? (DATA().PRACTICE_PROMPTS || []).find((x) => x.id === promptId) : null;
+    const customP = (!t1 && !t2 && promptId) ? findCustomPromptById(promptId) : null;
+    const p = t1 || t2 || customP || (fallbackPromptObj && (fallbackPromptObj.prompt || fallbackPromptObj.title) ? fallbackPromptObj : null);
+    if (!p) {
+      toast('Không tìm thấy dữ liệu đề bài này để mở lại.');
+      return;
+    }
+    const isTask1 = Boolean(t1 || customP?.isTask1 || (!t2 && p.isTask1));
 
     window.TotoroUI?.recordLastSession?.({
       skill: 'Writing',
@@ -5975,12 +5978,13 @@
     if (!pracState) return;
     const isFull = Boolean(pracState.isFull);
     const mode = pracState.mode || 'practice';
-    const promptId = isFull ? pracState.fullMeta?.id : pracState.prompt?.id;
-    if (!promptId) return;
+    const prevPrompt = pracState.prompt ? { ...pracState.prompt } : null;
+    const promptId = isFull ? pracState.fullMeta?.id : (pracState.prompt?.id || `retry_${Date.now().toString(36)}`);
     if (pracState.timerId) clearInterval(pracState.timerId);
+    clearSavedPracDraft();
     pracState = null;
     if (isFull) startFullWritingTest(promptId, mode);
-    else startPracticePrompt(promptId, mode);
+    else startPracticePrompt(promptId, mode, prevPrompt);
   }
 
   function requestExitPractice() {
@@ -6451,9 +6455,7 @@
       }
     }
 
-    const retryCall = h.isFull
-      ? `WritingStudio.closeHistoryReview(); window.TotoroUI?.enterSkillMode?.('Writing', 'practice'); WritingStudio.startFullWritingTest?.('${esc(h.promptId)}', '${esc(h.mode || 'practice')}');`
-      : `WritingStudio.closeHistoryReview(); window.TotoroUI?.enterSkillMode?.('Writing', 'practice'); WritingStudio.startPracticePrompt?.('${esc(h.promptId)}', '${esc(h.mode || 'practice')}');`;
+    const retryCall = `WritingStudio.retryHistoryItem(${Number(idx) || 0})`;
 
     const overlay = document.createElement('div');
     overlay.id = 'ws-hist-review-modal';
@@ -6476,6 +6478,41 @@
       </header>
       <div style="padding:${useV8FullScreen ? '0' : '6px'};overflow:${h.isFull ? 'auto' : 'hidden'};flex:1;min-height:0;">${bodyHtml}</div>`;
     document.body.appendChild(overlay);
+  }
+
+  async function retryHistoryItem(idx) {
+    const hist = getPracticeHist();
+    const h = hist[Number(idx) || 0];
+    if (!h) return;
+    closeHistoryReview();
+    if (pracState?.timerId) clearInterval(pracState.timerId);
+    pracState = null;
+    try {
+      await window.AppLazyData?.loadBundle?.('writing');
+    } catch (_) {}
+    try {
+      await window.TotoroUI?.enterSkillMode?.('Writing', 'practice');
+    } catch (_) {}
+    const mode = h.mode === 'exam' ? 'exam' : 'practice';
+    if (h.isFull) {
+      if (h.promptId && (DATA_T1().FULL_TESTS || []).some((x) => x.id === h.promptId)) {
+        startFullWritingTest(h.promptId, mode);
+      } else {
+        toast('Không tìm thấy bộ Full Test này trong kho đề.');
+      }
+      return;
+    }
+    const isTask1 = Boolean(h.isTask1 || /^Task 1/i.test(String(h.type || '')));
+    const fallbackPrompt = h.prompt ? {
+      id: h.promptId || `hist_${Date.now().toString(36)}`,
+      isCustom: true,
+      isTask1,
+      type: String(h.type || (isTask1 ? 'Task 1' : 'Task 2')).replace(/^Task 1\s*·\s*/i, ''),
+      title: isTask1 ? h.prompt : undefined,
+      prompt: h.prompt,
+      source: 'Viết lại từ Lịch sử',
+    } : null;
+    startPracticePrompt(h.promptId || fallbackPrompt?.id || '', mode, fallbackPrompt);
   }
 
   async function regradeHistoryItem(idx) {
@@ -6875,6 +6912,7 @@
     renderPracticeHub,
     renderWritingHomePanel,
     openHistoryReview,
+    retryHistoryItem,
     regradeHistoryItem,
     openHistoryReviewByPrompt,
     closeHistoryReview,
