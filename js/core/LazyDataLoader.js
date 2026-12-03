@@ -160,7 +160,7 @@
       styles: [],
       deps: [],
       scripts: [
-        'js/ielts_coach_ui.js?v=20261203v35',
+        'js/ielts_coach_ui.js?v=20261203v36',
         'js/ielts_grader.js?v=20261203v22',
       ],
     },

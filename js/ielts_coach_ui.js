@@ -216,11 +216,11 @@
   function injectStyles() {
     if (typeof document === 'undefined') return;
     const prev = document.getElementById('ielts-coach-ui-css');
-    if (prev && prev.dataset && prev.dataset.ver === 'v15e') return;
+    if (prev && prev.dataset && prev.dataset.ver === 'v15f') return;
     if (prev && prev.remove) prev.remove();
     const style = document.createElement('style');
     style.id = 'ielts-coach-ui-css';
-    if (style.dataset) style.dataset.ver = 'v15e';
+    if (style.dataset) style.dataset.ver = 'v15f';
     style.textContent = `
       .ig-report{
         --ig-ease:cubic-bezier(0.23,1,0.32,1);
@@ -721,12 +721,38 @@
 
       .ig-pop-pane{font-size:18px;line-height:1.65;color:var(--ig-ink);display:flex;flex-direction:column;gap:11px;}
       .ig-flow-sum{
-        display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:17.5px;
-        padding:11px 14px;border-radius:0;background:var(--ig-sub);border:1px solid var(--ig-bd2);
+        padding:12px 14px;border-radius:0;background:var(--ig-sub);border:1px solid var(--ig-bd2);
+        font-size:16px;line-height:1.48;
       }
-      .ig-flow-sum-a{font-weight:750;color:var(--ig-ink);}
+      .ig-flow-sum.is-inline{display:flex;align-items:center;flex-wrap:wrap;gap:8px;}
+      .ig-flow-sum.is-vertical{display:flex;flex-direction:column;gap:4px;}
+      .ig-flow-node{
+        display:inline-flex;align-items:center;gap:8px;min-width:0;
+      }
+      .ig-flow-sum.is-inline .ig-flow-node{
+        padding:4px 10px 4px 6px;background:var(--ig-bg);border:1px solid var(--ig-bd);
+      }
+      .ig-flow-badge{
+        flex-shrink:0;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;
+        font-family:var(--ig-sans);font-size:11.5px;font-weight:800;letter-spacing:0.02em;
+        background:var(--ig-bg);border:1px solid var(--ig-bd2);color:var(--ig-ink2);
+      }
+      .ig-flow-badge.is-jump{background:var(--ig-gra-bg);border-color:color-mix(in srgb,var(--ig-gra) 38%,transparent);color:var(--ig-gra);}
+      .ig-flow-badge.is-ok{background:var(--ig-acc-bg);border-color:color-mix(in srgb,var(--ig-acc) 38%,transparent);color:var(--ig-acc);}
+      .ig-flow-sum-a{font-weight:650;color:var(--ig-ink);}
       .ig-flow-sum-c{font-weight:750;color:var(--ig-gra);}
-      .ig-flow-arw{color:var(--ig-tr);font-weight:800;margin:0 2px;}
+      .ig-flow-sum-ok{font-weight:750;color:var(--ig-acc);}
+      .ig-flow-arw{color:var(--ig-tr);font-weight:800;flex-shrink:0;}
+      .ig-flow-vconn{
+        margin-left:10px;height:12px;border-left:1.5px solid var(--ig-bd2);
+        position:relative;display:block;
+      }
+      .ig-flow-vconn::after{
+        content:"";position:absolute;left:-3.5px;bottom:-1px;
+        border-left:3px solid transparent;border-right:3px solid transparent;border-top:4px solid var(--ig-ink3);
+      }
+      .ig-flow-vconn.is-jump{border-left-color:color-mix(in srgb,var(--ig-gra) 55%,transparent);}
+      .ig-flow-vconn.is-jump::after{border-top-color:var(--ig-gra);}
 
       .ig-pop code{
         font-family:var(--ig-mono);font-size:0.92em;font-weight:700;
@@ -2014,19 +2040,26 @@
     (report?.errors || []).forEach((e) => {
       const rawCat = String(e?.category || 'GRA').toUpperCase();
       const cat = (isTask1 && rawCat === 'TR') ? 'TA' : rawCat;
-      const summarySteps = Array.isArray(e?.summarySteps) ? e.summarySteps.filter(Boolean) : [];
-      const hintSteps = Array.isArray(e?.hintSteps) ? e.hintSteps.filter(Boolean) : [];
-      const isFlow = e?.kind === 'flow' || ((cat === 'TR' || cat === 'CC') && (summarySteps.length >= 2 || hintSteps.length >= 2));
+      const rawTitle = String(e?.titleVi || '').trim();
+      const rawSummarySteps = Array.isArray(e?.summarySteps) ? e.summarySteps.filter(Boolean) : [];
+      const rawHintSteps = Array.isArray(e?.hintSteps) ? e.hintSteps.filter(Boolean) : [];
+      const isGrammarTitle = /ngắt câu|quy chiếu|đại từ|chủ.?vị|mạo từ|dấu câu|chính tả|chia động từ|số ít|số nhiều|thì động từ|giới từ|word form|spelling|typo|punctuation|comma splice|article|sva/i.test(rawTitle);
+      const canBeFlow = (cat === 'TR' || cat === 'CC') && !isGrammarTitle;
+      const isFlow = canBeFlow && (e?.kind === 'flow' || (rawSummarySteps.length >= 2 && rawHintSteps.length >= 2));
+      const summarySteps = isFlow ? rawSummarySteps : [];
+      const hintSteps = isFlow ? rawHintSteps : [];
       const qLines = Array.isArray(e?.questionLines) && e.questionLines.length
         ? e.questionLines
         : [e.issueVi || 'Kiểm tra lại cụm/câu này cho đúng chuẩn IELTS.'];
       // Adaptive Scaffolding: if AI explicitly sent ruleLines: [] (e.g. typo/punctuation/Task 1 unit),
       // keep rLines empty instead of duplicating issueVi into a fake Quy tắc tab!
       const hasExplicitRulesField = Array.isArray(e?.ruleLines);
-      const rLines = hasExplicitRulesField
-        ? e.ruleLines.filter(Boolean)
-        : (e.hintVi && e.hintVi !== qLines[0] ? [e.hintVi] : []);
-      const errPairs = Array.isArray(e?.pairs) ? e.pairs.filter((p) => Array.isArray(p) && p.length >= 2 && p[0] && p[1]) : [];
+      const rLines = isFlow
+        ? []
+        : (hasExplicitRulesField
+          ? e.ruleLines.filter(Boolean)
+          : (e.hintVi && e.hintVi !== qLines[0] ? [e.hintVi] : []));
+      const errPairs = isFlow ? [] : (Array.isArray(e?.pairs) ? e.pairs.filter((p) => Array.isArray(p) && p.length >= 2 && p[0] && p[1]) : []);
       const sevRaw = String(e?.severity || '').trim().toLowerCase();
       const severity = sevRaw === 'high' || sevRaw === 'major' ? 'high' : (sevRaw === 'minor' || sevRaw === 'low' ? 'minor' : '');
 
@@ -2035,15 +2068,15 @@
         category: cat,
         kind: isFlow ? 'flow' : 'lang',
         severity,
-        titleVi: e.titleVi || (isFlow ? 'Logic jump' : (cat === 'GRA' ? 'Ngữ pháp' : (cat === 'LR' ? 'Từ vựng' : cat))),
+        titleVi: rawTitle || (isFlow ? 'Logic jump' : (cat === 'GRA' ? 'Ngữ pháp' : (cat === 'LR' ? 'Từ vựng' : cat))),
         original: e.original,
-        summarySteps: summarySteps.length ? summarySteps : (isFlow ? [e.original] : []),
+        summarySteps: isFlow ? (summarySteps.length ? summarySteps : [e.original]) : [],
         questionLines: qLines,
         ruleLines: rLines,
         pairs: errPairs,
-        formula: String(e?.formula || '').trim(),
-        hintSteps: hintSteps.length ? hintSteps : (e.hintVi ? [e.hintVi] : []),
-        vocabTip: Array.isArray(e?.vocabTip) ? e.vocabTip.filter(Boolean) : [],
+        formula: isFlow ? '' : String(e?.formula || '').trim(),
+        hintSteps: isFlow ? (hintSteps.length ? hintSteps : (e.hintVi ? [e.hintVi] : [])) : [],
+        vocabTip: isFlow && Array.isArray(e?.vocabTip) ? e.vocabTip.filter(Boolean) : [],
         model: e.fix || '',
         issueVi: e.issueVi || qLines[0] || '',
       });
@@ -2850,6 +2883,41 @@
       return t.length > max ? `${t.slice(0, max - 1)}…` : t;
     };
 
+    const renderFlowStepsHtml = (steps, mode) => {
+      const list = (Array.isArray(steps) ? steps : []).map((s) => String(s || '').trim()).filter(Boolean);
+      if (!list.length) return '';
+      const isJump = mode === 'jump';
+      const totalChars = list.reduce((sum, s) => sum + s.length, 0);
+      const useInline = list.length <= 2 && totalChars <= 42;
+      const boxCls = isJump
+        ? `ig-flow-sum ${useInline ? 'is-inline' : 'is-vertical'}`
+        : `ig-flow-sum ig-flow-box ${useInline ? 'is-inline' : 'is-vertical'}`;
+      const badgeOf = (i, len) => {
+        if (!isJump) return String(i + 1);
+        if (len === 2) return i === 0 ? 'A' : 'C';
+        return String.fromCharCode(65 + Math.min(i, 25));
+      };
+      if (useInline) {
+        return `<div class="${boxCls}">${list.map((s, i) => {
+          const isEnd = i === list.length - 1;
+          const bCls = isEnd ? (isJump ? ' is-jump' : ' is-ok') : '';
+          const tCls = isEnd ? (isJump ? 'ig-flow-sum-c' : 'ig-flow-sum-ok') : 'ig-flow-sum-a';
+          const txt = isJump ? esc(s) : fmtRich(s, st.rid, st.activeTerm);
+          return `<span class="ig-flow-node"><span class="ig-flow-badge${bCls}">${badgeOf(i, list.length)}</span><span class="${tCls}">${txt}</span></span>`;
+        }).join('<span class="ig-flow-arw" aria-hidden="true">→</span>')}</div>`;
+      }
+      return `<div class="${boxCls}">${list.map((s, i) => {
+        const isEnd = i === list.length - 1;
+        const bCls = isEnd ? (isJump ? ' is-jump' : ' is-ok') : '';
+        const tCls = isEnd ? (isJump ? 'ig-flow-sum-c' : 'ig-flow-sum-ok') : 'ig-flow-sum-a';
+        const txt = isJump ? esc(s) : fmtRich(s, st.rid, st.activeTerm);
+        const conn = i < list.length - 1
+          ? `<span class="ig-flow-vconn${isJump && i === list.length - 2 ? ' is-jump' : ''}" aria-hidden="true"></span>`
+          : '';
+        return `<div class="ig-flow-node"><span class="ig-flow-badge${bCls}">${badgeOf(i, list.length)}</span><span class="${tCls}">${txt}</span></div>${conn}`;
+      }).join('')}</div>`;
+    };
+
     if (isS2) {
       const pm = pillarMeta(it.pillar, isTask1, isSpeaking);
       const doneS2 = Boolean(st.repaired[it.id]);
@@ -2870,7 +2938,7 @@
       const pane2Html = pane2 === 0 ? `
         <div class="ig-pop-pane">
           <div style="color:var(--ig-ink2);display:flex;flex-direction:column;gap:0.32em;">${(it.ruleLines || []).map((ln) => `<div>${fmtRich(ln, st.rid, st.activeTerm)}</div>`).join('')}</div>
-          ${it.steps && it.steps.length ? `<div class="ig-flow-box">${it.steps.map((s) => fmtRich(s, st.rid, st.activeTerm)).join(' <strong>→</strong> ')}</div>` : ''}
+          ${it.steps && it.steps.length ? renderFlowStepsHtml(it.steps, 'domino') : ''}
           ${it.pairs && it.pairs.length ? `<div class="ig-pairs">${it.pairs.map(([a, b]) => `<span class="ig-pair-pill"><span class="ig-pair-old">${esc(a)}</span><span class="ig-pair-new">→ ${esc(b)}</span></span>`).join('')}</div>` : ''}
           ${it.formula ? fmtFormulaHtml(it.formula) : ''}
         </div>
@@ -2954,18 +3022,14 @@
     if (pane === 0) {
       paneHtml = isFlow ? `
         <div class="ig-pop-pane">
-          ${it.summarySteps && it.summarySteps.length ? `
-            <div class="ig-flow-sum">
-              ${it.summarySteps.map((s, i, arr) => `<span class="${i === arr.length - 1 ? 'ig-flow-sum-c' : 'ig-flow-sum-a'}">${esc(s)}</span>`).join('<span class="ig-flow-arw">→</span>')}
-            </div>
-          ` : ''}
+          ${it.summarySteps && it.summarySteps.length ? renderFlowStepsHtml(it.summarySteps, 'jump') : ''}
           ${qHtml}
         </div>
       ` : `<div class="ig-pop-pane">${qHtml}</div>`;
     } else if (pane === 1) {
       paneHtml = isFlow ? `
         <div class="ig-pop-pane">
-          ${it.hintSteps && it.hintSteps.length ? `<div class="ig-flow-box">${it.hintSteps.map((s) => fmtRich(s, st.rid, st.activeTerm)).join(' <strong>→</strong> ')}</div>` : ''}
+          ${it.hintSteps && it.hintSteps.length ? renderFlowStepsHtml(it.hintSteps, 'domino') : ''}
           ${it.vocabTip && it.vocabTip.length ? `<div class="ig-vtip-list">${it.vocabTip.map((v) => `<span class="ig-vtip-chip">${esc(v)}</span>`).join('')}</div>` : ''}
         </div>
       ` : `
