@@ -1,6 +1,6 @@
 # Totoro IELTS Master — Live Multi-Chat Handoff Board (`AGENT_SYNC.md`)
 
-> **Last updated:** 2026-12-03 19:35 (+07) | **Current `origin/main` HEAD:** `d6282b6` (Track D **V4.0 Decoupled 2-Call Parallel Architecture: Pure Examiner + Parallel Lite Coach UI + Full 4-Criterion Cambridge Anchors**)
+> **Last updated:** 2026-12-03 19:37 (+07) | **Current `origin/main` HEAD:** *(Track C pushing In-Page Sandboxed Clipboard for Reading Anti-Cheat)*
 > Keep this file short & up to date (2–3 lines per push). Always check `git status -s` alongside this board.
 
 ---
@@ -11,7 +11,7 @@
 | :--- | :--- | :--- | :--- | :--- |
 | **Track A** (Reading / Live / GAS) | `06a27512-53c3-4162-8a04-dae4f79889f7` | `8842dbe` (Live Reading draw/laser), `74b7a91` (Passage Copy) | `sync/google_apps_script.gs` (auto-sync 2 Google Sheet training data tabs for all students) | Do NOT revert `js/reading_practice.js` (already cleanly at `8842dbe`). |
 | **Track B** (UI / Flashcards / Growing Up / Mindmap) | `be863234-3eed-4381-9e64-9577a43f4891` | *(pending push)* (Listening Test 1 & Speaking Recall: no timer + 6-fail voice auto-skip, preserving `715b483`) | None (clean) | Updated `js/app.js?v=20261203g` (Listening Test 1 hides timer & auto-skips to Test 2 after 6 voice fails), `js/speaking_studio.js?v=20261203c` (Speaking Recall removes timer & auto-skips Step 2 / Test 2 mic stations after 6 voice fails, preserving `715b483` inflection/phonetic match), `LazyDataLoader.js?v=20261203v26` (preserving Track D `ielts_coach_ui.js?v=20261203v23`). |
-| **Track C** (RBAC / History / Key Isolation / Home & Overviews) | `db6cdfbf-a44c-4cac-9061-e8431da8dc8b` | `f374ecb` (Single-Bar Reading Workspace + Native Top-Layer Live Popover) | None (clean) | Updated `js/reading_practice.js?v=20261203a`, `css/overview_visual.css?v=20261203a`, `js/core/LazyDataLoader.js?v=20261203v27`, `index.html`. |
+| **Track C** (RBAC / History / Key Isolation / Home & Overviews) | `db6cdfbf-a44c-4cac-9061-e8431da8dc8b` | `f374ecb` + *(pending push)* (In-Page Sandboxed Clipboard for Reading Anti-Cheat) | None (clean) | Updated `js/reading_practice.js?v=20261203b`, `js/core/LazyDataLoader.js?v=20261203v28`, `index.html`. |
 | **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `d6282b6` (**V4.0 Decoupled 2-Call Parallel Pure Examiner + Lite Coach UI + Full 4-Criterion Anchors**) | None (clean) | Updated `functions/api/_calibration_anchors.js` & `functions/api/grade-ielts.js` only; 34/34 unit tests PASS. |
 
 ---
@@ -26,6 +26,8 @@
 ---
 
 ## 3. Handoff Log (Newest First — Keep Last ~15 Entries)
+
+- **2026-12-03 19:37 — Track C (`db6cdfbf`):** Added **In-Page Sandboxed Clipboard** for Reading Anti-Cheat (`js/reading_practice.js?v=20261203b`, `js/core/LazyDataLoader.js?v=20261203v28`, `index.html`). While Anti-Cheat is active, `Ctrl+C`/`Ctrl+X` and floating `Copy` store text strictly in page memory (`_internalClipboardText`) and scrub the OS clipboard with a lock shield message so passage text cannot be pasted into other tabs/ChatGPT/Google Translate; `Ctrl+V` pastes seamlessly inside `#rp-workspace` inputs/notes from `_internalClipboardText` only (also blocking external paste-in and text drag-out); `#rp-live-modal` share URL copy stays exempt, and normal OS copy/paste automatically unlocks once a student achieves 100% mastery or for Teachers. Verified 4/4 real-clipboard Chrome Playwright gates PASS (`0` errors).
 
 - **2026-12-03 19:35 — Track D (`a046d3d7`):** Pushed `d6282b6` — **V4.0 Decoupled 2-Call Parallel Architecture (Pure Examiner + Parallel Lite Coach UI) + Full 4-Criterion Cambridge Anchors + Lite Dropped-Quote JSON Repair** (`functions/api/_calibration_anchors.js`, `functions/api/grade-ielts.js` only; zero frontend edits). Restored all 18/18 official Cambridge anchors with full untruncated `TR/TA + CC + LR + GRA + Why` verdicts (fixing 350-char truncation that blinded `LR/GRA` + `sul_sample_15` `8.0 -> 7.5`); split full Writing T1/T2 into **Call 1 Pure Examiner** (100% calibrated rules without 8.9k Coach UI bloat, `maxOutputTokens: 2400`, Tier 1 `gemini-3-flash-preview` -> Tier 2 Lite -> Tier 3 Groq) running in parallel with **Call 2 Pure Coach UI** (Lite pool -> Groq backup, zero Flash quota burn, strictly isolated per class pool, immutable score merge so Coach can NEVER alter Call 1 bands); hardened `repairJsonString()` to salvage `gemini-3.5-flash-lite` dropped opening quotes on JSON keys (`noteVi":` -> `"noteVi":`). 34/34 unit tests PASS.
 

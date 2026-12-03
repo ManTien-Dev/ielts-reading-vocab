@@ -940,6 +940,52 @@
     }
   }
 
+  let _internalClipboardText = '';
+  const INTERNAL_CLIPBOARD_SHIELD_MSG = '🔒 [Totoro IELTS Anti-Cheat] Nội dung đề thi chỉ được dán trực tiếp vào ô trả lời trong trang học.';
+
+  function scrubOsClipboardWithShield() {
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(INTERNAL_CLIPBOARD_SHIELD_MSG).catch(() => {});
+      }
+    } catch (_) {}
+  }
+
+  function extractSelectedTextForSandbox() {
+    const ae = document.activeElement;
+    if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA') && typeof ae.selectionStart === 'number' && ae.selectionStart !== ae.selectionEnd) {
+      return String(ae.value || '').slice(ae.selectionStart, ae.selectionEnd);
+    }
+    const nativeSel = String(window.getSelection?.()?.toString() || '');
+    if (nativeSel.trim()) return nativeSel;
+    return String(state.pendingSelection?.text || '');
+  }
+
+  function insertTextIntoEditable(el, text) {
+    if (!el || el.readOnly || el.disabled) return false;
+    const tag = (el.tagName || '').toUpperCase();
+    if (tag === 'INPUT' || tag === 'TEXTAREA') {
+      const val = String(el.value || '');
+      const start = typeof el.selectionStart === 'number' ? el.selectionStart : val.length;
+      const end = typeof el.selectionEnd === 'number' ? el.selectionEnd : val.length;
+      if (typeof el.setRangeText === 'function') {
+        el.setRangeText(text, start, end, 'end');
+      } else {
+        el.value = val.slice(0, start) + text + val.slice(end);
+      }
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+      return true;
+    }
+    if (el.isContentEditable) {
+      try {
+        document.execCommand('insertText', false, text);
+        return true;
+      } catch (_) {}
+    }
+    return false;
+  }
+
   function isReadingPracticeExamOpen() {
     const s = state.session;
     if (state.view !== 'exam' || !s || s.mode !== 'exam' || s.isNews) return false;
@@ -951,8 +997,8 @@
     if (_acDomBound || typeof document === 'undefined') return;
     _acDomBound = true;
 
-    // CD-IELTS Practice & Exam mode ALLOWS Copy/Cut/Paste (like official Inspera CD-IELTS)
-    // while DISABLING browser Find (Ctrl+F / Cmd+F / F3 / Ctrl+G) during active Reading sessions!
+    // CD-IELTS Practice & Exam mode ALLOWS in-page Copy/Cut/Paste (sandboxed inside the study page!)
+    // while blocking OS clipboard exfiltration to other tabs & blocking Ctrl+F during active sessions.
     document.addEventListener('keydown', (e) => {
       if (!isReadingPracticeExamOpen()) return;
       const k = (e.key || '').toLowerCase();
@@ -970,6 +1016,82 @@
       if (e.key === 'F12' || (ctrl && e.shiftKey && ['i', 'j', 'c'].includes(k)) || (ctrl && ['u', 'p'].includes(k))) {
         e.preventDefault();
         toast('Chống gian lận: Phím tắt này bị khóa trong lúc làm bài.');
+      }
+    }, true);
+
+    // Sandboxed In-Page Copy: keeps copied text ONLY inside page memory; scrubs OS clipboard so nothing leaks to other tabs!
+    document.addEventListener('copy', (e) => {
+      if (!isReadingAntiCheatActive()) return;
+      if (e.target && e.target.closest && e.target.closest('#rp-live-modal')) return;
+      const txt = extractSelectedTextForSandbox().trim();
+      if (!txt) return;
+      _internalClipboardText = txt;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (e.clipboardData) {
+        try { e.clipboardData.setData('text/plain', INTERNAL_CLIPBOARD_SHIELD_MSG); } catch (_) {}
+      }
+      scrubOsClipboardWithShield();
+      const short = txt.length > 30 ? `${txt.slice(0, 30)}…` : txt;
+      toast(`Đã copy nội bộ "${short}" (chỉ dán trong trang học)`);
+      if (state.pendingSelection?.text) {
+        try { ReadingPracticeApp.hideHighlightToolbar(); } catch (_) {}
+      }
+    }, true);
+
+    // Sandboxed In-Page Cut: keeps cut text ONLY inside page memory and scrubs OS clipboard
+    document.addEventListener('cut', (e) => {
+      if (!isReadingAntiCheatActive()) return;
+      if (e.target && e.target.closest && e.target.closest('#rp-live-modal')) return;
+      const ae = document.activeElement;
+      if (!ae || (ae.tagName !== 'INPUT' && ae.tagName !== 'TEXTAREA')) return;
+      const start = typeof ae.selectionStart === 'number' ? ae.selectionStart : 0;
+      const end = typeof ae.selectionEnd === 'number' ? ae.selectionEnd : 0;
+      if (start === end) return;
+      const txt = String(ae.value || '').slice(start, end);
+      _internalClipboardText = txt;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      insertTextIntoEditable(ae, '');
+      if (e.clipboardData) {
+        try { e.clipboardData.setData('text/plain', INTERNAL_CLIPBOARD_SHIELD_MSG); } catch (_) {}
+      }
+      scrubOsClipboardWithShield();
+    }, true);
+
+    // Sandboxed In-Page Paste: pastes ONLY from _internalClipboardText into Reading inputs/notes (blocks pasting from external tabs!)
+    document.addEventListener('paste', (e) => {
+      if (!isReadingAntiCheatActive()) return;
+      const target = e.target;
+      if (target && target.closest && target.closest('#rp-live-modal')) return;
+      if (!target || !target.closest || !target.closest('#rp-workspace')) return;
+      const tag = (target.tagName || '').toUpperCase();
+      if (tag !== 'INPUT' && tag !== 'TEXTAREA' && !target.isContentEditable) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (!_internalClipboardText) {
+        toast('🔒 Chỉ hỗ trợ dán từ nội dung bạn vừa sao chép trong bài đọc này.');
+        return;
+      }
+      insertTextIntoEditable(target, _internalClipboardText);
+    }, true);
+
+    // Prevent dragging passage text out into browser address bar / another tab, or dropping external text into inputs
+    document.addEventListener('dragstart', (e) => {
+      if (!isReadingAntiCheatActive()) return;
+      if (e.target && e.target.closest && e.target.closest('#rp-workspace')) {
+        e.preventDefault();
+      }
+    }, true);
+    document.addEventListener('drop', (e) => {
+      if (!isReadingAntiCheatActive()) return;
+      const target = e.target;
+      if (target && target.closest && target.closest('#rp-workspace')) {
+        const tag = (target.tagName || '').toUpperCase();
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || target.isContentEditable) {
+          e.preventDefault();
+          toast('🔒 Anti-Cheat: Không kéo thả chữ từ ngoài vào ô trả lời.');
+        }
       }
     }, true);
   }
@@ -998,6 +1120,7 @@
   }
 
   function stopReadingAntiCheat() {
+    _internalClipboardText = '';
     if (_acTabSession) {
       try { _acTabSession.stop(); } catch (_) {}
       _acTabSession = null;
@@ -3903,7 +4026,7 @@
     const acCompact = Boolean(s.liveRoomId || isRetryPhase);
     const antiCheatPillHtml = (!isReview && !s.isNews && !s.isMastered && !s.lastSubmitReport?.isMastered && liveAcOn) ? `
       <span class="rp-ac-shield ${s.antiCheatStrikes > 0 ? 'is-warn' : ''} ${acCompact && s.antiCheatStrikes === 0 ? 'is-icon-only' : ''}" id="rp-ac-shield"
-        title="${s.antiCheatStrikes > 0 ? `Cảnh báo rời tab ${s.antiCheatStrikes}/2 · ` : ''}Chống gian lận đang bật: khóa Ctrl+F, khóa từ điển &amp; cảnh báo chuyển tab (tối đa 2 lần) · Tự tắt khi đúng 100%">
+        title="${s.antiCheatStrikes > 0 ? `Cảnh báo rời tab ${s.antiCheatStrikes}/2 · ` : ''}Chống gian lận đang bật: Copy/Paste nội bộ trong trang (không mang ra tab khác), khóa Ctrl+F &amp; cảnh báo chuyển tab (tối đa 2 lần) · Tự tắt khi đúng 100%">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
         ${s.antiCheatStrikes > 0
           ? `<span class="tabular">${s.antiCheatStrikes}/2</span>`
@@ -5688,6 +5811,7 @@
       });
 
       document.addEventListener('copy', (e) => {
+        if (isReadingAntiCheatActive()) return;
         if (state.view !== 'exam' || !state.pendingSelection?.text) return;
         const ae = document.activeElement;
         const hasInputSel = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA') && typeof ae.selectionStart === 'number' && ae.selectionStart !== ae.selectionEnd;
@@ -7025,6 +7149,14 @@
     copySelectionText() {
       const txt = String(state.pendingSelection?.text || window.getSelection?.()?.toString() || '').trim();
       if (!txt) return false;
+      if (isReadingAntiCheatActive()) {
+        _internalClipboardText = txt;
+        scrubOsClipboardWithShield();
+        const short = txt.length > 30 ? `${txt.slice(0, 30)}…` : txt;
+        toast(`Đã copy nội bộ "${short}" (chỉ dán trong trang học)`);
+        this.hideHighlightToolbar();
+        return true;
+      }
       const onCopied = () => {
         const short = txt.length > 34 ? `${txt.slice(0, 34)}…` : txt;
         toast(`Đã copy "${short}"`);
