@@ -1618,7 +1618,11 @@
       const hasCcMechCap = ck.mechanicalLinkersHeavy === true
         || (ccBandNum <= 6 && /từ nối|liên kết|cơ học|chưa tự nhiên|rập khuôn|cohesion/i.test(ccBlocker));
       if (hasCcMechCap && !specs.some((sp) => sp.pillar === 'CC')) {
-        const mechSent = extractSentences(rawText).find((s) => /^(then|meanwhile|furthermore|moreover|in addition|firstly|secondly|to begin with),\s+/i.test(s.trim())) || '';
+        const mechHit = extractSentences(rawText).find((s) => {
+          const txt = typeof s === 'string' ? s : String(s?.text || '');
+          return /^(then|meanwhile|furthermore|moreover|in addition|besides|firstly|secondly|to begin with),\s+/i.test(txt.trim());
+        });
+        const mechSent = mechHit ? (typeof mechHit === 'string' ? mechHit : String(mechHit.text || '')).trim() : '';
         specs.push({
           id: 'w_cc_cohesion',
           badge: 'Phá trần CC ≤ 6 → 7.5+',
@@ -1633,11 +1637,11 @@
             category: 'CC',
             titleVi: 'Nâng cấp mạch nối tự nhiên (bỏ từ nối cơ học đầu câu)',
             ruleLines: [
-              'Chuẩn Cambridge May 2023 xếp kiểu lặp từ nối đầu câu (`Then, ... Meanwhile, ... Furthermore, ...`) vào trần **CC 6.0** (*mechanical cohesion*).',
-              'Thay vì ngắt câu rời bằng `Then, / Meanwhile,`, hãy nối mượt trực tiếp bằng mệnh đề quan hệ (`, which ...`), mệnh đề tương phản (`, whereas ...`), hoặc cụm phân từ (`before + V-ing / followed by ...`).',
+              'Chuẩn Cambridge May 2023 xếp kiểu lặp từ nối đầu câu (`Then, ... Meanwhile, ... Furthermore, ... Moreover, ...`) vào trần **CC 6.0** (*mechanical cohesion*).',
+              'Thay vì ngắt câu rời bằng `Then, / Meanwhile, / Moreover,`, hãy nối mượt trực tiếp bằng mệnh đề quan hệ (`, which ...`), mệnh đề tương phản (`, whereas ...`), hoặc cụm phân từ (`before + V-ing / followed by ...`).',
             ],
             formula: '[Xu hướng/ý 1], before [V-ing / chuyển tiếp], whereas [đối tượng 2] [xu hướng đối lập].',
-            upgraded: anchor.replace(/^(then|meanwhile|furthermore|moreover|in addition),\s+/i, 'Subsequently, '),
+            upgraded: String(anchor || '').replace(/^(then|meanwhile|furthermore|moreover|in addition|besides|firstly|secondly|to begin with),\s+/i, 'Subsequently, '),
             noteVi: 'Liên kết mượt bên trong câu (intra-sentence cohesion) và quy chiếu chính xác (`those` thay cho số nhiều) giúp mở khóa CC Band 7.0–8.0.',
           }),
         });
@@ -3638,6 +3642,7 @@
   let _modalMinimized = false;
   let _modalLastLabel = '';
   let _modalCheckInline = false;
+  let _modalSeq = 0;
   let _supportsDisplayTransition;
 
   function canTransitionDisplay() {
@@ -3853,6 +3858,7 @@
     if (!dlg || typeof dlg.showModal !== 'function') return false;
 
     const cleanLabel = String(label || 'Giám khảo Totoro đang chấm 4 tiêu chí chuẩn Cambridge & soi lỗi chi tiết...').trim();
+    _modalSeq += 1;
     _modalLastLabel = cleanLabel;
     _modalCheckInline = Boolean(opts.fromInline);
     if (opts.force) _modalMinimized = false;
@@ -3919,6 +3925,7 @@
   }
 
   function hideGradingModal() {
+    _modalSeq += 1;
     _modalMinimized = false;
     _modalCheckInline = false;
     if (_modalTimer) { clearInterval(_modalTimer); _modalTimer = null; }
@@ -3930,8 +3937,14 @@
     injectStyles();
     const clean = String(label || 'Giám khảo Totoro đang xem xét bài của bạn theo 4 tiêu chí Cambridge...').trim();
     _modalLastLabel = clean;
+    const seqAtCall = _modalSeq;
     if (typeof document !== 'undefined' && document.body && typeof setTimeout === 'function') {
-      setTimeout(() => showGradingModal(clean, { fromInline: true }), 0);
+      setTimeout(() => {
+        if (_modalSeq !== seqAtCall) return;
+        const dlg = document.getElementById(MODAL_ID);
+        if (dlg && dlg.open && !dlg.hasAttribute('data-closing')) return;
+        showGradingModal(clean, { fromInline: true });
+      }, 0);
     }
     return `
       <div class="ig-loading" role="status" aria-live="polite">

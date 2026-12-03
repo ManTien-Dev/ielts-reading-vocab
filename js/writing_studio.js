@@ -2888,9 +2888,8 @@
               <div class="ws-key-box">
                 ${examState.t3Grading
                   ? (window.IeltsGrader?.renderLoadingHtml('Giám khảo IELTS AI đang chấm 4 tiêu chí TR / CC / LR / GRA & soi lỗi câu...') || '<div style="font-size:13px;font-weight:700;color:var(--accent);">Đang chấm chuẩn IELTS...</div>')
-                  : (examState.t3Report && window.IeltsGrader?.renderExaminerReportHtml
-                    ? window.IeltsGrader.renderExaminerReportHtml(examState.t3Report, { title: 'Kết quả chấm Đoạn Body · Chuẩn IELTS' })
-                    : `
+                  : (safeRenderExaminerReportHtml(examState.t3Report, { title: 'Kết quả chấm Đoạn Body · Chuẩn IELTS' })
+                    || `
                       <div style="font-size:14.5px;font-weight:800;color:var(--ok);">Chấm điểm Đoạn Body: Band ${Number(examState.finalBand || 7.5).toFixed(1)}</div>
                       <div class="ws-criteria-grid">
                         <div class="ws-crit-cell"><div class="ws-crit-lbl">Task Response</div><div class="ws-crit-val">${Number(aud?.tr || 7.5).toFixed(1)}</div></div>
@@ -5656,6 +5655,16 @@
     return '';
   }
 
+  function safeRenderExaminerReportHtml(report, opts) {
+    if (!report || !window.IeltsGrader?.renderExaminerReportHtml) return '';
+    try {
+      return window.IeltsGrader.renderExaminerReportHtml(report, opts) || '';
+    } catch (err) {
+      console.error('[WritingStudio] renderExaminerReportHtml failed:', err);
+      return '';
+    }
+  }
+
   async function submitPracticeEssay(forced) {
     if (!pracState || pracState.submitted) return;
     const curEd = document.getElementById('ws-prac-editor');
@@ -5771,17 +5780,17 @@
           </div>
           <button type="button" class="btn btn-primary" style="padding:7px 12px;font-size:12.5px;" onclick="WritingStudio.openHistoryReview(0)">Xem toàn văn bài đã nộp</button>
         </div>
-        ${r1 && window.IeltsGrader?.renderExaminerReportHtml ? window.IeltsGrader.renderExaminerReportHtml(r1, {
+        ${safeRenderExaminerReportHtml(r1, {
           title: 'Part 1 · Academic Task 1',
           promptText: pracState.part1?.prompt || pracState.part1?.title || '',
           task1Id: pracState.part1?.id || '',
           task1ChartHtml: (pracState.part1?.imageUrl || pracState.part1?.chartData) ? renderTask1VisualHtml(pracState.part1, false) : '',
-        }) : ''}
+        })}
         ${renderTask1GuideHtml(pracState.part1)}
-        <div style="margin-top:14px;">${r2 && window.IeltsGrader?.renderExaminerReportHtml ? window.IeltsGrader.renderExaminerReportHtml(r2, {
+        <div style="margin-top:14px;">${safeRenderExaminerReportHtml(r2, {
           title: 'Part 2 · Academic Task 2',
           promptText: pracState.part2?.prompt || '',
-        }) : ''}</div>
+        })}</div>
       `;
       activePracRef.lastResultHtml = fullHtml;
       if (pracState === activePracRef && document.getElementById('ws-prac-result')) {
@@ -5877,7 +5886,15 @@
       savePracticeHist(hist);
     }
 
-    const hasInteractiveReport = Boolean(report && window.IeltsGrader?.renderExaminerReportHtml);
+    const promptTextVal = isTask1 ? (p.prompt || p.title || '') : (p.prompt || '');
+    const task1ChartHtmlVal = isTask1 && (p.imageUrl || p.chartData) ? renderTask1VisualHtml(p, false) : '';
+    const renderedCoachHtml = safeRenderExaminerReportHtml(report, {
+      title: isTask1 ? 'Kết quả chấm IELTS Writing Task 1' : 'Kết quả chấm IELTS Writing Task 2',
+      promptText: promptTextVal,
+      task1Id: isTask1 ? (p.id || '') : '',
+      task1ChartHtml: task1ChartHtmlVal,
+    });
+    const hasInteractiveReport = Boolean(renderedCoachHtml);
     const submittedEssayBannerHtml = hasInteractiveReport
       ? ''
       : `
@@ -5888,15 +5905,8 @@
           <div style="white-space:pre-wrap;font-size:13.6px;line-height:1.72;color:var(--ink);">${esc(essay)}</div>
         </div>
       `;
-    const promptTextVal = isTask1 ? (p.prompt || p.title || '') : (p.prompt || '');
-    const task1ChartHtmlVal = isTask1 && (p.imageUrl || p.chartData) ? renderTask1VisualHtml(p, false) : '';
     const reportHtml = hasInteractiveReport
-      ? window.IeltsGrader.renderExaminerReportHtml(report, {
-          title: isTask1 ? 'Kết quả chấm IELTS Writing Task 1' : 'Kết quả chấm IELTS Writing Task 2',
-          promptText: promptTextVal,
-          task1Id: isTask1 ? (p.id || '') : '',
-          task1ChartHtml: task1ChartHtmlVal,
-        })
+      ? renderedCoachHtml
       : `<div class="ws-ins-res-title">Đã nộp bài (${wc} words · Band ${finalBand.toFixed(1)})</div>`;
     activePracRef.lastResultHtml = submittedEssayBannerHtml + reportHtml + guideHtml;
 
@@ -6211,7 +6221,7 @@
       <section class="rev-right" id="rev-mount" style="${useV8FullScreen ? 'border:none;border-radius:0;background:var(--bg);' : ''}"></section>
     </div>
   </main>
-  <script src="js/ielts_coach_ui.js?v=20261202v16"><\/script>
+  <script src="js/ielts_coach_ui.js?v=20261203v18"><\/script>
   <script src="js/ielts_grader.js?v=20261202v11b"><\/script>
   <script>
     (function(){
@@ -6326,29 +6336,25 @@
               <strong>Part 1 · Academic Task 1 ${h.part1Title ? `— ${esc(h.part1Title)}` : ''}</strong>
               <span class="ws-pill ok tabular">${h.b1 ? `Band ${Number(h.b1).toFixed(1)} · ` : ''}${h.wc1 || 0} words</span>
             </div>
-            ${h.report1 && hasRender
-              ? window.IeltsGrader.renderExaminerReportHtml(h.report1, { title: 'Nhận xét AI · Part 1', promptText: h.part1Title || '' })
-              : `<div style="white-space:pre-wrap;font-family:Georgia,serif;font-size:15.5px;line-height:1.85;color:var(--ink);">${h.essay1 ? esc(h.essay1) : '<em style="color:var(--ink-3);">Chưa lưu nội dung bài viết (lượt nộp cũ).</em>'}</div>`}
+            ${safeRenderExaminerReportHtml(h.report1, { title: 'Nhận xét AI · Part 1', promptText: h.part1Title || '' })
+              || `<div style="white-space:pre-wrap;font-family:Georgia,serif;font-size:15.5px;line-height:1.85;color:var(--ink);">${h.essay1 ? esc(h.essay1) : '<em style="color:var(--ink-3);">Chưa lưu nội dung bài viết (lượt nộp cũ).</em>'}</div>`}
           </div>
           <div style="padding:16px 18px;border-radius:14px;border:1px solid var(--border);background:var(--surface);">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
               <strong>Part 2 · Academic Task 2</strong>
               <span class="ws-pill ok tabular">${h.b2 ? `Band ${Number(h.b2).toFixed(1)} · ` : ''}${h.wc2 || 0} words</span>
             </div>
-            ${h.report2 && hasRender
-              ? window.IeltsGrader.renderExaminerReportHtml(h.report2, { title: 'Nhận xét AI · Part 2', promptText: h.part2Prompt || '' })
-              : `<div style="white-space:pre-wrap;font-family:Georgia,serif;font-size:15.5px;line-height:1.85;color:var(--ink);">${h.essay2 ? esc(h.essay2) : '<em style="color:var(--ink-3);">Chưa lưu nội dung bài viết (lượt nộp cũ).</em>'}</div>`}
+            ${safeRenderExaminerReportHtml(h.report2, { title: 'Nhận xét AI · Part 2', promptText: h.part2Prompt || '' })
+              || `<div style="white-space:pre-wrap;font-family:Georgia,serif;font-size:15.5px;line-height:1.85;color:var(--ink);">${h.essay2 ? esc(h.essay2) : '<em style="color:var(--ink-3);">Chưa lưu nội dung bài viết (lượt nộp cũ).</em>'}</div>`}
           </div>
         </div>`;
     } else {
-      const reportRendered = h.report && hasRender
-        ? window.IeltsGrader.renderExaminerReportHtml(h.report, {
-            title: h.isTask1 ? 'Kết quả chấm IELTS Writing Task 1' : 'Kết quả chấm IELTS Writing Task 2',
-            promptText: revPromptText,
-            task1Id: t1Obj ? (t1Obj.id || '') : '',
-            task1ChartHtml: revChartHtml,
-          })
-        : '';
+      const reportRendered = safeRenderExaminerReportHtml(h.report, {
+        title: h.isTask1 ? 'Kết quả chấm IELTS Writing Task 1' : 'Kết quả chấm IELTS Writing Task 2',
+        promptText: revPromptText,
+        task1Id: t1Obj ? (t1Obj.id || '') : '',
+        task1ChartHtml: revChartHtml,
+      });
       hasInteractiveReport = Boolean(reportRendered);
       const savedCritHtml = h.criteria
         ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;">${['tr', 'cc', 'lr', 'gra'].map((k) => {
