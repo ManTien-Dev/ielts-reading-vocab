@@ -1,6 +1,6 @@
 # Totoro IELTS Master — Live Multi-Chat Handoff Board (`AGENT_SYNC.md`)
 
-> **Last updated:** 2026-12-03 17:13 (+07) | **Current `origin/main` HEAD:** `acaeadb` (Track D **V3.3 Reason-Before-Band Anti-Halo Architecture + Exhaustive Post-Scoring Stage 1 Error Scan**)
+> **Last updated:** 2026-12-03 17:22 (+07) | **Current `origin/main` HEAD:** `eb309e2` (Track D **V3.3b Reason-Before-Band Anti-Halo + Illegal JSON Escape Guard**)
 > Keep this file short & up to date (2–3 lines per push). Always check `git status -s` alongside this board.
 
 ---
@@ -12,7 +12,7 @@
 | **Track A** (Reading / Live / GAS) | `06a27512-53c3-4162-8a04-dae4f79889f7` | `8842dbe` (Live Reading draw/laser), `74b7a91` (Passage Copy) | `sync/google_apps_script.gs` (auto-sync 2 Google Sheet training data tabs for all students) | Do NOT revert `js/reading_practice.js` (already cleanly at `8842dbe`). |
 | **Track B** (UI / Flashcards / Growing Up / Mindmap) | `be863234-3eed-4381-9e64-9577a43f4891` | *(pending push)* (Subtopic 03 10-module + Mindmap 41-lesson catalog, condensed `st03`/`st04` flows & Writing/Speaking flip parity) | None (clean) | Updated `st03` (10 modules, 143 vocab, 47 grammar, 26 prompts) + condensed `st04` & `st03` SmartFlow stages (`overflow=0`), unified 4-mode flip/step animations across all 4 skills, added 11 Subtopic 03 mindmaps to `mindmap_catalog_data.js` (`41` total) + `WRITING_TO_MINDMAP_ID` (`LazyDataLoader.js?v=20261202v16`). |
 | **Track C** (RBAC / History / Key Isolation / Home & Overviews) | `db6cdfbf-a44c-4cac-9061-e8431da8dc8b` | `c7ff1f1` (Disable Anti-Cheat permanently on 100% mastery / Live `revealAnswers`) | None (clean) | Updated `js/reading_practice.js?v=20261202e`, `js/core/LazyDataLoader.js?v=20261202v20`, `index.html`. |
-| **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `acaeadb` (**V3.3 Reason-Before-Band Anti-Halo Architecture**) | None (clean) | Updated `functions/api/grade-ielts.js` only (Reason-Before-Band `goodVi/fixVi/commentVi -> band` + Anti-Halo split-profile law + exhaustive Stage 1 scan); 31/31 unit tests PASS. |
+| **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `eb309e2` (**V3.3b Reason-Before-Band Anti-Halo + Illegal JSON Escape Guard**) | None (clean) | Fixed critical `\` + `` ` `` prompt example bug & upgraded `repairJsonString()` to strip illegal JSON escapes (`\``, `\'`) eliminating false 502 timeouts/Groq drops; 32/32 unit tests PASS. |
 
 ---
 
@@ -26,6 +26,8 @@
 ---
 
 ## 3. Handoff Log (Newest First — Keep Last ~15 Entries)
+
+- **2026-12-03 17:22 — Track D (`a046d3d7`):** Pushed `eb309e2` — **V3.3b Eliminate False 502 Timeouts / Groq Drops from Illegal JSON Backslash Escapes** (`functions/api/grade-ielts.js` only). Live probe revealed lines 246–247 contained `\\\`they\\\`` which rendered literal `\` + `` ` `` into the prompt, causing Gemini 3 Flash & 3.5 Flash Lite to emit invalid JSON escapes (`Bad escaped character`) and trigger false 502 retry storms across keys/tiers even though Gemini finished in ~15s! Removed literal backslash-backticks from golden examples AND hardened `repairJsonString()` to strip any non-RFC-8259 backslash escape (`\``, `\'`, etc.). 32/32 unit tests PASS.
 
 - **2026-12-03 17:13 — Track D (`a046d3d7`):** Pushed `acaeadb` — **V3.3 Reason-Before-Band Anti-Halo Architecture + Exhaustive Post-Scoring Stage 1 Error Scan** (`functions/api/grade-ielts.js` only; zero frontend edits, zero user-essay leakage). Flipped every criterion object inside `WRITING_SHARED_OUTPUT_RULES` (`tr`, `cc`, `lr`, `gra`) to output `goodVi → fixVi → commentVi` strictly BEFORE `band`, added `STRICT ANTI-HALO & SPLIT-PROFILE LAW` preventing GRA slips from collapsing TR/CC into flat `6/6/6/6` (properly allowing uneven official Cambridge profiles like `7/7/7/6 → 7.0`), and restored thorough post-scoring `sentenceAudit` + `errors[]` scanning so Stage 1 doesn't stop at 4–5 items. 31/31 unit tests PASS.
 
