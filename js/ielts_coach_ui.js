@@ -881,143 +881,189 @@
       }
       .ig-loading{
         display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
-        padding:11px 15px;border-radius:14px;
-        background:var(--surface-card,#FFFFFF);
-        border:1px solid color-mix(in srgb,var(--accent,#1B6B46) 26%,var(--border,#E2E8E4));
-        box-shadow:0 2px 10px -2px rgba(16,28,22,.06);
-        font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:13.2px;font-weight:650;color:var(--ink,#141B17);
+        padding:10px 14px;border-radius:16px;
+        background:var(--surface,#FDFBF6);
+        border:1px solid color-mix(in srgb,var(--accent,#4E724D) 26%,var(--border,rgba(36,34,31,.12)));
+        box-shadow:0 2px 0 var(--lip-btn,#D4D7CF),0 8px 20px -10px rgba(36,34,31,.12);
+        font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:13.2px;font-weight:650;color:var(--ink,#24221F);
       }
       .ig-loading-l{display:flex;align-items:center;gap:10px;min-width:0;}
       .ig-loading-mark{
-        width:30px;height:30px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;
-        background:color-mix(in srgb,var(--accent,#1B6B46) 11%,transparent);color:var(--accent,#1B6B46);
+        width:34px;height:34px;border-radius:11px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;
+        background:var(--accent-soft,#E4EDE0);border:1px solid color-mix(in srgb,var(--accent,#4E724D) 22%,transparent);
+        padding:2px;
       }
+      .ig-loading-mark img{width:100%;height:100%;object-fit:contain;display:block;}
       .ig-loading-open{
         display:inline-flex;align-items:center;gap:5px;
-        border:1px solid color-mix(in srgb,var(--accent,#1B6B46) 32%,transparent);
-        background:color-mix(in srgb,var(--accent,#1B6B46) 8%,transparent);color:var(--accent,#1B6B46);
-        font-family:inherit;font-size:12px;font-weight:700;padding:5px 12px;border-radius:99px;cursor:pointer;white-space:nowrap;
-        transition:background-color 140ms ease,color 140ms ease;
+        border:1px solid color-mix(in srgb,var(--accent,#4E724D) 32%,transparent);
+        background:var(--accent-soft,#E4EDE0);color:var(--accent,#4E724D);
+        font-family:inherit;font-size:12px;font-weight:750;padding:6px 13px;border-radius:99px;cursor:pointer;white-space:nowrap;
+        transition:background-color 140ms ease,color 140ms ease,transform 140ms ease;
       }
-      @media(hover:hover){.ig-loading-open:hover{background:var(--accent,#1B6B46);color:#FFFFFF;}}
-      .ig-spin{width:14px;height:14px;border-radius:50%;border:2px solid color-mix(in srgb,var(--accent,#1B6B46) 22%,transparent);border-top-color:var(--accent,#1B6B46);animation:igSpin .85s linear infinite;flex-shrink:0;}
+      @media(hover:hover){.ig-loading-open:hover{background:var(--accent,#4E724D);color:var(--accent-ink,#FDFBF6);}}
+      .ig-spin{width:14px;height:14px;border-radius:50%;border:2px solid color-mix(in srgb,var(--accent,#4E724D) 22%,transparent);border-top-color:var(--accent,#4E724D);animation:igSpin .85s linear infinite;flex-shrink:0;}
       @keyframes igSpin{to{transform:rotate(360deg);}}
-      @keyframes igOrbit{to{transform:rotate(360deg);}}
-      @keyframes igFloatNib{0%,100%{transform:translateY(0);}50%{transform:translateY(-2.5px);}}
+      @keyframes igSceneBreath{0%,100%{transform:scale(1.01);}50%{transform:scale(1.055);}}
+      @keyframes igTotoroBob{0%,100%{transform:translateY(0);}50%{transform:translateY(-3px);}}
       @keyframes igPulseDot{0%,100%{transform:scale(1);opacity:1;}50%{transform:scale(1.55);opacity:.38;}}
       @keyframes igScanBar{0%{transform:translateX(-100%);}100%{transform:translateX(220%);}}
 
-      /* 9. Examiner Totoro Pro Vector Studio Modal (<dialog> top-layer + scroll containment + @starting-style) */
+      /* 9. V14 Studio Ghibli Washi Examiner Modal (100% Native to Totoro Theme) */
       dialog.ig-tgd{
-        --tgd-bg:#FFFFFF;--tgd-sub:#F7F9F8;--tgd-ink:#101714;--tgd-ink2:#4B5952;--tgd-ink3:#7D8A83;
-        --tgd-bd:#E3EAE6;--tgd-bd2:#CFDAD3;--tgd-acc:#1B6B46;--tgd-acc2:#2D8B5F;--tgd-acc-bg:#EBF6F0;
-        margin:auto;padding:0;border:1px solid var(--tgd-bd);border-radius:22px;
-        width:min(468px,calc(100vw - 28px));max-height:calc(100dvh - 32px);
+        --tgd-bg:var(--surface,#FDFBF6);
+        --tgd-sub:var(--surface-panel,#FAF7F0);
+        --tgd-muted:var(--surface-muted,#EAE0D1);
+        --tgd-ink:var(--ink,#24221F);
+        --tgd-ink2:var(--ink-2,#524D45);
+        --tgd-ink3:var(--ink-3,#766F64);
+        --tgd-bd:var(--border,rgba(36,34,31,.115));
+        --tgd-bd2:var(--border-strong,rgba(36,34,31,.2));
+        --tgd-acc:var(--accent,#4E724D);
+        --tgd-acc2:var(--accent-2,#72966E);
+        --tgd-acc-bg:var(--accent-soft,#E4EDE0);
+        --tgd-gold:var(--streak,#7D4E1D);
+        margin:auto;padding:0;border:1px solid var(--tgd-bd);border-radius:24px;
+        width:min(490px,calc(100vw - 26px));max-height:calc(100dvh - 28px);
         background:var(--tgd-bg);color:var(--tgd-ink);
-        box-shadow:0 24px 64px -16px rgba(10,24,17,.26),0 4px 16px rgba(10,24,17,.07);
+        box-shadow:0 3px 0 var(--lip-card,#D1D4CC),0 28px 70px -16px rgba(24,22,18,.34),0 6px 18px rgba(24,22,18,.08);
         font-family:'Plus Jakarta Sans',system-ui,-apple-system,sans-serif;
         overflow:auto;
         opacity:0;
         transition-property:opacity,transform,display,overlay;
-        transition-duration:260ms;
+        transition-duration:280ms;
         transition-timing-function:cubic-bezier(.22,1,.36,1);
         transition-behavior:allow-discrete;
       }
       @media(prefers-reduced-motion:no-preference){
-        dialog.ig-tgd{transform:translateY(12px) scale(.96);}
+        dialog.ig-tgd{transform:translateY(14px) scale(.96);}
       }
       [data-theme="dark"] dialog.ig-tgd,body.dark-mode dialog.ig-tgd{
-        --tgd-bg:#121714;--tgd-sub:#18201B;--tgd-ink:#EEF4F0;--tgd-ink2:#A8B7AF;--tgd-ink3:#73847B;
-        --tgd-bd:#243029;--tgd-bd2:#304037;--tgd-acc:#47C48B;--tgd-acc2:#6EE0AA;--tgd-acc-bg:#152E22;
-        box-shadow:0 28px 72px -12px rgba(0,0,0,.68),0 0 0 1px rgba(71,196,139,.14);
+        --tgd-bg:var(--surface,#272520);
+        --tgd-sub:var(--surface-panel,#1D1B17);
+        --tgd-muted:var(--surface-muted,#2F2C26);
+        --tgd-ink:var(--ink,#F5F1E9);
+        --tgd-ink2:var(--ink-2,#C2BAAC);
+        --tgd-ink3:var(--ink-3,#9C9486);
+        --tgd-bd:var(--border,rgba(245,241,233,.14));
+        --tgd-bd2:var(--border-strong,rgba(245,241,233,.22));
+        --tgd-acc:var(--accent,#8AB886);
+        --tgd-acc2:var(--accent-2,#A6D0A2);
+        --tgd-acc-bg:rgba(138,184,134,.15);
+        box-shadow:0 3px 0 rgba(0,0,0,.55),0 30px 76px -12px rgba(0,0,0,.72),0 0 0 1px rgba(138,184,134,.14);
       }
       dialog.ig-tgd:modal{overscroll-behavior:contain;}
       dialog.ig-tgd::backdrop{
-        overflow:hidden;
-        overscroll-behavior:contain;
-        background-color:rgba(10,20,15,0);
-        backdrop-filter:blur(0px);
+        overflow:hidden;overscroll-behavior:contain;
+        background-color:rgba(20,24,19,0);backdrop-filter:blur(0px);
         transition-property:background-color,backdrop-filter,display,overlay;
-        transition-duration:260ms;
-        transition-timing-function:ease-out;
-        transition-behavior:allow-discrete;
+        transition-duration:280ms;transition-timing-function:ease-out;transition-behavior:allow-discrete;
       }
-      dialog.ig-tgd[open]:not([data-closing]){
-        display:flex;flex-direction:column;opacity:1;
-      }
-      @starting-style{
-        dialog.ig-tgd[open]:not([data-closing]){opacity:0;}
-      }
+      dialog.ig-tgd[open]:not([data-closing]){display:flex;flex-direction:column;opacity:1;}
+      @starting-style{dialog.ig-tgd[open]:not([data-closing]){opacity:0;}}
       @media(prefers-reduced-motion:no-preference){
         dialog.ig-tgd[open]:not([data-closing]){transform:translateY(0) scale(1);}
-        @starting-style{
-          dialog.ig-tgd[open]:not([data-closing]){transform:translateY(12px) scale(.96);}
-        }
+        @starting-style{dialog.ig-tgd[open]:not([data-closing]){transform:translateY(14px) scale(.96);}}
       }
-      dialog.ig-tgd[open]:not([data-closing])::backdrop{
-        background-color:rgba(10,20,15,.46);
-        backdrop-filter:blur(7px);
-      }
-      @starting-style{
-        dialog.ig-tgd[open]:not([data-closing])::backdrop{
-          background-color:rgba(10,20,15,0);
-          backdrop-filter:blur(0px);
-        }
-      }
+      dialog.ig-tgd[open]:not([data-closing])::backdrop{background-color:rgba(20,24,19,.52);backdrop-filter:blur(8px);}
+      @starting-style{dialog.ig-tgd[open]:not([data-closing])::backdrop{background-color:rgba(20,24,19,0);backdrop-filter:blur(0px);}}
       @media(prefers-reduced-motion:reduce){
         dialog.ig-tgd,dialog.ig-tgd::backdrop{transition-duration:100ms;}
-        .ig-tgd-dot,.ig-tgd-orbit,.ig-tgd-nib,.ig-tgd-scan,.ig-spin{animation:none!important;}
+        .ig-tgd-dot,.ig-tgd-hero-img,.ig-tgd-avatar-img,.ig-tgd-scan,.ig-spin{animation:none!important;}
         .ig-btn:active{transform:none;}
       }
 
+      /* Ghibli Study Desk Hero Scene */
+      .ig-tgd-hero{
+        position:relative;width:100%;height:192px;overflow:hidden;flex-shrink:0;
+        background:#2E362A;
+      }
+      .ig-tgd-hero-img{
+        width:100%;height:100%;object-fit:cover;object-position:center 38%;display:block;
+        animation:igSceneBreath 18s ease-in-out infinite;
+      }
+      .ig-tgd-hero-scrim{
+        position:absolute;inset:0;pointer-events:none;
+        background:
+          linear-gradient(180deg,rgba(24,22,18,.34) 0%,rgba(24,22,18,.04) 36%,rgba(24,22,18,0) 60%,color-mix(in srgb,var(--tgd-bg) 96%,transparent) 100%);
+      }
       .ig-tgd-top{
-        padding:16px 22px 0;display:flex;align-items:center;justify-content:space-between;gap:10px;
+        position:absolute;top:13px;left:16px;right:16px;z-index:2;
+        display:flex;align-items:center;justify-content:space-between;gap:10px;
       }
       .ig-tgd-eyebrow{
-        display:inline-flex;align-items:center;gap:7px;padding:4px 10px;border-radius:99px;
-        background:var(--tgd-acc-bg);color:var(--tgd-acc);
-        font-size:10.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;
+        display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:99px;
+        background:rgba(253,251,246,.88);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+        border:1px solid rgba(36,34,31,.1);color:#355534;
+        font-size:10.5px;font-weight:800;letter-spacing:.065em;text-transform:uppercase;
+        box-shadow:0 2px 10px rgba(20,24,19,.12);
       }
-      .ig-tgd-dot{width:6px;height:6px;border-radius:99px;background:var(--tgd-acc);animation:igPulseDot 1.6s ease-in-out infinite;}
+      [data-theme="dark"] .ig-tgd-eyebrow,body.dark-mode .ig-tgd-eyebrow{
+        background:rgba(28,26,22,.82);border-color:rgba(245,241,233,.16);color:#A6D0A2;
+      }
+      .ig-tgd-dot{width:6px;height:6px;border-radius:99px;background:currentColor;animation:igPulseDot 1.6s ease-in-out infinite;}
       .ig-tgd-time{
         font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums;
-        padding:4px 9px;border-radius:8px;background:var(--tgd-sub);border:1px solid var(--tgd-bd);
-        color:var(--tgd-ink2);font-size:11.5px;font-weight:700;
+        padding:5px 10px;border-radius:99px;
+        background:rgba(253,251,246,.88);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+        border:1px solid rgba(36,34,31,.1);color:#24221F;font-size:11.5px;font-weight:800;
+        box-shadow:0 2px 10px rgba(20,24,19,.12);
+      }
+      [data-theme="dark"] .ig-tgd-time,body.dark-mode .ig-tgd-time{
+        background:rgba(28,26,22,.82);border-color:rgba(245,241,233,.16);color:#F5F1E9;
       }
 
-      .ig-tgd-stage{
-        position:relative;padding:18px 22px 14px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;
-        background:
-          radial-gradient(circle at 50% 34%,color-mix(in srgb,var(--tgd-acc) 11%,transparent) 0%,transparent 62%),
-          radial-gradient(color-mix(in srgb,var(--tgd-bd2) 55%,transparent) 1px,transparent 1px);
-        background-size:100% 100%,18px 18px;
+      /* Botanical Progress Rail right below Hero */
+      .ig-tgd-rail{
+        width:100%;height:3.5px;background:color-mix(in srgb,var(--tgd-acc) 14%,var(--tgd-sub));overflow:hidden;flex-shrink:0;
       }
-      .ig-tgd-emblem{position:relative;width:112px;height:112px;display:flex;align-items:center;justify-content:center;}
-      .ig-tgd-svg{width:112px;height:112px;display:block;overflow:visible;}
-      .ig-tgd-orbit{transform-origin:56px 56px;animation:igOrbit 24s linear infinite;}
-      .ig-tgd-arc{transition:stroke-dashoffset 680ms cubic-bezier(.22,1,.36,1);}
-      .ig-tgd-nib{transform-origin:88px 86px;animation:igFloatNib 2.6s ease-in-out infinite;}
+      .ig-tgd-bar{
+        height:100%;width:16%;border-radius:0 99px 99px 0;
+        background:linear-gradient(90deg,var(--tgd-acc),var(--tgd-acc2));
+        transition:width 720ms cubic-bezier(.22,1,.36,1);
+      }
 
-      .ig-tgd-hd{display:flex;flex-direction:column;gap:4px;max-width:390px;}
-      .ig-tgd-title{margin:0;font-size:18.5px;font-weight:800;letter-spacing:-0.028em;line-height:1.28;color:var(--tgd-ink);}
-      .ig-tgd-sub{margin:0;font-size:12.8px;line-height:1.48;color:var(--tgd-ink2);font-weight:500;}
+      /* Warm Washi Header with Totoro Professor Medallion */
+      .ig-tgd-head{
+        padding:16px 22px 10px;display:flex;align-items:center;gap:14px;text-align:left;
+      }
+      .ig-tgd-avatar{
+        position:relative;width:58px;height:58px;border-radius:18px;flex-shrink:0;
+        background:linear-gradient(155deg,var(--tgd-acc-bg),var(--tgd-sub));
+        border:1.5px solid color-mix(in srgb,var(--tgd-acc) 32%,var(--tgd-bd));
+        box-shadow:0 3px 0 color-mix(in srgb,var(--tgd-acc) 18%,transparent),0 8px 18px -6px rgba(36,34,31,.16);
+        display:flex;align-items:center;justify-content:center;padding:4px;overflow:visible;
+      }
+      .ig-tgd-avatar-img{
+        width:100%;height:100%;object-fit:contain;display:block;
+        filter:drop-shadow(0 3px 5px rgba(36,34,31,.18));
+        animation:igTotoroBob 3s ease-in-out infinite;
+      }
+      .ig-tgd-hd{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1;}
+      .ig-tgd-title{margin:0;font-size:17.5px;font-weight:800;letter-spacing:-0.024em;line-height:1.28;color:var(--tgd-ink);}
+      .ig-tgd-sub{margin:0;font-size:12.6px;line-height:1.45;color:var(--tgd-ink2);font-weight:520;}
 
-      .ig-tgd-body{padding:2px 22px 18px;display:flex;flex-direction:column;gap:14px;}
-      .ig-tgd-crits{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;}
+      .ig-tgd-body{padding:4px 22px 18px;display:flex;flex-direction:column;gap:14px;}
+      .ig-tgd-crits{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;}
       .ig-tgd-crit{
-        position:relative;overflow:hidden;padding:8px 6px;border-radius:11px;
+        position:relative;overflow:hidden;padding:9px 6px;border-radius:13px;
         background:var(--tgd-sub);border:1px solid var(--tgd-bd);
+        box-shadow:0 1.5px 0 var(--tgd-bd);
         display:flex;flex-direction:column;align-items:center;gap:2px;
-        transition:border-color 220ms ease,background-color 220ms ease;
+        transition:border-color 220ms ease,background-color 220ms ease,transform 220ms ease;
       }
-      .ig-tgd-crit-code{font-size:11.5px;font-weight:850;letter-spacing:.03em;color:var(--tgd-ink3);transition:color 200ms ease;}
-      .ig-tgd-crit-lbl{font-size:10px;font-weight:600;color:var(--tgd-ink3);white-space:nowrap;}
-      .ig-tgd-crit.is-active{background:var(--tgd-bg);border-color:var(--tgd-acc);box-shadow:0 2px 10px -3px color-mix(in srgb,var(--tgd-acc) 26%,transparent);}
+      .ig-tgd-crit-code{font-size:12px;font-weight:850;letter-spacing:.03em;color:var(--tgd-ink3);transition:color 200ms ease;}
+      .ig-tgd-crit-lbl{font-size:10.2px;font-weight:600;color:var(--tgd-ink3);white-space:nowrap;}
+      .ig-tgd-crit.is-active{
+        background:var(--tgd-bg);border-color:var(--tgd-acc);transform:translateY(-1px);
+        box-shadow:0 2px 0 color-mix(in srgb,var(--tgd-acc) 28%,transparent),0 8px 18px -6px color-mix(in srgb,var(--tgd-acc) 24%,transparent);
+      }
       .ig-tgd-crit.is-active .ig-tgd-crit-code{color:var(--tgd-acc);}
+      .ig-tgd-crit.is-active .ig-tgd-crit-lbl{color:var(--tgd-ink2);}
       .ig-tgd-crit.is-done{background:var(--tgd-acc-bg);border-color:color-mix(in srgb,var(--tgd-acc) 36%,transparent);}
       .ig-tgd-crit.is-done .ig-tgd-crit-code,.ig-tgd-crit.is-done .ig-tgd-crit-lbl{color:var(--tgd-acc);}
       .ig-tgd-scan{
-        display:none;position:absolute;inset:auto 0 0 0;height:2px;width:48%;
+        display:none;position:absolute;inset:auto 0 0 0;height:2.5px;width:52%;
         background:linear-gradient(90deg,transparent,var(--tgd-acc),transparent);
         animation:igScanBar 1.35s ease-in-out infinite;
       }
@@ -1033,14 +1079,14 @@
         transition:background-color 240ms ease;
       }
       .ig-tgd-step.is-done:not(:last-child)::before{background:color-mix(in srgb,var(--tgd-acc) 45%,transparent);}
-      .ig-tgd-step.is-active{color:var(--tgd-ink);font-weight:700;}
+      .ig-tgd-step.is-active{color:var(--tgd-ink);font-weight:720;}
       .ig-tgd-step.is-done{color:var(--tgd-ink2);font-weight:600;}
       .ig-tgd-ico{
         position:relative;z-index:1;width:20px;height:20px;border-radius:99px;
         display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;
         font-size:10.5px;font-weight:800;background:var(--tgd-bg);border:1.5px solid var(--tgd-bd2);color:var(--tgd-ink3);
       }
-      .ig-tgd-step.is-done .ig-tgd-ico{background:var(--tgd-acc);border-color:var(--tgd-acc);color:#FFFFFF;}
+      .ig-tgd-step.is-done .ig-tgd-ico{background:var(--tgd-acc);border-color:var(--tgd-acc);color:#FDFBF6;}
       .ig-tgd-step.is-active .ig-tgd-ico{background:var(--tgd-acc-bg);border-color:var(--tgd-acc);}
 
       .ig-tgd-foot{
@@ -1051,7 +1097,8 @@
       .ig-tgd-min{
         flex-shrink:0;display:inline-flex;align-items:center;gap:5px;
         border:1px solid var(--tgd-bd2);background:var(--tgd-bg);color:var(--tgd-ink2);
-        font-family:inherit;font-size:12px;font-weight:700;padding:6px 12px;border-radius:99px;cursor:pointer;white-space:nowrap;
+        box-shadow:0 1.5px 0 var(--tgd-bd);
+        font-family:inherit;font-size:12px;font-weight:720;padding:6px 13px;border-radius:99px;cursor:pointer;white-space:nowrap;
         transition:border-color 140ms ease,color 140ms ease,background-color 140ms ease;
       }
       @media(hover:hover){.ig-tgd-min:hover{border-color:var(--tgd-acc);color:var(--tgd-acc);background:var(--tgd-acc-bg);}}
@@ -3798,10 +3845,9 @@
     const pct = elapsedSec < 4
       ? Math.min(34, 14 + elapsedSec * 5)
       : (elapsedSec < 10 ? Math.min(68, 36 + (elapsedSec - 4) * 5) : Math.min(92, 70 + Math.floor((elapsedSec - 10) * 1.4)));
-    const arcEl = dlg.querySelector('[data-ig-tgd-arc]');
-    if (arcEl) {
-      const circ = 2 * Math.PI * 46;
-      arcEl.style.strokeDashoffset = (circ * (1 - pct / 100)).toFixed(1);
+    const barEl = dlg.querySelector('[data-ig-tgd-bar]');
+    if (barEl) {
+      barEl.style.width = `${pct}%`;
     }
 
     const critIdx = elapsedSec < 3 ? 0 : (elapsedSec < 7 ? 1 : (elapsedSec < 11 ? 2 : 3));
@@ -3865,18 +3911,28 @@
 
     const crits = inferModalCrits(cleanLabel, opts.mode);
     const steps = inferModalSteps(cleanLabel, opts.mode);
+    const isSpeakingModal = /speaking|fc\s*\/\s*lr/i.test(`${opts.mode || ''} ${cleanLabel}`);
+    const heroImg = isSpeakingModal ? 'assets/images/home_scene_speaking.webp' : 'assets/images/home_scene_writing.webp';
+    const mascotImg = isSpeakingModal ? 'assets/images/totoro_speaking_mascot.webp' : 'assets/images/totoro_professor.webp';
     const isAlreadyOpen = dlg.open && !dlg.hasAttribute('data-closing');
 
     if (!isAlreadyOpen) {
       _modalStartMs = Date.now();
       dlg.removeAttribute('data-closing');
       dlg.innerHTML = `
-        <div class="ig-tgd-top">
-          <span class="ig-tgd-eyebrow"><span class="ig-tgd-dot" aria-hidden="true"></span><span>Examiner Studio · May 2023</span></span>
-          <span class="ig-tgd-time" data-ig-tgd-time>00s</span>
+        <div class="ig-tgd-hero">
+          <img class="ig-tgd-hero-img" src="${heroImg}" alt="Giám khảo Totoro đang chấm bài IELTS" loading="eager" decoding="async" />
+          <div class="ig-tgd-hero-scrim" aria-hidden="true"></div>
+          <div class="ig-tgd-top">
+            <span class="ig-tgd-eyebrow"><span class="ig-tgd-dot" aria-hidden="true"></span><span>Examiner Studio · May 2023</span></span>
+            <span class="ig-tgd-time" data-ig-tgd-time>00s</span>
+          </div>
         </div>
-        <div class="ig-tgd-stage">
-          <div class="ig-tgd-emblem">${renderTotoroEmblemSvg()}</div>
+        <div class="ig-tgd-rail" aria-hidden="true"><div class="ig-tgd-bar" data-ig-tgd-bar></div></div>
+        <div class="ig-tgd-head">
+          <div class="ig-tgd-avatar" aria-hidden="true">
+            <img class="ig-tgd-avatar-img" src="${mascotImg}" alt="" loading="eager" decoding="async" />
+          </div>
           <div class="ig-tgd-hd">
             <h1 id="ig-tgd-title" class="ig-tgd-title">Giám khảo Totoro đang xem xét bài của bạn</h1>
             <p class="ig-tgd-sub" data-ig-tgd-sub>${esc(cleanLabel)}</p>
@@ -3949,7 +4005,7 @@
     return `
       <div class="ig-loading" role="status" aria-live="polite">
         <div class="ig-loading-l">
-          <span class="ig-loading-mark">${TOTORO_MINI_SVG}</span>
+          <span class="ig-loading-mark"><img src="assets/images/totoro_professor.webp" alt="" loading="eager" decoding="async" /></span>
           <span class="ig-spin" aria-hidden="true"></span>
           <span>${esc(clean)}</span>
         </div>
