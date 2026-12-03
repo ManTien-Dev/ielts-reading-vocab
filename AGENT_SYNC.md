@@ -1,6 +1,6 @@
 # Totoro IELTS Master — Live Multi-Chat Handoff Board (`AGENT_SYNC.md`)
 
-> **Last updated:** 2026-12-03 21:48 (+07) | **Current `origin/main` HEAD:** `2b7ae0c` (Track D **V4.2/V15.6 Strict Flow/Lang Anti-Crosswire Guard + Aligned Flow Stepper**)
+> **Last updated:** 2026-12-04 00:14 (+07) | **Current `origin/main` HEAD:** `41592d0` (Track D **V4.3/V4.3b Band 8 vs 9 Cambridge Boundaries + 34s Tier 1 Window + Lite Thinking**)
 > Keep this file short & up to date (2–3 lines per push). Always check `git status -s` alongside this board.
 
 ---
@@ -12,7 +12,7 @@
 | **Track A** (Reading / Live / GAS) | `06a27512-53c3-4162-8a04-dae4f79889f7` | `8842dbe` (Live Reading draw/laser), `74b7a91` (Passage Copy) | `sync/google_apps_script.gs` (auto-sync 2 Google Sheet training data tabs for all students) | Do NOT revert `js/reading_practice.js` (already cleanly at `8842dbe`). |
 | **Track B** (UI / Flashcards / Growing Up / Mindmap) | `be863234-3eed-4381-9e64-9577a43f4891` | `d126bf7` (Reading 5-minute resubmit cooldown anti-guess guard) | None (clean) | Updated `js/reading_practice.js?v=20261203c`, `css/totoro_theme.css?v=20261203a`, `js/core/LazyDataLoader.js?v=20261203v29`, `index.html` (preserving Track C `c0aba59` sandboxed clipboard). |
 | **Track C** (RBAC / History / Key Isolation / Home & Overviews) | `db6cdfbf-a44c-4cac-9061-e8431da8dc8b` | `c0aba59` (In-Page Sandboxed Clipboard for Reading Anti-Cheat) | None (clean) | Updated `js/reading_practice.js?v=20261203b`, `js/core/LazyDataLoader.js?v=20261203v28`, `index.html`. |
-| **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `2b7ae0c` (**V4.2/V15.6 Strict Flow/Lang Guard + Aligned Flow Stepper**) | None (clean) | Updated `functions/api/grade-ielts.js`, `js/ielts_coach_ui.js?v=20261203v36`, `js/writing_studio.js`, `js/core/LazyDataLoader.js?v=20261203v36`, `index.html`; blocked GRA/LR/TA from leaking into Flow mode, fixed Stage 2 upgrade field locking (`steps`/`pairs`/`formula`), upgraded Flow display to clean inline/vertical stepper; 37/37 unit tests PASS. |
+| **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `41592d0` (**V4.3/V4.3b Band 8 vs 9 Boundaries + 34s Tier 1 Window + Lite Thinking**) | None (clean) | Updated `functions/api/grade-ielts.js` only; added May 2023 Band 8 vs Band 9 boundaries + no artificial Band 8 cap, raised Tier 1 timeout `26s->34s` & enabled `thinkingBudget: 256` on Tier 2 Lite Examiner; verified on 8 zero-leakage Cambridge holdout essays (`7/8 = 88%` within ±0.5, Bias `-0.125`, `5/6 = 83%` on `.5` bands); 37/37 unit tests PASS. |
 
 ---
 
@@ -26,6 +26,8 @@
 ---
 
 ## 3. Handoff Log (Newest First — Keep Last ~15 Entries)
+
+- **2026-12-04 00:14 — Track D (`a046d3d7`):** Pushed `8e785d3` + `41592d0` — **V4.3/V4.3b Official Cambridge May 2023 Band 8 vs Band 9 Boundaries + 34s Tier 1 Timeout Window + Tier 2 Lite Reasoning** (`functions/api/grade-ielts.js` only). Added explicit May 2023 Band 8 vs Band 9 criteria across TR/TA, CC, LR, GRA and removed artificial Band 8.0 ceiling vs anchors; raised split-mode Tier 1 timeout `26s -> 34s` (`36s` media) & `deadlineMs` `48s -> 54s` so `gemini-3-flash-preview` stops aborting prematurely, and enabled `thinkingBudget: 256` on Tier 2 Lite Examiner. Verified live on 8 zero-leakage Official Cambridge holdout scripts: **Within ±0.5 jumped `63% -> 88% (7/8)`, Bias `-0.438 -> -0.125`**, and **`.5` bands `5/6 (83%)`**; 37/37 unit tests PASS.
 
 - **2026-12-03 21:48 — Track D (`a046d3d7`):** Pushed `2b7ae0c` — **V4.2/V15.6 Strict Flow/Lang Anti-Crosswire Guard + Criterion-Locked Upgrades + Clean Aligned Flow Stepper** (`functions/api/grade-ielts.js`, `js/ielts_coach_ui.js?v=20261203v36`, `js/writing_studio.js`, `js/core/LazyDataLoader.js?v=20261203v36`, `index.html`). Removed Flow fields from default `errors[]` schema & dropped "place 1–2 flow items first" pressure so Lite stops cross-wiring GRA grammar errors with TR Flow popovers; enforced hard `isFlow` gate (`TR`/`CC` only & non-grammar title) in both backend `sanitizeParsedGrade()` and frontend `buildItems()`; fixed Stage 2 `upgrades[]` ternary bug so `steps` only appears on `TR`/`TA`, `pairs` only on `LR`, and `formula` only on `GRA`/`CC`; replaced wrapped-arrow Flow text with a clean inline (≤2 short nodes) or vertical stepped Flow diagram (`A/B/C` square badges + vertical connector, zero dangling `→`). 37/37 unit tests PASS.
 
