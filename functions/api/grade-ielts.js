@@ -1148,7 +1148,9 @@ async function callGeminiExaminer(systemPrompt, userMessage, apiKey, opts = {}) 
   for (const model of candidates) {
     const isLite = model.includes('lite');
     const isSecondaryFull = model === 'gemini-3.5-flash';
+    const isGemini3Full = /^gemini-3(\.\d+)?-flash/i.test(model) && !isLite;
     let tb = (isLite || isSecondaryFull) ? 0 : (Number(opts.thinkingBudget) || 0);
+    let skipThinking = false;
     for (let attempt = 0; attempt < 2; attempt++) {
       const url = `${apiBase}/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
       const generationConfig = {
@@ -1156,8 +1158,13 @@ async function callGeminiExaminer(systemPrompt, userMessage, apiKey, opts = {}) 
         maxOutputTokens: 4096,
         responseMimeType: 'application/json',
       };
-      if (tb > 0) {
-        generationConfig.thinkingConfig = { thinkingBudget: tb };
+      if (!skipThinking) {
+        if (tb > 0) {
+          generationConfig.thinkingConfig = { thinkingBudget: tb };
+        } else if (isGemini3Full) {
+          // Gemini 3 Flash defaults to slow unlimited dynamic thinking when thinkingConfig is omitted!
+          generationConfig.thinkingConfig = { thinkingLevel: 'minimal' };
+        }
       }
 
       const reqHeaders = {
@@ -1178,7 +1185,7 @@ async function callGeminiExaminer(systemPrompt, userMessage, apiKey, opts = {}) 
       };
       if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
         const hasMedia = Boolean(opts.inlineImage?.data || opts.inlineAudio?.data);
-        const baseMs = isLite ? 20000 : (hasMedia ? 34000 : 24000);
+        const baseMs = isLite ? 20000 : (hasMedia ? 34000 : 30000);
         const remMs = opts.deadlineMs ? Math.max(6000, opts.deadlineMs - Date.now()) : baseMs;
         fetchInit.signal = AbortSignal.timeout(Math.min(baseMs, remMs));
       }
@@ -1189,7 +1196,8 @@ async function callGeminiExaminer(systemPrompt, userMessage, apiKey, opts = {}) 
         err.status = res.status;
         lastErr = err;
         // On 400 thinking mismatch, retry same model without thinkingConfig
-        if (res.status === 400 && tb > 0 && !/location is not supported|API key not valid/i.test(txt)) {
+        if (res.status === 400 && !skipThinking && generationConfig.thinkingConfig && !/location is not supported|API key not valid/i.test(txt)) {
+          skipThinking = true;
           tb = 0;
           continue;
         }
