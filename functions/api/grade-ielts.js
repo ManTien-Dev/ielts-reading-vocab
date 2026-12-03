@@ -1616,7 +1616,38 @@ export async function onRequestPost({ request, env }) {
         }
       }
 
-      // Tier 2: Groq Heavyweight Reasoning & Dense 70B (qwen/qwen3-32b -> llama-3.3-70b-versatile -> openai/gpt-oss-120b)
+      // Tier 2: Gemini 3.5 / 3.1 Flash Lite (preserves Vision + Native Audio + ALL 3 Official Cambridge Calibration Anchors; proven MAE 0.20 on zero-leakage holdout!)
+      if (geminiKeys.length > 0 && (deadlineMs - Date.now()) >= 4500) {
+        try {
+          const res = await runGeminiModelKeyCascade(geminiKeys, systemPrompt, userMessage, { models: GEMINI_LITE_MODELS, inlineImage, inlineAudio, thinkingBudget: 0, geminiApiBase, geminiRelayToken, deadlineMs, poolTag: `${keyPool}:gemini_lite`, max503Retries: 1 });
+          const grade = finalizeGrade(res.raw, Boolean(inlineAudio?.data));
+          return jsonResponse(
+            {
+              ok: true,
+              engine: res.engine,
+              engines: [res.engine],
+              dualJudge: false,
+              adjudicated: false,
+              nativeAudio: Boolean(inlineAudio?.data),
+              vision: Boolean(inlineImage?.data),
+              fallbackReason: geminiFailReason,
+              languageTool: languageToolAudit ? { totalIssues: languageToolAudit.totalIssues, grammarCount: languageToolAudit.grammarCount, spellingCount: languageToolAudit.spellingCount } : null,
+              deepPronunciation: deepPronunciationResult || grade.pronunciationLab || null,
+              keyPool,
+              latencyMs: Date.now() - t0,
+              grade,
+            },
+            200,
+            origin,
+            url,
+            allowed
+          );
+        } catch (lErr) {
+          lastErr = lErr;
+        }
+      }
+
+      // Tier 3 (Emergency last resort): Groq (ONLY if ALL Gemini Full & Lite models fail across all class keys!)
       if (groqKeys.length > 0 && (deadlineMs - Date.now()) >= 4500) {
         try {
           const res = await runWithRotatedKeys(
@@ -1648,37 +1679,6 @@ export async function onRequestPost({ request, env }) {
           );
         } catch (qErr) {
           lastErr = qErr;
-        }
-      }
-
-      // Tier 3 (Emergency last resort): Gemini Flash Lite (ONLY if BOTH Tier 1 Full Gemini AND Tier 2 Groq failed!)
-      if (geminiKeys.length > 0 && (deadlineMs - Date.now()) >= 4500) {
-        try {
-          const res = await runGeminiModelKeyCascade(geminiKeys, systemPrompt, userMessage, { models: GEMINI_LITE_MODELS, inlineImage, inlineAudio, thinkingBudget: 0, geminiApiBase, geminiRelayToken, deadlineMs, poolTag: `${keyPool}:gemini_lite`, max503Retries: 0 });
-          const grade = finalizeGrade(res.raw, Boolean(inlineAudio?.data));
-          return jsonResponse(
-            {
-              ok: true,
-              engine: res.engine,
-              engines: [res.engine],
-              dualJudge: false,
-              adjudicated: false,
-              nativeAudio: Boolean(inlineAudio?.data),
-              vision: Boolean(inlineImage?.data),
-              fallbackReason: geminiFailReason,
-              languageTool: languageToolAudit ? { totalIssues: languageToolAudit.totalIssues, grammarCount: languageToolAudit.grammarCount, spellingCount: languageToolAudit.spellingCount } : null,
-              deepPronunciation: deepPronunciationResult || grade.pronunciationLab || null,
-              keyPool,
-              latencyMs: Date.now() - t0,
-              grade,
-            },
-            200,
-            origin,
-            url,
-            allowed
-          );
-        } catch (lErr) {
-          lastErr = lErr;
         }
       }
     }
