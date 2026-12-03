@@ -1497,7 +1497,7 @@ async function callGeminiExaminer(systemPrompt, userMessage, apiKey, opts = {}) 
       };
       if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
         const hasMedia = Boolean(opts.inlineImage?.data || opts.inlineAudio?.data);
-        const baseMs = isLite ? 20000 : (hasMedia ? 34000 : 30000);
+        const baseMs = isLite ? 20000 : (hasMedia ? 36000 : 34000);
         const remMs = opts.deadlineMs ? Math.max(6000, opts.deadlineMs - Date.now()) : baseMs;
         fetchInit.signal = AbortSignal.timeout(Math.min(baseMs, remMs));
       }
@@ -1862,8 +1862,8 @@ export async function onRequestPost({ request, env }) {
       //   Runs on Tier 1 gemini-3-flash-preview (~6-9s, 2400 maxTok) -> Tier 2 Gemini Lite -> Tier 3 Groq -> Tier 4 CF AI.
       // - Call 2 (Pure Coach UI): runs IN PARALLEL strictly on Lite/Groq inside the SAME class pool (0% Flash quota burn,
       //   0% cross-class leak) solely for Stage 1 errors[], Stage 2 upgrades[], and strengths[] — NEVER touches Band scores!
-      const deadlineMs = t0 + 48000;
-      const coachDeadlineMs = t0 + 36000;
+      const deadlineMs = t0 + 54000;
+      const coachDeadlineMs = t0 + 38000;
       const examinerSysPrompt = getExaminerPromptForWriting(mode);
       const examinerUserMsg = buildUserMessage(payload, {
         hasImage: Boolean(inlineImage?.data),
@@ -1882,7 +1882,7 @@ export async function onRequestPost({ request, env }) {
         let exErr = null;
         if (geminiKeys.length > 0) {
           try {
-            const t1Cap = inlineImage?.data ? 30000 : 26000;
+            const t1Cap = inlineImage?.data ? 36000 : 34000;
             const res = await runGeminiModelKeyCascade(geminiKeys, examinerSysPrompt, examinerUserMsg, {
               models: GEMINI_FULL_MODELS,
               inlineImage,
@@ -1905,7 +1905,7 @@ export async function onRequestPost({ request, env }) {
             const res = await runGeminiModelKeyCascade(geminiKeys, examinerSysPrompt, examinerUserMsg, {
               models: GEMINI_LITE_MODELS,
               inlineImage,
-              thinkingBudget: 0,
+              thinkingBudget: 256,
               maxOutputTokens: 2400,
               geminiApiBase,
               geminiRelayToken,
