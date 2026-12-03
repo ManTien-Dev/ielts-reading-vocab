@@ -1,6 +1,6 @@
 # Totoro IELTS Master — Live Multi-Chat Handoff Board (`AGENT_SYNC.md`)
 
-> **Last updated:** 2026-12-03 20:15 (+07) | **Current `origin/main` HEAD:** `491127b` (Track D **V4.1/V15 Adaptive Coach UI Scaffolding + 36s Coach Backup Window**)
+> **Last updated:** 2026-12-03 20:59 (+07) | **Current `origin/main` HEAD:** `cc78f5e` (Track D **V15.1 Pro Editorial Popover: Remove Redundant Strip + 15.5–17.5px Crisp Typography**)
 > Keep this file short & up to date (2–3 lines per push). Always check `git status -s` alongside this board.
 
 ---
@@ -12,7 +12,7 @@
 | **Track A** (Reading / Live / GAS) | `06a27512-53c3-4162-8a04-dae4f79889f7` | `8842dbe` (Live Reading draw/laser), `74b7a91` (Passage Copy) | `sync/google_apps_script.gs` (auto-sync 2 Google Sheet training data tabs for all students) | Do NOT revert `js/reading_practice.js` (already cleanly at `8842dbe`). |
 | **Track B** (UI / Flashcards / Growing Up / Mindmap) | `be863234-3eed-4381-9e64-9577a43f4891` | `d126bf7` (Reading 5-minute resubmit cooldown anti-guess guard) | None (clean) | Updated `js/reading_practice.js?v=20261203c`, `css/totoro_theme.css?v=20261203a`, `js/core/LazyDataLoader.js?v=20261203v29`, `index.html` (preserving Track C `c0aba59` sandboxed clipboard). |
 | **Track C** (RBAC / History / Key Isolation / Home & Overviews) | `db6cdfbf-a44c-4cac-9061-e8431da8dc8b` | `c0aba59` (In-Page Sandboxed Clipboard for Reading Anti-Cheat) | None (clean) | Updated `js/reading_practice.js?v=20261203b`, `js/core/LazyDataLoader.js?v=20261203v28`, `index.html`. |
-| **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `f48bf5b` (**V4.1/V15 Adaptive Coach UI Scaffolding + Stage 2 Diff & Rationale**) | None (clean) | Updated `functions/api/grade-ielts.js`, `js/ielts_coach_ui.js`, 1-line `?v=20261203v30` bumps in `LazyDataLoader.js`, `writing_studio.js`, `index.html`; 35/35 unit tests PASS. |
+| **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `cc78f5e` (**V15.1 Pro Editorial Popover + V4.1 Adaptive Scaffolding**) | None (clean) | Updated `js/ielts_coach_ui.js` (`?v=20261203v31` in `LazyDataLoader.js`, `writing_studio.js`, `index.html`); removed redundant `Đang sửa:` strip, boosted popover to 15.5–17.5px + category pills; 35/35 unit tests PASS. |
 
 ---
 
@@ -26,6 +26,8 @@
 ---
 
 ## 3. Handoff Log (Newest First — Keep Last ~15 Entries)
+
+- **2026-12-03 20:59 — Track D (`a046d3d7`):** Pushed `cc78f5e` — **V15.1 Pro Editorial Popover Polish** (`js/ielts_coach_ui.js`, 1-line `?v=20261203v31` bumps in `js/core/LazyDataLoader.js`, `js/writing_studio.js`, `index.html`). Removed redundant `Đang sửa: ...` & `Đang nâng cấp: ...` strip (keeping missing-Overview insertion guide); decoupled popover typography from small zoom scaling (`max(16px, 1.02em)`, 15.5px prose/composer, 17.5px Serif Sample/Diff, 14.5px rationale/pairs), upgraded header to tinted `.ig-pop-cat-pill`, refined multi-layer Washi shadows & `igPopIn` micro-motion, and bumped style version `v13 -> v15`. 35/35 unit tests PASS.
 
 - **2026-12-03 20:12 — Track D (`a046d3d7`):** Pushed `f48bf5b` — **V4.1/V15 Adaptive Coach UI Scaffolding + Anti-Noise Guard + Stage 2 Inline Diff & Rationale** (`functions/api/grade-ielts.js`, `js/ielts_coach_ui.js`, 1-line `?v=20261203v30` bumps in `js/core/LazyDataLoader.js`, `js/writing_studio.js`, `index.html`). Upgraded Call 2 coaching rules to distinguish Systemic GRA (rule + reusable formula), Lexical LR (`pairs` / `Phân biệt` tab, no fake formula), Mechanical/Typo/Data slips (empty `ruleLines: []`, `formula: ""`, auto-hides `Quy tắc` tab to clean 2-tab popover + 1-click `Điền nhanh`), and Flow `A → B → C`; added backend `cleanReusableFormula()` Anti-Noise Guard & `severity: high|minor` (`Ưu tiên` pill); upgraded Stage 2 `Gợi ý 7.5+` tab with word-level **Inline Diff** + **`Vì sao ghi điểm 7.5+` (`noteVi`)** box. 35/35 unit tests PASS.
 
