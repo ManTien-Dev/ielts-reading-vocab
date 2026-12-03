@@ -768,6 +768,19 @@
         border:1px solid color-mix(in srgb,var(--ig-acc) 26%,transparent);
         font-family:var(--ig-serif);font-size:1.05em;line-height:1.66;color:var(--ig-ink);
       }
+      .ig-model-why{
+        padding:0.54em 0.84em;border-radius:0.62em;background:var(--ig-sub);
+        border:1px solid var(--ig-bd);border-left:2.5px solid var(--ig-acc);
+        font-family:var(--ig-sans);font-size:0.84em;line-height:1.52;color:var(--ig-ink2);
+      }
+      .ig-model-why strong{color:var(--ig-acc);font-weight:750;}
+      .ig-diff-arrow{color:var(--ig-ink3);font-family:var(--ig-sans);font-weight:700;margin:0 0.25em;}
+      .ig-sev-pill{
+        display:inline-flex;align-items:center;padding:0.14em 0.54em;border-radius:99px;
+        background:color-mix(in srgb,var(--ig-gra-bg) 88%,var(--ig-bg));
+        border:1px solid color-mix(in srgb,var(--ig-gra) 28%,transparent);
+        color:var(--ig-gra);font-size:0.71em;font-weight:800;letter-spacing:0.015em;flex-shrink:0;
+      }
 
       /* V13 Stacked Studio Composer (Vietnamese-safe Plus Jakarta Sans + Bottom Action Bar) */
       .ig-composer{
@@ -1942,19 +1955,27 @@
       const qLines = Array.isArray(e?.questionLines) && e.questionLines.length
         ? e.questionLines
         : [e.issueVi || 'Kiểm tra lại cụm/câu này cho đúng chuẩn IELTS.'];
-      const rLines = Array.isArray(e?.ruleLines) && e.ruleLines.length
-        ? e.ruleLines
-        : (e.hintVi ? [e.hintVi] : (e.issueVi ? [e.issueVi] : []));
+      // Adaptive Scaffolding: if AI explicitly sent ruleLines: [] (e.g. typo/punctuation/Task 1 unit),
+      // keep rLines empty instead of duplicating issueVi into a fake Quy tắc tab!
+      const hasExplicitRulesField = Array.isArray(e?.ruleLines);
+      const rLines = hasExplicitRulesField
+        ? e.ruleLines.filter(Boolean)
+        : (e.hintVi && e.hintVi !== qLines[0] ? [e.hintVi] : []);
+      const errPairs = Array.isArray(e?.pairs) ? e.pairs.filter((p) => Array.isArray(p) && p.length >= 2 && p[0] && p[1]) : [];
+      const sevRaw = String(e?.severity || '').trim().toLowerCase();
+      const severity = sevRaw === 'high' || sevRaw === 'major' ? 'high' : (sevRaw === 'minor' || sevRaw === 'low' ? 'minor' : '');
 
       queueStage1({
         stage: 1,
         category: cat,
         kind: isFlow ? 'flow' : 'lang',
+        severity,
         titleVi: e.titleVi || (isFlow ? 'Logic jump' : (cat === 'GRA' ? 'Ngữ pháp' : (cat === 'LR' ? 'Từ vựng' : cat))),
         original: e.original,
         summarySteps: summarySteps.length ? summarySteps : (isFlow ? [e.original] : []),
         questionLines: qLines,
         ruleLines: rLines,
+        pairs: errPairs,
         formula: String(e?.formula || '').trim(),
         hintSteps: hintSteps.length ? hintSteps : (e.hintVi ? [e.hintVi] : []),
         vocabTip: Array.isArray(e?.vocabTip) ? e.vocabTip.filter(Boolean) : [],
@@ -1990,10 +2011,10 @@
       const cat = String(u?.category || (pillar === 'IDEA' || pillar === 'DEV' ? (isSpeaking ? 'FC' : (isTask1 ? 'TA' : 'TR')) : pillar)).toUpperCase();
       const qLines = Array.isArray(u?.questionLines) && u.questionLines.length
         ? u.questionLines
-        : [`\`${u.original}\` có thể nâng lên mức học thuật Band 7.5+.`];
+        : [];
       const rLines = Array.isArray(u?.ruleLines) && u.ruleLines.length
         ? u.ruleLines
-        : [u.noteVi || u.hintVi || 'Áp dụng hướng dẫn nâng cấp để tăng độ sắc và tự nhiên.'];
+        : (qLines.length ? qLines : [u.noteVi || u.hintVi || 'Áp dụng hướng dẫn nâng cấp để tăng độ sắc và tự nhiên.']);
       const isIns = Boolean(u?.isInsertion);
       const span = isIns ? { start: -1, end: -1, matchedOriginal: '' } : findSpanInText(rawText, u.original, usedS2);
       stage2Pending.push({
@@ -2010,6 +2031,7 @@
           pairs: Array.isArray(u?.pairs) ? u.pairs.filter((p) => Array.isArray(p) && p.length >= 2) : [],
           formula: String(u?.formula || '').trim(),
           model: u.upgraded || '',
+          noteVi: String(u?.noteVi || '').trim(),
           issueVi: u.noteVi || u.hintVi || rLines[0] || '',
           isCeilingBreaker: Boolean(u?.isCeilingBreaker),
           unlockBadge: String(u?.unlockBadge || '').trim(),
@@ -2155,13 +2177,27 @@
     }
     let lHtml = '';
     let rHtml = '';
+    let inlineHtml = '';
+    let hasCommonWord = false;
     for (const s of merged) {
       const sp = /^[\s\n]+$/.test(s.v);
-      if (s.t === 'eq') { lHtml += esc(s.v); rHtml += esc(s.v); }
-      else if (s.t === 'del') lHtml += sp ? esc(s.v) : `<span class="ig-v1-del">${esc(s.v)}</span>`;
-      else rHtml += sp ? esc(s.v) : `<span class="ig-v2-add">${esc(s.v)}</span>`;
+      if (s.t === 'eq') {
+        const eTxt = esc(s.v);
+        lHtml += eTxt;
+        rHtml += eTxt;
+        inlineHtml += eTxt;
+        if (!sp && /[A-Za-z0-9]/.test(s.v)) hasCommonWord = true;
+      } else if (s.t === 'del') {
+        const dTxt = sp ? esc(s.v) : `<span class="ig-v1-del">${esc(s.v)}</span>`;
+        lHtml += dTxt;
+        inlineHtml += sp ? esc(s.v) : `<span class="ig-diff-old">${esc(s.v)}</span>`;
+      } else {
+        const aTxt = sp ? esc(s.v) : `<span class="ig-v2-add">${esc(s.v)}</span>`;
+        rHtml += aTxt;
+        inlineHtml += sp ? esc(s.v) : `<span class="ig-diff-new">${esc(s.v)}</span>`;
+      }
     }
-    return { lHtml, rHtml };
+    return { lHtml, rHtml, inlineHtml, hasCommonWord };
   }
 
   function wrapParagraphs(htmlStr) {
@@ -2757,6 +2793,17 @@
       const isIns = Boolean(it.isInsertion);
       const pane2 = (st.hintLvl[it.id] || 0) >= 1 ? 1 : 0;
       const hasModel = Boolean(String(it.model || '').trim());
+      const s2Diff = (!isIns && it.original && hasModel) ? computeWordDiffHtml(it.original, it.model) : null;
+      const s2ModelHtml = !hasModel
+        ? ''
+        : (isIns || !it.original
+          ? esc(it.model)
+          : (s2Diff && s2Diff.hasCommonWord
+            ? s2Diff.inlineHtml
+            : `<span class="ig-diff-old">${esc(it.original)}</span><span class="ig-diff-arrow">→</span><span class="ig-diff-new">${esc(it.model)}</span>`));
+      const s2WhyHtml = it.noteVi
+        ? `<div class="ig-model-why"><strong>Vì sao ghi điểm 7.5+:</strong> ${fmtRich(it.noteVi, st.rid, st.activeTerm)}</div>`
+        : '';
       const pane2Html = pane2 === 0 ? `
         <div class="ig-pop-pane">
           <div style="color:var(--ig-ink2);display:flex;flex-direction:column;gap:0.32em;">${(it.ruleLines || []).map((ln) => `<div>${fmtRich(ln, st.rid, st.activeTerm)}</div>`).join('')}</div>
@@ -2766,7 +2813,8 @@
         </div>
       ` : `
         <div class="ig-pop-pane">
-          <div class="ig-model-box">${esc(it.model)}</div>
+          <div class="ig-model-box">${s2ModelHtml}</div>
+          ${s2WhyHtml}
         </div>
       `;
 
@@ -2824,10 +2872,18 @@
       `;
     }
 
-    // Step 1 Popover (V13 Studio 3-Tab Switcher + Context Strip + Stacked Composer)
-    const pane = st.hintLvl[it.id] || 0; // 0 = Gợi ý, 1 = Quy tắc/Mạch ý, 2 = Sample
+    // Step 1 Popover (V15 Adaptive Scaffolding — hides Quy tắc tab when error has no systemic rule!)
     const isFlow = it.kind === 'flow';
+    const hasT2 = isFlow
+      ? Boolean((it.hintSteps && it.hintSteps.length) || (it.vocabTip && it.vocabTip.length))
+      : Boolean((it.ruleLines && it.ruleLines.length) || String(it.formula || '').trim() || (it.pairs && it.pairs.length));
     const hasT3 = Boolean(String(it.model || '').trim());
+    let pane = st.hintLvl[it.id] || 0; // 0 = Gợi ý, 1 = Quy tắc/Mạch ý/Phân biệt (adaptive!), 2 = Sample
+    if (pane === 1 && !hasT2) pane = 0;
+    if (pane === 2 && !hasT3) pane = 0;
+    const t2Label = isFlow
+      ? 'Mạch ý'
+      : ((it.category === 'LR' && it.pairs && it.pairs.length && !it.formula) ? 'Phân biệt' : 'Quy tắc');
     const col = catColor(it.category);
     const qHtml = (it.questionLines || []).map((ln) => `<div>${fmtRich(ln, st.rid, st.activeTerm)}</div>`).join('');
 
@@ -2852,6 +2908,7 @@
       ` : `
         <div class="ig-pop-pane">
           ${(it.ruleLines || []).map((ln) => `<div class="ig-rule-item"><span class="ig-rule-dot">•</span><span>${fmtRich(ln, st.rid, st.activeTerm)}</span></div>`).join('')}
+          ${it.pairs && it.pairs.length ? `<div class="ig-pairs">${it.pairs.map(([a, b]) => `<span class="ig-pair-pill"><span class="ig-pair-old">${esc(a)}</span><span class="ig-pair-new">→ ${esc(b)}</span></span>`).join('')}</div>` : ''}
           ${it.formula ? fmtFormulaHtml(it.formula) : ''}
         </div>
       `;
@@ -2868,6 +2925,7 @@
             <span class="ig-pop-cat" style="color:${col};">${esc(it.category)}</span>
             <span class="ig-pop-sep">·</span>
             <span class="ig-pop-sub">${esc(it.titleVi)}</span>
+            ${it.severity === 'high' ? `<span class="ig-sev-pill">Ưu tiên</span>` : ''}
           </div>
           <div class="ig-pop-nav">
             ${stageList.length > 1 ? `
@@ -2881,10 +2939,15 @@
 
         <div class="ig-pop-body">
           ${it.original ? `<div class="ig-pop-ctx"><span class="ig-pop-ctx-lbl">Đang sửa:</span><span class="ig-pop-ctx-q">"${esc(snip(it.original))}"</span></div>` : ''}
-          <div class="ig-pop-tabs" role="tablist">
-            <button type="button" class="ig-btn ig-pop-tab ${pane === 0 ? 'on' : ''}" onclick="window.IeltsCoachUI._ui.setHintPane('${st.rid}',${it.id},0)">Gợi ý</button>
-            <button type="button" class="ig-btn ig-pop-tab ${pane === 1 ? 'on' : ''}" onclick="window.IeltsCoachUI._ui.setHintPane('${st.rid}',${it.id},1)">${isFlow ? 'Mạch ý' : 'Quy tắc'}</button>
-            ${hasT3 ? `<button type="button" class="ig-btn ig-pop-tab is-sample ${pane === 2 ? 'on' : ''}" onclick="window.IeltsCoachUI._ui.setHintPane('${st.rid}',${it.id},2)">Sample</button>` : ''}
+          <div class="ig-pop-toolbar">
+            <div class="ig-pop-toolbar-l">
+              <div class="ig-pop-tabs" role="tablist">
+                <button type="button" class="ig-btn ig-pop-tab ${pane === 0 ? 'on' : ''}" onclick="window.IeltsCoachUI._ui.setHintPane('${st.rid}',${it.id},0)">Gợi ý</button>
+                ${hasT2 ? `<button type="button" class="ig-btn ig-pop-tab ${pane === 1 ? 'on' : ''}" onclick="window.IeltsCoachUI._ui.setHintPane('${st.rid}',${it.id},1)">${t2Label}</button>` : ''}
+                ${hasT3 ? `<button type="button" class="ig-btn ig-pop-tab is-sample ${pane === 2 ? 'on' : ''}" onclick="window.IeltsCoachUI._ui.setHintPane('${st.rid}',${it.id},2)">Sample</button>` : ''}
+              </div>
+            </div>
+            ${(!isFlow && !hasT2 && hasT3) ? `<button type="button" class="ig-btn ig-hint-link" onclick="window.IeltsCoachUI._ui.fillQuickFix('${st.rid}',${it.id})">Điền nhanh</button>` : ''}
           </div>
 
           ${paneHtml}
@@ -3402,6 +3465,15 @@
       if (!it || !it.model) return;
       st.fixes[itemId] = it.model;
       st.hintLvl[itemId] = 1;
+      rerender(rid);
+    },
+    fillQuickFix(rid, itemId) {
+      const st = _STORE[rid];
+      if (!st) return;
+      const it = st.items.find((x) => x.id === itemId && x.stage === 1);
+      if (!it || !it.model) return;
+      st.fixes[itemId] = it.model;
+      st.hintLvl[itemId] = 2;
       rerender(rid);
     },
     open(rid, itemId, ev) {

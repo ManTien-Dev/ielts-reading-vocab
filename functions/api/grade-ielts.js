@@ -467,15 +467,26 @@ OUTPUT REQUIREMENTS (PURE EXAMINER JSON ONLY — NO markdown fences; NEVER put r
 const WRITING_TASK1_EXAMINER_PROMPT = `${WRITING_TASK1_CALIBRATED_RULES}\n\n${WRITING_EXAMINER_PURE_SCHEMA}`;
 const WRITING_TASK2_EXAMINER_PROMPT = `${WRITING_TASK2_CALIBRATED_RULES}\n\n${WRITING_EXAMINER_PURE_SCHEMA}`;
 
-const WRITING_COACH_SHARED_RULES = `PEDAGOGICAL COACHING RULES (CALL 2 — DO NOT SCORE OR EMIT BANDS):
+const WRITING_COACH_SHARED_RULES = `ADAPTIVE PEDAGOGICAL COACHING RULES (CALL 2 — DO NOT SCORE OR EMIT BANDS):
 1. EXHAUSTIVE STAGE 1 COVERAGE (\`errors[]\`): Scan EVERY sentence S1..Sn thoroughly across ALL 4 criteria and report **EVERY genuine distinct error (up to 14–16 concise items)** — NEVER stop at 4–5 items when 8+ real errors exist! On very clean Band 7.5–9.0 scripts, list only genuine slips (1–3 items).
    - **SHORTEST EXACT VERBATIM SPAN (CRITICAL):** In \`original\`, copy the SHORTEST exact contiguous substring from the student's text (2–8 words) and **NEVER use \`...\` ellipsis**!
-   - **ULTRA-COMPACT SPEED RULE:** On \`kind: "lang"\` errors, OMIT \`summarySteps\`, \`hintSteps\`, \`vocabTip\`, \`issueVi\`, \`hintVi\` — emit ONLY \`original\`, \`category\`, \`kind\`, \`titleVi\`, 2 brief \`questionLines\` (<15 words), 1–2 brief \`ruleLines\`, \`formula\`, \`fix\`.
+   - **PRIORITY TRIAGE (\`severity\`):** Mark the 3–5 biggest band-blocking defects (SVA, broken clauses, wrong chart figures/units, A->C logic jumps) as \`"severity": "high"\`, and minor slips (typos, minor commas) as \`"severity": "minor"\`.
+   - **ADAPTIVE SCAFFOLDING BY ERROR TYPE (CRITICAL — NEVER FABRICATE FAKE RULES OR FORMULAS!):**
+     * **A) Systemic Grammar Rule (\`GRA\`: SVA, tense, articles, countability, clauses, passive, \`despite/although\`):** emit \`questionLines\` (1–2 brief guiding questions) + \`ruleLines\` (1–2 crisp rule lines) + a genuine reusable \`formula\` (e.g. \`S (uncountable) + V(s/es)\`) + \`fix\`.
+     * **B) Lexical / Word-Form / Collocation (\`LR\` / \`CC\` phrasing):** emit \`questionLines\` (1–2 lines explaining why the wording feels off) + optional \`pairs\` (e.g. \`[["economics", "economy"]]\`) or 1–2 brief \`ruleLines\` distinguishing meaning — **OMIT \`formula\` (\`""\`)** unless a real grammatical collocation pattern exists!
+     * **C) Mechanical / Local Slip (spelling typos, basic punctuation/capitalization, missing Task 1 units/wrong numbers):** emit 1 crisp \`questionLines\` pointing directly at the slip + exact English \`fix\`, and **MANDATORY \`ruleLines: []\`, \`formula: ""\`** (NEVER invent a fake rule/formula for a typo or missing unit!).
+     * **D) Logic Jump (\`TR / CC\`, \`kind: "flow"\`):** emit \`summarySteps\`, \`questionLines\`, \`hintSteps\`, \`vocabTip\`, \`fix\` (omit \`ruleLines\`/\`formula\`).
+   - **ULTRA-COMPACT SPEED RULE:** On \`kind: "lang"\` errors, OMIT unused fields (\`summarySteps\`, \`hintSteps\`, \`vocabTip\`, \`issueVi\`, \`hintVi\`). \`fix\` MUST be genuine corrected English strictly different from \`original\`.
 2. STRICT STAGE 1 vs STAGE 2 SEPARATION: Broken grammar, typos, faulty referencing, and factual errors MUST go in \`errors[]\` (Stage 1) — NEVER hide errors inside \`upgrades[]\`!
-3. STAGE 2 BAND 7.5+ UPGRADES (\`upgrades[]\`): Return **4–5 concise upgrades** targeting Band 7.5–8.5+ across criteria (using valid, non-broken phrases from the essay).
+3. ADAPTIVE STAGE 2 BAND 7.5+ UPGRADES (\`upgrades[]\`): Return **4–5 concise upgrades** on valid non-broken phrases, adapting format to the criterion:
+   - **\`LR\` (Vocabulary/Collocation):** use \`pairs: [["plain phrase", "Band 7.5+ collocation"]]\` + 1 short \`ruleLines\` + \`upgraded\` + crisp 1-sentence Vietnamese \`noteVi\` explaining WHY it scores 7.5+; **OMIT \`formula\` (\`""\`)**!
+   - **\`GRA\` / \`CC\` (Syntax/Cohesion):** use 1 short \`ruleLines\` + reusable \`formula\` (e.g. \`Although S + V, S + V\`) + \`upgraded\` + crisp \`noteVi\`.
+   - **\`TR\` / \`TA\` (Ideas/Overview/Depth):** use \`steps: ["Ý gốc", "Bước mở rộng B", "Hệ quả C"]\` + 1 short \`ruleLines\` + \`upgraded\` + crisp \`noteVi\`; **OMIT \`formula\` (\`""\`)**!
 4. STRENGTHS (\`strengths[]\`): Highlight **2 genuine strong verbatim phrases** from the student's text.
 5. PLAIN 1-ON-1 VIETNAMESE TEACHER STYLE: Short, concrete Vietnamese lines with \`VD: ...\`; wrap ONLY compact grammar terms in \`**...**\` (\`**Countable**\`, \`**Uncountable noun**\`, \`**Article**\`, \`**Collocation**\`) and quoted student words in backticks (\`technology\`, \`play\`). NEVER put raw double quotes " inside Vietnamese string values — use single quotes ' or backticks \` instead!
-   - GOLDEN \`kind: "lang"\` EXAMPLE: \`{ "original": "technology play", "category": "GRA", "kind": "lang", "titleVi": "Hòa hợp chủ–vị", "questionLines": ["Chủ ngữ \`technology\` là **Countable** hay **Uncountable noun**?", "Động từ \`play\` chia vậy đã khớp chưa?"], "ruleLines": ["**Uncountable noun** luôn đi với động từ chia ngôi thứ 3 số ít."], "formula": "technology + V(s/es)", "fix": "technology plays" }\`
+   - GOLDEN EXAMPLES (MATCH THIS ADAPTIVE BREVITY):
+     * Systemic GRA: \`{ "original": "technology play", "category": "GRA", "kind": "lang", "severity": "high", "titleVi": "Hòa hợp chủ–vị", "questionLines": ["Chủ ngữ \`technology\` là **Countable** hay **Uncountable noun**?", "Động từ \`play\` chia vậy đã khớp chưa?"], "ruleLines": ["**Uncountable noun** luôn đi với động từ chia ngôi thứ 3 số ít."], "formula": "S (uncountable) + V(s/es)", "fix": "technology plays" }\`
+     * Mechanical Typo (NO fake rule/formula!): \`{ "original": "recieve", "category": "LR", "kind": "lang", "severity": "minor", "titleVi": "Chính tả", "questionLines": ["Từ \`recieve\` bị đảo vị trí chữ \`e\` và \`i\` sau chữ \`c\`."], "ruleLines": [], "formula": "", "fix": "receive" }\`
 
 Return ONLY valid JSON (no markdown fences; ALWAYS quote every JSON property key with double quotes):
 {
@@ -487,14 +498,16 @@ Return ONLY valid JSON (no markdown fences; ALWAYS quote every JSON property key
       "original": "<shortest exact erroneous substring from student text>",
       "category": "TR" | "TA" | "CC" | "LR" | "GRA",
       "kind": "flow" | "lang",
+      "severity": "high" | "minor",
       "titleVi": "<nhãn lỗi 2-4 từ>",
       "summarySteps": ["<CHỈ dùng khi kind=flow: vế A ngắn>", "<vế C nhảy cóc ngắn>"],
-      "questionLines": ["<dòng 1 ngắn>", "<dòng 2 ngắn>"],
-      "ruleLines": ["<CHỈ dùng khi kind=lang: quy tắc dễ hiểu>"],
-      "formula": "<CHỈ dùng khi kind=lang: 1 công thức ngắn>",
+      "questionLines": ["<dòng 1 ngắn>", "<dòng 2 ngắn (nếu cần)>"],
+      "ruleLines": ["<CHỈ điền khi có quy tắc thực sự; lỗi typo/dấu câu/số liệu để mảng rỗng []>"],
+      "pairs": [["<CHỈ dùng cho LR dễ nhầm: từ sai>", "<từ đúng>"]],
+      "formula": "<CHỈ điền mẫu cấu trúc tái sử dụng được; không có quy tắc thì để chuỗi rỗng \"\">",
       "hintSteps": ["<CHỈ dùng khi kind=flow: bước 1>", "<bước 2>", "<bước 3>", "<bước 4>"],
       "vocabTip": ["<CHỈ dùng khi kind=flow: collocation 1>", "<collocation 2>"],
-      "fix": "<Sample tiếng Anh chuẩn xác>"
+      "fix": "<Sample tiếng Anh chuẩn xác, khác original>"
     }
   ],
   "upgrades": [
@@ -502,11 +515,12 @@ Return ONLY valid JSON (no markdown fences; ALWAYS quote every JSON property key
       "original": "<cụm/câu nguyên văn trong bài cần nâng cấp lên Band 7.5–8.0+>",
       "category": "TA" | "TR" | "CC" | "LR" | "GRA",
       "titleVi": "<nhãn ngắn 2-5 từ>",
-      "questionLines": ["<dòng 1 nhận xét cụm hiện tại>", "<dòng 2 gợi mở nâng cấp>"],
-      "ruleLines": ["<1-2 dòng mẹo nâng cấp>"],
-      "formula": "<1 khung mẫu ngắn>",
+      "ruleLines": ["<1 dòng ngắn chỉ điểm cần nâng cấp>"],
+      "steps": ["<CHỈ dùng cho TR/TA: chuỗi bước phát triển ý>"],
+      "pairs": [["<CHỈ dùng cho LR: cụm cơ bản>", "<collocation Band 7.5+>"]],
+      "formula": "<CHỈ dùng cho GRA/CC: 1 khung cấu trúc tái sử dụng được; LR/TR để \"\">",
       "upgraded": "<Sample học thuật Band 7.5–8.0+>",
-      "noteVi": "<lý do phiên bản mới ghi điểm>"
+      "noteVi": "<1 câu tiếng Việt giải thích rõ VÌ SAO phiên bản mới ghi điểm Band 7.5+>"
     }
   ]
 }`;
@@ -1094,6 +1108,27 @@ export function sanitizeParsedGrade(parsed, skill, hasAudio, sentenceCount = 0, 
       : []
   );
 
+  const safePairs = (arr) => (
+    Array.isArray(arr)
+      ? arr.slice(0, 4)
+          .map((p) => (Array.isArray(p) && p.length >= 2 ? [String(p[0] || '').trim().slice(0, 80), String(p[1] || '').trim().slice(0, 80)] : null))
+          .filter((p) => p && p[0] && p[1] && p[0].toLowerCase() !== p[1].toLowerCase())
+      : []
+  );
+  const cleanReusableFormula = (rawFormula, original, replacement, isFlowItem) => {
+    const f = String(rawFormula || '').trim().slice(0, 160);
+    if (!f || isFlowItem) return '';
+    const fLow = f.toLowerCase();
+    const oLow = String(original || '').trim().toLowerCase();
+    const rLow = String(replacement || '').trim().toLowerCase();
+    // Anti-Noise Guard: reject fake formulas that merely repeat the word/fix or lack any structural cue
+    if (fLow === oLow || fLow === rLow) return '';
+    if (/^(none|n\/a|null|không có|không cần|-+)$/i.test(fLow)) return '';
+    const hasPatternCue = /[+→|/:()[\]=]|\b(S|V|N|Adj|Adv|V-ing|V3|Ved|Clause|Although|While|Despite)\b/.test(f);
+    if (!hasPatternCue && f.split(/\s+/).length <= 3) return '';
+    return f;
+  };
+
   const out = {
     sentenceAudit,
     evidence: parsed.evidence || {},
@@ -1107,35 +1142,51 @@ export function sanitizeParsedGrade(parsed, skill, hasAudio, sentenceCount = 0, 
           const hintSteps = safeStrArr(e?.hintSteps, 6, 120);
           const isFlow = String(e?.kind || '').toLowerCase() === 'flow'
             || ((cat === 'TR' || cat === 'CC') && (summarySteps.length >= 2 || hintSteps.length >= 2));
+          const orig = String(e?.original || '').slice(0, 240);
+          const rawFix = String(e?.fix || '').trim().slice(0, 280);
+          const cleanFix = rawFix && rawFix.toLowerCase() !== orig.trim().toLowerCase() ? rawFix : '';
+          const sevRaw = String(e?.severity || '').trim().toLowerCase();
+          const severity = sevRaw === 'high' || sevRaw === 'major' ? 'high' : (sevRaw === 'minor' || sevRaw === 'low' ? 'minor' : '');
+          const cleanRuleLines = safeStrArr(e?.ruleLines, 4, 220).filter((ln) => !/^(none|n\/a|không có quy tắc|không cần)$/i.test(ln));
           return {
-            original: String(e?.original || '').slice(0, 240),
+            original: orig,
             category: cat,
             kind: isFlow ? 'flow' : 'lang',
+            severity,
             titleVi: String(e?.titleVi || '').trim().slice(0, 64),
             summarySteps,
             questionLines: safeStrArr(e?.questionLines, 3, 220),
-            ruleLines: safeStrArr(e?.ruleLines, 4, 220),
-            formula: String(e?.formula || '').trim().slice(0, 160),
+            ruleLines: cleanRuleLines,
+            pairs: safePairs(e?.pairs),
+            formula: cleanReusableFormula(e?.formula, orig, cleanFix, isFlow),
             hintSteps,
             vocabTip: safeStrArr(e?.vocabTip, 4, 80),
             issueVi: String(e?.issueVi || '').slice(0, 300),
             hintVi: String(e?.hintVi || '').slice(0, 240),
-            fix: String(e?.fix || '').slice(0, 280),
+            fix: cleanFix,
           };
         }).filter((e) => e.original && (e.issueVi || e.fix || e.questionLines.length))
       : [],
     upgrades: Array.isArray(parsed.upgrades)
-      ? parsed.upgrades.slice(0, 7).map((u) => ({
-          original: String(u?.original || '').slice(0, 220),
-          category: String(u?.category || 'LR').toUpperCase(),
-          titleVi: String(u?.titleVi || '').trim().slice(0, 64),
-          questionLines: safeStrArr(u?.questionLines, 3, 220),
-          ruleLines: safeStrArr(u?.ruleLines, 4, 220),
-          formula: String(u?.formula || '').trim().slice(0, 160),
-          hintVi: String(u?.hintVi || '').slice(0, 240),
-          upgraded: String(u?.upgraded || '').slice(0, 280),
-          noteVi: String(u?.noteVi || '').slice(0, 220),
-        })).filter((u) => u.original && u.upgraded)
+      ? parsed.upgrades.slice(0, 7).map((u) => {
+          const orig = String(u?.original || '').slice(0, 220);
+          const upg = String(u?.upgraded || '').trim().slice(0, 280);
+          const cat = String(u?.category || 'LR').toUpperCase();
+          const isStructCat = cat === 'GRA' || cat === 'CC';
+          return {
+            original: orig,
+            category: cat,
+            titleVi: String(u?.titleVi || '').trim().slice(0, 64),
+            questionLines: safeStrArr(u?.questionLines, 3, 220),
+            ruleLines: safeStrArr(u?.ruleLines, 4, 220),
+            steps: safeStrArr(u?.steps, 5, 110),
+            pairs: safePairs(u?.pairs),
+            formula: isStructCat ? cleanReusableFormula(u?.formula, orig, upg, false) : cleanReusableFormula(u?.formula, orig, upg, false),
+            hintVi: String(u?.hintVi || '').slice(0, 240),
+            upgraded: upg,
+            noteVi: String(u?.noteVi || '').slice(0, 220),
+          };
+        }).filter((u) => u.original && u.upgraded && u.upgraded.toLowerCase() !== u.original.trim().toLowerCase())
       : [],
     strengths: Array.isArray(parsed.strengths)
       ? parsed.strengths.slice(0, 3).map((st) => ({
