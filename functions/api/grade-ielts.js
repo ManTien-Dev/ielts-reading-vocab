@@ -1849,7 +1849,7 @@ export async function onRequestPost({ request, env }) {
       // - Call 2 (Pure Coach UI): runs IN PARALLEL strictly on Lite/Groq inside the SAME class pool (0% Flash quota burn,
       //   0% cross-class leak) solely for Stage 1 errors[], Stage 2 upgrades[], and strengths[] — NEVER touches Band scores!
       const deadlineMs = t0 + 48000;
-      const coachDeadlineMs = t0 + 26000;
+      const coachDeadlineMs = t0 + 36000;
       const examinerSysPrompt = getExaminerPromptForWriting(mode);
       const examinerUserMsg = buildUserMessage(payload, {
         hasImage: Boolean(inlineImage?.data),
