@@ -1820,18 +1820,16 @@
         recallState.audioUrl = res.audioUrl || '';
         recallState.transcript = res.text || '';
         if (res.silent || !res.text) {
-          recallState.feedback = { ok: false, msg: 'Chưa nghe rõ giọng bạn — hãy nói to rõ hơn hoặc dùng Gõ dự phòng.' };
-          renderRecallModal();
+          handleRecallVoiceFail('Chưa nghe rõ giọng bạn — hãy nói to rõ hơn hoặc dùng Gõ dự phòng.');
           return;
         }
-        gradeRecallAnswer(res.text);
+        gradeRecallAnswer(res.text, { fromVoice: true });
       },
       onError: (errMsg) => {
         if (!recallState) return;
         recallState.recording = false;
         recallState.processing = '';
-        recallState.feedback = { ok: false, msg: String(errMsg || 'Không thể dùng Micro. Bạn có thể bấm Gõ dự phòng.') };
-        renderRecallModal();
+        handleRecallVoiceFail(String(errMsg || 'Không thể dùng Micro. Bạn có thể bấm Gõ dự phòng.'));
       }
     });
   }
@@ -1842,23 +1840,158 @@
       const val = (document.getElementById('sp-recall-input')?.value || '').trim();
       if (!val) { toast('Hãy gõ chính xác cụm từ tiếng Anh vừa học!'); return; }
       recallState.transcript = val;
-      gradeRecallAnswer(val);
+      gradeRecallAnswer(val, { fromVoice: false });
     } else {
       const val = (document.getElementById('sp-recall-sent-ta')?.value || '').trim();
       if (!val) { toast('Hãy nhập trọn câu Tiếng Anh!'); return; }
       recallState.transcript = val;
-      gradeRecallAnswer(val);
+      gradeRecallAnswer(val, { fromVoice: false });
     }
   }
 
-  function gradeRecallAnswer(rawText) {
+  const IRREG_HEAD_GROUPS = [
+    ['be', 'am', 'is', 'are', 'was', 'were', 'been'],
+    ['have', 'has', 'had', 'having'],
+    ['do', 'does', 'did', 'done', 'doing'],
+    ['go', 'goes', 'went', 'gone', 'going'],
+    ['get', 'gets', 'got', 'gotten', 'getting'],
+    ['make', 'makes', 'made', 'making'],
+    ['take', 'takes', 'took', 'taken', 'taking'],
+    ['feel', 'feels', 'felt', 'feeling'],
+    ['spend', 'spends', 'spent', 'spending'],
+    ['build', 'builds', 'built', 'building'],
+    ['keep', 'keeps', 'kept', 'keeping'],
+    ['leave', 'leaves', 'left', 'leaving'],
+    ['find', 'finds', 'found', 'finding'],
+    ['give', 'gives', 'gave', 'given', 'giving'],
+    ['lose', 'loses', 'lost', 'losing'],
+    ['bring', 'brings', 'brought', 'bringing'],
+    ['pay', 'pays', 'paid', 'paying'],
+    ['teach', 'teaches', 'taught', 'teaching'],
+    ['grow', 'grows', 'grew', 'grown', 'growing'],
+    ['choose', 'chooses', 'chose', 'chosen', 'choosing'],
+    ['break', 'breaks', 'broke', 'broken', 'breaking'],
+    ['know', 'knows', 'knew', 'known', 'knowing'],
+    ['become', 'becomes', 'became', 'becoming'],
+    ['lead', 'leads', 'led', 'leading'],
+    ['meet', 'meets', 'met', 'meeting'],
+    ['see', 'sees', 'saw', 'seen', 'seeing'],
+    ['tell', 'tells', 'told', 'telling'],
+    ['think', 'thinks', 'thought', 'thinking'],
+    ['write', 'writes', 'wrote', 'written', 'writing'],
+    ['run', 'runs', 'ran', 'running'],
+    ['fall', 'falls', 'fell', 'fallen', 'falling'],
+    ['hold', 'holds', 'held', 'holding'],
+    ['send', 'sends', 'sent', 'sending'],
+    ['set', 'sets', 'setting'],
+    ['cut', 'cuts', 'cutting'],
+    ['put', 'puts', 'putting']
+  ];
+  const IRREG_HEAD_MAP = (() => {
+    const m = new Map();
+    IRREG_HEAD_GROUPS.forEach((grp) => grp.forEach((w) => m.set(w, grp)));
+    return m;
+  })();
+
+  function normPhraseLoose(s) {
+    return String(s || '')
+      .toLowerCase()
+      .replace(/[-‐‑–—]/g, ' ')
+      .replace(/[^a-z0-9'\s]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function wordVariants(w) {
+    const out = new Set([w, `${w}s`, `${w}es`, `${w}d`, `${w}ed`, `${w}ing`]);
+    if (w.endsWith('y') && w.length > 3) {
+      out.add(`${w.slice(0, -1)}ies`);
+      out.add(`${w.slice(0, -1)}ied`);
+    }
+    if (w.endsWith('e') && w.length > 3) {
+      out.add(`${w.slice(0, -1)}ing`);
+      out.add(`${w.slice(0, -1)}ed`);
+    }
+    if (w.endsWith('s') && w.length > 3) out.add(w.slice(0, -1));
+    if (w.endsWith('es') && w.length > 4) out.add(w.slice(0, -2));
+    if (w.endsWith('ies') && w.length > 4) out.add(`${w.slice(0, -3)}y`);
+    if (w.endsWith('ed') && w.length > 4) {
+      out.add(w.slice(0, -2));
+      out.add(w.slice(0, -1));
+    }
+    if (w.endsWith('ing') && w.length > 5) {
+      out.add(w.slice(0, -3));
+      out.add(`${w.slice(0, -3)}e`);
+    }
+    const irr = IRREG_HEAD_MAP.get(w);
+    if (irr) irr.forEach((v) => out.add(v));
+    return [...out];
+  }
+
+  function recallChunkMatchesSentence(rawText, targetRaw, { fromVoice = false } = {}) {
+    const spokenLoose = normPhraseLoose(rawText);
+    const spokenTokens = spokenLoose.split(' ').filter(Boolean);
+    if (!spokenTokens.length) return false;
+
+    const rawVariants = String(targetRaw || '')
+      .split('/')
+      .map((v) => v.replace(/\([^)]*\)/g, '').trim())
+      .filter(Boolean);
+    const variants = rawVariants.length ? rawVariants : [String(targetRaw || '').trim()];
+
+    const stt = fromVoice ? STT() : null;
+
+    for (const variant of variants) {
+      const cleanTarget = normPhraseLoose(variant).replace(/^to\s+/, '').trim();
+      if (!cleanTarget) continue;
+      if (spokenLoose.includes(cleanTarget)) return true;
+
+      const tWords = cleanTarget.split(' ').filter(Boolean);
+      // 1. Exact inflection / irregular verb & plural match (works for both voice & typing)
+      if (tWords.length === 1) {
+        const vars = new Set(wordVariants(tWords[0]));
+        if (spokenTokens.some((st) => vars.has(st))) return true;
+      } else {
+        const headVars = wordVariants(tWords[0]);
+        const rest = tWords.slice(1).join(' ');
+        for (const hv of headVars) {
+          if (spokenLoose.includes(`${hv} ${rest}`)) return true;
+        }
+        // Check if every content word (>=3 chars) or its inflection appears in spokenTokens
+        const contentWords = tWords.filter((w) => w.length >= 3);
+        const checkWords = contentWords.length ? contentWords : tWords;
+        const hits = checkWords.filter((cw) => {
+          const vars = new Set(wordVariants(cw));
+          return spokenTokens.some((st) => vars.has(st));
+        }).length;
+        if (hits >= Math.ceil(checkWords.length * 0.7)) return true;
+      }
+
+      // 2. Voice STT phonetic sliding-window match (handles Whisper accent/spelling quirks)
+      if (fromVoice && stt?.matchSpokenTarget) {
+        const k = tWords.length;
+        const minW = Math.max(1, k - 1);
+        const maxW = Math.min(spokenTokens.length, k + 2);
+        for (let wLen = minW; wLen <= maxW; wLen++) {
+          for (let i = 0; i <= spokenTokens.length - wLen; i++) {
+            const win = spokenTokens.slice(i, i + wLen).join(' ');
+            const m = stt.matchSpokenTarget(win, cleanTarget, { threshold: 0.62 });
+            if (m?.matched) return true;
+          }
+        }
+      }
+    }
+    return false;
+  }
+
+  function gradeRecallAnswer(rawText, { fromVoice = false } = {}) {
     if (!recallState) return;
     const card = recallState.card;
     const targetNorm = normText(card.en);
     const userNorm = normText(rawText);
 
     if (recallState.step === 1) {
-      const passed = userNorm === targetNorm;
+      const passed = normPhraseLoose(userNorm) === normPhraseLoose(targetNorm);
       if (passed) {
         recallState.feedback = { ok: true, msg: `Chính xác! Chuyển sang Bước 2 · Nói lại câu...` };
         renderRecallModal();
@@ -1878,8 +2011,7 @@
         renderRecallModal();
       }
     } else {
-      const targetToks = targetNorm.split(' ').filter((w) => w.length >= 3);
-      const chunkHit = userNorm.includes(targetNorm) || (targetToks.length > 0 && targetToks.filter((t) => userNorm.includes(t)).length >= Math.ceil(targetToks.length * 0.7));
+      const chunkHit = recallChunkMatchesSentence(rawText, card.en, { fromVoice });
       const wc = countWords(rawText);
       const passed = chunkHit && wc >= 6;
       if (passed) {
