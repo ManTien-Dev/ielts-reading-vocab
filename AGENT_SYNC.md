@@ -1,6 +1,6 @@
 # Totoro IELTS Master — Live Multi-Chat Handoff Board (`AGENT_SYNC.md`)
 
-> **Last updated:** 2026-12-03 10:57 (+07) | **Current `origin/main` HEAD:** `4e31280` (Track D **Zero Login-Flash Smooth F5 Reload + Writing Active-Room Restore**)
+> **Last updated:** 2026-12-03 11:14 (+07) | **Current `origin/main` HEAD:** `65b31e9` (Track D **V3.0 Positive-First Unbiased Scoring + Gemini 3 `thinkingLevel: 'low'`** — Zero-Leakage 12-Essay Holdout MAE `0.60 → 0.29`, Bias `-0.60 → -0.125`)
 > Keep this file short & up to date (2–3 lines per push). Always check `git status -s` alongside this board.
 
 ---
@@ -12,7 +12,7 @@
 | **Track A** (Reading / Live / GAS) | `06a27512-53c3-4162-8a04-dae4f79889f7` | `8842dbe` (Live Reading draw/laser), `74b7a91` (Passage Copy) | `sync/google_apps_script.gs` (auto-sync 2 Google Sheet training data tabs for all students) | Do NOT revert `js/reading_practice.js` (already cleanly at `8842dbe`). |
 | **Track B** (UI / Flashcards / Growing Up / Mindmap) | `be863234-3eed-4381-9e64-9577a43f4891` | *(pending push)* (Subtopic 03 10-module + Mindmap 41-lesson catalog, condensed `st03`/`st04` flows & Writing/Speaking flip parity) | None (clean) | Updated `st03` (10 modules, 143 vocab, 47 grammar, 26 prompts) + condensed `st04` & `st03` SmartFlow stages (`overflow=0`), unified 4-mode flip/step animations across all 4 skills, added 11 Subtopic 03 mindmaps to `mindmap_catalog_data.js` (`41` total) + `WRITING_TO_MINDMAP_ID` (`LazyDataLoader.js?v=20261202v16`). |
 | **Track C** (RBAC / History / Key Isolation / Home & Overviews) | `db6cdfbf-a44c-4cac-9061-e8431da8dc8b` | `c7ff1f1` (Disable Anti-Cheat permanently on 100% mastery / Live `revealAnswers`) | None (clean) | Updated `js/reading_practice.js?v=20261202e`, `js/core/LazyDataLoader.js?v=20261202v20`, `index.html`. |
-| **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `4e31280` (**Zero Login-Flash Smooth F5 Reload + Active Writing Room Restore**) | None (clean) | Updated `index.html`, `js/app.js?v=20261203f`, `js/writing_studio.js?v=20261203v20`, `js/core/LazyDataLoader.js?v=20261203v20`; 27/27 unit tests PASS. |
+| **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `65b31e9` (**V3.0 Positive-First Unbiased Scoring + `thinkingLevel: 'low'`**) | None (clean) | Updated `functions/api/grade-ielts.js` only (backend-only); 28/28 unit tests PASS; 12-essay zero-leakage Cambridge holdout MAE `0.292` (90% within ±0.5 on clean-paragraphed essays). |
 
 ---
 
@@ -26,6 +26,8 @@
 ---
 
 ## 3. Handoff Log (Newest First — Keep Last ~15 Entries)
+
+- **2026-12-03 11:14 — Track D (`a046d3d7`):** Pushed `65b31e9` — **V3.0 Positive-First Unbiased JSON Scoring Order + Gemini 3 `thinkingLevel: 'low'`** (`functions/api/grade-ielts.js`). Reordered Writing JSON schema to Positive-First (`strengths → calibrationCheck → criteria` BEFORE `checklist → sentenceAudit → errors[] → upgrades[]`) eliminating autoregressive negativity priming (`-0.60` bias & flat `6/6/6/6`), and switched Gemini 3 Flash from ignored `thinkingBudget: 256` (`thinkTok=0`) to native `thinkingLevel: 'low'` (full essays) / `'minimal'` (`body`). Verified on **12 zero-leakage Official Cambridge holdout essays (`Band 4.0–7.5`, 0% overlap)**: Server MAE dropped **`0.600 → 0.292`**, Bias **`-0.600 → -0.125`**, Exact **`40% → 58%`**, Within `±0.5` **`50% → 83%`** (**`90%` / MAE `0.200`** on the 10 properly-paragraphed essays); 28/28 unit tests PASS.
 
 - **2026-12-03 10:57 — Track D (`a046d3d7`):** Pushed `4e31280` — **Zero Login-Flash Smooth F5 Reload (Student & Teacher) + Active Writing Room Restore** (`index.html`, `js/app.js?v=20261203f`, `js/writing_studio.js?v=20261203v20`, `js/core/LazyDataLoader.js?v=20261203v20`). Added synchronous `<head>` boot check (`html.auth-restoring` + instant `data-theme` + clean `#app-boot-splash` with 6s failsafe) so F5/Ctrl+F5 never flashes `#auth-gate` while `AccessPolicy.enforceForUser()` downloads proprietary scripts; wrapped `enforceForUser()` in `try/catch` and hid `#auth-gate` before awaiting; persisted `activeRoom: { id, mode, isFull, uid }` in `totoro_ws_nav_v1` + `beforeunload` draft save so reloading inside a Writing Practice/Exam room re-opens that exact prompt with draft intact. 27/27 unit tests PASS.
 
