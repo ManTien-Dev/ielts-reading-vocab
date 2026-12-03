@@ -1,6 +1,6 @@
 # Totoro IELTS Master — Live Multi-Chat Handoff Board (`AGENT_SYNC.md`)
 
-> **Last updated:** 2026-12-03 13:43 (+07) | **Current `origin/main` HEAD:** `a40f242` (Track D **V3.2 Promote Gemini 3.5/3.1 Flash Lite to Tier 2 ahead of Groq**)
+> **Last updated:** 2026-12-03 17:00 (+07) | **Current `origin/main` HEAD:** `b0d854f` (Track D **V14 Studio Ghibli Washi Examiner Totoro Modal matching website theme**)
 > Keep this file short & up to date (2–3 lines per push). Always check `git status -s` alongside this board.
 
 ---
@@ -12,7 +12,7 @@
 | **Track A** (Reading / Live / GAS) | `06a27512-53c3-4162-8a04-dae4f79889f7` | `8842dbe` (Live Reading draw/laser), `74b7a91` (Passage Copy) | `sync/google_apps_script.gs` (auto-sync 2 Google Sheet training data tabs for all students) | Do NOT revert `js/reading_practice.js` (already cleanly at `8842dbe`). |
 | **Track B** (UI / Flashcards / Growing Up / Mindmap) | `be863234-3eed-4381-9e64-9577a43f4891` | *(pending push)* (Subtopic 03 10-module + Mindmap 41-lesson catalog, condensed `st03`/`st04` flows & Writing/Speaking flip parity) | None (clean) | Updated `st03` (10 modules, 143 vocab, 47 grammar, 26 prompts) + condensed `st04` & `st03` SmartFlow stages (`overflow=0`), unified 4-mode flip/step animations across all 4 skills, added 11 Subtopic 03 mindmaps to `mindmap_catalog_data.js` (`41` total) + `WRITING_TO_MINDMAP_ID` (`LazyDataLoader.js?v=20261202v16`). |
 | **Track C** (RBAC / History / Key Isolation / Home & Overviews) | `db6cdfbf-a44c-4cac-9061-e8431da8dc8b` | `c7ff1f1` (Disable Anti-Cheat permanently on 100% mastery / Live `revealAnswers`) | None (clean) | Updated `js/reading_practice.js?v=20261202e`, `js/core/LazyDataLoader.js?v=20261202v20`, `index.html`. |
-| **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `a40f242` (**V3.2 Gemini 3.5/3.1 Flash Lite → Tier 2, Groq → Tier 3**) | None (clean) | Updated `functions/api/grade-ielts.js` only (backend-only); 30/30 unit tests PASS. |
+| **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `b0d854f` (**V14 Studio Ghibli Washi Examiner Totoro Modal**) | None (clean) | Updated `js/ielts_coach_ui.js`, 1-line `?v=20261203v23` hunks in `js/writing_studio.js`, `js/core/LazyDataLoader.js`, `index.html`; 30/30 unit tests PASS. |
 
 ---
 
@@ -26,6 +26,8 @@
 ---
 
 ## 3. Handoff Log (Newest First — Keep Last ~15 Entries)
+
+- **2026-12-03 17:00 — Track D (`a046d3d7`):** Pushed `b0d854f` — **V14 Studio Ghibli Washi Examiner Totoro Modal** (`js/ielts_coach_ui.js`, 1-line `?v=20261203v23` bumps in `js/writing_studio.js`, `js/core/LazyDataLoader.js`, `index.html` without staging other track's uncommitted work). Replaced the wireframe vector cat SVG with the website's signature Studio Ghibli study-desk artwork (`assets/images/home_scene_writing.webp` / `home_scene_speaking.webp` hero scene with gentle ambient breath + warm Washi scrim, `assets/images/totoro_professor.webp` / `totoro_speaking_mascot.webp` floating medallion & inline loading badge), inheriting native `totoro_theme.css` Washi palette (`--surface`, `--surface-panel`, `--accent`, `--lip-card`) across all Light/Dark themes + botanical progress rail. 30/30 unit tests PASS.
 
 - **2026-12-03 13:43 — Track D (`a046d3d7`):** Pushed `a40f242` — **V3.2 Promote Gemini 3.5 / 3.1 Flash Lite to Tier 2 (Groq → Tier 3 Emergency)** (`functions/api/grade-ielts.js`). Live Google `/v1beta/models` probe showed that during Google Full-Flash `503 high demand` waves, `gemini-3.5-flash-lite` (0.77s) and `gemini-3.1-flash-lite` (0.99s) stay 100% HTTP 200 while preserving Vision, Native Audio, and all 3 Official Cambridge Calibration Anchors (proven MAE 0.20 / 90% within ±0.5 on zero-leakage holdout), whereas anchor-stripped Groq (`qwen/qwen3.8-27b`) under-scored unseen Band 7.0 essays (`5/5/6/6`). Swapped Tier 2 ↔ Tier 3 so essays stay strictly on Gemini across all 3 keys unless both Full Flash and Flash Lite fail. 30/30 unit tests PASS.
 
