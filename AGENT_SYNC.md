@@ -1,6 +1,6 @@
 # Totoro IELTS Master — Live Multi-Chat Handoff Board (`AGENT_SYNC.md`)
 
-> **Last updated:** 2026-12-04 00:14 (+07) | **Current `origin/main` HEAD:** `41592d0` (Track D **V4.3/V4.3b Band 8 vs 9 Cambridge Boundaries + 34s Tier 1 Window + Lite Thinking**)
+> **Last updated:** 2026-12-04 00:54 (+07) | **Current `origin/main` HEAD:** `2ac7b66` (Track D **V4.4 Real Timed-Exam Cambridge Band 7.0–7.5 Anti-Nitpick Calibration**)
 > Keep this file short & up to date (2–3 lines per push). Always check `git status -s` alongside this board.
 
 ---
@@ -12,7 +12,7 @@
 | **Track A** (Reading / Live / GAS) | `06a27512-53c3-4162-8a04-dae4f79889f7` | `8842dbe` (Live Reading draw/laser), `74b7a91` (Passage Copy) | `sync/google_apps_script.gs` (auto-sync 2 Google Sheet training data tabs for all students) | Do NOT revert `js/reading_practice.js` (already cleanly at `8842dbe`). |
 | **Track B** (UI / Flashcards / Growing Up / Mindmap) | `be863234-3eed-4381-9e64-9577a43f4891` | `d126bf7` (Reading 5-minute resubmit cooldown anti-guess guard) | None (clean) | Updated `js/reading_practice.js?v=20261203c`, `css/totoro_theme.css?v=20261203a`, `js/core/LazyDataLoader.js?v=20261203v29`, `index.html` (preserving Track C `c0aba59` sandboxed clipboard). |
 | **Track C** (RBAC / History / Key Isolation / Home & Overviews) | `db6cdfbf-a44c-4cac-9061-e8431da8dc8b` | `c0aba59` (In-Page Sandboxed Clipboard for Reading Anti-Cheat) | None (clean) | Updated `js/reading_practice.js?v=20261203b`, `js/core/LazyDataLoader.js?v=20261203v28`, `index.html`. |
-| **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `41592d0` (**V4.3/V4.3b Band 8 vs 9 Boundaries + 34s Tier 1 Window + Lite Thinking**) | None (clean) | Updated `functions/api/grade-ielts.js` only; added May 2023 Band 8 vs Band 9 boundaries + no artificial Band 8 cap, raised Tier 1 timeout `26s->34s` & enabled `thinkingBudget: 256` on Tier 2 Lite Examiner; verified on 8 zero-leakage Cambridge holdout essays (`7/8 = 88%` within ±0.5, Bias `-0.125`, `5/6 = 83%` on `.5` bands); 37/37 unit tests PASS. |
+| **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `2ac7b66` (**V4.4 Real Timed-Exam Cambridge Band 7.0–7.5 Anti-Nitpick Calibration**) | None (clean) | Updated `functions/api/grade-ielts.js` only; calibrated TR/CC/LR/GRA to distinguish real timed-exam Band 7.0–7.5 scripts from 0-error teacher models (anti-nitpick stylistic variant & range-first LR/GRA); blind test on Lite: p.134 (`7.5 -> 7.0`, `-0.5`), `sul_sample_18` (`6.5 -> 6.5`), `cam_pdf_p4` (`5.5 -> 5.5`); 37/37 unit tests PASS. |
 
 ---
 
@@ -26,6 +26,8 @@
 ---
 
 ## 3. Handoff Log (Newest First — Keep Last ~15 Entries)
+
+- **2026-12-04 00:54 — Track D (`a046d3d7`):** Pushed `2ac7b66` — **V4.4 Real Timed-Exam Cambridge Band 7.0–7.5 Anti-Nitpick Calibration** (`functions/api/grade-ielts.js` only). Added generalizable Official Cambridge examiner principles (allow stylistic 1-sentence emphasis paragraphs without CC collapse, country examples / rhetorical questions / body-start thesis without TR collapse, and 3–5 non-impeding timed-exam slips on articulate wide-range scripts without dragging LR/GRA to 6, distinguishing real Band 7.0–7.5 scripts from 0-error model answers). Blind test (even on Tier 2 Lite while Full Flash RPD is 429): Cambridge p.134 (`7.5`) rose `6.5 -> 7.0` (`TR 6->7`, within `-0.5`), while `sul_sample_18` (`6.5 -> 6.5`) and `cam_pdf_p4` (`5.5 -> 5.5`) held exact `0.0` (zero inflation). 37/37 unit tests PASS.
 
 - **2026-12-04 00:14 — Track D (`a046d3d7`):** Pushed `8e785d3` + `41592d0` — **V4.3/V4.3b Official Cambridge May 2023 Band 8 vs Band 9 Boundaries + 34s Tier 1 Timeout Window + Tier 2 Lite Reasoning** (`functions/api/grade-ielts.js` only). Added explicit May 2023 Band 8 vs Band 9 criteria across TR/TA, CC, LR, GRA and removed artificial Band 8.0 ceiling vs anchors; raised split-mode Tier 1 timeout `26s -> 34s` (`36s` media) & `deadlineMs` `48s -> 54s` so `gemini-3-flash-preview` stops aborting prematurely, and enabled `thinkingBudget: 256` on Tier 2 Lite Examiner. Verified live on 8 zero-leakage Official Cambridge holdout scripts: **Within ±0.5 jumped `63% -> 88% (7/8)`, Bias `-0.438 -> -0.125`**, and **`.5` bands `5/6 (83%)`**; 37/37 unit tests PASS.
 
