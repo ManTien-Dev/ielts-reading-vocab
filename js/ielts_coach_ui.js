@@ -23,11 +23,12 @@
   const _STORE = Object.create(null);
   let _SEQ = 0;
 
-  const MIN_PCT = 55;
-  const MAX_PCT = 100;
-  const DEF_PCT = 75;
-  const ZOOM_STORAGE_KEY = 'totoro_ig_pct_v10';
-  const pctToScale = (p) => Number((1 + (p - DEF_PCT) * 0.0086).toFixed(4));
+  const MIN_PCT = 50;
+  const MAX_PCT = 150;
+  const DEF_PCT = 100;
+  const BASE_SHEET_PX = 928;
+  const ZOOM_STORAGE_KEY = 'totoro_ig_pct_v15';
+  const pctToScale = (p) => Number((p / 100).toFixed(4));
 
   const SVG = {
     check: '<svg class="ig-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
@@ -215,11 +216,11 @@
   function injectStyles() {
     if (typeof document === 'undefined') return;
     const prev = document.getElementById('ielts-coach-ui-css');
-    if (prev && prev.dataset && prev.dataset.ver === 'v15d') return;
+    if (prev && prev.dataset && prev.dataset.ver === 'v15e') return;
     if (prev && prev.remove) prev.remove();
     const style = document.createElement('style');
     style.id = 'ielts-coach-ui-css';
-    if (style.dataset) style.dataset.ver = 'v15d';
+    if (style.dataset) style.dataset.ver = 'v15e';
     style.textContent = `
       .ig-report{
         --ig-ease:cubic-bezier(0.23,1,0.32,1);
@@ -360,23 +361,20 @@
       .ig-sticky-band.is-low{background:var(--ig-gra-bg);color:var(--ig-gra);}
       .ig-notice{padding:9px 20px;background:var(--ig-tr-bg);color:var(--ig-tr);font-size:13px;font-weight:600;border-bottom:1px solid var(--ig-bd);}
 
-      /* 2. Gallery Canvas & 55%..100% Continuous Resizable Sheet */
-      .ig-stage-wrap{padding:12px 0 48px;}
-      .ig-report.is-full-edge .ig-stage-wrap{padding:0 0 32px;}
+      /* 2. Gallery Canvas & V15.5 True 1:1 Google Docs / Word Proportional Document Zoom (50%..150%, Default 100%) */
+      .ig-stage-wrap{padding:14px 16px 48px;overflow-x:auto;}
       .ig-sheet{
         font-size:calc(16px * var(--ig-z));
-        width:calc(var(--ig-pct) * 1%);
-        min-width:min(100%,540px);
-        max-width:100%;
+        width:58em;
+        max-width:none;
         margin:0 auto;
         background:var(--ig-bg);
         border:1px solid var(--ig-bd);
         border-radius:1.05em;
         box-shadow:var(--ig-sheet-shadow);
         position:relative;overflow:visible;
-        transition:width 180ms var(--ig-ease),border-radius 180ms var(--ig-ease);
+        transition:width 140ms var(--ig-ease),font-size 140ms var(--ig-ease);
       }
-      .ig-report.is-full-edge .ig-sheet{border-radius:0;border-left:none;border-right:none;box-shadow:none;}
       .ig-report.is-dragging .ig-sheet{transition:none!important;user-select:none;}
 
       .ig-edge-handle{
@@ -385,15 +383,17 @@
       }
       .ig-edge-handle.left{left:-12px;}
       .ig-edge-handle.right{right:-12px;}
-      .ig-report.is-full-edge .ig-edge-handle.left{left:0;width:12px;}
-      .ig-report.is-full-edge .ig-edge-handle.right{right:0;width:12px;}
       .ig-edge-grip{
         position:sticky;top:44vh;width:4px;height:42px;border-radius:99px;
         background:var(--ig-ink3);opacity:0;
         transition:opacity 150ms var(--ig-ease),height 180ms var(--ig-ease),background-color 140ms ease;
       }
       .ig-edge-handle:hover .ig-edge-grip,.ig-report.is-dragging .ig-edge-grip{opacity:1;height:70px;background:var(--ig-acc);}
-      @media(max-width:680px){.ig-edge-handle{display:none;}}
+      @media(max-width:680px){
+        .ig-stage-wrap{padding:10px 0 36px;overflow-x:hidden;}
+        .ig-sheet{width:100%;max-width:100%;min-width:0;border-radius:0;border-left:none;border-right:none;box-shadow:none;}
+        .ig-edge-handle{display:none;}
+      }
 
       /* 3. Doc Header: Single Merged Prompt + Task 1 Chart Plate + Visual Intelligence Hub */
       .ig-doc-header{padding:1.75em 2.8em 0;display:flex;flex-direction:column;gap:1.1em;}
@@ -413,7 +413,7 @@
         padding:1.05em 1.2em;border-radius:0.9em;background:var(--ig-sub);border:1px solid var(--ig-bd);
         display:flex;flex-direction:column;align-items:center;gap:0.55em;
       }
-      .ig-t1-plate img,.ig-t1-plate svg{max-width:100%;max-height:420px;height:auto;border-radius:0.6em;display:block;margin:0 auto;}
+      .ig-t1-plate img,.ig-t1-plate svg{max-width:100%;max-height:26em;height:auto;border-radius:0.6em;display:block;margin:0 auto;}
 
       /* Visual Intelligence Hub (Enlarged Band Arc + 4-Axis Radar + Telemetry!) */
       .ig-intel-hub{
@@ -2406,8 +2406,8 @@
 
   function renderEdgeHandles(rid) {
     return `
-      <div class="ig-edge-handle left" data-ig-edge="left" data-ig-rid="${rid}" title="Kéo bằng chuột để thu phóng trang (55%–100%) · Nhấp đúp về 75%"><span class="ig-edge-grip"></span></div>
-      <div class="ig-edge-handle right" data-ig-edge="right" data-ig-rid="${rid}" title="Kéo bằng chuột để thu phóng trang (55%–100%) · Nhấp đúp về 75%"><span class="ig-edge-grip"></span></div>
+      <div class="ig-edge-handle left" data-ig-edge="left" data-ig-rid="${rid}" title="Kéo bằng chuột để thu phóng đồng bộ (50%–150%) · Nhấp đúp về 100%"><span class="ig-edge-grip"></span></div>
+      <div class="ig-edge-handle right" data-ig-edge="right" data-ig-rid="${rid}" title="Kéo bằng chuột để thu phóng đồng bộ (50%–150%) · Nhấp đúp về 100%"><span class="ig-edge-grip"></span></div>
     `;
   }
 
@@ -3300,11 +3300,11 @@
           </div>
         </div>
         <div class="ig-bar-right">
-          <div class="ig-zoom" role="group" aria-label="Thu phóng trang">
-            <button id="ig-zm-${st.rid}" type="button" class="ig-btn ig-zoom-btn" ${st.pct <= MIN_PCT ? 'disabled' : ''} onclick="window.IeltsCoachUI._ui.stepZoom('${st.rid}',-5)" title="Thu nhỏ 5%" aria-label="Thu nhỏ 5%">${SVG.minus}</button>
-            <input id="ig-zr-${st.rid}" class="ig-z-range" type="range" min="${MIN_PCT}" max="${MAX_PCT}" step="1" value="${st.pct}" oninput="window.IeltsCoachUI._ui.setPct('${st.rid}',this.value)" aria-label="Kéo thu phóng trang từ 55% đến 100%" />
-            <button id="ig-zv-${st.rid}" type="button" class="ig-btn ig-zoom-val ig-tabnum" onclick="window.IeltsCoachUI._ui.resetZoom('${st.rid}')" title="Về mặc định 75%">${st.pct}%</button>
-            <button id="ig-zp-${st.rid}" type="button" class="ig-btn ig-zoom-btn" ${st.pct >= MAX_PCT ? 'disabled' : ''} onclick="window.IeltsCoachUI._ui.stepZoom('${st.rid}',5)" title="Phóng to 5%" aria-label="Phóng to 5%">${SVG.plus}</button>
+          <div class="ig-zoom" role="group" aria-label="Thu phóng tài liệu">
+            <button id="ig-zm-${st.rid}" type="button" class="ig-btn ig-zoom-btn" ${st.pct <= MIN_PCT ? 'disabled' : ''} onclick="window.IeltsCoachUI._ui.stepZoom('${st.rid}',-10)" title="Thu nhỏ 10%" aria-label="Thu nhỏ 10%">${SVG.minus}</button>
+            <input id="ig-zr-${st.rid}" class="ig-z-range" type="range" min="${MIN_PCT}" max="${MAX_PCT}" step="1" value="${st.pct}" oninput="window.IeltsCoachUI._ui.setPct('${st.rid}',this.value)" aria-label="Kéo thu phóng tài liệu từ 50% đến 150%" />
+            <button id="ig-zv-${st.rid}" type="button" class="ig-btn ig-zoom-val ig-tabnum" onclick="window.IeltsCoachUI._ui.resetZoom('${st.rid}')" title="Về chuẩn 100%">${st.pct}%</button>
+            <button id="ig-zp-${st.rid}" type="button" class="ig-btn ig-zoom-btn" ${st.pct >= MAX_PCT ? 'disabled' : ''} onclick="window.IeltsCoachUI._ui.stepZoom('${st.rid}',10)" title="Phóng to 10%" aria-label="Phóng to 10%">${SVG.plus}</button>
           </div>
           ${showStickyBand ? `<span class="ig-sticky-band ig-tabnum ${bandTone(band)}">Band ${Number(band).toFixed(1)}${v2 && delta > 0 ? ` (+${delta.toFixed(1)})` : ''}</span>` : ''}
           ${topBarRightHtml}
@@ -3366,7 +3366,6 @@
     if (host && host.style) {
       host.style.setProperty('--ig-pct', String(p));
       host.style.setProperty('--ig-z', String(pctToScale(p)));
-      host.classList.toggle('is-full-edge', p >= 99);
     }
     const slider = document.getElementById(`ig-zr-${rid}`);
     if (slider && Number(slider.value) !== p) slider.value = String(p);
@@ -3442,7 +3441,6 @@
       host.style.setProperty('--ig-pct', String(st.pct));
       host.style.setProperty('--ig-z', String(pctToScale(st.pct)));
     }
-    if (host.classList) host.classList.toggle('is-full-edge', st.pct >= 99);
     host.innerHTML = buildInnerHtml(st);
 
     if (scroller) scroller.scrollTop = prevScrollTop;
@@ -3836,10 +3834,9 @@
       const onMove = (ev) => {
         if (ev.pointerId !== pid) return;
         const rect = host.getBoundingClientRect();
-        const vw = Math.max(320, rect.width || window.innerWidth);
-        const center = rect.left + vw / 2;
+        const center = rect.left + Math.max(320, rect.width || window.innerWidth) / 2;
         const half = side === 'right' ? (ev.clientX - center) : (center - ev.clientX);
-        applyPctLive(rid, (half * 2 / vw) * 100);
+        applyPctLive(rid, ((half * 2) / BASE_SHEET_PX) * 100);
       };
       const onUp = (ev) => {
         if (ev.pointerId !== pid) return;
@@ -4242,7 +4239,7 @@
     };
     _STORE[rid] = st;
 
-    return `<div id="${rid}" class="ig-report${pct >= 99 ? ' is-full-edge' : ''}" style="--ig-pct:${pct};--ig-z:${pctToScale(pct)};">${buildInnerHtml(st)}</div>`;
+    return `<div id="${rid}" class="ig-report" style="--ig-pct:${pct};--ig-z:${pctToScale(pct)};">${buildInnerHtml(st)}</div>`;
   }
 
   const CoachUI = {

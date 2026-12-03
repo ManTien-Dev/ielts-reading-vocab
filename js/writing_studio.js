@@ -6286,7 +6286,7 @@
       <section class="rev-right" id="rev-mount" style="${useV8FullScreen ? 'border:none;border-radius:0;background:var(--bg);' : ''}"></section>
     </div>
   </main>
-  <script src="js/ielts_coach_ui.js?v=20261203v34"><\/script>
+  <script src="js/ielts_coach_ui.js?v=20261203v35"><\/script>
   <script src="js/ielts_grader.js?v=20261203v22"><\/script>
   <script>
     (function(){
