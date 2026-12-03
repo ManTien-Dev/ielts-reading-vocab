@@ -1,6 +1,6 @@
 # Totoro IELTS Master — Live Multi-Chat Handoff Board (`AGENT_SYNC.md`)
 
-> **Last updated:** 2026-12-03 10:00 (+07) | **Current `origin/main` HEAD:** `ec1282a` (Track D V13.1 `w_cc_cohesion` preview crash fix + `safeRenderExaminerReportHtml` guard)
+> **Last updated:** 2026-12-03 10:20 (+07) | **Current `origin/main` HEAD:** `8d27d29` (Track D **V2.12 Official Cambridge P.125/P.127 Calibration + Decouple Forensic Stage 1 from Band 7 Deflation**)
 > Keep this file short & up to date (2–3 lines per push). Always check `git status -s` alongside this board.
 
 ---
@@ -12,7 +12,7 @@
 | **Track A** (Reading / Live / GAS) | `06a27512-53c3-4162-8a04-dae4f79889f7` | `8842dbe` (Live Reading draw/laser), `74b7a91` (Passage Copy) | `sync/google_apps_script.gs` (auto-sync 2 Google Sheet training data tabs for all students) | Do NOT revert `js/reading_practice.js` (already cleanly at `8842dbe`). |
 | **Track B** (UI / Flashcards / Growing Up / Mindmap) | `be863234-3eed-4381-9e64-9577a43f4891` | *(pending push)* (Subtopic 03 10-module + Mindmap 41-lesson catalog, condensed `st03`/`st04` flows & Writing/Speaking flip parity) | None (clean) | Updated `st03` (10 modules, 143 vocab, 47 grammar, 26 prompts) + condensed `st04` & `st03` SmartFlow stages (`overflow=0`), unified 4-mode flip/step animations across all 4 skills, added 11 Subtopic 03 mindmaps to `mindmap_catalog_data.js` (`41` total) + `WRITING_TO_MINDMAP_ID` (`LazyDataLoader.js?v=20261202v16`). |
 | **Track C** (RBAC / History / Key Isolation / Home & Overviews) | `db6cdfbf-a44c-4cac-9061-e8431da8dc8b` | `c7ff1f1` (Disable Anti-Cheat permanently on 100% mastery / Live `revealAnswers`) | None (clean) | Updated `js/reading_practice.js?v=20261202e`, `js/core/LazyDataLoader.js?v=20261202v20`, `index.html`. |
-| **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `ec1282a` (**V13.1 Fix `w_cc_cohesion` Preview Crash + `safeRenderExaminerReportHtml` Guard**) | None (clean) | Updated `js/ielts_coach_ui.js`, `js/writing_studio.js`, `js/core/LazyDataLoader.js`, `index.html` (`?v=20261203v18`); 25/25 unit tests PASS. |
+| **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `8d27d29` (**V2.12 Official Cambridge P.125 5.5 & P.127 7.0 Calibration**) | None (clean) | Updated `functions/api/_calibration_anchors.js`, `functions/api/grade-ielts.js`, `js/ielts_grader.js`, `js/writing_studio.js`, `js/core/LazyDataLoader.js`, `index.html` (`?v=20261203v19`); 26/26 unit tests PASS. |
 
 ---
 
@@ -26,6 +26,8 @@
 ---
 
 ## 3. Handoff Log (Newest First — Keep Last ~15 Entries)
+
+- **2026-12-03 10:20 — Track D (`a046d3d7`):** Pushed `8d27d29` — **V2.12 Official Cambridge P.125 (5.5) & P.127 (7.0) Calibration** (`functions/api/_calibration_anchors.js`, `functions/api/grade-ielts.js`, `js/ielts_grader.js`, 1-line `?v=20261203v19` cache-buster bumps in `js/writing_studio.js`, `js/core/LazyDataLoader.js`, `index.html`). Added Official Cambridge Task 1 Band 5.5 (US Occupations p.125) and Task 2 Band 7.0 (Tall Apartment Blocks p.127) anchors and upgraded Task 2 anchor ladder to `6.0 → 7.0 → 8.0`; calibrated `WRITING_SYSTEM_PROMPT` so natural standard linkers (`Firstly/Besides/Moreover/In addition/To sum up/To paint a picture`) and Band 7 expressive lexis with 2–3 minor slips (`onland homes/throat-choking price`) are no longer over-penalized to Band 6; decoupled `js/ielts_grader.js` client caps (`efRatio` trusts sentence-level `serverAuditEfr`, `aiLrErrs` threshold `8` on `lr >= 7`) so Stage 1 exhaustive 18-error coaching never self-deflates Band 7.0 essays. 26/26 unit tests PASS.
 
 - **2026-12-03 10:00 — Track D (`a046d3d7`):** Pushed `ec1282a` — **V13.1 Fix `w_cc_cohesion` Preview Crash + `safeRenderExaminerReportHtml` Guard** (`js/ielts_coach_ui.js`, `js/writing_studio.js`, 1-line `?v=20261203v18` bumps in `js/core/LazyDataLoader.js` & `index.html`). Fixed `TypeError: s.trim is not a function` inside `w_cc_cohesion` (`applyCeilingBreakerUpgrades`, where `extractSentences()` returns `{ text, paraIdx, words }` objects) which crashed post-grade rendering on any essay with `CC ≤ 6` / mechanical linkers (`Moreover, / Besides,`) right after `hideGradingModal()` and `savePracticeHist()`, leaving Exam/Practice rooms stuck on the loading bar. Also wrapped all `renderExaminerReportHtml` calls in `safeRenderExaminerReportHtml` (`try/catch`), guarded `renderLoadingHtml` modal `setTimeout` with `_modalSeq`, and added regression test #25 (`25/25 PASS`).
 
