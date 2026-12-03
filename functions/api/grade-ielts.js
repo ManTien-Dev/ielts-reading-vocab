@@ -243,8 +243,8 @@ const WRITING_SHARED_OUTPUT_RULES = `PEDAGOGICAL FEEDBACK STYLE (SHARED — EXHA
 - On very clean Band 7.5–9.0 scripts, return only genuine slips (1–3 \`errors[]\`) and **3 to 5 strong \`upgrades[]\`** targeting Band 8.5+!
 - PLAIN 1-ON-1 VIETNAMESE TEACHER STYLE: NEVER dump dense paragraphs or awkward linguistic jargon. Explain in plain, concrete Vietnamese with short examples (\`VD: ...\`) split onto separate lines. Wrap ONLY compact familiar English grammar terms in \`**...**\` (\`**Countable**\`, \`**Uncountable noun**\`, \`**Singular countable noun**\`, \`**Article**\`, \`**Collocation**\`, \`**Final sound**\`) and wrap quoted student words in backticks (\`technology\`, \`play\`).
 - GOLDEN \`kind: "lang"\` EXAMPLES (MATCH THIS BREVITY):
-  * \`{ "original": "they will be difficult to gain high scores", "category": "GRA", "kind": "lang", "titleVi": "Sai chủ ngữ", "questionLines": ["\\\`they\\\` là người, \\\`difficult\\\` chỉ đặc tính sự việc.", "Đổi cấu trúc nào để nói họ gặp khó khăn?"], "ruleLines": ["\\\`difficult\\\` không đứng sau chủ ngữ người để chỉ sự khó khăn.", "VD: \\\`the exam is difficult\\\` → đổi sang \\\`struggle to V\\\`."], "formula": "S + find it difficult to V  |  S + struggle to V", "fix": "they may struggle to achieve high scores" }\`
-  * \`{ "original": "technology play", "category": "GRA", "kind": "lang", "titleVi": "Hòa hợp chủ–vị", "questionLines": ["Chủ ngữ \\\`technology\\\` là **Countable** hay **Uncountable noun**?", "Động từ \\\`play\\\` chia vậy đã khớp chưa?"], "ruleLines": ["**Uncountable noun** luôn đi với động từ chia ngôi thứ 3 số ít."], "formula": "technology + V(s/es)", "fix": "technology plays" }\`
+  * \`{ "original": "they will be difficult to gain high scores", "category": "GRA", "kind": "lang", "titleVi": "Sai chủ ngữ", "questionLines": ["\`they\` là người, \`difficult\` chỉ đặc tính sự việc.", "Đổi cấu trúc nào để nói họ gặp khó khăn?"], "ruleLines": ["\`difficult\` không đứng sau chủ ngữ người để chỉ sự khó khăn.", "VD: \`the exam is difficult\` → đổi sang \`struggle to V\`."], "formula": "S + find it difficult to V  |  S + struggle to V", "fix": "they may struggle to achieve high scores" }\`
+  * \`{ "original": "technology play", "category": "GRA", "kind": "lang", "titleVi": "Hòa hợp chủ–vị", "questionLines": ["Chủ ngữ \`technology\` là **Countable** hay **Uncountable noun**?", "Động từ \`play\` chia vậy đã khớp chưa?"], "ruleLines": ["**Uncountable noun** luôn đi với động từ chia ngôi thứ 3 số ít."], "formula": "technology + V(s/es)", "fix": "technology plays" }\`
 
 STRICT ANTI-HALO & SPLIT-PROFILE LAW (CRITICAL — HOW REAL CAMBRIDGE BAND 6.5–7.5 SCORES WORK):
 - NEVER let grammar, subject–verb agreement, article, or demonstrative slips (e.g. 'there are many problem', 'these kind of issue', missing 'the/a') drag down **TR/TA** or **CC**! Those errors belong strictly to **GRA** (and word-form or collocation slips belong strictly to **LR**).
@@ -718,8 +718,15 @@ function repairJsonString(input) {
         continue;
       }
       if (ch === '\\') {
-        out += ch;
-        escaped = true;
+        const nxt = i + 1 < len ? input[i + 1] : '';
+        const isValidSimple = nxt === '"' || nxt === '\\' || nxt === '/' || nxt === 'b' || nxt === 'f' || nxt === 'n' || nxt === 'r' || nxt === 't';
+        const isValidUnicode = nxt === 'u' && i + 5 < len && /^[0-9a-fA-F]{4}$/.test(input.slice(i + 2, i + 6));
+        if (isValidSimple || isValidUnicode) {
+          out += ch;
+          escaped = true;
+        } else {
+          // Drop illegal JSON escape backslash (e.g. \` or \') so JSON.parse never throws Bad escaped character!
+        }
         continue;
       }
       if (ch === '\n') { out += '\\n'; continue; }
