@@ -172,7 +172,7 @@
         'data/reading_photo_map.js?v=20261125d',
         'js/live_room.js?v=20261202b',
         'js/live_draw.js?v=20261129a',
-        'js/reading_practice.js?v=20261203b',
+        'js/reading_practice.js?v=20261203c',
       ],
     },
     listening: {

@@ -222,11 +222,38 @@
           return {
             history: Array.isArray(parsed.history) ? parsed.history : [],
             inProgress: parsed.inProgress && typeof parsed.inProgress === 'object' ? parsed.inProgress : null,
-            drafts: parsed.drafts && typeof parsed.drafts === 'object' ? parsed.drafts : {}
+            drafts: parsed.drafts && typeof parsed.drafts === 'object' ? parsed.drafts : {},
+            resubmitCooldowns: parsed.resubmitCooldowns && typeof parsed.resubmitCooldowns === 'object' ? parsed.resubmitCooldowns : {}
           };
         }
       } catch (_) {}
-      return { history: [], inProgress: null, drafts: {} };
+      return { history: [], inProgress: null, drafts: {}, resubmitCooldowns: {} };
+    },
+
+    getResubmitCooldown(itemId) {
+      if (!itemId) return 0;
+      const st = this.load();
+      const ts = Number(st.resubmitCooldowns?.[itemId] || 0);
+      return ts > Date.now() ? ts : 0;
+    },
+
+    setResubmitCooldown(itemId, untilTs) {
+      if (!itemId) return;
+      const st = this.load();
+      if (!st.resubmitCooldowns || typeof st.resubmitCooldowns !== 'object') st.resubmitCooldowns = {};
+      const val = Number(untilTs || 0);
+      if (val > Date.now()) st.resubmitCooldowns[itemId] = val;
+      else delete st.resubmitCooldowns[itemId];
+      this.save(st);
+    },
+
+    clearResubmitCooldown(itemId) {
+      if (!itemId) return;
+      const st = this.load();
+      if (st.resubmitCooldowns && st.resubmitCooldowns[itemId]) {
+        delete st.resubmitCooldowns[itemId];
+        this.save(st);
+      }
     },
 
     save(stateObj) {
@@ -2631,6 +2658,10 @@
       showTimer: config.showTimer !== false,
       attemptCount: Number(hasSavedDraft ? savedDraft.attemptCount : config.attemptCount) || 0,
       firstAttemptResult: (hasSavedDraft ? savedDraft.firstAttemptResult : config.firstAttemptResult) || null,
+      nextResubmitAt: Math.max(
+        Number(hasSavedDraft ? savedDraft.nextResubmitAt : config.nextResubmitAt) || 0,
+        ReadingPracticeStore.getResubmitCooldown(config.itemId) || 0
+      ),
       lockedCorrect: hasSavedDraft && savedDraft.lockedCorrect ? { ...savedDraft.lockedCorrect } : (config.lockedCorrect ? { ...config.lockedCorrect } : {}),
       wrongSet: hasSavedDraft && savedDraft.wrongSet ? { ...savedDraft.wrongSet } : (config.wrongSet ? { ...config.wrongSet } : {}),
       antiCheatStrikes: 0,
@@ -2690,10 +2721,77 @@
     persistDraft();
   }
 
+  const RESUBMIT_COOLDOWN_MS = 5 * 60 * 1000;
+
+  function getResubmitCooldownRemainingSec(session = state.session) {
+    if (!session || session.mode !== 'exam' || session.isNews || isTeacherBypass()) return 0;
+    if (session.isMastered || session.lastSubmitReport?.isMastered) return 0;
+    const until = Math.max(
+      Number(session.nextResubmitAt || 0),
+      ReadingPracticeStore.getResubmitCooldown(session.itemId) || 0
+    );
+    if (!until || until <= Date.now()) {
+      if (session.nextResubmitAt) session.nextResubmitAt = 0;
+      return 0;
+    }
+    session.nextResubmitAt = until;
+    return Math.max(0, Math.ceil((until - Date.now()) / 1000));
+  }
+
+  function formatResubmitCountdown(sec) {
+    const s = Math.max(0, Math.floor(sec || 0));
+    const mm = Math.floor(s / 60);
+    const ss = s % 60;
+    return `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
+  }
+
+  function syncResubmitCooldownUI() {
+    const s = state.session;
+    if (!s || s.mode !== 'exam') return;
+    const remSec = getResubmitCooldownRemainingSec(s);
+    const wrongCount = Object.keys(s.wrongSet || {}).length;
+    const isRetryPhase = s.attemptCount > 0 && wrongCount > 0;
+    const isPractice = s.studyMode === 'practice';
+    const openBtn = document.getElementById('rp-btn-open-submit');
+    if (openBtn) {
+      if (remSec > 0) {
+        const cdStr = formatResubmitCountdown(remSec);
+        openBtn.classList.add('is-cooldown');
+        openBtn.setAttribute('aria-disabled', 'true');
+        openBtn.title = `Cần đọc kỹ lại bài trước khi nộp lại (còn ${cdStr})`;
+        openBtn.innerHTML = isPractice
+          ? `<span class="tabular">⏳ Nộp lại sau ${cdStr}</span>`
+          : `<span class="tabular">⏳ ${cdStr}</span>`;
+      } else {
+        openBtn.classList.remove('is-cooldown');
+        openBtn.removeAttribute('aria-disabled');
+        if (isPractice) {
+          openBtn.title = isRetryPhase ? 'Nộp lại' : 'Nộp bài kiểm tra kết quả';
+          openBtn.innerHTML = `<span>${isRetryPhase ? 'Nộp lại' : 'Nộp bài →'}</span>`;
+        } else {
+          openBtn.title = isRetryPhase ? 'Nộp lại' : 'Review & Submit your answers';
+          openBtn.textContent = '✓';
+        }
+      }
+    }
+    const confirmBtn = document.getElementById('rp-btn-confirm-submit');
+    if (confirmBtn) {
+      if (remSec > 0) {
+        confirmBtn.disabled = true;
+        confirmBtn.textContent = `⏳ Đợi ${formatResubmitCountdown(remSec)} mới được nộp lại`;
+      } else {
+        confirmBtn.disabled = false;
+        confirmBtn.textContent = 'Nộp bài & Chấm điểm →';
+      }
+    }
+  }
+
   function startTimer() {
     stopTimer();
     state.timerId = setInterval(() => {
-      if (!state.session || state.session.mode !== 'exam' || state.session.paused) return;
+      if (!state.session || state.session.mode !== 'exam') return;
+      syncResubmitCooldownUI();
+      if (state.session.paused) return;
       state.session.elapsedSec += 1;
       const liveTimer = state.session.liveRoomId ? window.LiveReadingRoom?.getActive?.()?.state?.timer : null;
       if (liveTimer && typeof liveTimer === 'object' && Number.isFinite(Number(liveTimer.remainingSec))) {
@@ -2739,6 +2837,7 @@
       paused: Boolean(s.paused),
       attemptCount: Number(s.attemptCount || 0),
       firstAttemptResult: s.firstAttemptResult || null,
+      nextResubmitAt: Number(s.nextResubmitAt || 0),
       lockedCorrect: s.lockedCorrect ? { ...s.lockedCorrect } : {},
       wrongSet: s.wrongSet ? { ...s.wrongSet } : {},
       answers: s.answers ? { ...s.answers } : {},
@@ -4272,15 +4371,28 @@
           <!-- Fixed Bottom Navigator Bar (Ảnh 4: sleek pills + Prev/Next nav instead of duplicate back button!) -->
           <footer class="ins-footer ${isReview ? 'is-review-footer' : ''}">
             <div class="ins-footer-parts">${bottomPartsHtml}</div>
-            ${!isReview ? (isPractice ? `
-              <button type="button" class="ins-submit-check-btn prac-submit-pill" id="rp-btn-open-submit"
-                onclick="ReadingPracticeApp.openPreSubmitModal()" title="${isRetryPhase ? 'Nộp lại' : 'Nộp bài kiểm tra kết quả'}" aria-label="${isRetryPhase ? 'Nộp lại' : 'Nộp bài'}">
-                <span>${isRetryPhase ? 'Nộp lại' : 'Nộp bài →'}</span>
-              </button>
-            ` : `
-              <button type="button" class="ins-submit-check-btn" id="rp-btn-open-submit"
-                onclick="ReadingPracticeApp.openPreSubmitModal()" title="${isRetryPhase ? 'Nộp lại' : 'Review &amp; Submit your answers'}" aria-label="Review and Submit">✓</button>
-            `) : `
+            ${!isReview ? (() => {
+              const cdSec = getResubmitCooldownRemainingSec(s);
+              const cdStr = cdSec > 0 ? formatResubmitCountdown(cdSec) : '';
+              if (isPractice) {
+                return `
+                  <button type="button" class="ins-submit-check-btn prac-submit-pill ${cdSec > 0 ? 'is-cooldown' : ''}" id="rp-btn-open-submit"
+                    onclick="ReadingPracticeApp.openPreSubmitModal()"
+                    ${cdSec > 0 ? 'aria-disabled="true"' : ''}
+                    title="${cdSec > 0 ? `Cần đọc kỹ lại bài trước khi nộp lại (còn ${cdStr})` : (isRetryPhase ? 'Nộp lại' : 'Nộp bài kiểm tra kết quả')}"
+                    aria-label="${cdSec > 0 ? `Đợi ${cdStr} để nộp lại` : (isRetryPhase ? 'Nộp lại' : 'Nộp bài')}">
+                    <span class="${cdSec > 0 ? 'tabular' : ''}">${cdSec > 0 ? `⏳ Nộp lại sau ${cdStr}` : (isRetryPhase ? 'Nộp lại' : 'Nộp bài →')}</span>
+                  </button>
+                `;
+              }
+              return `
+                <button type="button" class="ins-submit-check-btn ${cdSec > 0 ? 'is-cooldown' : ''}" id="rp-btn-open-submit"
+                  onclick="ReadingPracticeApp.openPreSubmitModal()"
+                  ${cdSec > 0 ? 'aria-disabled="true"' : ''}
+                  title="${cdSec > 0 ? `Cần đọc kỹ lại bài trước khi nộp lại (còn ${cdStr})` : (isRetryPhase ? 'Nộp lại' : 'Review &amp; Submit your answers')}"
+                  aria-label="${cdSec > 0 ? `Đợi ${cdStr} để nộp lại` : 'Review and Submit'}">${cdSec > 0 ? `<span class="tabular">⏳ ${cdStr}</span>` : '✓'}</button>
+              `;
+            })() : `
               <div class="rp-rev-foot-nav">
                 <button type="button" class="rp-foot-step-btn" onclick="ReadingPracticeApp.stepQuestion(-1)" ${curGlobalIdx <= 0 ? 'disabled' : ''} title="Câu trước" aria-label="Câu trước">‹</button>
                 <button type="button" class="rp-foot-step-btn" onclick="ReadingPracticeApp.stepQuestion(1)" ${curGlobalIdx >= allQ.length - 1 ? 'disabled' : ''} title="Câu tiếp theo" aria-label="Câu tiếp theo">›</button>
@@ -6588,6 +6700,13 @@
     /* ---------- PRE-SUBMIT & REVIEW ---------- */
     openPreSubmitModal() {
       if (!state.session) return;
+      const cdSec = getResubmitCooldownRemainingSec(state.session);
+      if (cdSec > 0) {
+        const cdStr = formatResubmitCountdown(cdSec);
+        window.__VOCAB_BRIDGE__?.showToast?.(`Còn ${cdStr} nữa mới được nộp lại — hãy đọc kỹ lại dẫn chứng trong bài cho các câu sai thay vì thử đoán nhé!`);
+        syncResubmitCooldownUI();
+        return;
+      }
       const allQ = getAllSessionQuestions();
       const answered = allQ.filter((q) => String(state.session.answers[q._qid] || '').trim()).length;
       const unanswered = allQ.length - answered;
@@ -6639,6 +6758,13 @@
     confirmSubmit() {
       if (!state.session) return;
       const s = state.session;
+      const cdSec = getResubmitCooldownRemainingSec(s);
+      if (cdSec > 0) {
+        const cdStr = formatResubmitCountdown(cdSec);
+        window.__VOCAB_BRIDGE__?.showToast?.(`Còn ${cdStr} nữa mới được nộp lại — hãy đọc kỹ lại bài nhé!`);
+        syncResubmitCooldownUI();
+        return;
+      }
       this.closePreSubmitModal();
       const allQ = getAllSessionQuestions();
       const res = computeReviewResult();
@@ -6706,6 +6832,12 @@
         });
         s.lockedCorrect = nextLocked;
         s.wrongSet = nextWrong;
+        if (!isTeacherBypass()) {
+          s.nextResubmitAt = Date.now() + RESUBMIT_COOLDOWN_MS;
+          ReadingPracticeStore.setResubmitCooldown(s.itemId, s.nextResubmitAt);
+        } else {
+          s.nextResubmitAt = 0;
+        }
 
         // Record first-attempt score in history with submitted answers so student can review their attempt
         if (s.attemptCount === 1) {
@@ -6732,6 +6864,8 @@
       // 100% MASTERED -> Turn OFF Anti-Cheat permanently & unlock Full Solution, Paraphrase Mapping & Dictionary!
       stopTimer();
       s.isMastered = true;
+      s.nextResubmitAt = 0;
+      ReadingPracticeStore.clearResubmitCooldown(s.itemId);
       s.antiCheatStrikes = 0;
       s.antiCheatNotice = '';
       stopReadingAntiCheat();
@@ -6826,7 +6960,7 @@
           ? `<div class="rp-res-note">Tài khoản Giáo viên có toàn quyền bấm <strong>Xem giải &amp; Locate</strong> ngay để kiểm tra đáp án, lời giải và dẫn chứng mà không cần làm hết.</div>`
           : (isEndedEarly
             ? `<div class="rp-res-note">Lượt làm đã kết thúc và lưu kết quả. Bạn cần hoàn thành đúng <strong>100%</strong> để mở khóa <strong>Xem giải &amp; Locate</strong>.</div>`
-            : `<div class="rp-res-note">Các câu đúng (<strong>✓</strong>) đã được giữ lại. Bấm trực tiếp vào câu sai (<strong>✕</strong>) hoặc nút <strong>Làm lại câu sai</strong> để sửa rồi bấm <strong>Nộp lại</strong> (đúng 100% để mở Xem giải &amp; Locate).</div>`));
+            : `<div class="rp-res-note">Các câu đúng (<strong>✓</strong>) đã được giữ lại. Bấm vào câu sai (<strong>✕</strong>) hoặc <strong>Làm lại câu sai</strong> để đọc lại dẫn chứng và sửa kỹ — bạn sẽ được bấm <strong>Nộp lại sau 5 phút</strong> (đúng 100% để mở Xem giải &amp; Locate).</div>`));
 
       const footHtml = report.isMastered
         ? `

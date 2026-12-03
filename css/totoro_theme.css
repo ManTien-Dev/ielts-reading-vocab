@@ -11120,6 +11120,33 @@ body.rp-exam-fullscreen {
   background: #dce8f5;
   color: #1d4ed8;
 }
+.ins-submit-check-btn.is-cooldown {
+  width: auto;
+  min-width: 96px;
+  padding: 0 12px;
+  background: #f5efe2;
+  color: #8a5a18;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: not-allowed;
+  white-space: nowrap;
+}
+.ins-submit-check-btn.is-cooldown:hover {
+  background: #efe6d3;
+  color: #7c4d12;
+}
+.ins-mode-practice .prac-submit-pill.is-cooldown {
+  background: rgba(180, 120, 34, 0.14);
+  border-color: rgba(180, 120, 34, 0.38);
+  color: #8a5a18;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+.ins-mode-practice .prac-submit-pill.is-cooldown:hover {
+  transform: none;
+  background: rgba(180, 120, 34, 0.18);
+  color: #7c4d12;
+}
 
 /* Official Inspera Right-Hand Notes Sidebar (#e6e7e6) */
 .ins-notes-sidebar {
