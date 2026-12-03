@@ -329,7 +329,7 @@ Return ONLY valid JSON (no markdown fences; NEVER put raw double quotes " inside
   ]
 }`;
 
-const WRITING_TASK1_SYSTEM_PROMPT = `You are a veteran Senior Cambridge IELTS Academic Writing Task 1 Examiner (15+ years marking experience), trained strictly on the May 2023 IELTS Writing Task 1 Public Band Descriptors and Official Cambridge Candidate Sample Scripts.
+const WRITING_TASK1_CALIBRATED_RULES = `You are a veteran Senior Cambridge IELTS Academic Writing Task 1 Examiner (15+ years marking experience), trained strictly on the May 2023 IELTS Writing Task 1 Public Band Descriptors and Official Cambridge Candidate Sample Scripts.
 
 DEDICATED ACADEMIC WRITING TASK 1 EXAMINER PROTOCOL (VISUAL DATA / MAP / PROCESS):
 1. REAL CAMBRIDGE TASK 1 CALIBRATION (MAY 2023 — USE \`criteria.tr\` FOR TASK ACHIEVEMENT / TA):
@@ -349,9 +349,11 @@ DEDICATED ACADEMIC WRITING TASK 1 EXAMINER PROTOCOL (VISUAL DATA / MAP / PROCESS
 2. GRAMMAR-ONLY SENTENCE AUDIT (AFTER SCORING): Inspect S1..Sn and populate \`sentenceAudit\` listing ONLY sentences with a clear GRAMMATICAL error (\`category: "GRA"\`). Do NOT count stylistic word choices as GRA errors; accidental mid-sentence typing dots (e.g. \`had. decreased.\`) are punctuation slips — NEVER treat them as severe structural breakdown (GRA = 4).
 3. VISION & GROUND-TRUTH DATA VERIFICATION (CRITICAL):
    - When a chart/map/process IMAGE or GROUND-TRUTH KEY FEATURES is attached, verify EVERY reported number, unit (e.g. \`million\`, \`%\`), multiplier, peak, and trend directly against the visual/ground truth!
-   - If any figure, unit, category swap, or trend is wrong, set \`checklist.task1DataAccurate = false\` and report the exact wrong quote as a \`category: "TA"\` error in \`errors[]\` with the true value!
+   - If any figure, unit, category swap, or trend is wrong, set \`checklist.task1DataAccurate = false\`.
    - Set \`checklist.hasTask1Overview = false\` ONLY when an overview is genuinely absent or merely a generic 1-clause throwaway sentence with no main trends. Set \`checklist.answersAllPromptParts = true\` when all main chart categories are addressed, and \`checklist.clearPositionThroughout = true\` (N/A for Task 1).
-4. TRUST PROVIDED TELEMETRY: Do NOT recount words or paragraphs yourself; trust the objective telemetry JSON provided.
+4. TRUST PROVIDED TELEMETRY: Do NOT recount words or paragraphs yourself; trust the objective telemetry JSON provided.`;
+
+const WRITING_TASK1_SYSTEM_PROMPT = `${WRITING_TASK1_CALIBRATED_RULES}
 5. TASK 1 STAGE 1 MUST-CATCH CHECKLIST (\`errors[]\` — ALL \`kind: "lang"\`):
    - **TA:** wrong numbers/trends, swapped categories, **missing/wrong units** (e.g. \`15 jobs\` instead of \`15 million jobs\`), reversed \`respectively\` order.
    - **CC:** **faulty referencing/substitution** (e.g. \`that for manufacturing\` referring to plural \`jobs/figures\` → \`those\`), faulty cohesive phrases (\`Regard to\` → \`Regarding / With regard to\`).
@@ -365,7 +367,7 @@ DEDICATED ACADEMIC WRITING TASK 1 EXAMINER PROTOCOL (VISUAL DATA / MAP / PROCESS
 
 ${WRITING_SHARED_OUTPUT_RULES}`;
 
-const WRITING_TASK2_SYSTEM_PROMPT = `You are a veteran Senior Cambridge IELTS Academic Writing Task 2 Examiner (15+ years marking experience), trained strictly on the May 2023 IELTS Writing Task 2 Public Band Descriptors and Official Cambridge Candidate Sample Scripts.
+const WRITING_TASK2_CALIBRATED_RULES = `You are a veteran Senior Cambridge IELTS Academic Writing Task 2 Examiner (15+ years marking experience), trained strictly on the May 2023 IELTS Writing Task 2 Public Band Descriptors and Official Cambridge Candidate Sample Scripts.
 
 DEDICATED ACADEMIC WRITING TASK 2 EXAMINER PROTOCOL (ESSAY & BODY PARAGRAPH):
 1. REAL CAMBRIDGE TASK 2 CALIBRATION (MAY 2023 — CALIBRATED TO CAMBRIDGE P.127 BAND 7.0 & OFFICIAL BAND 6.0–8.0 ANCHORS):
@@ -389,7 +391,9 @@ DEDICATED ACADEMIC WRITING TASK 2 EXAMINER PROTOCOL (ESSAY & BODY PARAGRAPH):
    - ANTI-COMPRESSION & ANTI-HALO: Score TR, CC, LR, and GRA strictly independently as WHOLE BAND INTEGERS (1–9). Compare directly against the Official Cambridge Task 2 Calibration Anchors provided in \`calibrationCheck\`. Set \`checklist.hasTask1Overview = true\` and \`checklist.task1DataAccurate = true\` (N/A for Task 2).
 2. GRAMMAR-ONLY SENTENCE AUDIT (AFTER SCORING): Inspect S1..Sn and populate \`sentenceAudit\` listing ONLY sentences with a clear GRAMMATICAL error (\`category: "GRA"\` — broken clause, SVA, wrong tense/form, comma splice, serious preposition/article breakdown). Do NOT count purely stylistic preferences as GRA errors.
 3. TASK 2 LOGIC & COHERENCE AUDIT: Actively catch genuine A → C logic jumps (jumping from cause A straight to conclusion C without mechanism B) and missing halves of two-part / discuss-both-views prompts.
-4. TRUST PROVIDED TELEMETRY: Do NOT recount words or paragraphs yourself; trust the objective telemetry JSON provided.
+4. TRUST PROVIDED TELEMETRY: Do NOT recount words or paragraphs yourself; trust the objective telemetry JSON provided.`;
+
+const WRITING_TASK2_SYSTEM_PROMPT = `${WRITING_TASK2_CALIBRATED_RULES}
 5. TASK 2 STAGE 1 MUST-CATCH CHECKLIST (\`errors[]\`):
    - **TR / CC Logic Jumps (\`kind: "flow"\`):** Whenever TR ≤ 7 or CC ≤ 7 due to genuine A → C jumps or thin support, place 1–2 \`kind: "flow"\` items FIRST in \`errors[]\` using:
      * \`summarySteps\`: 2–3 short VERBATIM ENGLISH clauses showing the jump (NEVER translate to Vietnamese!)
@@ -409,9 +413,155 @@ DEDICATED ACADEMIC WRITING TASK 2 EXAMINER PROTOCOL (ESSAY & BODY PARAGRAPH):
 
 ${WRITING_SHARED_OUTPUT_RULES}`;
 
+/* =========================================================================
+   V4.0 DECOUPLED 2-CALL PROMPTS: PURE CAMBRIDGE EXAMINER (CALL 1) + PURE COACH UI (CALL 2)
+   Call 1 keeps 100% of our calibrated Task 1 / Task 2 rules with ZERO Coach UI bloat!
+   Call 2 runs in parallel strictly for Stage 1 errors[], Stage 2 upgrades[], and strengths[]!
+   ========================================================================= */
+const WRITING_EXAMINER_PURE_SCHEMA = `STRICT ANTI-HALO, SPLIT-PROFILE & REASON-BEFORE-BAND LAW (PURE EXAMINER CALL — ZERO COACH UI NOISE):
+- NEVER let grammar, subject–verb agreement, article, or demonstrative slips drag down **TR/TA** or **CC**! Those belong strictly to **GRA** (and word-form slips belong strictly to **LR**).
+- Compare EVERY criterion (TR/TA, CC, LR, GRA) directly against the FULL 4-criterion Examiner Verdicts in the Official Cambridge Anchors provided. Real Official Cambridge Band 7.0–7.5 scripts by ESL candidates VERY OFTEN have uneven/split profiles (e.g. 7/7/7/6 = 7.0, 8/7/7/6 = 7.0, 7/8/8/7 = 7.5) and STILL contain 3–6 minor timed-exam slips — NEVER lazily flatten strong scripts to 6/6/6/6!
+- REASON-BEFORE-BAND ORDER: Inside EACH criterion below, write \`goodVi\`, \`fixVi\`, and \`commentVi\` **FIRST** based strictly on THAT single criterion's May 2023 boundaries above, and ONLY THEN output \`band\`!
+- Do NOT output \`errors[]\`, \`upgrades[]\`, or \`strengths[]\` in this call (a separate parallel Coach handles detailed line-by-line coaching).
+
+OUTPUT REQUIREMENTS (PURE EXAMINER JSON ONLY — NO markdown fences; NEVER put raw double quotes " inside Vietnamese strings — use single quotes ' or backticks \` instead):
+{
+  "calibrationCheck": "<1-2 câu tiếng Việt so sánh thẳng bài này với các mẫu Cambridge Official (nêu rõ tiêu chí nào đạt 7–8, tiêu chí nào đang ở 5–6)>",
+  "criteria": {
+    "tr": { "goodVi": ["<điểm làm tốt 1>", "<điểm làm tốt 2>"], "fixVi": ["<điểm cần khắc phục 1>", "<điểm cần khắc phục 2>"], "commentVi": "<1-2 câu tiếng Việt nhận xét sắc bén riêng tiêu chí TR/TA>", "band": <integer 1-9>, "blockerVi": "<1 câu siêu ngắn rào cản +0.5 Band>", "nextStepVi": "<1 câu hướng bứt band>", "subScores": [{"label": "<tên chỉ số phụ ngắn>", "score": <number 1.0-9.0>}] },
+    "cc": { "goodVi": ["<tốt 1>", "<tốt 2>"], "fixVi": ["<sửa 1>", "<sửa 2>"], "commentVi": "<1-2 câu tiếng Việt nhận xét bố cục, mạch nối độc lập với GRA>", "band": <integer 1-9>, "blockerVi": "<1 câu siêu ngắn rào cản +0.5 Band>", "nextStepVi": "<1 câu hướng bứt band>", "subScores": [{"label": "<tên chỉ số phụ>", "score": <number 1.0-9.0>}] },
+    "lr": { "goodVi": ["<tốt 1>", "<tốt 2>"], "fixVi": ["<sửa 1>", "<sửa 2>"], "commentVi": "<1-2 câu tiếng Việt nhận xét từ vựng, collocation>", "band": <integer 1-9>, "blockerVi": "<1 câu siêu ngắn rào cản +0.5 Band>", "nextStepVi": "<1 câu hướng bứt band>", "subScores": [{"label": "<tên chỉ số phụ>", "score": <number 1.0-9.0>}] },
+    "gra": { "goodVi": ["<tốt 1>", "<tốt 2>"], "fixVi": ["<sửa 1>", "<sửa 2>"], "commentVi": "<1-2 câu tiếng Việt nhận xét câu phức & lỗi ngữ pháp>", "band": <integer 1-9>, "blockerVi": "<1 câu siêu ngắn rào cản +0.5 Band>", "nextStepVi": "<1 câu hướng bứt band>", "subScores": [{"label": "<tên chỉ số phụ>", "score": <number 1.0-9.0>}] }
+  },
+  "nextBandBlockerVi": "<1 câu ngắn chỉ đích danh rào cản #1 (negative feature theo May 2023) đang chặn học sinh lên +0.5/+1.0 Band>",
+  "overallCommentVi": "<nhận xét tổng quan 2-3 câu thẳng thắn như Giám khảo Cambridge bằng tiếng Việt>",
+  "evidence": {
+    "trQuote": "<short verbatim quote or NONE>",
+    "ccQuote": "<short verbatim quote or NONE>",
+    "lrQuote": "<short verbatim quote or NONE>",
+    "graQuote": "<short verbatim quote or NONE>"
+  },
+  "checklist": {
+    "offTopicSeverity": "none" | "partial" | "full",
+    "answersAllPromptParts": true | false,
+    "clearPositionThroughout": true | false,
+    "hasTask1Overview": true | false,
+    "task1DataAccurate": true | false,
+    "eachParagraphClearTopic": true | false,
+    "logicGapsFound": true | false,
+    "templateStuffingDetected": true | false,
+    "mechanicalLinkersHeavy": true | false,
+    "informalToneDetected": true | false,
+    "errorFreeSentenceRatio": <number 0.0 to 1.0>
+  },
+  "sentenceAudit": [
+    { "idx": 1, "hasError": true, "severity": "minor" | "major", "category": "GRA" | "LR" | "CC" | "TR" }
+  ],
+  "topUpgradesVi": [
+    "<lời khuyên nâng band thực chiến số 1>",
+    "<lời khuyên nâng band thực chiến số 2>",
+    "<lời khuyên nâng band thực chiến số 3>"
+  ]
+}`;
+
+const WRITING_TASK1_EXAMINER_PROMPT = `${WRITING_TASK1_CALIBRATED_RULES}\n\n${WRITING_EXAMINER_PURE_SCHEMA}`;
+const WRITING_TASK2_EXAMINER_PROMPT = `${WRITING_TASK2_CALIBRATED_RULES}\n\n${WRITING_EXAMINER_PURE_SCHEMA}`;
+
+const WRITING_COACH_SHARED_RULES = `PEDAGOGICAL COACHING RULES (CALL 2 — DO NOT SCORE OR EMIT BANDS):
+1. EXHAUSTIVE STAGE 1 COVERAGE (\`errors[]\`): Scan EVERY sentence S1..Sn thoroughly across ALL 4 criteria and report **EVERY genuine distinct error (up to 14–16 concise items)** — NEVER stop at 4–5 items when 8+ real errors exist! On very clean Band 7.5–9.0 scripts, list only genuine slips (1–3 items).
+   - **SHORTEST EXACT VERBATIM SPAN (CRITICAL):** In \`original\`, copy the SHORTEST exact contiguous substring from the student's text (2–8 words) and **NEVER use \`...\` ellipsis**!
+   - **ULTRA-COMPACT SPEED RULE:** On \`kind: "lang"\` errors, OMIT \`summarySteps\`, \`hintSteps\`, \`vocabTip\`, \`issueVi\`, \`hintVi\` — emit ONLY \`original\`, \`category\`, \`kind\`, \`titleVi\`, 2 brief \`questionLines\` (<15 words), 1–2 brief \`ruleLines\`, \`formula\`, \`fix\`.
+2. STRICT STAGE 1 vs STAGE 2 SEPARATION: Broken grammar, typos, faulty referencing, and factual errors MUST go in \`errors[]\` (Stage 1) — NEVER hide errors inside \`upgrades[]\`!
+3. STAGE 2 BAND 7.5+ UPGRADES (\`upgrades[]\`): Return **4–5 concise upgrades** targeting Band 7.5–8.5+ across criteria (using valid, non-broken phrases from the essay).
+4. STRENGTHS (\`strengths[]\`): Highlight **2 genuine strong verbatim phrases** from the student's text.
+5. PLAIN 1-ON-1 VIETNAMESE TEACHER STYLE: Short, concrete Vietnamese lines with \`VD: ...\`; wrap ONLY compact grammar terms in \`**...**\` (\`**Countable**\`, \`**Uncountable noun**\`, \`**Article**\`, \`**Collocation**\`) and quoted student words in backticks (\`technology\`, \`play\`). NEVER put raw double quotes " inside Vietnamese string values — use single quotes ' or backticks \` instead!
+   - GOLDEN \`kind: "lang"\` EXAMPLE: \`{ "original": "technology play", "category": "GRA", "kind": "lang", "titleVi": "Hòa hợp chủ–vị", "questionLines": ["Chủ ngữ \`technology\` là **Countable** hay **Uncountable noun**?", "Động từ \`play\` chia vậy đã khớp chưa?"], "ruleLines": ["**Uncountable noun** luôn đi với động từ chia ngôi thứ 3 số ít."], "formula": "technology + V(s/es)", "fix": "technology plays" }\`
+
+Return ONLY valid JSON (no markdown fences; ALWAYS quote every JSON property key with double quotes):
+{
+  "strengths": [
+    { "original": "<1–2 câu/cụm hay nguyên văn trong bài>", "titleVi": "<nhãn ngắn>", "noteVi": "<giải thích ngắn vì sao ghi điểm>" }
+  ],
+  "errors": [
+    {
+      "original": "<shortest exact erroneous substring from student text>",
+      "category": "TR" | "TA" | "CC" | "LR" | "GRA",
+      "kind": "flow" | "lang",
+      "titleVi": "<nhãn lỗi 2-4 từ>",
+      "summarySteps": ["<CHỈ dùng khi kind=flow: vế A ngắn>", "<vế C nhảy cóc ngắn>"],
+      "questionLines": ["<dòng 1 ngắn>", "<dòng 2 ngắn>"],
+      "ruleLines": ["<CHỈ dùng khi kind=lang: quy tắc dễ hiểu>"],
+      "formula": "<CHỈ dùng khi kind=lang: 1 công thức ngắn>",
+      "hintSteps": ["<CHỈ dùng khi kind=flow: bước 1>", "<bước 2>", "<bước 3>", "<bước 4>"],
+      "vocabTip": ["<CHỈ dùng khi kind=flow: collocation 1>", "<collocation 2>"],
+      "fix": "<Sample tiếng Anh chuẩn xác>"
+    }
+  ],
+  "upgrades": [
+    {
+      "original": "<cụm/câu nguyên văn trong bài cần nâng cấp lên Band 7.5–8.0+>",
+      "category": "TA" | "TR" | "CC" | "LR" | "GRA",
+      "titleVi": "<nhãn ngắn 2-5 từ>",
+      "questionLines": ["<dòng 1 nhận xét cụm hiện tại>", "<dòng 2 gợi mở nâng cấp>"],
+      "ruleLines": ["<1-2 dòng mẹo nâng cấp>"],
+      "formula": "<1 khung mẫu ngắn>",
+      "upgraded": "<Sample học thuật Band 7.5–8.0+>",
+      "noteVi": "<lý do phiên bản mới ghi điểm>"
+    }
+  ]
+}`;
+
+const WRITING_TASK1_COACH_PROMPT = `You are a dedicated 1-on-1 Vietnamese IELTS Academic Writing TASK 1 Coach. Your ONLY job is Stage 1 error coaching + Stage 2 Band 7.5+ upgrades for the interactive Coach UI (do NOT grade or output band scores!).
+
+TASK 1 MUST-CATCH STAGE 1 CHECKLIST (\`errors[]\` — ALL \`kind: "lang"\`):
+- **TA:** wrong numbers/trends against the chart/image, swapped categories, **missing/wrong units** (e.g. \`15 jobs\` instead of \`15 million jobs\`), reversed \`respectively\` order.
+- **CC:** **faulty referencing/substitution** (\`that for manufacturing\` referring to plural \`jobs\` → \`those\`), faulty cohesive phrases (\`Regard to\` → \`Regarding\`).
+- **LR:** **EVERY spelling typo** and unnatural data phrasing (\`retail area\`, \`in fields of\`).
+- **GRA:** **EVERY SVA**, broken clause/verb form (\`with X surged\` → \`surging\`), wrong tense/article/plural, and punctuation/capitalization slips.
+
+TASK 1 STAGE 2 UPGRADES (4–5 concise \`upgrades[]\`):
+- **TA:** if the report lacks a clear standalone Overview, anchor 1 \`category: "TA"\` upgrade verbatim to S1 guiding a 2-sentence \`Overall, ...\` summary; also add key peak/comparison upgrades.
+- **CC:** fuse choppy trend sentences using smooth intra-sentence cohesion (\`before converging..., whereas...\`, relative clause \`, which...\`).
+- **LR:** elevate plain/repetitive phrasing to natural Band 7.5–8.0 data collocations.
+- **GRA:** upgrade plain clauses into flexible complex trend structures (participle clause, \`whereas\` contrast, \`with + N + V-ing\`).
+
+${WRITING_COACH_SHARED_RULES}`;
+
+const WRITING_TASK2_COACH_PROMPT = `You are a dedicated 1-on-1 Vietnamese IELTS Academic Writing TASK 2 Coach. Your ONLY job is Stage 1 error coaching + Stage 2 Band 7.5+ upgrades for the interactive Coach UI (do NOT grade or output band scores!).
+
+TASK 2 MUST-CATCH STAGE 1 CHECKLIST (\`errors[]\`):
+- **TR / CC Logic Jumps (\`kind: "flow"\`):** ONLY if genuine A → C logic jumps or thin support appear, place 1–2 \`kind: "flow"\` items FIRST using \`summarySteps\` (2–3 short VERBATIM ENGLISH clauses), \`questionLines\` (1 sharp Vietnamese question \`*A* **có dẫn đến** *C* không?\`), \`hintSteps\` (4–5 Vietnamese Domino steps bridging A → B → C), \`vocabTip\` (2–3 Band 7.5+ English collocations), and \`fix\` (Band 7.5–8.0 Sample).
+- **CC (\`kind: "lang"\`):** faulty referencing (plural noun → singular \`it/its\`), broken transition phrases.
+- **LR (\`kind: "lang"\`):** spelling typos and genuine lexical/word-form/collocation slips.
+- **GRA (\`kind: "lang"\`):** EVERY SVA, demonstrative/number slip, comma splice, broken clause/verb form, wrong article/preposition, and punctuation/capitalization slips.
+
+TASK 2 STAGE 2 UPGRADES (4–5 concise \`upgrades[]\`):
+- **TR:** sharpen thesis/position, add nuanced concession/alternative comparison, or deepen A → B → C reasoning.
+- **CC:** upgrade choppy/repetitive transitions into smooth intra-sentence cohesion or sharper topic sentences.
+- **LR:** elevate plain or slightly informal phrasing into precise Band 7.5–8.5 academic collocations.
+- **GRA:** upgrade simple clauses into varied Band 7.5–8.5 complex syntax (concessive \`Although/While\`, participle clause, relative clause \`, which...\`).
+
+${WRITING_COACH_SHARED_RULES}`;
+
 export function getSystemPromptForRequest(skill = 'writing', mode = 'essay') {
   if (skill === 'speaking') return SPEAKING_SYSTEM_PROMPT;
   return mode === 'task1' ? WRITING_TASK1_SYSTEM_PROMPT : WRITING_TASK2_SYSTEM_PROMPT;
+}
+
+export function getExaminerPromptForWriting(mode = 'essay') {
+  return mode === 'task1' ? WRITING_TASK1_EXAMINER_PROMPT : WRITING_TASK2_EXAMINER_PROMPT;
+}
+
+export function getCoachPromptForWriting(mode = 'essay') {
+  return mode === 'task1' ? WRITING_TASK1_COACH_PROMPT : WRITING_TASK2_COACH_PROMPT;
+}
+
+export function isSplitExaminerCoachEnabled(env = {}, skill = 'writing', mode = 'essay', hasRevision = false) {
+  if (skill !== 'writing') return false;
+  if (mode === 'body') return false;
+  if (hasRevision) return false;
+  const flag = String(env.ENABLE_SPLIT_EXAMINER_COACH ?? '1').trim().toLowerCase();
+  return flag !== '0' && flag !== 'false' && flag !== 'off';
 }
 
 const SPEAKING_SYSTEM_PROMPT = `You are a veteran Senior Cambridge IELTS Speaking Examiner (15+ years examining experience), strictly calibrated to the OFFICIAL MAY 2023 IELTS SPEAKING PUBLIC BAND DESCRIPTORS and empirical acoustic/prosody benchmarks.
@@ -644,8 +794,31 @@ function buildUserMessage(payload, opts = {}) {
         : 'essay (Full IELTS Task 2 Essay, target 250+ words, 4-5 paragraphs)');
     const numbered = splitNumberedSentences(String(payload.text || '').slice(0, 4500));
     const numberedBlock = numbered.map((s) => `S${s.idx}: ${s.text}`).join('\n');
+    const splitRole = opts.splitRole === 'examiner' ? 'examiner' : (opts.splitRole === 'coach' ? 'coach' : 'mono');
     const anchorCount = mode === 'body' ? 2 : 3;
-    const { text: anchorsBlock } = formatCalibrationAnchorsBlock(mode, payload.essayType || '', payload.prompt || '', anchorCount);
+    const { text: anchorsBlock } = splitRole === 'coach'
+      ? { text: '' }
+      : formatCalibrationAnchorsBlock(mode, payload.essayType || '', payload.prompt || '', anchorCount);
+
+    const closingDirective = revisionBlock
+      ? 'Evaluate strictly in V1 -> V2 REVISION VERIFICATION MODE: include `revisionAudit` and `checklist.newSevereErrorsIntroduced`, anchor scores fairly to V1, and do not nitpick untouched sentences.'
+      : (splitRole === 'examiner'
+        ? (mode === 'task1'
+          ? 'Evaluate strictly as a Senior Cambridge IELTS Academic Writing TASK 1 Examiner in REASON-BEFORE-BAND Anti-Halo order: (1) compare directly against the FULL 4-criterion Examiner Verdicts in the Official Cambridge Anchors in `calibrationCheck`; (2) for EACH criterion (`tr`/TA, `cc`, `lr`, `gra`), write `goodVi`/`fixVi`/`commentVi` FIRST and then choose its independent integer `band` (NEVER flatten Band 6.5–8.0 scripts to 6/6/6/6!); (3) populate `checklist`, `sentenceAudit`, and `topUpgradesVi`. Output ONLY the Pure Examiner JSON (NO `errors[]`, NO `upgrades[]`, NO `strengths[]`).'
+          : 'Evaluate strictly as a Senior Cambridge IELTS Academic Writing TASK 2 Examiner in REASON-BEFORE-BAND Anti-Halo order: (1) compare directly against the FULL 4-criterion Examiner Verdicts in the Official Cambridge Anchors in `calibrationCheck`; (2) for EACH criterion (`tr`, `cc`, `lr`, `gra`), write `goodVi`/`fixVi`/`commentVi` FIRST and then choose its independent integer `band` — NEVER let GRA slips drag TR or CC down into flat 6/6/6/6! Real Band 7.0–7.5 scripts frequently have uneven profiles (e.g. 7/7/7/6 = 7.0) with 3–6 minor timed-exam slips; (3) populate `checklist`, `sentenceAudit`, and `topUpgradesVi`. Output ONLY the Pure Examiner JSON (NO `errors[]`, NO `upgrades[]`, NO `strengths[]`).')
+        : (splitRole === 'coach'
+          ? (mode === 'task1'
+            ? 'Run PURE COACH UI MODE for IELTS Academic Writing TASK 1 (do NOT grade or output bands!): scan EVERY sentence S1..Sn thoroughly and return (1) 2 verbatim `strengths[]`, (2) EVERY genuine distinct defect in `errors[]` (up to 14–16 concise `kind: "lang"` items — chart/data/unit accuracy, faulty referencing, SVA, articles, verb forms, word forms, spelling, punctuation; NEVER stop at 4–5 items when 8+ real errors exist!), and (3) 4–5 Band 7.5+ `upgrades[]` (if no clear standalone Overview exists, always anchor 1 TA Overview upgrade to S1). Output ONLY `{ strengths, errors, upgrades }` JSON.'
+            : 'Run PURE COACH UI MODE for IELTS Academic Writing TASK 2 (do NOT grade or output bands!): scan EVERY sentence S1..Sn thoroughly and return (1) 2 verbatim `strengths[]`, (2) EVERY genuine distinct defect in `errors[]` (up to 14–16 concise items — SVA, articles, demonstratives, word forms, spelling, punctuation; place 1–2 `kind: "flow"` TR/CC items FIRST only if genuine A->C logic jumps appear; NEVER stop at 4–5 items when 8+ real errors exist!), and (3) 4–5 Band 7.5+ `upgrades[]` (TR depth, CC cohesion, LR collocations, GRA complex syntax). Output ONLY `{ strengths, errors, upgrades }` JSON.')
+          : (mode === 'task1'
+            ? 'Evaluate strictly as IELTS Academic Writing TASK 1 in REASON-BEFORE-BAND Anti-Halo order: (1) write `strengths` and `calibrationCheck`; (2) for EACH criterion (`tr`/TA, `cc`, `lr`, `gra`), write `goodVi`/`fixVi`/`commentVi` FIRST and then choose its independent integer `band` — NEVER let GRA/LR slips drag TA or CC down into flat 6/6/6/6 (real Band 6.5–7.5 scripts commonly have split profiles like 7/7/6/6 or 7/7/7/6!). (3) AFTER awarding bands, scan EVERY sentence S1..Sn thoroughly for `sentenceAudit` and report EVERY genuine distinct defect in `errors[]` (up to 16 concise `kind: "lang"` items — chart/data/unit accuracy, faulty referencing, SVA, articles, verb forms, word forms, spelling, punctuation; NEVER stop at 4–5 items when 8+ real errors exist!) plus 4–5 Band 7.5+ `upgrades[]` (if `hasTask1Overview === false`, always anchor 1 TA Overview upgrade to S1; add key peak/comparison, CC cohesion, LR collocations, GRA complex syntax).'
+            : 'Evaluate strictly as IELTS Academic Writing TASK 2 in REASON-BEFORE-BAND Anti-Halo order: (1) write `strengths` and `calibrationCheck`; (2) for EACH criterion (`tr`, `cc`, `lr`, `gra`), write `goodVi`/`fixVi`/`commentVi` FIRST and then choose its independent integer `band` — NEVER let GRA slips (SVA/articles/demonstratives) drag TR or CC down into flat 6/6/6/6! If all prompt parts + clear position are well developed across coherent paragraphs, award TR=7–8 and CC=7–8 independently even when GRA=6 (e.g. 7/7/7/6 = 7.0!). (3) AFTER awarding bands, scan EVERY sentence S1..Sn thoroughly for `sentenceAudit` and report EVERY genuine distinct defect in `errors[]` (up to 16 concise items — SVA, articles, demonstratives, word forms, spelling, punctuation; place 1–2 `kind: "flow"` TR/CC items FIRST only if genuine A->C logic jumps appear; NEVER stop at 4–5 items when 8+ real errors exist!) plus 4–5 Band 7.5+ `upgrades[]` (TR thesis/position/alternative comparison or A->B->C depth, CC cohesion, LR collocations, GRA complex clauses).')));
+
+    const submissionHeader = splitRole === 'examiner'
+      ? `NUMBERED STUDENT SUBMISSION (S1..S${numbered.length} — PURE EXAMINER MODE: calibrationCheck -> independent TR/TA, CC, LR, GRA Reason-Before-Band -> checklist -> sentenceAudit):`
+      : (splitRole === 'coach'
+        ? `NUMBERED STUDENT SUBMISSION (S1..S${numbered.length} — PURE COACH UI MODE: scan every sentence for Stage 1 errors[] + Stage 2 upgrades[] + strengths[]):`
+        : `NUMBERED STUDENT SUBMISSION (S1..S${numbered.length} — evaluate in REASON-BEFORE-BAND Anti-Halo order: strengths -> calibrationCheck -> for each criterion write goodVi/fixVi/commentVi FIRST then its independent integer band, then exhaustive sentenceAudit + Stage 1 errors[] + Stage 2 upgrades[]):`);
 
     const msg = [
       `MODE: ${modeDesc}`,
@@ -656,16 +829,12 @@ function buildUserMessage(payload, opts = {}) {
       payload.curriculumContext ? `CURRICULUM TARGET FLOW / GROUND-TRUTH KEY CONCEPTS:\n${String(payload.curriculumContext).slice(0, 750)}` : '',
       anchorsBlock,
       revisionBlock,
-      `OBJECTIVE TELEMETRY (COMPUTED BY CODE — DO NOT RECOUNT):\n${JSON.stringify({ ...(payload.telemetry || {}), numberedSentenceCount: numbered.length }, null, 2)}`,
+      splitRole === 'coach' ? '' : `OBJECTIVE TELEMETRY (COMPUTED BY CODE — DO NOT RECOUNT):\n${JSON.stringify({ ...(payload.telemetry || {}), numberedSentenceCount: numbered.length }, null, 2)}`,
       opts.languageToolAudit && opts.languageToolAudit.totalIssues > 0
         ? `LANGUAGETOOL OBJECTIVE GRAMMAR & SPELLING PRE-AUDIT (6,000+ rules — verify & include real errors in sentenceAudit/errors; never penalize valid UK/US variants):\n${JSON.stringify(opts.languageToolAudit, null, 2)}`
         : '',
-      `NUMBERED STUDENT SUBMISSION (S1..S${numbered.length} — evaluate in REASON-BEFORE-BAND Anti-Halo order: strengths -> calibrationCheck -> for each criterion write goodVi/fixVi/commentVi FIRST then its independent integer band, then exhaustive sentenceAudit + Stage 1 errors[] + Stage 2 upgrades[]):\n"""\n${numberedBlock}\n"""`,
-      revisionBlock
-        ? 'Evaluate strictly in V1 -> V2 REVISION VERIFICATION MODE: include `revisionAudit` and `checklist.newSevereErrorsIntroduced`, anchor scores fairly to V1, and do not nitpick untouched sentences.'
-        : (mode === 'task1'
-          ? 'Evaluate strictly as IELTS Academic Writing TASK 1 in REASON-BEFORE-BAND Anti-Halo order: (1) write `strengths` and `calibrationCheck`; (2) for EACH criterion (`tr`/TA, `cc`, `lr`, `gra`), write `goodVi`/`fixVi`/`commentVi` FIRST and then choose its independent integer `band` — NEVER let GRA/LR slips drag TA or CC down into flat 6/6/6/6 (real Band 6.5–7.5 scripts commonly have split profiles like 7/7/6/6 or 7/7/7/6!). (3) AFTER awarding bands, scan EVERY sentence S1..Sn thoroughly for `sentenceAudit` and report EVERY genuine distinct defect in `errors[]` (up to 16 concise `kind: "lang"` items — chart/data/unit accuracy, faulty referencing, SVA, articles, verb forms, word forms, spelling, punctuation; NEVER stop at 4–5 items when 8+ real errors exist!) plus 4–5 Band 7.5+ `upgrades[]` (if `hasTask1Overview === false`, always anchor 1 TA Overview upgrade to S1; add key peak/comparison, CC cohesion, LR collocations, GRA complex syntax).'
-          : 'Evaluate strictly as IELTS Academic Writing TASK 2 in REASON-BEFORE-BAND Anti-Halo order: (1) write `strengths` and `calibrationCheck`; (2) for EACH criterion (`tr`, `cc`, `lr`, `gra`), write `goodVi`/`fixVi`/`commentVi` FIRST and then choose its independent integer `band` — NEVER let GRA slips (SVA/articles/demonstratives) drag TR or CC down into flat 6/6/6/6! If all prompt parts + clear position are well developed across coherent paragraphs, award TR=7–8 and CC=7–8 independently even when GRA=6 (e.g. 7/7/7/6 = 7.0!). (3) AFTER awarding bands, scan EVERY sentence S1..Sn thoroughly for `sentenceAudit` and report EVERY genuine distinct defect in `errors[]` (up to 16 concise items — SVA, articles, demonstratives, word forms, spelling, punctuation; place 1–2 `kind: "flow"` TR/CC items FIRST only if genuine A->C logic jumps appear; NEVER stop at 4–5 items when 8+ real errors exist!) plus 4–5 Band 7.5+ `upgrades[]` (TR thesis/position/alternative comparison or A->B->C depth, CC cohesion, LR collocations, GRA complex clauses).'),
+      `${submissionHeader}\n"""\n${numberedBlock}\n"""`,
+      closingDirective,
     ].filter(Boolean).join('\n\n');
     return { message: msg, sentenceCount: numbered.length };
   }
@@ -708,6 +877,7 @@ function repairJsonString(input) {
   let out = '';
   let inStr = false;
   let escaped = false;
+  let lastNonWs = '';
   const len = input.length;
   for (let i = 0; i < len; i++) {
     const ch = input[i];
@@ -739,6 +909,7 @@ function repairJsonString(input) {
         const next = j < len ? input[j] : '';
         if (next === '' || next === ',' || next === '}' || next === ']' || next === ':') {
           inStr = false;
+          lastNonWs = '"';
           out += '"';
         } else {
           out += '\\"';
@@ -747,7 +918,23 @@ function repairJsonString(input) {
       }
       out += ch;
     } else {
+      // Salvage Lite model bug: dropped opening double quote on a JSON property name (e.g. `,\n  noteVi": "..."` or `noteVi: "..."`)
+      if ((lastNonWs === '{' || lastNonWs === ',') && /[A-Za-z_]/.test(ch)) {
+        let j = i;
+        while (j < len && /[A-Za-z0-9_]/.test(input[j])) j++;
+        const ident = input.slice(i, j);
+        let k = j;
+        if (k < len && input[k] === '"') k++;
+        while (k < len && /\s/.test(input[k])) k++;
+        if (k < len && input[k] === ':') {
+          out += `"${ident}":`;
+          lastNonWs = ':';
+          i = k;
+          continue;
+        }
+      }
       if (ch === '"') inStr = true;
+      if (!/\s/.test(ch)) lastNonWs = ch;
       out += ch;
     }
   }
@@ -781,7 +968,8 @@ function closeTruncatedJson(str) {
   return s.replace(/,\s*([}\]])/g, '$1');
 }
 
-export function parseAiJson(rawText) {
+export function parseAiJson(rawText, opts = {}) {
+  const requireCriteria = opts?.requireCriteria !== false;
   const cleaned = String(rawText || '')
     .trim()
     .replace(/^```json\s*/i, '')
@@ -797,18 +985,27 @@ export function parseAiJson(rawText) {
   const lastBrace = cleaned.lastIndexOf('}');
   const slice = lastBrace > firstBrace ? cleaned.slice(firstBrace, lastBrace + 1) : cleaned.slice(firstBrace);
 
+  const isValidObj = (o) => {
+    if (!o || typeof o !== 'object') return false;
+    if (requireCriteria) return Boolean(o.criteria);
+    return Array.isArray(o.errors) || Array.isArray(o.upgrades) || Array.isArray(o.strengths) || Boolean(o.criteria);
+  };
+
   let obj = null;
   let lastErr = null;
   for (const candidate of [slice, repairJsonString(slice), closeTruncatedJson(cleaned.slice(firstBrace))]) {
     try {
-      obj = JSON.parse(candidate);
-      if (obj && typeof obj === 'object' && obj.criteria) break;
+      const parsed = JSON.parse(candidate);
+      if (isValidObj(parsed)) {
+        obj = parsed;
+        break;
+      }
     } catch (e) {
       lastErr = e;
     }
   }
-  if (!obj || typeof obj !== 'object' || !obj.criteria) {
-    const err = new Error(lastErr ? `AI JSON parse failed: ${lastErr.message}` : 'AI JSON missing criteria block');
+  if (!isValidObj(obj)) {
+    const err = new Error(lastErr ? `AI JSON parse failed: ${lastErr.message}` : (requireCriteria ? 'AI JSON missing criteria block' : 'AI JSON missing coaching blocks'));
     err.status = 502;
     throw err;
   }
@@ -1204,8 +1401,8 @@ async function callGeminiExaminer(systemPrompt, userMessage, apiKey, opts = {}) 
     for (let attempt = 0; attempt < 2; attempt++) {
       const url = `${apiBase}/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
       const generationConfig = {
-        temperature: 0.05,
-        maxOutputTokens: 4096,
+        temperature: Number.isFinite(Number(opts.temperature)) ? Number(opts.temperature) : 0.05,
+        maxOutputTokens: Number(opts.maxOutputTokens) || 4096,
         responseMimeType: 'application/json',
       };
       if (!skipThinking) {
@@ -1267,7 +1464,7 @@ async function callGeminiExaminer(systemPrompt, userMessage, apiKey, opts = {}) 
       const tag = opts.inlineAudio?.data
         ? `${model}:audio`
         : (opts.inlineImage?.data ? `${model}:vision` : model);
-      return { raw: parseAiJson(content), engine: `gemini:${tag}` };
+      return { raw: parseAiJson(content, { requireCriteria: opts.requireCriteria !== false }), engine: `gemini:${tag}` };
     }
   }
   throw lastErr || new Error('Gemini grading failed');
@@ -1276,7 +1473,10 @@ async function callGeminiExaminer(systemPrompt, userMessage, apiKey, opts = {}) 
 function compactGroqUserMsg(msg) {
   const s = String(msg || '');
   // Strip optional multi-example calibration anchor bank (~2.5k tokens) so Groq free-tier 6k-8k TPM models never reject with HTTP 413!
-  return s.replace(/===\s*OFFICIAL CAMBRIDGE CALIBRATION ANCHORS[\s\S]*?===\s*END CALIBRATION ANCHORS\s*===/i, '[Cambridge May 2023 Descriptors active — calibrate strictly to Band 5-9 descriptors.]').trim();
+  return s
+    .replace(/===\s*OFFICIAL CAMBRIDGE CALIBRATION ANCHORS[\s\S]*?===\s*END CALIBRATION ANCHORS\s*===/i, '[Cambridge May 2023 Descriptors active — calibrate strictly to Band 5-9 descriptors.]')
+    .replace(/OFFICIAL CAMBRIDGE CALIBRATION ANCHORS[\s\S]*?(?=\n\n(?:OBJECTIVE TELEMETRY|LANGUAGETOOL|NUMBERED STUDENT SUBMISSION|V1 -> V2 REVISION))/i, '[Cambridge May 2023 Descriptors active — calibrate strictly to Band 5-9 descriptors.]')
+    .trim();
 }
 
 async function callGroqExaminer(systemPrompt, userMessage, apiKey, opts = {}) {
@@ -1287,8 +1487,8 @@ async function callGroqExaminer(systemPrompt, userMessage, apiKey, opts = {}) {
     const isQwen = model.includes('qwen');
     const bodyObj = {
       model,
-      temperature: 0.05,
-      max_tokens: 2800,
+      temperature: Number.isFinite(Number(opts.temperature)) ? Number(opts.temperature) : 0.05,
+      max_tokens: Number(opts.maxOutputTokens) || 2800,
       response_format: { type: 'json_object' },
       messages: [
         { role: 'system', content: systemPrompt },
@@ -1332,7 +1532,7 @@ async function callGroqExaminer(systemPrompt, userMessage, apiKey, opts = {}) {
     }
     const data = await res.json();
     const content = data?.choices?.[0]?.message?.content || '';
-    return { raw: parseAiJson(content), engine: `groq:${model}` };
+    return { raw: parseAiJson(content, { requireCriteria: opts.requireCriteria !== false }), engine: `groq:${model}` };
   }
   throw lastErr || new Error('Groq grading failed');
 }
@@ -1591,6 +1791,169 @@ export async function onRequestPost({ request, env }) {
           allowed
         );
       }
+    } else if (isSplitExaminerCoachEnabled(env, skill, mode, Boolean(revisionContext))) {
+      // V4.0 DECOUPLED 2-CALL PARALLEL ARCHITECTURE (Full Writing Task 1 & Task 2):
+      // - Call 1 (Pure Cambridge Examiner): 100% calibrated Task 1/2 rules + full 4-criterion anchors, ZERO Coach UI bloat!
+      //   Runs on Tier 1 gemini-3-flash-preview (~6-9s, 2400 maxTok) -> Tier 2 Gemini Lite -> Tier 3 Groq -> Tier 4 CF AI.
+      // - Call 2 (Pure Coach UI): runs IN PARALLEL strictly on Lite/Groq inside the SAME class pool (0% Flash quota burn,
+      //   0% cross-class leak) solely for Stage 1 errors[], Stage 2 upgrades[], and strengths[] — NEVER touches Band scores!
+      const deadlineMs = t0 + 48000;
+      const coachDeadlineMs = t0 + 26000;
+      const examinerSysPrompt = getExaminerPromptForWriting(mode);
+      const examinerUserMsg = buildUserMessage(payload, {
+        hasImage: Boolean(inlineImage?.data),
+        languageToolAudit,
+        splitRole: 'examiner',
+      }).message;
+      const coachSysPrompt = getCoachPromptForWriting(mode);
+      const coachUserMsg = buildUserMessage(payload, {
+        hasImage: Boolean(inlineImage?.data),
+        languageToolAudit,
+        splitRole: 'coach',
+      }).message;
+
+      const runExaminerCall = async () => {
+        let geminiFailReason = null;
+        let exErr = null;
+        if (geminiKeys.length > 0) {
+          try {
+            const t1Cap = inlineImage?.data ? 30000 : 26000;
+            const res = await runGeminiModelKeyCascade(geminiKeys, examinerSysPrompt, examinerUserMsg, {
+              models: GEMINI_FULL_MODELS,
+              inlineImage,
+              thinkingBudget,
+              maxOutputTokens: 2400,
+              geminiApiBase,
+              geminiRelayToken,
+              deadlineMs: t0 + t1Cap,
+              poolTag: `${keyPool}:gemini`,
+              max503Retries: 1,
+            });
+            return { res, fallbackReason: null };
+          } catch (gErr) {
+            exErr = gErr;
+            geminiFailReason = sanitizeDiagErr(gErr);
+          }
+        }
+        if (geminiKeys.length > 0 && (deadlineMs - Date.now()) >= 4500) {
+          try {
+            const res = await runGeminiModelKeyCascade(geminiKeys, examinerSysPrompt, examinerUserMsg, {
+              models: GEMINI_LITE_MODELS,
+              inlineImage,
+              thinkingBudget: 0,
+              maxOutputTokens: 2400,
+              geminiApiBase,
+              geminiRelayToken,
+              deadlineMs,
+              poolTag: `${keyPool}:gemini_lite`,
+              max503Retries: 1,
+            });
+            return { res, fallbackReason: geminiFailReason };
+          } catch (lErr) {
+            exErr = lErr;
+          }
+        }
+        if (groqKeys.length > 0 && (deadlineMs - Date.now()) >= 4500) {
+          try {
+            const res = await runWithRotatedKeys(
+              groqKeys,
+              (k) => callGroqExaminer(examinerSysPrompt, examinerUserMsg, k, { deadlineMs, maxOutputTokens: 2000 }),
+              { poolTag: `${keyPool}:groq`, deadlineMs, max503Retries: 1 }
+            );
+            return { res, fallbackReason: geminiFailReason };
+          } catch (qErr) {
+            exErr = qErr;
+          }
+        }
+        if (env.AI && (Date.now() - t0) < 44000) {
+          try {
+            const res = await callCloudflareExaminer(examinerSysPrompt, examinerUserMsg, env);
+            return { res, fallbackReason: geminiFailReason };
+          } catch (cfErr) {
+            exErr = cfErr;
+          }
+        }
+        throw exErr || new Error('AI examiner provider unavailable');
+      };
+
+      const runCoachCall = async () => {
+        if (geminiKeys.length > 0 && (coachDeadlineMs - Date.now()) >= 5000) {
+          try {
+            return await runGeminiModelKeyCascade(geminiKeys, coachSysPrompt, coachUserMsg, {
+              models: GEMINI_LITE_MODELS,
+              inlineImage,
+              thinkingBudget: 0,
+              temperature: 0.1,
+              maxOutputTokens: 4096,
+              requireCriteria: false,
+              geminiApiBase,
+              geminiRelayToken,
+              deadlineMs: coachDeadlineMs,
+              poolTag: `${keyPool}:coach_lite`,
+              max503Retries: 1,
+            });
+          } catch (_) {
+            // Fall through to class-isolated Groq coach backup
+          }
+        }
+        if (groqKeys.length > 0 && (coachDeadlineMs - Date.now()) >= 5000) {
+          try {
+            return await runWithRotatedKeys(
+              groqKeys,
+              (k) => callGroqExaminer(coachSysPrompt, coachUserMsg, k, {
+                deadlineMs: coachDeadlineMs,
+                temperature: 0.1,
+                maxOutputTokens: 3200,
+                requireCriteria: false,
+              }),
+              { poolTag: `${keyPool}:coach_groq`, deadlineMs: coachDeadlineMs, max503Retries: 0 }
+            );
+          } catch (_) {
+            return null;
+          }
+        }
+        return null;
+      };
+
+      const [exSettled, coachSettled] = await Promise.allSettled([runExaminerCall(), runCoachCall()]);
+      if (exSettled.status === 'fulfilled' && exSettled.value?.res) {
+        const { res: exRes, fallbackReason } = exSettled.value;
+        const coachRes = coachSettled.status === 'fulfilled' ? coachSettled.value : null;
+        // IMMUTABLE SCORE MERGE: all 4 criteria bands, calibrationCheck, checklist, and sentenceAudit
+        // come 100% EXCLUSIVELY from Call 1 (Pure Examiner); Call 2 supplies Stage 1/2 Coach UI only!
+        const mergedRaw = {
+          ...exRes.raw,
+          errors: Array.isArray(coachRes?.raw?.errors) && coachRes.raw.errors.length
+            ? coachRes.raw.errors
+            : (Array.isArray(exRes.raw?.errors) ? exRes.raw.errors : []),
+          upgrades: Array.isArray(coachRes?.raw?.upgrades) && coachRes.raw.upgrades.length
+            ? coachRes.raw.upgrades
+            : (Array.isArray(exRes.raw?.upgrades) ? exRes.raw.upgrades : []),
+          strengths: Array.isArray(coachRes?.raw?.strengths) && coachRes.raw.strengths.length
+            ? coachRes.raw.strengths
+            : (Array.isArray(exRes.raw?.strengths) ? exRes.raw.strengths : []),
+        };
+        const grade = finalizeGrade(mergedRaw, false);
+        const respBody = {
+          ok: true,
+          architecture: 'v4-split-examiner-coach',
+          engine: exRes.engine,
+          engines: [exRes.engine],
+          coachEngine: coachRes?.engine || null,
+          dualJudge: false,
+          adjudicated: false,
+          nativeAudio: false,
+          vision: Boolean(inlineImage?.data && String(exRes.engine || '').startsWith('gemini:')),
+          languageTool: languageToolAudit ? { totalIssues: languageToolAudit.totalIssues, grammarCount: languageToolAudit.grammarCount, spellingCount: languageToolAudit.spellingCount } : null,
+          deepPronunciation: null,
+          keyPool,
+          latencyMs: Date.now() - t0,
+          grade,
+        };
+        if (fallbackReason) respBody.fallbackReason = fallbackReason;
+        return jsonResponse(respBody, 200, origin, url, allowed);
+      }
+      lastErr = exSettled.status === 'rejected' ? exSettled.reason : lastErr;
     } else {
       let geminiFailReason = null;
       const deadlineMs = t0 + 48000;
