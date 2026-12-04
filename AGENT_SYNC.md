@@ -1,6 +1,6 @@
 # Totoro IELTS Master — Live Multi-Chat Handoff Board (`AGENT_SYNC.md`)
 
-> **Last updated:** 2026-12-04 12:54 (+07) | **Current `origin/main` HEAD:** `f808b51` (Track D **Fix Engine Badge Label: `Qwen3.8 Omni Flash` instead of legacy `Groq Qwen3.8 27B`**)
+> **Last updated:** 2026-12-04 13:08 (+07) | **Current `origin/main` HEAD:** `82b2697` (Track D **V5.5 Lock 4 Official May 2023 Vietnamese `subScores` + Refine Task 1 LR 5-vs-6 & GRA Simple-Sentence Anti-Inflation Guard**)
 > Keep this file short & up to date (2–3 lines per push). Always check `git status -s` alongside this board.
 
 ---
@@ -12,7 +12,7 @@
 | **Track A** (Reading / Live / GAS) | `06a27512-53c3-4162-8a04-dae4f79889f7` | `8842dbe` (Live Reading draw/laser), `74b7a91` (Passage Copy) | `sync/google_apps_script.gs` (auto-sync 2 Google Sheet training data tabs for all students) | Do NOT revert `js/reading_practice.js` (already cleanly at `8842dbe`). |
 | **Track B** (UI / Flashcards / Growing Up / Mindmap) | `be863234-3eed-4381-9e64-9577a43f4891` | `d126bf7` (Reading 5-minute resubmit cooldown anti-guess guard) | None (clean) | Updated `js/reading_practice.js?v=20261203c`, `css/totoro_theme.css?v=20261203a`, `js/core/LazyDataLoader.js?v=20261203v29`, `index.html` (preserving Track C `c0aba59` sandboxed clipboard). |
 | **Track C** (RBAC / History / Key Isolation / Home & Overviews) | `db6cdfbf-a44c-4cac-9061-e8431da8dc8b` | `c0aba59` (In-Page Sandboxed Clipboard for Reading Anti-Cheat) | None (clean) | Updated `js/reading_practice.js?v=20261203b`, `js/core/LazyDataLoader.js?v=20261203v28`, `index.html`. |
-| **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `8862df9` (**V5.4b Flagship Tầng 2 Coach UI + Open-Ended Holistic Coach + Clean Call 1 Examiner**) | None (clean) | Updated `functions/api/grade-ielts.js`: promoted Tầng 2 Coach UI (when `hasXkiro` active) to flagship cascade (`gemini-3-flash-preview` `thinkingLevel: low` → `xkiro:qwen/qwen3.8-omni-flash:free` Full Thinking + Vision → `gemini-3.5-flash-lite` `thinkingBudget: 512` → Groq → CF Qwen3-30B/Llama4); open-ended Cambridge Examiner Coach prompt + clean paragraphed Call 1 Examiner input. 40/40 unit tests PASS. |
+| **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `82b2697` (**V5.5 4-SubScore May 2023 Vietnamese Lock + Task 1 LR 5-vs-6 + GRA Simple-Sentence Guard**) | None (clean) | Updated `functions/api/grade-ielts.js`: locked 4 fixed official May 2023 Vietnamese `subScores` per criterion across Task 1 & Task 2 (`buildWritingExaminerPureSchema(mode)`); refined Task 1 `LR 5 vs 6` so 2–4 L1 false-friend slips on adequate map/chart vocab stay LR 6 (not LR 5) and banned Task 2 `If...` advice in Task 1 GRA; guarded V2.5 `efr >= 0.70` floor from falsely inflating simple-sentence `GRA 6 -> 7`. 41/41 unit tests PASS. |
 
 ---
 
@@ -26,6 +26,8 @@
 ---
 
 ## 3. Handoff Log (Newest First — Keep Last ~15 Entries)
+
+- **2026-12-04 13:08 — Track D (`a046d3d7`):** Pushed `82b2697` — **V5.5 Lock 4 Official May 2023 Vietnamese `subScores` + Refine Task 1 LR 5-vs-6 & GRA Simple-Sentence Anti-Inflation Guard** (`functions/api/grade-ielts.js` only). Split `WRITING_EXAMINER_PURE_SCHEMA` via `buildWritingExaminerPureSchema(mode)` locking 4 standardized Vietnamese May 2023 sub-criteria per criterion for both Task 1 & Task 2; calibrated Task 1 `LR 5 vs 6` (fixing Cambridge 12 Islip Map false-friend `deserve/serve` over-penalization to LR 5 when map/chart vocabulary is adequate for LR 6) and banned Task 2 `If...`/inversion advice in Task 1 GRA; guarded V2.5 `efr >= 0.70` floor so mostly simple-sentence essays (`Grammatical Variety <= 6.0` or simple-sentence diagnosis) are NEVER falsely inflated from GRA 6 -> 7. 41/41 unit tests PASS.
 
 - **2026-12-04 12:54 — Track D (`a046d3d7`):** Pushed `f808b51` (`js/ielts_coach_ui.js?v=20261204v37`, 1-line `?v=20261204v37` bumps in `js/core/LazyDataLoader.js`, `js/writing_studio.js`, `index.html`). Fixed `formatEngineBadge()` where legacy `low.includes('qwen3.8')` mislabeled live `xkiro:qwen/qwen3.8-omni-flash:free` as `'Groq Qwen3.8 27B (dự phòng)'`; now accurately badges `Qwen3.8 Omni Flash`, `Cloudflare Qwen3 30B`, `Cloudflare Llama 4 Scout`, and `Groq Qwen3.8 27B` distinctly. Live probe confirmed Body (`43.5s`), Task 1 (`49.1s`), and Task 2 (`54.1s`) all run 100% on `xkiro:qwen/qwen3.8-omni-flash:free` (zero Groq drops). 40/40 unit tests PASS.
 
