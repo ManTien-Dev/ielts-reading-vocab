@@ -148,7 +148,7 @@
       return copy;
     });
     writeJson(PRAC_HIST_KEY_BASE + getUid(), trimmed);
-    window.__VOCAB_BRIDGE__?.syncPushCurrentUser?.(false);
+    window.__VOCAB_BRIDGE__?.syncPushCurrentUser?.(false, { force: true });
   }
 
   function getLockout(keyBase) {
@@ -6687,7 +6687,7 @@
     </div>
   </main>
   <script src="js/ielts_coach_ui.js?v=20261204v38"><\/script>
-  <script src="js/ielts_grader.js?v=20261204v23"><\/script>
+  <script src="js/ielts_grader.js?v=20261205v24"><\/script>
   <script>
     (function(){
       var data = ${payloadJson};

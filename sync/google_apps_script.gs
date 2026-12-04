@@ -21,6 +21,7 @@ var SHEET_NAME = 'BangGioHoc';
 var TRANS_SHEET_NAME = 'BangBaiDich';
 var WRITING_SHEET_NAME = 'BangBaiWriting';
 var SPEAKING_SHEET_NAME = 'BangBaiSpeaking';
+var GRADING_DETAIL_SHEET_NAME = 'BangChiTietChamAI';
 
 function getOrCreateSheet_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -122,6 +123,139 @@ function getOrCreateSpeakingSheet_() {
     sheet.getRange('1:1').setFontWeight('bold');
   }
   return sheet;
+}
+
+function getOrCreateGradingDetailSheet_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName(GRADING_DETAIL_SHEET_NAME);
+  if (!sheet) {
+    sheet = ss.insertSheet(GRADING_DETAIL_SHEET_NAME);
+    sheet.appendRow([
+      'UID',
+      'Thời gian chấm',
+      'Lớp',
+      'ID',
+      'Họ tên',
+      'Kỹ năng',
+      'Chế độ',
+      'Đề bài / Task',
+      'Số từ',
+      'Overall',
+      'TA/TR/FC',
+      'CC',
+      'LR',
+      'GRA',
+      'PR',
+      'Engine (Chấm điểm)',
+      'Coach Engine (Sửa/Nâng cấp)',
+      'Fallback / Latency (ms)',
+      'Bài làm gốc (Full Essay / Transcript)',
+      'Nhận xét, Đối chiếu neo & 4 tiêu chí + Chỉ số phụ',
+      'Danh sách Sửa lỗi (Stage 1 — errors[])',
+      'Danh sách Nâng cấp (Stage 2 — upgrades[]) & Điểm sáng',
+      'Raw JSON (Audit)'
+    ]);
+    sheet.setFrozenRows(1);
+    sheet.getRange('1:1').setFontWeight('bold');
+  }
+  return sheet;
+}
+
+function logGradingDetail_(payload) {
+  var tz = Session.getScriptTimeZone() || 'Asia/Ho_Chi_Minh';
+  var sheet = getOrCreateGradingDetailSheet_();
+  var seen = getExistingUids_(sheet);
+
+  var studentId = String(payload.id || 'guest').trim().toLowerCase() || 'guest';
+  var studentName = String(payload.name || studentId).trim();
+  var classId = String(payload.classId || '').trim();
+  var skill = String(payload.skill || 'writing').trim().toLowerCase();
+  var mode = String(payload.mode || (skill === 'speaking' ? 'speaking' : 'essay')).trim();
+  var promptText = String(payload.prompt || payload.taskTitle || '').trim();
+  var essayText = String(payload.text || '').trim();
+  var atMs = Number(payload.gradedAt || Date.now());
+  var uid = String(payload.uid || '').trim()
+    || ('g_' + studentId + '_' + skill + '_' + mode + '_' + atMs + '_' + makeSimpleHash_(essayText.slice(0, 140) + '|' + promptText.slice(0, 80)));
+
+  if (seen[uid]) {
+    return { ok: true, duplicate: true, uid: uid };
+  }
+
+  var cr = (payload.criteria && typeof payload.criteria === 'object') ? payload.criteria : {};
+  var c1 = skill === 'speaking'
+    ? (cr.fc != null ? Number(cr.fc) : '')
+    : (cr.tr != null ? Number(cr.tr) : (cr.ta != null ? Number(cr.ta) : ''));
+  var cCC = skill === 'speaking' ? '' : (cr.cc != null ? Number(cr.cc) : '');
+  var cLR = cr.lr != null ? Number(cr.lr) : '';
+  var cGRA = cr.gra != null ? Number(cr.gra) : '';
+  var cPR = skill === 'speaking' ? (cr.pr != null ? Number(cr.pr) : '') : '';
+
+  var fallbackInfo = [
+    payload.fallbackReason ? ('Fallback: ' + String(payload.fallbackReason)) : '',
+    payload.latencyMs ? (Number(payload.latencyMs) + 'ms') : '',
+    payload.keyPool ? ('pool=' + String(payload.keyPool)) : '',
+    payload.isRevisionV2 ? 'V2-Revision' : ''
+  ].filter(Boolean).join(' · ');
+
+  var row = [
+    uid,
+    formatMs_(atMs, tz),
+    classId,
+    studentId,
+    studentName,
+    skill === 'speaking' ? 'Speaking' : 'Writing',
+    mode,
+    promptText.slice(0, 1000),
+    Number(payload.wordCount || 0),
+    payload.overall != null ? Number(payload.overall) : '',
+    c1,
+    cCC,
+    cLR,
+    cGRA,
+    cPR,
+    String(payload.engine || '').slice(0, 120),
+    String(payload.coachEngine || '').slice(0, 120),
+    fallbackInfo.slice(0, 400),
+    essayText.slice(0, 12000),
+    String(payload.criteriaSummaryText || '').slice(0, 15000),
+    String(payload.errorsText || '').slice(0, 15000),
+    String(payload.upgradesText || '').slice(0, 15000),
+    String(payload.rawJson || '').slice(0, 28000)
+  ];
+
+  sheet.getRange(sheet.getLastRow() + 1, 1, 1, row.length).setValues([row]);
+
+  // Also backfill BangBaiWriting / BangBaiSpeaking so Writing Task (body) & Practice attempts NEVER go missing!
+  try {
+    if (skill === 'writing' && essayText) {
+      appendWritingTrainingRows_(studentId, studentName, [{
+        promptId: String(payload.promptId || mode || 'writing'),
+        title: String(payload.taskTitle || promptText.slice(0, 120)),
+        type: String(payload.essayType || mode || ''),
+        mode: mode,
+        wordCount: Number(payload.wordCount || 0),
+        band: payload.overall != null ? Number(payload.overall) : null,
+        criteria: { tr: c1, cc: cCC, lr: cLR, gra: cGRA },
+        engine: String(payload.engine || ''),
+        essay: essayText,
+        completedAt: atMs
+      }], tz);
+    } else if (skill === 'speaking' && essayText) {
+      appendSpeakingTrainingRows_(studentId, studentName, [{
+        cueId: String(payload.promptId || ('part_' + (payload.part || 2))),
+        cueTitle: String(payload.taskTitle || promptText.slice(0, 120)),
+        part: payload.part != null ? Number(payload.part) : null,
+        band: payload.overall != null ? Number(payload.overall) : null,
+        criteria: { fc: c1, lr: cLR, gra: cGRA, pr: cPR },
+        wpm: payload.wpm != null ? Number(payload.wpm) : null,
+        durationSec: payload.durationSec != null ? Number(payload.durationSec) : null,
+        transcript: essayText,
+        at: atMs
+      }], tz);
+    }
+  } catch (_) {}
+
+  return { ok: true, uid: uid, sheet: GRADING_DETAIL_SHEET_NAME };
 }
 
 function formatMs_(ms, tz) {
@@ -420,11 +554,32 @@ function doGet(e) {
     if (action === 'dataset') {
       var wSheet = getOrCreateWritingSheet_();
       var sSheet = getOrCreateSpeakingSheet_();
+      var dSheet = getOrCreateGradingDetailSheet_();
       return jsonOut_({
         ok: true,
-        gasVersion: 4,
+        gasVersion: 5,
         writing: readSheetAsObjects_(wSheet),
         speaking: readSheetAsObjects_(sSheet),
+        gradingDetail: readSheetAsObjects_(dSheet),
+        serverTime: new Date().toISOString()
+      });
+    }
+    if (action === 'grading_detail') {
+      var detailSheet = getOrCreateGradingDetailSheet_();
+      var allDetail = readSheetAsObjects_(detailSheet);
+      var filterId = (e && e.parameter && e.parameter.id) ? String(e.parameter.id).trim().toLowerCase() : '';
+      var limit = Math.max(1, Math.min(200, Number((e && e.parameter && e.parameter.limit) || 50)));
+      if (filterId) {
+        allDetail = allDetail.filter(function(r) {
+          return String(r['ID'] || '').trim().toLowerCase() === filterId;
+        });
+      }
+      var sliced = allDetail.slice(-limit).reverse();
+      return jsonOut_({
+        ok: true,
+        gasVersion: 5,
+        total: allDetail.length,
+        rows: sliced,
         serverTime: new Date().toISOString()
       });
     }
@@ -453,7 +608,7 @@ function doGet(e) {
         syncData: syncData
       });
     }
-    return jsonOut_({ ok: true, gasVersion: 4, students: students, serverTime: new Date().toISOString() });
+    return jsonOut_({ ok: true, gasVersion: 5, students: students, serverTime: new Date().toISOString() });
   } catch (err) {
     return jsonOut_({ ok: false, error: String(err) });
   }
@@ -890,6 +1045,11 @@ function doPost(e) {
     if (payload.action === 'grade_translation') {
       lock.releaseLock();
       return jsonOut_(gradeTranslationWithGemini_(payload));
+    }
+
+    if (payload.action === 'log_grading_detail') {
+      var detailRes = logGradingDetail_(payload);
+      return jsonOut_(detailRes);
     }
 
     var id = String(payload.id || '').trim().toLowerCase();

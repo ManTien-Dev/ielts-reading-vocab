@@ -1938,6 +1938,194 @@
     }
   }
 
+  /* =========================================================================
+     4B. AUTOMATIC DETAILED GRADING AUDIT LOGGER -> GOOGLE SHEET (`BangChiTietChamAI`)
+     Fires non-blocking after EVERY Writing (Task 1/2/Body/Revision) & Speaking grade
+     so full essays, 4 criteria + subScores, engines, Stage 1 errors[] & Stage 2 upgrades[]
+     are ALWAYS preserved on Google Sheet (even if the student closes the tab immediately).
+     ========================================================================= */
+
+  function getActiveUserIdentityForLog() {
+    let id = '';
+    let name = '';
+    let classId = '';
+    try {
+      const u = global.__VOCAB_BRIDGE__?.getCurrentUser?.();
+      if (u && typeof u === 'object') {
+        id = String(u.id || '').trim().toLowerCase();
+        name = String(u.name || u.id || '').trim();
+        classId = String(u.classId || '').trim().toLowerCase();
+      }
+    } catch (_) {}
+    if (!id) {
+      try {
+        const raw = global.localStorage?.getItem?.('ielts_current_user_v1');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          id = String(parsed?.id || '').trim().toLowerCase();
+          name = String(parsed?.name || parsed?.id || '').trim();
+          classId = classId || String(parsed?.classId || '').trim().toLowerCase();
+        }
+      } catch (_) {}
+    }
+    if (!classId) {
+      try {
+        classId = String(global.AccessPolicy?.getClassId?.() || '').trim().toLowerCase();
+      } catch (_) {}
+    }
+    return { id: id || 'guest', name: name || id || 'guest', classId: classId || 'lop_thay_man' };
+  }
+
+  function formatGradingDetailForSheet(report, payload = {}) {
+    const rep = report || {};
+    const skill = rep.skill === 'speaking' ? 'speaking' : 'writing';
+    const c = rep.criteria || {};
+    const tel = rep.telemetry || {};
+    const user = getActiveUserIdentityForLog();
+    const text = String(tel.rawText || payload.text || '').trim();
+    const prompt = String(payload.prompt || payload.cueTitle || payload.taskTitle || '').trim();
+    const baseMode = skill === 'speaking'
+      ? `part${payload.part || tel.part || 2}`
+      : (rep.mode || payload.mode || 'essay');
+    const mode = rep.isRevisionV2 ? `${baseMode}_v2` : baseMode;
+
+    // 1. Human-readable 4-criterion breakdown + subScores + overall + calibrationCheck + caps
+    const critLines = [];
+    if (rep.overallCommentVi) critLines.push(`Tổng quan: ${rep.overallCommentVi}`);
+    if (rep.nextBandBlockerVi) critLines.push(`Điểm nghẽn #1: ${rep.nextBandBlockerVi}`);
+    if (Array.isArray(rep.capsApplied) && rep.capsApplied.length) {
+      critLines.push(`Trần điểm áp dụng: ${rep.capsApplied.join(' | ')}`);
+    }
+    if (rep.calibrationCheck) critLines.push(`Đối chiếu neo: ${rep.calibrationCheck}`);
+    const critKeys = skill === 'speaking'
+      ? [['fc', 'FC'], ['lr', 'LR'], ['gra', 'GRA'], ['pr', 'PR']]
+      : [['tr', baseMode === 'task1' ? 'TA' : 'TR'], ['cc', 'CC'], ['lr', 'LR'], ['gra', 'GRA']];
+    critKeys.forEach(([k, lbl]) => {
+      const item = c[k];
+      if (!item) return;
+      const subs = Array.isArray(item.subScores) && item.subScores.length
+        ? ` [${item.subScores.map((s) => `${s.label}: ${s.score}`).join(', ')}]`
+        : '';
+      const good = Array.isArray(item.goodVi) && item.goodVi.length ? ` | Tốt: ${item.goodVi.join('; ')}` : '';
+      const fix = Array.isArray(item.fixVi) && item.fixVi.length ? ` | Sửa: ${item.fixVi.join('; ')}` : '';
+      critLines.push(`${lbl} ${item.band ?? ''}${subs}: ${item.commentVi || ''}${good}${fix}`);
+    });
+
+    // 2. Human-readable Stage 1 errors[]
+    const errors = Array.isArray(rep.errors) ? rep.errors : [];
+    const errLines = errors.map((e, i) => {
+      const tag = `[${e.category || 'GRA'}${e.kind === 'flow' ? '/flow' : ''}${e.severity ? '/' + e.severity : ''}]`;
+      const title = e.titleVi ? ` ${e.titleVi}:` : '';
+      const q = Array.isArray(e.questionLines) && e.questionLines.length ? ` | Hỏi: ${e.questionLines.join(' ')}` : '';
+      const r = Array.isArray(e.ruleLines) && e.ruleLines.length ? ` | Quy tắc: ${e.ruleLines.join(' ')}` : '';
+      const p = Array.isArray(e.pairs) && e.pairs.length ? ` | Phân biệt: ${e.pairs.map((x) => `${x[0]} -> ${x[1]}`).join(', ')}` : '';
+      const f = e.formula ? ` | Công thức: ${e.formula}` : '';
+      const flow = e.kind === 'flow' && Array.isArray(e.hintSteps) && e.hintSteps.length
+        ? ` | Domino: ${e.hintSteps.join(' -> ')}`
+        : '';
+      const fixStr = e.fix ? ` -> "${e.fix}"` : '';
+      return `#${i + 1} ${tag}${title} "${e.original || ''}"${fixStr}${q}${r}${p}${f}${flow}`;
+    });
+
+    // 3. Human-readable Stage 2 upgrades[] + strengths[]
+    const upgrades = Array.isArray(rep.upgrades) ? rep.upgrades : [];
+    const upgLines = upgrades.map((u, i) => {
+      const tag = `[${u.category || 'LR'}]`;
+      const title = u.titleVi ? ` ${u.titleVi}:` : '';
+      const note = u.noteVi ? ` | Lý do: ${u.noteVi}` : '';
+      const rule = Array.isArray(u.ruleLines) && u.ruleLines.length ? ` | Gợi ý: ${u.ruleLines.join(' ')}` : '';
+      const steps = Array.isArray(u.steps) && u.steps.length ? ` | Bước: ${u.steps.join(' -> ')}` : '';
+      const pairs = Array.isArray(u.pairs) && u.pairs.length ? ` | Từ: ${u.pairs.map((x) => `${x[0]} -> ${x[1]}`).join(', ')}` : '';
+      const form = u.formula ? ` | Khung: ${u.formula}` : '';
+      return `#${i + 1} ${tag}${title} "${u.original || ''}" -> "${u.upgraded || ''}"${note}${rule}${steps}${pairs}${form}`;
+    });
+    const strengths = Array.isArray(rep.strengths) ? rep.strengths : [];
+    if (strengths.length) {
+      upgLines.push('--- ĐIỂM SÁNG ---');
+      strengths.forEach((st, i) => {
+        upgLines.push(`★${i + 1} [${st.titleVi || 'Hay'}] "${st.original || ''}" — ${st.noteVi || ''}`);
+      });
+    }
+
+    const compactAuditObj = {
+      overall: rep.overall,
+      criteria: Object.fromEntries(critKeys.map(([k]) => [k, {
+        band: c[k]?.band ?? null,
+        subScores: c[k]?.subScores || [],
+        commentVi: c[k]?.commentVi || '',
+      }])),
+      checklist: rep.checklist || {},
+      capsApplied: rep.capsApplied || [],
+      errors: errors.map((e) => ({
+        original: e.original, category: e.category, kind: e.kind, severity: e.severity,
+        titleVi: e.titleVi, questionLines: e.questionLines, ruleLines: e.ruleLines,
+        pairs: e.pairs, formula: e.formula, summarySteps: e.summarySteps, hintSteps: e.hintSteps, fix: e.fix,
+      })),
+      upgrades: upgrades.map((u) => ({
+        original: u.original, category: u.category, titleVi: u.titleVi,
+        ruleLines: u.ruleLines, steps: u.steps, pairs: u.pairs, formula: u.formula,
+        upgraded: u.upgraded, noteVi: u.noteVi,
+      })),
+      strengths,
+    };
+
+    const criteriaBands = skill === 'speaking'
+      ? { fc: c.fc?.band ?? null, lr: c.lr?.band ?? null, gra: c.gra?.band ?? null, pr: c.pr?.band ?? null }
+      : { tr: c.tr?.band ?? null, cc: c.cc?.band ?? null, lr: c.lr?.band ?? null, gra: c.gra?.band ?? null };
+
+    return {
+      action: 'log_grading_detail',
+      id: user.id,
+      name: user.name,
+      classId: user.classId,
+      skill,
+      mode,
+      part: skill === 'speaking' ? (payload.part || tel.part || 2) : null,
+      promptId: String(payload.promptId || payload.cueId || payload.modId || '').trim(),
+      taskTitle: String(payload.taskTitle || payload.cueTitle || '').trim(),
+      essayType: String(payload.essayType || '').trim(),
+      prompt,
+      text,
+      wordCount: Number(tel.wordCount || 0),
+      wpm: skill === 'speaking' ? (tel.wpm ?? null) : null,
+      durationSec: skill === 'speaking' ? (tel.durationSec ?? null) : null,
+      overall: rep.overall != null ? Number(rep.overall) : null,
+      criteria: criteriaBands,
+      engine: String(rep.engine || ''),
+      coachEngine: String(rep.coachEngine || ''),
+      fallbackReason: String(rep.fallbackReason || ''),
+      keyPool: String(rep.keyPool || ''),
+      latencyMs: Number(rep.latencyMs || 0),
+      isRevisionV2: Boolean(rep.isRevisionV2),
+      gradedAt: Date.now(),
+      criteriaSummaryText: critLines.join('\n'),
+      errorsText: errLines.length ? errLines.join('\n') : '(0 lỗi)',
+      upgradesText: upgLines.length ? upgLines.join('\n') : '(0 nâng cấp)',
+      rawJson: JSON.stringify(compactAuditObj).slice(0, 26000),
+    };
+  }
+
+  function logGradingDetailToSheet(report, payload = {}) {
+    if (!report || payload.skipSheetLog === true || payload.offlineOnly === true) return;
+    if (typeof fetch !== 'function') return;
+    const syncUrl = String(global.APP_SYNC_URL || '').trim();
+    if (!syncUrl) return;
+    try {
+      const bodyObj = formatGradingDetailForSheet(report, payload);
+      const bodyStr = JSON.stringify(bodyObj);
+      const safeKeepalive = bodyStr.length < 60000;
+      const sendOnce = () => fetch(syncUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: bodyStr,
+        keepalive: safeKeepalive,
+      });
+      sendOnce().catch(() => {
+        setTimeout(() => { sendOnce().catch(() => {}); }, 1500);
+      });
+    } catch (_) {}
+  }
+
   async function gradeWriting(payload = {}) {
     const tel = analyzeWritingTelemetry(payload.text || '', payload.prompt || '', {
       mode: payload.mode || 'essay',
@@ -1984,6 +2172,8 @@
         });
         const finalReport = applyWritingExaminerCaps(apiRes.grade, tel, payload);
         finalReport.engine = apiRes.engine || 'ai-examiner';
+        finalReport.coachEngine = apiRes.coachEngine || '';
+        finalReport.fallbackReason = apiRes.fallbackReason || '';
         finalReport.dualJudge = Boolean(apiRes.dualJudge);
         finalReport.adjudicated = Boolean(apiRes.adjudicated);
         finalReport.vision = Boolean(apiRes.vision);
@@ -2001,13 +2191,16 @@
           taskTitle: payload.taskTitle || '',
           curriculumContext: payload.curriculumContext || '',
         };
+        logGradingDetailToSheet(finalReport, payload);
         return finalReport;
       } catch (err) {
         console.warn('[IeltsGrader] Writing AI API fallback to calibrated local engine:', err?.message || err);
       }
     }
 
-    return gradeWritingLocal(payload, tel);
+    const localReport = gradeWritingLocal(payload, tel);
+    logGradingDetailToSheet(localReport, payload);
+    return localReport;
   }
 
   async function gradeSpeaking(payload = {}) {
@@ -2118,6 +2311,8 @@
         });
         const finalReport = applySpeakingExaminerCaps(apiRes.grade, tel);
         finalReport.engine = apiRes.engine || 'ai-examiner';
+        finalReport.coachEngine = apiRes.coachEngine || '';
+        finalReport.fallbackReason = apiRes.fallbackReason || '';
         finalReport.nativeAudio = Boolean(apiRes.nativeAudio);
         finalReport.deepPronunciation = apiRes.deepPronunciation || null;
         finalReport.keyPool = apiRes.keyPool || '';
@@ -2132,13 +2327,16 @@
           cueBullets: payload.cueBullets || [],
           curriculumContext: payload.curriculumContext || '',
         };
+        logGradingDetailToSheet(finalReport, payload);
         return finalReport;
       } catch (err) {
         console.warn('[IeltsGrader] Speaking AI API fallback to calibrated local engine:', err?.message || err);
       }
     }
 
-    return gradeSpeakingLocal(payload, tel);
+    const localSpReport = gradeSpeakingLocal(payload, tel);
+    logGradingDetailToSheet(localSpReport, payload);
+    return localSpReport;
   }
 
   /* =========================================================================
@@ -2171,6 +2369,8 @@
     gradeSpeakingLocal,
     gradeWriting,
     gradeSpeaking,
+    formatGradingDetailForSheet,
+    logGradingDetailToSheet,
     renderLoadingHtml,
     renderExaminerReportHtml,
     get _ui() {
