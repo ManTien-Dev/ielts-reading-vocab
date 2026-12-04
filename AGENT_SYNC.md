@@ -1,6 +1,6 @@
 # Totoro IELTS Master — Live Multi-Chat Handoff Board (`AGENT_SYNC.md`)
 
-> **Last updated:** 2026-12-04 12:40 (+07) | **Current `origin/main` HEAD:** `8862df9` (Track D **V5.4b Flagship Tầng 2 Coach UI Cascade: Gemini 3 Flash → XKiro Qwen3.8 Omni Flash → Lite `tb=512` → Groq → CF Qwen3**)
+> **Last updated:** 2026-12-04 12:54 (+07) | **Current `origin/main` HEAD:** `f808b51` (Track D **Fix Engine Badge Label: `Qwen3.8 Omni Flash` instead of legacy `Groq Qwen3.8 27B`**)
 > Keep this file short & up to date (2–3 lines per push). Always check `git status -s` alongside this board.
 
 ---
@@ -26,6 +26,8 @@
 ---
 
 ## 3. Handoff Log (Newest First — Keep Last ~15 Entries)
+
+- **2026-12-04 12:54 — Track D (`a046d3d7`):** Pushed `f808b51` (`js/ielts_coach_ui.js?v=20261204v37`, 1-line `?v=20261204v37` bumps in `js/core/LazyDataLoader.js`, `js/writing_studio.js`, `index.html`). Fixed `formatEngineBadge()` where legacy `low.includes('qwen3.8')` mislabeled live `xkiro:qwen/qwen3.8-omni-flash:free` as `'Groq Qwen3.8 27B (dự phòng)'`; now accurately badges `Qwen3.8 Omni Flash`, `Cloudflare Qwen3 30B`, `Cloudflare Llama 4 Scout`, and `Groq Qwen3.8 27B` distinctly. Live probe confirmed Body (`43.5s`), Task 1 (`49.1s`), and Task 2 (`54.1s`) all run 100% on `xkiro:qwen/qwen3.8-omni-flash:free` (zero Groq drops). 40/40 unit tests PASS.
 
 - **2026-12-04 12:40 — Track D (`a046d3d7`):** Pushed `8862df9` — **V5.4b Flagship Tầng 2 Coach UI Cascade** (`functions/api/grade-ielts.js` only). Promoted Call 2 Coach UI whenever `hasXkiro` is active (since Tầng 1 moved to XKiro leaving Gemini 3 Flash idle!) to **Tier 1 `gemini-3-flash-preview`** (`thinkingLevel: 'low'`, native Vision, ~10–15s) → **Tier 2 `xkiro:qwen/qwen3.8-omni-flash:free`** (Full Thinking + native Vision, rotated key) → **Tier 3 `gemini-3.5-flash-lite`** (`thinkingBudget: 512`) → **Tier 4 Groq** → **Tier 5 Cloudflare Workers AI (`qwen3-30b-a3b-fp8` / `llama-4-scout`)** (`coachDeadlineMs: 68s`); preserves zero-double-Flash-burn Lite mode when XKiro is unset. 40/40 unit tests PASS.
 
