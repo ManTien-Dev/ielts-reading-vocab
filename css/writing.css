@@ -3945,22 +3945,122 @@ html[data-theme="dark"] .ws-type-pill.is-twopart { color: #D8B4FE; }
   opacity: 1;
 }
 
-/* 4. Test 2 & Test 3 Spacious Washi Split — Maximized Writing Canvas + Ultra-Slim 4px Custom Scrollbar */
+/* 4. Test 1 Cue-Above-Input Flow Nodes (Zero Ghost-Text Ambiguity) */
+.ws-t1-board {
+  gap: 8px;
+}
+.ws-t1-row {
+  padding: 9px 12px;
+  border-radius: 15px;
+}
+.ws-t1-cell {
+  min-height: 0;
+  padding: 8px 11px;
+  gap: 5px;
+}
+.ws-t1-cue {
+  font-size: 13.2px;
+  font-weight: 650;
+  line-height: 1.4;
+  color: var(--ink);
+  text-align: left;
+  transition: opacity 160ms ease, color 160ms ease;
+}
+.ws-t1-cell.is-done .ws-t1-cue {
+  color: var(--ink-2);
+  opacity: 0.85;
+}
+.ws-t1-input-wrap {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.ws-t1-input {
+  width: 100%;
+  min-height: 38px;
+  padding: 6px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 13.6px;
+  font-weight: 550;
+  line-height: 1.46;
+  resize: none;
+  outline: none;
+  overflow: hidden;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+.ws-t1-input::placeholder {
+  color: var(--ink-3);
+  font-weight: 450;
+  opacity: 0.85;
+}
+.ws-t1-input:focus {
+  background: #ffffff;
+  border-color: color-mix(in srgb, var(--accent) 46%, var(--border-strong));
+  box-shadow: none;
+}
+.ws-t1-cell.is-ok .ws-t1-input {
+  background: color-mix(in srgb, var(--ok-soft) 55%, var(--surface));
+  border-color: color-mix(in srgb, var(--ok) 45%, transparent);
+  color: var(--ink);
+}
+.ws-t1-cell.is-bad .ws-t1-input {
+  border-color: var(--danger);
+}
+.ws-t1-typo-bar:empty {
+  display: none;
+}
+.ws-t1-typo-chip {
+  display: inline-block;
+  font-size: 11.2px;
+  font-weight: 700;
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+  border-radius: 6px;
+  padding: 2px 7px;
+  line-height: 1.35;
+}
+
+/* 5. Test 2 & Test 3 Spacious Washi Split — Maximized Writing Canvas + Ultra-Slim 4px Custom Scrollbar */
 .ws-task-2col {
-  grid-template-columns: minmax(340px, 0.80fr) minmax(0, 1.36fr) !important;
+  grid-template-columns: minmax(340px, 0.84fr) minmax(0, 1.32fr) !important;
   gap: 14px !important;
   align-items: stretch !important;
   flex: 1 1 auto;
   min-height: 0;
+  overflow: hidden;
 }
 @media (min-width: 901px) {
+  #ws-task-exam-card .ws-task-ref-pane,
+  #ws-task-exam-card .ws-task-write-pane {
+    max-height: calc(95vh - 96px);
+    min-height: 0;
+  }
+  #ws-task-exam-card .ws-task-ref-pane {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  #ws-task-exam-card .ws-task-write-pane {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
   #ws-task-exam-card .ws-gram-skeleton-list {
-    max-height: calc(95vh - 144px);
+    flex: 1 1 auto;
+    min-height: 0;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
     gap: 7px;
-    padding-right: 6px;
+    padding-right: 4px;
+  }
+}
+@media (max-width: 900px) {
+  .ws-task-2col {
+    grid-template-columns: 1fr !important;
+    overflow: visible;
   }
 }
 .ws-task-ref-pane,
@@ -3972,12 +4072,18 @@ html[data-theme="dark"] .ws-type-pill.is-twopart { color: #D8B4FE; }
   display: flex;
   flex-direction: column;
   gap: 9px;
+  min-width: 0;
 }
 .ws-task-write-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  flex-shrink: 0;
+  min-width: 0;
+}
+.ws-task-write-head .ws-col-lbl {
+  white-space: nowrap;
 }
 .ws-gram-skel-item {
   background: #faf9f5;
@@ -3987,6 +4093,7 @@ html[data-theme="dark"] .ws-type-pill.is-twopart { color: #D8B4FE; }
   display: flex;
   flex-direction: column;
   gap: 4px;
+  transition: border-color 160ms ease, background-color 160ms ease;
 }
 .ws-gram-skel-top {
   display: flex;
@@ -3998,28 +4105,36 @@ html[data-theme="dark"] .ws-type-pill.is-twopart { color: #D8B4FE; }
 .ws-gram-status.is-ok { color: var(--ok); }
 .ws-gram-status.is-bad { color: var(--danger); }
 .ws-gram-skel-vi {
-  font-size: 14.5px;
-  line-height: 1.52;
+  font-size: 14px;
+  line-height: 1.48;
   color: var(--ink);
   font-weight: 500;
 }
 .ws-gram-skel-formula {
   font-family: var(--font-mono);
-  font-size: 12.8px;
+  font-size: 12.2px;
   font-weight: 700;
   color: #4f3596;
   background: #efeafc;
   border: 1px solid #d9cdf9;
-  padding: 4px 9px;
+  padding: 4px 8px;
   border-radius: 7px;
   width: fit-content;
+  max-width: 100%;
+  word-break: break-word;
+}
+.ws-gram-skel-hint {
+  font-size: 11.8px;
+  line-height: 1.42;
+  color: var(--ink-2);
+  font-style: italic;
 }
 .ws-task-editor {
   flex: 1 1 auto !important;
-  min-height: 460px !important;
-  font-size: 15.5px !important;
-  line-height: 1.74 !important;
-  padding: 15px 17px !important;
+  min-height: clamp(260px, 50vh, 460px) !important;
+  font-size: 15.2px !important;
+  line-height: 1.72 !important;
+  padding: 14px 16px !important;
   border-radius: 12px !important;
   background: #fdfcf8 !important;
   border: 1.5px solid var(--border-strong) !important;
@@ -4030,6 +4145,167 @@ html[data-theme="dark"] .ws-type-pill.is-twopart { color: #D8B4FE; }
   background: #ffffff !important;
   border-color: var(--accent) !important;
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 18%, transparent) !important;
+}
+
+/* Test 3 Prompt Switcher (Zero Overflow for 2..15+ prompts) + Live Readiness Checklist + Flow Recap */
+.ws-t3-prompt-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  flex-shrink: 0;
+}
+.ws-t3-prompt-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  flex-shrink: 0;
+}
+.ws-t3-nav-btn {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-panel);
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+.ws-t3-nav-btn:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.ws-t3-prompt-select {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-panel);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 12.2px;
+  font-weight: 650;
+  outline: none;
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+.ws-t3-prompt-select:focus {
+  border-color: var(--accent);
+}
+.ws-t3-check-card {
+  padding: 11px 12px;
+  border-radius: 12px;
+  background: #faf9f5;
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  flex-shrink: 0;
+}
+.ws-t3-check-title {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-3);
+}
+.ws-t3-check-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.ws-t3-check-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 9px;
+  border-radius: 9px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 12.2px;
+  color: var(--ink-2);
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+.ws-t3-check-row.is-ok {
+  background: var(--ok-soft);
+  border-color: color-mix(in srgb, var(--ok) 42%, transparent);
+  color: var(--ink);
+}
+.ws-t3-check-row.is-bad {
+  background: var(--danger-soft);
+  border-color: color-mix(in srgb, var(--danger) 42%, transparent);
+  color: var(--danger);
+}
+.ws-t3-ck-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10.5px;
+  font-weight: 800;
+  background: var(--bg-subtle);
+  color: var(--ink-2);
+}
+.ws-t3-check-row.is-ok .ws-t3-ck-dot {
+  background: var(--ok);
+  color: #ffffff;
+}
+.ws-t3-check-row.is-bad .ws-t3-ck-dot {
+  background: var(--danger);
+  color: #ffffff;
+}
+.ws-t3-ck-lbl {
+  flex: 1 1 auto;
+  font-weight: 600;
+  text-align: left;
+}
+.ws-t3-ck-val {
+  font-size: 11.5px;
+  font-weight: 750;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+.ws-t3-check-row.is-ok .ws-t3-ck-val { color: var(--ok); }
+.ws-t3-check-row.is-bad .ws-t3-ck-val { color: var(--danger); }
+
+.ws-t3-flow-details {
+  border: 1px dashed var(--border-strong);
+  border-radius: 11px;
+  background: var(--surface);
+  padding: 8px 11px;
+  flex-shrink: 0;
+}
+.ws-t3-flow-details > summary {
+  font-size: 12px;
+  font-weight: 750;
+  color: var(--accent);
+  cursor: pointer;
+  user-select: none;
+}
+.ws-t3-flow-ol {
+  margin: 7px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12.2px;
+  line-height: 1.48;
+  color: var(--ink-2);
+  text-align: left;
 }
 
 /* Custom Ultra-Slim 4px Pill Scrollbars across Writing Studio (BOTH scrollbar-width & scrollbar-color MUST be auto to unlock ::-webkit-scrollbar in Chrome/Edge 121+) */
@@ -4121,9 +4397,21 @@ html[data-theme="dark"] .ws-type-pill.is-twopart { color: #D8B4FE; }
 /* Dark theme harmonization */
 html[data-theme="dark"] .ws-t1-cell,
 html[data-theme="dark"] .ws-gram-skel-item,
-html[data-theme="dark"] .ws-task-prompt-card {
+html[data-theme="dark"] .ws-task-prompt-card,
+html[data-theme="dark"] .ws-t3-check-card {
   background: var(--surface-panel);
   border-color: var(--border-strong);
+}
+html[data-theme="dark"] .ws-t1-input,
+html[data-theme="dark"] .ws-t3-prompt-select,
+html[data-theme="dark"] .ws-t3-nav-btn {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--border-strong);
+}
+html[data-theme="dark"] .ws-t1-input:focus {
+  background: var(--bg-subtle);
+  border-color: var(--accent);
 }
 html[data-theme="dark"] .ws-t1-vi-active,
 html[data-theme="dark"] .ws-t1-cell:not(.is-focused) .ws-t1-vi-active {

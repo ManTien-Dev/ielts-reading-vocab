@@ -5361,3 +5361,329 @@ html[data-theme="dark"] .sp-tr-leg.is-err, html[data-theme="dark"] mark.sp-tr-er
     line-height: 1.18 !important;
   }
 }
+
+/* ============================================================================
+   SPEAKING TASK 4-STEP MINDMAP & GHOST-TEXT STUDIO POLISH (2026-12-05)
+   - Preserves Miro Linear Flow Mindmap (Test 1) & 5-Node Steer Mindmap (Test 3)
+     with exact Monkeytype Ghost-Text ("chữ ma") inline typing!
+   - Self-contained ghost-text & telemetry styles inside #sp-task-exam-card
+   - Balanced column widths, arrow lighting, word-count pills & 1366x640 fit.
+   ============================================================================ */
+.sp-top-cta {
+  padding: 6px 14px !important;
+  min-height: 32px !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  border-radius: 10px !important;
+  white-space: nowrap !important;
+}
+.sp-top-cta.is-secondary {
+  background: var(--surface-panel) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--border-strong) !important;
+}
+.sp-top-cta.is-secondary:hover {
+  border-color: var(--accent) !important;
+  color: var(--accent) !important;
+}
+
+.sp-story-task-card .ws-pill.info {
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  border-color: color-mix(in srgb, var(--accent) 34%, var(--border));
+  color: var(--accent);
+}
+
+/* Self-contained header/telemetry/ghost-text/footer inside #sp-task-exam-card
+   so Speaking Mindmaps render identically even if Writing CSS was never loaded! */
+#sp-task-exam-card .ws-t1-stage-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 9px 14px;
+  border-radius: 12px;
+  background: var(--surface-panel);
+  border: 1px solid var(--border);
+}
+#sp-task-exam-card .ws-t1-stage-title {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--ink);
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+}
+#sp-task-exam-card .ws-t1-stage-sub {
+  font-size: 12.5px;
+  color: var(--ink-2);
+  margin-top: 2px;
+  line-height: 1.45;
+}
+#sp-task-exam-card .ws-t1-telemetry {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#sp-task-exam-card .ws-t1-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+#sp-task-exam-card .ws-t1-stat strong {
+  color: var(--ink);
+  font-weight: 800;
+}
+#sp-task-exam-card .ws-t1-stat.is-accent {
+  border-color: color-mix(in srgb, var(--accent) 32%, var(--border));
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+}
+#sp-task-exam-card .ws-t1-stat.is-err {
+  border-color: color-mix(in srgb, var(--danger) 42%, var(--border));
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+#sp-task-exam-card .ws-t1-stat.is-err strong { color: var(--danger); }
+#sp-task-exam-card .ws-t1-ring {
+  width: 17px;
+  height: 17px;
+  transform: rotate(-90deg);
+}
+#sp-task-exam-card .ws-t1-ring-bg {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 2.3;
+}
+#sp-task-exam-card .ws-t1-ring-fg {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.3;
+  stroke-linecap: round;
+  stroke-dasharray: 44;
+  stroke-dashoffset: 44;
+  transition: stroke-dashoffset 0.25s ease;
+}
+
+/* Self-contained Monkeytype Ghost-Text ("chữ ma") tokens */
+#sp-task-exam-card .ws-t1-gap {
+  display: inline-block;
+  width: 0.36em;
+}
+#sp-task-exam-card .ws-t1-pad {
+  display: inline-block;
+  width: 6px;
+}
+#sp-task-exam-card .ws-t1-vi-active {
+  color: #202a23;
+  font-weight: 600;
+  background-image: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--accent) 22%, transparent) 0%,
+    color-mix(in srgb, var(--accent) 22%, transparent) 34%,
+    transparent 34%
+  );
+  border-radius: 3px;
+}
+#sp-task-exam-card .sp-t1-cell:not(.is-focused) .ws-t1-vi-active {
+  color: #2c3730;
+  background-image: none;
+  opacity: 0.88;
+}
+#sp-task-exam-card .ws-t1-vi-upcoming {
+  color: #5d6860;
+  opacity: 0.82;
+  font-weight: 500;
+}
+html[data-theme="dark"] #sp-task-exam-card .ws-t1-vi-active,
+html[data-theme="dark"] #sp-task-exam-card .sp-t1-cell:not(.is-focused) .ws-t1-vi-active {
+  color: var(--ink);
+}
+html[data-theme="dark"] #sp-task-exam-card .ws-t1-vi-upcoming {
+  color: var(--ink-2);
+}
+
+#sp-task-exam-card .ws-t1-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--surface-panel);
+  border: 1px solid var(--border);
+}
+#sp-task-exam-card .ws-t1-footer-note {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+#sp-task-exam-card .ws-t1-kb-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+#sp-task-exam-card .ws-t1-kb-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+#sp-task-exam-card .ws-t1-kb-btn.is-primary {
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+  color: var(--accent);
+}
+#sp-task-exam-card .ws-t1-kb-btn kbd {
+  padding: 1px 5px;
+  border-radius: 5px;
+  font-size: 10.5px;
+  font-family: inherit;
+  background: var(--surface-panel);
+  border: 1px solid var(--border-strong);
+  color: var(--ink-2);
+}
+#sp-task-exam-card .ws-recall-model-box {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--surface-panel);
+  border: 1px solid var(--border);
+  border-left: 3.5px solid var(--accent);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Mindmap Node Header Meta & Word Count Pill */
+.sp-t1-head-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+.sp-t1-wc-pill {
+  padding: 1.5px 6.5px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--ink-2);
+  background: var(--surface-panel);
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+.sp-t1-wc-pill.is-ok {
+  color: var(--ok);
+  background: var(--ok-soft);
+  border-color: color-mix(in srgb, var(--ok) 42%, transparent);
+}
+
+/* Test 1 Miro Linear Flow Mindmap: balanced proportions & smooth B4 fit */
+#sp-task-exam-card .sp-t1-miro-stage {
+  padding: 14px 14px;
+}
+#sp-task-exam-card .sp-t1-linear-flow {
+  grid-template-columns: minmax(172px, 0.92fr) 20px minmax(150px, 0.78fr) 46px minmax(360px, 2.75fr) 46px minmax(172px, 0.92fr);
+  gap: 5px;
+  align-items: center;
+  min-width: 1020px;
+}
+#sp-task-exam-card .sp-t1-lin-card {
+  padding: 10px 12px;
+  gap: 6px;
+}
+#sp-task-exam-card .sp-t1-lin-card.is-b4 {
+  max-height: clamp(290px, calc(100svh - 245px), 470px);
+  overflow-y: auto;
+  padding: 11px 14px;
+}
+#sp-task-exam-card .sp-t1-linear-flow .sp-t1-mirror,
+#sp-task-exam-card .sp-t1-linear-flow .sp-t1-ta {
+  font-size: 12.6px;
+  line-height: 1.46;
+}
+#sp-task-exam-card .sp-t1-lin-arrow .sp-mm-arrow-tag {
+  font-size: 8.5px;
+  white-space: nowrap;
+}
+
+/* Test 3 5-Block Miro Mindmap Bẻ Lái: spacious arrows, readable ghost-text, live arrow lighting */
+#sp-task-exam-card .sp-steer-miro-board {
+  padding: 14px 14px;
+}
+#sp-task-exam-card .sp-steer-flow-5 {
+  grid-template-columns: minmax(178px, 0.94fr) 20px minmax(185px, 1.04fr) 20px minmax(180px, 1.0fr) 48px minmax(172px, 0.92fr) 48px minmax(185px, 1.04fr);
+  gap: 4px;
+  align-items: stretch;
+  min-width: 1040px;
+}
+#sp-task-exam-card .sp-steer-flow-5 .sp-steer-node {
+  padding: 11px 12px;
+  gap: 7px;
+  min-height: 210px;
+}
+#sp-task-exam-card .sp-steer-flow-5 .sp-steer-node.is-b12 {
+  border-color: color-mix(in srgb, var(--accent) 44%, var(--border));
+}
+#sp-task-exam-card .sp-steer-flow-5 .sp-steer-node.is-b3 {
+  border-color: color-mix(in srgb, var(--streak) 48%, var(--border));
+}
+#sp-task-exam-card .sp-steer-flow-5 .sp-steer-node.is-b5 {
+  border-color: color-mix(in srgb, var(--ok) 48%, var(--border));
+}
+#sp-task-exam-card .sp-steer-flow-5 .sp-t1-mirror,
+#sp-task-exam-card .sp-steer-flow-5 .sp-t1-ta {
+  font-size: 13px;
+  line-height: 1.48;
+  min-height: 120px;
+}
+#sp-task-exam-card .sp-steer-arrow-col {
+  color: var(--ink-3);
+  opacity: 0.72;
+  transition: color 200ms ease, opacity 200ms ease, transform 200ms ease;
+}
+#sp-task-exam-card .sp-steer-arrow-col.is-lit {
+  color: var(--ok);
+  opacity: 1;
+  transform: translateX(1px);
+}
+#sp-task-exam-card .sp-steer-flow-5 .sp-mm-arrow-tag {
+  font-size: 8.5px;
+  white-space: nowrap;
+}
+
+@media (max-height: 700px) and (min-width: 901px) {
+  #sp-task-exam-card .sp-t1-miro-stage,
+  #sp-task-exam-card .sp-steer-miro-board {
+    padding: 10px 11px;
+  }
+  #sp-task-exam-card .sp-t1-lin-card.is-b4 {
+    max-height: 315px;
+  }
+  #sp-task-exam-card .sp-t1-linear-flow .sp-t1-mirror,
+  #sp-task-exam-card .sp-t1-linear-flow .sp-t1-ta {
+    font-size: 12px;
+    line-height: 1.4;
+  }
+  #sp-task-exam-card .sp-steer-flow-5 .sp-steer-node {
+    min-height: 185px;
+    padding: 9px 10px;
+  }
+  #sp-task-exam-card .sp-steer-flow-5 .sp-t1-mirror,
+  #sp-task-exam-card .sp-steer-flow-5 .sp-t1-ta {
+    font-size: 12.2px;
+    line-height: 1.42;
+    min-height: 98px;
+  }
+}

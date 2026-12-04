@@ -236,19 +236,35 @@
   }
 
   function evaluateKeywords(text, keywords) {
-    const norm = normText(text);
+    const raw = String(text || '');
+    const norm = normPhraseLoose(raw);
+    const spokenTokens = norm ? norm.split(' ').filter(Boolean) : [];
     const hits = [];
     const misses = [];
     (keywords || []).forEach((kw) => {
-      const k = normText(kw);
+      const k = normPhraseLoose(kw);
       if (!k) return;
-      const tokens = k.split(' ');
-      const ok = norm.includes(k) || (tokens.length > 1 && tokens.every((t) => norm.includes(t)));
+      let ok = norm.includes(k);
+      if (!ok && spokenTokens.length) {
+        const tokens = k.split(' ').filter(Boolean);
+        if (tokens.length === 1) {
+          const vars = new Set(wordVariants(tokens[0]));
+          ok = spokenTokens.some((st) => vars.has(st));
+        } else {
+          const content = tokens.filter((t) => t.length >= 3);
+          const check = content.length ? content : tokens;
+          const matched = check.filter((ct) => {
+            const vars = new Set(wordVariants(ct));
+            return spokenTokens.some((st) => vars.has(st));
+          }).length;
+          ok = matched >= Math.max(1, check.length - (check.length >= 3 ? 1 : 0));
+        }
+      }
       if (ok) hits.push(kw);
       else misses.push(kw);
     });
     const ratio = (keywords || []).length ? hits.length / keywords.length : 1;
-    return { hits, misses, ratio, words: countWords(text) };
+    return { hits, misses, ratio, words: countWords(raw) };
   }
 
   function evaluateFullSpeech(text, durationSec, customChunks) {
@@ -2588,6 +2604,8 @@
     if (titleEl) titleEl.textContent = 'Task bài tập · Speaking';
     const mStats = getStoryMasteryStats(story);
     const doneInfo = getTaskDoneMap()[story.id] || null;
+    const savedDraft = !doneInfo?.completed ? loadSpTaskExamDraft(story.id) : null;
+    const resumeStage = savedDraft && [1, 2, 3, 4].includes(Number(savedDraft.stage)) ? Number(savedDraft.stage) : 0;
     const maxSt = doneInfo?.completed ? 4 : (doneInfo?.maxStage || 0);
     const pct = Math.round((maxSt / 4) * 100);
     if (subEl) subEl.textContent = `${maxSt} / 4 bước Story 01 hoàn thành · ${mStats.done}/${mStats.total} thẻ Flashcard.`;
@@ -2605,14 +2623,14 @@
 
     gridEl.innerHTML = `
       <article class="ws-task-card is-core sp-story-task-card ${doneInfo?.completed ? 'is-done' : ''}">
-        <div class="sp-story-task-media" onclick="SpeakingStudio.startTaskExam(${Math.min(4, maxSt + 1)})">
+        <div class="sp-story-task-media" onclick="SpeakingStudio.startTaskExam(${resumeStage || Math.min(4, maxSt + 1)})">
           <img src="assets/speaking/story1/scene_01.webp" alt="${esc(story.title)}" loading="lazy">
         </div>
 
         <div class="sp-story-task-content">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
             <span class="ws-task-code">STORY 01 · 4 BƯỚC THỰC CHIẾN</span>
-            <span class="ws-pill ${doneInfo?.completed ? 'ok' : ''} tabular">${doneInfo?.completed ? 'Hoàn thành 4/4 ✓' : `${maxSt} / 4 bước`}</span>
+            <span class="ws-pill ${doneInfo?.completed ? 'ok' : (resumeStage ? 'info' : '')} tabular">${doneInfo?.completed ? 'Hoàn thành 4/4 ✓' : (resumeStage ? `Đang làm dở · Bước ${resumeStage}` : `${maxSt} / 4 bước`)}</span>
           </div>
 
           <div class="sp-story-task-title">${esc(story.title)}</div>
@@ -2641,8 +2659,8 @@
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button type="button" class="btn" style="padding:7px 12px;font-size:12.5px;" onclick="SpeakingStudio.openMindmapModal('master')">Mindmap</button>
               <button type="button" class="btn" style="padding:7px 12px;font-size:12.5px;" onclick="SpeakingStudio.openPictureBook(0)">Sách Tranh</button>
-              <button type="button" class="btn btn-primary" style="padding:7px 16px;font-size:13px;" onclick="SpeakingStudio.startTaskExam(${Math.min(4, maxSt + 1)})">
-                ${doneInfo?.completed ? 'Làm lại Task →' : (maxSt > 0 ? `Tiếp Bước ${maxSt + 1} →` : 'Vào Task Story 01 →')}
+              <button type="button" class="btn btn-primary" style="padding:7px 16px;font-size:13px;" onclick="SpeakingStudio.startTaskExam(${resumeStage || Math.min(4, maxSt + 1)})">
+                ${doneInfo?.completed ? 'Làm lại Task →' : (resumeStage ? `Làm tiếp Bước ${resumeStage} →` : (maxSt > 0 ? `Tiếp Bước ${maxSt + 1} →` : 'Vào Task Story 01 →'))}
               </button>
             </div>
           </div>
@@ -2651,10 +2669,77 @@
     `;
   }
 
+  function getSpTaskDraftKey(storyId) {
+    return `totoro_sp_task_draft_v1_${getUid()}_${storyId || 'story1'}`;
+  }
+  function loadSpTaskExamDraft(storyId) {
+    try {
+      const raw = localStorage.getItem(getSpTaskDraftKey(storyId));
+      return raw ? JSON.parse(raw) : null;
+    } catch (_) { return null; }
+  }
+  function saveSpTaskExamDraft() {
+    if (!examState || !examState.story?.id || examState.t4Finalized) return;
+    try {
+      const cleanT2Res = {};
+      Object.keys(examState.t2Results || {}).forEach((k) => {
+        const r = examState.t2Results[k];
+        if (!r) return;
+        cleanT2Res[k] = {
+          text: r.text || '',
+          audioUrl: '',
+          hits: r.hits || [],
+          misses: r.misses || [],
+          words: r.words || 0,
+          pass: Boolean(r.pass),
+          skippedByLimit: Boolean(r.skippedByLimit)
+        };
+      });
+      localStorage.setItem(getSpTaskDraftKey(examState.story.id), JSON.stringify({
+        storyId: examState.story.id,
+        stage: Number(examState.stage || 1),
+        secsLeft: Number(examState.secsLeft || getStageLimitSec(examState.stage || 1, examState.t4Phase)),
+        t1Drafts: examState.t1Drafts || {},
+        t1Locked: examState.t1Locked || {},
+        t1ClauseIdx: examState.t1ClauseIdx || {},
+        t1Audit: examState.t1Audit || {},
+        t2ActiveStation: Number(examState.t2ActiveStation || 1),
+        t2Results: cleanT2Res,
+        t2Fails: examState.t2Fails || {},
+        t3Idx: Number(examState.t3Idx || 0),
+        t3Drafts: examState.t3Drafts || {},
+        t3Locked: examState.t3Locked || {},
+        t3ClauseIdx: examState.t3ClauseIdx || {},
+        t3Audit: examState.t3Audit || {},
+        t4CueIdx: Number(examState.t4CueIdx || 0),
+        t4PrepNote: String(examState.t4PrepNote || ''),
+        updatedAt: Date.now()
+      }));
+    } catch (_) {}
+  }
+  let spDraftDebounce = null;
+  function scheduleSpTaskDraftSave() {
+    if (!examState || !examState.story?.id || examState.t4Finalized) return;
+    clearTimeout(spDraftDebounce);
+    spDraftDebounce = setTimeout(() => {
+      spDraftDebounce = null;
+      saveSpTaskExamDraft();
+    }, 400);
+  }
+  function clearSpTaskExamDraft(storyId) {
+    clearTimeout(spDraftDebounce);
+    spDraftDebounce = null;
+    if (!storyId) return;
+    try { localStorage.removeItem(getSpTaskDraftKey(storyId)); } catch (_) {}
+  }
+  window.addEventListener('beforeunload', () => {
+    try { saveSpTaskExamDraft(); } catch (_) {}
+  });
+
   function getStageLimitSec(stageNum, t4Phase) {
-    if (stageNum === 1) return 12 * 60;
+    if (stageNum === 1) return 20 * 60;
     if (stageNum === 2) return 10 * 60;
-    if (stageNum === 3) return 10 * 60;
+    if (stageNum === 3) return 12 * 60;
     return t4Phase === 'speak' ? 2 * 60 : 60;
   }
 
@@ -2664,35 +2749,44 @@
     const story = getStory();
     if (!story) return;
 
-    const st = Number(initialStage) || 1;
+    const saved = loadSpTaskExamDraft(story.id);
+    const reqSt = Number(initialStage) || 0;
+    const st = reqSt >= 1 && reqSt <= 4
+      ? reqSt
+      : (saved && [1, 2, 3, 4].includes(Number(saved.stage)) ? Number(saved.stage) : 1);
+    const fullSec = getStageLimitSec(st, 'prep');
+    const restoredSec = saved && Number(saved.stage) === st && Number(saved.secsLeft) > 15
+      ? Math.max(Number(saved.secsLeft), Math.min(180, fullSec))
+      : fullSec;
+
     examState = {
       story,
       stage: st,
-      secsLeft: getStageLimitSec(st, 'prep'),
+      secsLeft: restoredSec,
       timerId: null,
-      // Test 1: Radial Hub Mindmap Story 01 (7 simplified ghost-text nodes: B1-B3, B4.1..B4.5, B5)
-      t1Drafts: {},
-      t1Locked: {},
-      t1ClauseIdx: {},
-      t1Audit: {},
+      // Test 1: 4-Node Miro Linear Flow Mindmap with Ghost-Text (B1–B2 -> B3 -> B4 -> B5)
+      t1Drafts: saved?.t1Drafts ? { ...saved.t1Drafts } : {},
+      t1Locked: saved?.t1Locked ? { ...saved.t1Locked } : {},
+      t1ClauseIdx: saved?.t1ClauseIdx ? { ...saved.t1ClauseIdx } : {},
+      t1Audit: saved?.t1Audit ? { ...saved.t1Audit } : {},
       // Test 2: Speak Full Story B1 -> B5 via 5 Mic stations
-      t2ActiveStation: 1,
-      t2Results: {},
-      t2Fails: {},
+      t2ActiveStation: Number(saved?.t2ActiveStation || 1),
+      t2Results: saved?.t2Results ? { ...saved.t2Results } : {},
+      t2Fails: saved?.t2Fails ? { ...saved.t2Fails } : {},
       t2TypeMode: {},
       t2ShowHints: {},
       t2RecordingStation: null,
       t2ProcessingStation: null,
-      // Test 3: Guided Steering Mindmap (5-block Miro canvas with Writing-style ghost text)
-      t3Idx: 0,
-      t3Drafts: {}, // `${mapId}_${nodeId}` -> text
-      t3Locked: {},
-      t3ClauseIdx: {},
-      t3Audit: {},  // mapId -> { pass, nodeAudit: { b12, b3, b5 } }
+      // Test 3: 5-Node Miro Guided Steering Mindmap with Ghost-Text
+      t3Idx: Number(saved?.t3Idx || 0),
+      t3Drafts: saved?.t3Drafts ? { ...saved.t3Drafts } : {},
+      t3Locked: saved?.t3Locked ? { ...saved.t3Locked } : {},
+      t3ClauseIdx: saved?.t3ClauseIdx ? { ...saved.t3ClauseIdx } : {},
+      t3Audit: saved?.t3Audit ? { ...saved.t3Audit } : {},
       // Test 4: Concrete IELTS Part 2 Exam Cue Card (60s prep -> 2m speak -> result)
-      t4CueIdx: 0,
+      t4CueIdx: Number(saved?.t4CueIdx || 0),
       t4Phase: 'prep', // 'prep' (60s) -> 'speak' (120s) -> 'result'
-      t4PrepNote: '',
+      t4PrepNote: saved?.t4PrepNote || '',
       t4Recording: false,
       t4Processing: false,
       t4TypeMode: false,
@@ -2706,6 +2800,9 @@
     document.getElementById('sp-task-exam-modal').classList.add('open');
     startExamTimer();
     renderExamModal();
+    if (saved && (Object.keys(saved.t1Drafts || {}).length || Object.keys(saved.t2Results || {}).length || Object.keys(saved.t3Drafts || {}).length)) {
+      toast(`Đã khôi phục tiến trình Bước ${st} của Story 01 — tiếp tục làm bài nhé!`);
+    }
   }
 
   function startExamTimer() {
@@ -2756,11 +2853,13 @@
       examState.t4Finalized = false;
     }
     examState.secsLeft = getStageLimitSec(nextStage, examState.t4Phase);
+    saveSpTaskExamDraft();
     startExamTimer();
     renderExamModal();
   }
 
   function closeTaskExamModal() {
+    if (examState && !examState.t4Finalized) saveSpTaskExamDraft();
     clearInterval(examState?.timerId);
     STT()?.abort?.();
     examState = null;
@@ -2898,7 +2997,7 @@
     return String(id || '').replace(/[^a-zA-Z0-9_-]/g, '_');
   }
 
-  // Reusable Writing-parity Ghost-Text Inline Binder for BOTH Test 1 & Test 3!
+  // Reusable Writing-parity Ghost-Text Inline Binder for BOTH Speaking Test 1 & Test 3 Mindmaps!
   function bindGhostFlowCells(opts) {
     const { items, draftsMap, lockedMap, clauseIdxMap, idPrefix, targetPhrases, onTelemetry, onAfterSync } = opts;
     const entries = [];
@@ -2910,9 +3009,10 @@
       const litMap = {};
       entries.forEach((en) => {
         const val = en.ta.value.trim();
-        if (val) words += countWords(val);
+        const wc = countWords(val);
+        if (val) words += wc;
         const cIdx = Number(clauseIdxMap[en.key] || 0);
-        const isDone = Boolean(lockedMap[en.key]) || (cIdx >= en.clauses.length && val.length > 0);
+        const isDone = Boolean(lockedMap[en.key]) || (cIdx >= en.clauses.length && wc >= (en.minWords || 4));
         if (isDone) { done++; litMap[en.key] = true; }
         typos += typoByKey[en.key] || 0;
       });
@@ -2922,6 +3022,7 @@
     const syncEntry = (en, isTyping) => {
       const val = en.ta.value;
       draftsMap[en.key] = val;
+      if (isTyping) scheduleSpTaskDraftSave();
       const focused = document.activeElement === en.ta;
       if (focused) focusedIdx = en.idx;
       const locked = Boolean(lockedMap[en.key]);
@@ -2934,6 +3035,14 @@
       const m1 = renderSpT1Mirror(before, after.length === 0, targetPhrases);
       const m2 = renderSpT1Mirror(after, true, targetPhrases);
       typoByKey[en.key] = m1.typos + m2.typos;
+
+      // Live word-count pill on each Mindmap card
+      const wc = countWords(val);
+      if (en.wcEl) {
+        const target = en.minWords || 6;
+        en.wcEl.textContent = `${wc}/${target}+ từ`;
+        en.wcEl.classList.toggle('is-ok', wc >= target);
+      }
 
       // Exact Writing "chữ ma" (Vietnamese ghost text inline inside the same box — supports multi-paragraph B4!)
       let viHtml = '';
@@ -2954,7 +3063,7 @@
       en.ta.style.height = 'auto';
       en.ta.style.height = `${Math.max(46, en.mirror.scrollHeight)}px`;
 
-      const isDone = locked || (activeIdx >= en.clauses.length && val.trim().length > 0);
+      const isDone = locked || (activeIdx >= en.clauses.length && wc >= (en.minWords || 4));
       en.cell.classList.toggle('is-focused', focused);
       en.cell.classList.toggle('is-done', isDone && !en.cell.classList.contains('is-bad'));
       requestAnimationFrame(() => {
@@ -2968,14 +3077,14 @@
       const en = entries[idx];
       if (!en) return;
       const locked = Boolean(lockedMap[en.key]);
-      let cIdx = Number(clauseIdxMap[en.key] || 0);
+      const cIdx = Number(clauseIdxMap[en.key] || 0);
       if (!locked && en.ta.value.trim().length > 0 && cIdx < en.clauses.length) {
         if (cIdx < en.clauses.length - 1 && !/\s$/.test(en.ta.value)) {
           en.ta.value += ' ';
           en.ta.selectionStart = en.ta.selectionEnd = en.ta.value.length;
         }
         clauseIdxMap[en.key] = cIdx + 1;
-        if (clauseIdxMap[en.key] >= en.clauses.length && countWords(en.ta.value) >= 5) {
+        if (clauseIdxMap[en.key] >= en.clauses.length && countWords(en.ta.value) >= (en.minWords || 5)) {
           en.cell.classList.remove('is-bad');
         }
         syncEntry(en, true);
@@ -3003,23 +3112,44 @@
         syncEntry(en, true);
         en.ta.focus();
       } else if (entries[idx - 1]) {
-        entries[idx - 1].ta.focus();
+        const prev = entries[idx - 1];
+        lockedMap[prev.key] = false;
+        clauseIdxMap[prev.key] = Math.max(0, prev.clauses.length - 1);
+        syncEntry(prev, true);
+        prev.ta.focus();
       }
     };
 
     items.forEach((it, idx) => {
       const sid = safeDomId(it.domKey || it.key);
       const cell = document.getElementById(`${idPrefix}-cell-${sid}`);
-      const ta = document.getElementById(`${idPrefix}-ta-${sid}`);
       const mirror = document.getElementById(`${idPrefix}-mirror-${sid}`);
       const caret = document.getElementById(`${idPrefix}-caret-${sid}`);
-      const wrap = cell?.querySelector('.sp-t1-input-wrap');
-      if (!cell || !ta || !mirror || !caret || !wrap) return;
-      const en = { key: it.key, idx, clauses: buildClauseList(it.viText, it.paragraphs), cell, ta, mirror, caret, wrap };
+      const ta = document.getElementById(`${idPrefix}-ta-${sid}`);
+      const wcEl = document.getElementById(`${idPrefix}-wc-${sid}`);
+      if (!cell || !mirror || !caret || !ta) return;
+      const wrap = ta.parentElement;
+      const clauses = buildClauseList(it.viText, it.paragraphs);
+      const en = { key: it.key, idx, minWords: it.minWords || 5, cell, wrap, mirror, caret, ta, wcEl, clauses };
       entries.push(en);
 
-      cell.addEventListener('click', () => ta.focus());
-      ta.addEventListener('input', () => syncEntry(en, true));
+      cell.addEventListener('mousedown', (e) => {
+        if (e.target !== ta && !e.target.closest('button')) {
+          e.preventDefault();
+          ta.focus();
+        }
+      });
+      ta.addEventListener('input', () => {
+        cell.classList.remove('is-bad');
+        syncEntry(en, true);
+      });
+      ta.addEventListener('paste', (e) => {
+        if (!isTeacherBypass()) {
+          e.preventDefault();
+          toast('Không được dán bài — hãy tự gõ tiếng Anh theo chữ ma nhé!');
+        }
+      });
+      ta.addEventListener('click', () => syncEntry(en, false));
       ta.addEventListener('focus', () => syncEntry(en, false));
       ta.addEventListener('blur', () => syncEntry(en, false));
       ta.addEventListener('keyup', (e) => {
@@ -3033,9 +3163,12 @@
       syncEntry(en, false);
     });
 
-    document.getElementById(`${idPrefix}-btn-next`)?.addEventListener('click', () => stepForward(focusedIdx));
-    document.getElementById(`${idPrefix}-btn-prev`)?.addEventListener('click', () => stepBackward(focusedIdx));
-    setTimeout(() => entries[0]?.ta?.focus(), 40);
+    document.getElementById(`${idPrefix}-btn-next`)?.addEventListener('mousedown', (e) => { e.preventDefault(); stepForward(focusedIdx); });
+    document.getElementById(`${idPrefix}-btn-prev`)?.addEventListener('mousedown', (e) => { e.preventDefault(); stepBackward(focusedIdx); });
+    const firstOpen = entries.find((e) => e.cell.classList.contains('is-bad'))
+      || entries.find((e) => !lockedMap[e.key])
+      || entries[0];
+    if (firstOpen) setTimeout(() => firstOpen.ta.focus(), 40);
   }
 
   function bindSpT1InlineFlow() {
@@ -3044,7 +3177,13 @@
     const allChunks = (examState.story.spokenChunks || []).map((c) => c.en);
 
     bindGhostFlowCells({
-      items: nodes.map((n) => ({ key: n.id, domKey: n.id, viText: n.textVi, paragraphs: n.paragraphs })),
+      items: nodes.map((n) => ({
+        key: n.id,
+        domKey: n.id,
+        viText: n.textVi,
+        paragraphs: n.paragraphs,
+        minWords: n.id === 'B4' ? 35 : (n.id === 'B3' ? 5 : 6)
+      })),
       draftsMap: examState.t1Drafts,
       lockedMap: examState.t1Locked,
       clauseIdxMap: examState.t1ClauseIdx,
@@ -3081,19 +3220,30 @@
       items: (cur.nodes || []).map((nd) => ({
         key: `${cur.id}_${nd.id}`,
         domKey: `${cur.id}-${nd.id}`,
-        viText: nd.guideVi
+        viText: nd.guideVi,
+        minWords: 6
       })),
       draftsMap: examState.t3Drafts,
       lockedMap: examState.t3Locked,
       clauseIdxMap: examState.t3ClauseIdx,
       idPrefix: 'sp-t3',
-      targetPhrases
+      targetPhrases,
+      onTelemetry: ({ litMap }) => {
+        document.getElementById('sp-t3-arr-1')?.classList.toggle('is-lit', Boolean(litMap[`${cur.id}_b12`]));
+        document.getElementById('sp-t3-arr-2')?.classList.toggle('is-lit', Boolean(litMap[`${cur.id}_b3`]));
+        document.getElementById('sp-t3-arr-3')?.classList.toggle('is-lit', Boolean(litMap[`${cur.id}_b5`]));
+      }
     });
   }
 
   function checkTaskTest1() {
     if (!examState) return;
     const nodes = getT1LinearNodes(examState.story);
+    const allEmpty = nodes.every((nd) => !String(examState.t1Drafts[nd.id] || '').trim());
+    if (isTeacherBypass() && allEmpty) {
+      advanceExamStage(2);
+      return;
+    }
     const allChunks = (examState.story.spokenChunks || []).map((c) => c.en);
     let allOk = true;
     nodes.forEach((nd) => {
@@ -3101,12 +3251,13 @@
       const ev = evaluateKeywords(txt, nd.keywords);
       const typos = detectTypos(txt, allChunks);
       const minW = nd.id === 'B4' ? 35 : (nd.id === 'B3' ? 5 : 6);
-      const minH = nd.id === 'B4' ? 6 : (nd.id === 'B3' ? 1 : 2);
+      const minH = nd.id === 'B4' ? 5 : (nd.id === 'B3' ? 1 : 2);
       const pass = ev.words >= minW && ev.hits.length >= minH && typos.length === 0;
-      examState.t1Audit[nd.id] = { pass, words: ev.words, hits: ev.hits.length, typos };
+      examState.t1Audit[nd.id] = { pass, words: ev.words, hits: ev.hits.length, minW, typos };
       if (pass) examState.t1Locked[nd.id] = true;
       else allOk = false;
     });
+    saveSpTaskExamDraft();
     if (allOk) {
       toast('Xuất sắc! Bạn đã hoàn thành trọn Sơ đồ Story 01 (B1–B2 → B3 → B4 → B5) → Sang Test 2!');
       advanceExamStage(2);
@@ -3213,12 +3364,14 @@
       if (stationNum < stations.length) {
         examState.t2ActiveStation = stationNum + 1;
       }
+      saveSpTaskExamDraft();
       renderExamModal();
       return;
     }
     if (ev) {
       examState.t2Results[stationNum] = { text, audioUrl, hits: ev.hits, misses: ev.misses, words: ev.words, pass: false };
     }
+    saveSpTaskExamDraft();
     toast(`${baseMsg} (Thử nói ${fails}/${SPEAKING_VOICE_MAX_ATTEMPTS} — sau 6 lần chưa đạt sẽ tự động bỏ qua trạm này)`);
     renderExamModal();
   }
@@ -3231,6 +3384,7 @@
     const pass = ev.words >= 10 && (ev.hits.length >= 2 || ev.ratio >= 0.25);
     if (pass) {
       examState.t2Results[stationNum] = { text, audioUrl, hits: ev.hits, misses: ev.misses, words: ev.words, pass: true };
+      saveSpTaskExamDraft();
       toast(`Đạt Trạm ${stationNum}/${stations.length} (${ev.hits.length}/${st.keywords.length} từ khóa)!`);
       renderExamModal();
       return;
@@ -3240,13 +3394,14 @@
       return;
     }
     examState.t2Results[stationNum] = { text, audioUrl, hits: ev.hits, misses: ev.misses, words: ev.words, pass: false };
+    saveSpTaskExamDraft();
     renderExamModal();
   }
   function checkTaskTest2() {
     if (!examState) return;
     const stations = examState.story.speakStations || [];
     const passedCnt = stations.filter((s) => examState.t2Results[s.station]?.pass).length;
-    if (passedCnt >= stations.length) {
+    if (isTeacherBypass() || passedCnt >= stations.length) {
       toast('Tuyệt vời! Đã kể trôi chảy Story 01 (B1 → B5) → Sang Test 3 (Viết Mindmap Bẻ Lái)!');
       advanceExamStage(3);
     } else {
@@ -3285,6 +3440,7 @@
       else allNodesOk = false;
     });
     examState.t3Audit[cur.id] = { pass: allNodesOk, nodeAudit };
+    saveSpTaskExamDraft();
     if (allNodesOk) {
       toast(`Đạt Mindmap Bẻ Lái "${cur.tag}"! Đã mở mẫu Band 8.5 để bạn đối chiếu.`);
     } else {
@@ -3299,7 +3455,7 @@
     if (!examState) return;
     const maps = examState.story.steerMindmaps || [];
     const passedCnt = maps.filter((m) => examState.t3Audit[m.id]?.pass).length;
-    if (passedCnt >= maps.length) {
+    if (isTeacherBypass() || passedCnt >= maps.length) {
       toast('Hoàn thành cả 3 Mindmap Bẻ Lái → Sang Test 4 (Nói đề thi thật 60s chuẩn bị + 2 phút nói)!');
       advanceExamStage(4);
     } else {
@@ -3319,7 +3475,10 @@
     renderExamModal();
   }
   function saveT4PrepNote(val) {
-    if (examState) examState.t4PrepNote = val;
+    if (examState) {
+      examState.t4PrepNote = val;
+      scheduleSpTaskDraftSave();
+    }
   }
   function beginT4Speaking() {
     if (!examState) return;
@@ -3440,6 +3599,7 @@
       }
     };
     saveTaskDoneMap(map);
+    clearSpTaskExamDraft(activeExamRef.story.id);
 
     if (cue) {
       const hist = getPracHistory();
@@ -3478,6 +3638,7 @@
     const card = document.getElementById('sp-task-exam-card');
 
     let bodyHtml = '';
+    let topActionHtml = '';
 
     if (stage === 1) {
       const nodes = getT1LinearNodes(story);
@@ -3485,6 +3646,7 @@
       const ndB3 = nodes.find((n) => n.id === 'B3');
       const ndB4 = nodes.find((n) => n.id === 'B4');
       const ndB5 = nodes.find((n) => n.id === 'B5');
+      topActionHtml = `<button type="button" class="btn btn-primary sp-top-cta" onclick="SpeakingStudio.checkTaskTest1()">Kiểm tra &amp; Sang Test 2 →</button>`;
 
       const renderLinearCell = (nd, extraCls) => {
         if (!nd) return '';
@@ -3492,16 +3654,22 @@
         const aud = examState.t1Audit[nd.id];
         const isBad = aud && !aud.pass;
         const locked = Boolean(examState.t1Locked[nd.id]);
+        const val = examState.t1Drafts[nd.id] || '';
+        const minW = nd.id === 'B4' ? 35 : (nd.id === 'B3' ? 5 : 6);
+        const wc = countWords(val);
         return `
           <div class="sp-t1-cell ${extraCls} ${isBad ? 'is-bad' : (locked ? 'is-done' : '')}" id="sp-t1-cell-${sid}">
             <div class="sp-t1-cell-head">
               <span class="sp-t1-step-lbl">${esc(nd.code)}</span>
-              ${aud ? `<span class="sp-t1-badge ${aud.pass ? 'ok' : 'bad'}">${aud.pass ? '✓ Đạt' : (aud.typos.length ? `Lỗi: ${esc(aud.typos[0])}` : 'Cần đủ ý')}</span>` : ''}
+              <div class="sp-t1-head-meta">
+                <span class="sp-t1-wc-pill tabular ${wc >= minW ? 'is-ok' : ''}" id="sp-t1-wc-${sid}">${wc}/${minW}+ từ</span>
+                ${aud ? `<span class="sp-t1-badge ${aud.pass ? 'ok' : 'bad'}">${aud.pass ? '✓ Đạt' : (aud.typos.length ? `Lỗi: ${esc(aud.typos[0])}` : 'Cần đủ ý')}</span>` : ''}
+              </div>
             </div>
             <div class="sp-t1-input-wrap">
               <div class="sp-t1-mirror" id="sp-t1-mirror-${sid}" aria-hidden="true"></div>
               <div class="sp-t1-caret" id="sp-t1-caret-${sid}" aria-hidden="true"></div>
-              <textarea class="sp-t1-ta" id="sp-t1-ta-${sid}" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off">${esc(examState.t1Drafts[nd.id] || '')}</textarea>
+              <textarea class="sp-t1-ta" id="sp-t1-ta-${sid}" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off">${esc(val)}</textarea>
             </div>
           </div>
         `;
@@ -3517,8 +3685,8 @@
       bodyHtml = `
         <div class="ws-t1-stage-head">
           <div>
-            <div class="ws-t1-stage-title">Test 1 · Viết Sơ Đồ Story 01</div>
-            <div class="ws-t1-stage-sub">Gõ Tiếng Anh ngay trên chữ ma Tiếng Việt trong cùng 1 ô — dịch xong từng ý nhấn <strong>Tab</strong> hoặc <strong>Enter</strong> để ẩn và chuyển tiếp.</div>
+            <div class="ws-t1-stage-title">Test 1 · Viết Sơ Đồ Story 01 (Chữ Ma VI → EN)</div>
+            <div class="ws-t1-stage-sub">Gõ Tiếng Anh trực tiếp trên chữ ma Tiếng Việt trong từng ô Mindmap — dịch xong từng ý nhấn <strong>Tab</strong> hoặc <strong>Enter</strong> để ẩn và chuyển tiếp.</div>
           </div>
           <div class="ws-t1-telemetry">
             <div class="ws-t1-stat is-accent">
@@ -3530,7 +3698,6 @@
             </div>
             <div class="ws-t1-stat"><strong id="sp-t1-stat-words">0</strong><span>từ</span></div>
             <div class="ws-t1-stat" id="sp-t1-stat-err-wrap"><strong id="sp-t1-stat-typos">0</strong><span>lỗi</span></div>
-            <button type="button" class="btn btn-primary" onclick="SpeakingStudio.checkTaskTest1()">Kiểm tra &amp; Sang Test 2 →</button>
           </div>
         </div>
 
@@ -3547,7 +3714,7 @@
         </div>
 
         <div class="ws-t1-footer">
-          <span class="ws-t1-footer-note">Tự do paraphrase tự nhiên — chữ ma Tiếng Việt giữ nguyên lúc gõ và chỉ ẩn khi bạn bấm Tab.</span>
+          <span class="ws-t1-footer-note">Tự do paraphrase &amp; chia thì tự nhiên — chữ ma Tiếng Việt giữ nguyên lúc gõ và chỉ ẩn khi bạn bấm Tab · Tự động lưu tiến trình.</span>
           <div class="ws-t1-kb-group">
             <button type="button" class="ws-t1-kb-btn is-primary" id="sp-t1-btn-next">Xong ý này <kbd>Tab</kbd></button>
             <button type="button" class="ws-t1-kb-btn" id="sp-t1-btn-prev">Hiện lại / Lùi ô <kbd>Shift</kbd>+<kbd>Tab</kbd></button>
@@ -3560,19 +3727,20 @@
       const activeNum = Math.max(1, Math.min(stations.length, examState.t2ActiveStation || 1));
       const st = stations.find((s) => s.station === activeNum) || stations[0];
       const res = st ? examState.t2Results[st.station] : null;
+      const failsHere = st ? (examState.t2Fails?.[st.station] || 0) : 0;
       const isRec = examState.t2RecordingStation === st?.station;
       const isProc = examState.t2ProcessingStation === st?.station;
       const isType = Boolean(examState.t2TypeMode[st?.station]);
+      topActionHtml = `<button type="button" class="btn btn-primary sp-top-cta" onclick="SpeakingStudio.checkTaskTest2()">Sang Test 3 · Bẻ Lái →</button>`;
 
       bodyHtml = `
         <div class="ws-t1-stage-head">
           <div>
             <div class="ws-t1-stage-title">Test 2 · Kể Lại Trọn Story 01 Qua Mic</div>
-            <div class="ws-t1-stage-sub">Đi mượt qua <strong>5 trạm kể chuyện</strong>, nhìn tranh &amp; mạch ý rồi kể lại bằng Tiếng Anh.</div>
+            <div class="ws-t1-stage-sub">Đi mượt qua <strong>5 trạm kể chuyện</strong>, nhìn tranh &amp; mạch ý rồi kể lại bằng Tiếng Anh (sau 6 lần nói chưa đạt sẽ tự động bỏ qua trạm).</div>
           </div>
           <div class="ws-t1-telemetry">
             <span class="sp-pill ${passedCnt === stations.length ? 'ok' : ''} tabular">${passedCnt} / ${stations.length} trạm đạt</span>
-            <button type="button" class="btn btn-primary" onclick="SpeakingStudio.checkTaskTest2()">Sang Test 3 · Mindmap Bẻ Lái →</button>
           </div>
         </div>
 
@@ -3598,7 +3766,7 @@
             ` : ''}
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
               <span class="ws-task-code">TRẠM ${st.station} / ${stations.length} · ${esc(st.code)}</span>
-              <span class="ws-pill ${res?.pass ? 'ok' : ''}">${res?.pass ? 'Đạt ✓' : 'Chưa chấm'}</span>
+              <span class="ws-pill ${res?.pass ? 'ok' : ''}">${res?.pass ? (res.skippedByLimit ? 'Đã bỏ qua (6/6)' : 'Đạt ✓') : 'Chưa chấm'}</span>
             </div>
             <div class="sp-studio-stage-title">${esc(st.titleVi)}</div>
             <div class="sp-studio-stage-vi">${esc(st.textVi)}</div>
@@ -3642,7 +3810,9 @@
                 <button type="button" class="sp-mic-btn ${isRec ? 'is-recording' : ''}" ${isProc ? 'disabled' : ''} onclick="SpeakingStudio.toggleT2Mic(${st.station})">
                   <span>${isProc ? 'Đang chấm giọng...' : (isRec ? 'Dừng & Chấm trạm này' : (res ? 'Thu âm lại trạm này' : 'Bấm Mic kể trạm này'))}</span>
                 </button>
-                <div style="font-size:12.5px;color:var(--ink-2);">${isRec ? 'Đang thu âm — nói xong bấm dừng để AI chấm...' : 'Giữ nhịp nói tự nhiên, rõ ràng.'}</div>
+                <div style="font-size:12.5px;color:var(--ink-2);">
+                  ${isRec ? 'Đang thu âm — nói xong bấm dừng để AI chấm...' : (failsHere > 0 && !res?.pass ? `Đã thử nói ${failsHere}/${SPEAKING_VOICE_MAX_ATTEMPTS} lần · sau 6 lần chưa đạt sẽ tự động bỏ qua trạm này` : 'Giữ nhịp nói tự nhiên, rõ ràng.')}
+                </div>
               </div>
             `}
 
@@ -3670,22 +3840,28 @@
       const cur = maps[examState.t3Idx] || maps[0];
       const audit = cur ? examState.t3Audit[cur.id] : null;
       const passedCnt = maps.filter((m) => examState.t3Audit[m.id]?.pass).length;
+      const allMapsPassed = maps.length > 0 && passedCnt >= maps.length;
       const ndB12 = cur?.nodes?.find((n) => n.id === 'b12');
       const ndB3 = cur?.nodes?.find((n) => n.id === 'b3');
       const ndB5 = cur?.nodes?.find((n) => n.id === 'b5');
+      topActionHtml = `<button type="button" class="btn ${allMapsPassed ? 'btn-primary' : ''} sp-top-cta ${allMapsPassed ? '' : 'is-secondary'}" onclick="SpeakingStudio.checkTaskTest3()">Sang Test 4 · Đề Thi Thật →</button>`;
 
-      const renderSteerNode = (nd) => {
+      const renderSteerNode = (nd, extraCls) => {
         if (!nd) return '';
         const key = `${cur.id}_${nd.id}`;
         const domKey = safeDomId(`${cur.id}-${nd.id}`);
         const val = examState.t3Drafts[key] || '';
         const na = audit?.nodeAudit?.[nd.id];
         const cls = na ? (na.pass ? 'is-done' : 'is-bad') : (examState.t3Locked[key] ? 'is-done' : '');
+        const wc = countWords(val);
         return `
-          <div class="sp-t1-cell sp-steer-node ${cls}" id="sp-t3-cell-${domKey}">
+          <div class="sp-t1-cell sp-steer-node ${extraCls || ''} ${cls}" id="sp-t3-cell-${domKey}">
             <div class="sp-t1-cell-head">
               <span class="sp-t1-step-lbl">${esc(nd.code)}</span>
-              ${na ? `<span class="sp-t1-badge ${na.pass ? 'ok' : 'bad'}">${na.pass ? '✓ Đạt' : (na.typos.length ? `Lỗi: ${esc(na.typos[0])}` : 'Cần đủ ý')}</span>` : ''}
+              <div class="sp-t1-head-meta">
+                <span class="sp-t1-wc-pill tabular ${wc >= 6 ? 'is-ok' : ''}" id="sp-t3-wc-${domKey}">${wc}/6+ từ</span>
+                ${na ? `<span class="sp-t1-badge ${na.pass ? 'ok' : 'bad'}">${na.pass ? '✓ Đạt' : (na.typos.length ? `Lỗi: ${esc(na.typos[0])}` : 'Cần đủ ý')}</span>` : ''}
+              </div>
             </div>
             <div class="sp-t1-input-wrap">
               <div class="sp-t1-mirror" id="sp-t3-mirror-${domKey}" aria-hidden="true"></div>
@@ -3696,8 +3872,8 @@
         `;
       };
 
-      const steerArrow = (tag) => `
-        <div class="sp-steer-arrow-col" aria-hidden="true">
+      const steerArrow = (id, tag) => `
+        <div class="sp-steer-arrow-col" ${id ? `id="${id}"` : ''} aria-hidden="true">
           ${tag ? `<span class="sp-mm-arrow-tag">${esc(tag)}</span>` : ''}
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
         </div>
@@ -3708,11 +3884,10 @@
         <div class="ws-t1-stage-head">
           <div>
             <div class="ws-t1-stage-title">Test 3 · Tự Viết Mindmap Bẻ Lái Có Hướng Dẫn</div>
-            <div class="ws-t1-stage-sub">Giữ nguyên <strong>Cốt truyện khóa sẵn</strong> — tự viết Tiếng Anh vào 3 ô <strong>Mở bài, Dẫn chuyện, Kết bài</strong> để khớp từng đề thi.</div>
+            <div class="ws-t1-stage-sub">Giữ nguyên <strong>Cốt truyện khóa sẵn</strong> — gõ Tiếng Anh trực tiếp lên chữ ma ở 3 ô <strong>Mở bài, Dẫn chuyện, Kết bài</strong> để khớp từng đề thi.</div>
           </div>
           <div class="ws-t1-telemetry">
-            <span class="sp-pill ${passedCnt === maps.length ? 'ok' : ''} tabular">${passedCnt} / ${maps.length} đề đạt</span>
-            <button type="button" class="btn btn-primary" onclick="SpeakingStudio.checkTaskTest3()">Sang Test 4 · Đề Thi Thật →</button>
+            <span class="sp-pill ${allMapsPassed ? 'ok' : ''} tabular">${passedCnt} / ${maps.length} đề đạt</span>
           </div>
         </div>
 
@@ -3734,17 +3909,17 @@
                   <span class="sp-t1-step-lbl">ĐỀ THI ÁP DỤNG</span>
                   <span class="sp-t1-badge ok">${esc(cur.tag.split('·')[0].trim())}</span>
                 </div>
-                <div style="font-size:14px;font-weight:800;color:var(--ink);line-height:1.38;">${esc(cur.cueTitle)}</div>
+                <div style="font-size:13.8px;font-weight:800;color:var(--ink);line-height:1.38;">${esc(cur.cueTitle)}</div>
                 <ul class="sp-steer-cue-list">
                   ${(cur.bullets || []).map((b) => `<li>${esc(b)}</li>`).join('')}
                 </ul>
               </div>
 
-              ${steerArrow('')}
-              ${renderSteerNode(ndB12)}
-              ${steerArrow('')}
-              ${renderSteerNode(ndB3)}
-              ${steerArrow('KỂ TIẾP')}
+              ${steerArrow('', '')}
+              ${renderSteerNode(ndB12, 'is-b12')}
+              ${steerArrow('sp-t3-arr-1', '')}
+              ${renderSteerNode(ndB3, 'is-b3')}
+              ${steerArrow('sp-t3-arr-2', 'KỂ TIẾP')}
 
               <!-- KHỐI 4: CỐT TRUYỆN HÀNH ĐỘNG (KHÓA SẴN) -->
               <div class="sp-steer-node is-locked">
@@ -3755,16 +3930,19 @@
                 <ul class="sp-steer-b4-list">${b4ShortList}</ul>
               </div>
 
-              ${steerArrow('CHỐT BÀI')}
-              ${renderSteerNode(ndB5)}
+              ${steerArrow('sp-t3-arr-3', 'CHỐT BÀI')}
+              ${renderSteerNode(ndB5, 'is-b5')}
             </div>
           </div>
 
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-            <span style="font-size:12.5px;color:var(--ink-2);">Tự viết 3 ô Mở bài, Dẫn chuyện, Kết bài rồi bấm Kiểm tra để đối chiếu ngay với mẫu Band 8.5.</span>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              ${audit ? `<button type="button" class="btn" onclick="SpeakingStudio.openMindmapModal('master')">Mở Mindmap Tổng Thể</button>` : ''}
-              ${examState.t3Idx < maps.length - 1 && audit?.pass ? `<button type="button" class="btn" onclick="SpeakingStudio.selectT3Map(${examState.t3Idx + 1})">Sang đề bẻ lái tiếp →</button>` : ''}
+          <div class="ws-t1-footer sp-t3-footer">
+            <div class="ws-t1-kb-group">
+              <button type="button" class="ws-t1-kb-btn is-primary" id="sp-t3-btn-next">Xong ý này <kbd>Tab</kbd></button>
+              <button type="button" class="ws-t1-kb-btn" id="sp-t3-btn-prev">Hiện lại / Lùi ô <kbd>Shift</kbd>+<kbd>Tab</kbd></button>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              ${audit ? `<button type="button" class="btn" style="padding:7px 12px;font-size:12.5px;" onclick="SpeakingStudio.openMindmapModal('master')">Mindmap Tổng</button>` : ''}
+              ${examState.t3Idx < maps.length - 1 && audit?.pass ? `<button type="button" class="btn" style="padding:7px 12px;font-size:12.5px;" onclick="SpeakingStudio.selectT3Map(${examState.t3Idx + 1})">Đề tiếp →</button>` : ''}
               <button type="button" class="btn btn-primary" onclick="SpeakingStudio.gradeCurrentSteerMap()">Kiểm tra Mindmap Bẻ Lái →</button>
             </div>
           </div>
@@ -3963,11 +4141,8 @@
           })()}
         </div>
         <div class="sp-task-hdr-right">
-          <span class="rp-ac-shield" title="Chống gian lận đang bật trong bài kiểm tra">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-            <span>Anti-Cheat</span>
-          </span>
           <span class="sp-timer-pill tabular ${examState.secsLeft <= 15 && !examState.t4Finalized ? 'urgent' : ''}" id="sp-exam-timer">${clockSvg}<span>${examState.t4Finalized ? 'Hoàn tất' : fmtMmSs(examState.secsLeft)}</span></span>
+          ${topActionHtml}
         </div>
       </div>
       ${bodyHtml}
@@ -7654,6 +7829,7 @@
     startProExamSession,
     finishProTurnManual,
     finishProInterviewEarly,
-    toggleProLobbyMicTest
+    toggleProLobbyMicTest,
+    toastMsg: toast
   };
 })();

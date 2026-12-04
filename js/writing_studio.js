@@ -735,9 +735,8 @@
       const val = opts.drafts?.[key] || '';
       const locked = Boolean(opts.locked?.[key]);
       const aud = opts.audit?.[key] || null;
-      const clauses = splitFlowCueClauses(cueText);
-      const clauseIdx = locked ? clauses.length : Number(opts.clauseIdx?.[key] || 0);
-      const isDone = locked || (clauseIdx >= clauses.length && val.trim().length > 0);
+      const hasVal = val.trim().length > 0;
+      const isDone = locked || (hasVal && !(aud && !aud.pass));
       const boxCls = locked ? 'is-ok is-done' : (aud && !aud.pass ? 'is-bad' : (isDone ? 'is-done' : ''));
       const pasteGuard = !isTeacherBypass()
         ? "event.preventDefault(); WritingStudio.toastMsg('Không được dán bài — hãy tự gõ tiếng Anh để nhớ chính tả!');"
@@ -748,13 +747,14 @@
             <span class="ws-t1-step-badge"><span class="ws-t1-step-num">${stepNum}</span><span class="ws-t1-step-role">${esc(roleLabel)}</span></span>
             <span class="ws-t1-check" aria-hidden="true">${T1_CHECK_SVG}</span>
           </div>
-          <div class="ws-t1-wrap">
-            <div class="ws-t1-mirror" aria-hidden="true"></div>
-            <div class="ws-t1-caret" aria-hidden="true"></div>
-            <textarea class="ws-t1-ta" id="ws-t1-node-${key}" data-t1-key="${key}" ${locked ? 'readonly' : ''}
+          <div class="ws-t1-cue">${esc(cueText)}</div>
+          <div class="ws-t1-input-wrap">
+            <textarea class="ws-t1-input" id="ws-t1-node-${key}" data-t1-key="${key}" rows="2" ${locked ? 'readonly' : ''}
+              placeholder="Gõ tiếng Anh cho mắt xích này..."
               spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"
               onpaste="${pasteGuard}">${esc(val)}</textarea>
           </div>
+          <div class="ws-t1-typo-bar" data-t1-typo-for="${key}"></div>
           ${!locked && aud && !aud.pass ? `<div class="ws-sf-node-err">${esc(aud.msg)}</div>` : ''}
         </div>
       `;
@@ -1986,26 +1986,251 @@
     return errs;
   }
 
+  const IRREGULAR_WORD_FORMS = {
+    spend: ['spent', 'spending'], lead: ['led', 'leading'], drive: ['drove', 'driven', 'driving'],
+    make: ['made', 'making'], take: ['took', 'taken', 'taking'], keep: ['kept', 'keeping'],
+    build: ['built', 'building'], feel: ['felt', 'feeling'], lose: ['lost', 'losing'],
+    rise: ['rose', 'risen', 'rising'], fall: ['fell', 'fallen', 'falling'], grow: ['grew', 'grown', 'growing'],
+    choose: ['chose', 'chosen', 'choosing'], become: ['became', 'becoming'], bring: ['brought', 'bringing'],
+    find: ['found', 'finding'], give: ['gave', 'given', 'giving'], hold: ['held', 'holding'],
+    leave: ['left', 'leaving'], pay: ['paid', 'paying'], put: ['putting'], set: ['setting'],
+    cut: ['cutting'], run: ['ran', 'running'], get: ['got', 'gotten', 'getting'],
+    begin: ['began', 'begun', 'beginning'], break: ['broke', 'broken', 'breaking'],
+    draw: ['drew', 'drawn', 'drawing'], eat: ['ate', 'eaten', 'eating'], go: ['went', 'gone', 'going'],
+    have: ['has', 'had', 'having'], know: ['knew', 'known', 'knowing'], meet: ['met', 'meeting'],
+    see: ['saw', 'seen', 'seeing'], seek: ['sought', 'seeking'], send: ['sent', 'sending'],
+    show: ['shown', 'showed', 'showing'], speak: ['spoke', 'spoken', 'speaking'],
+    teach: ['taught', 'teaching'], think: ['thought', 'thinking'], wear: ['wore', 'worn', 'wearing'],
+    write: ['wrote', 'written', 'writing'], cost: ['costs', 'costing'],
+    be: ['is', 'are', 'was', 'were', 'been', 'being'],
+    stop: ['stopped', 'stopping'], drop: ['dropped', 'dropping'], plan: ['planned', 'planning'],
+    trap: ['trapped', 'trapping'], ban: ['banned', 'banning'], sit: ['sat', 'sitting']
+  };
+  const IRREGULAR_REVERSE_MAP = (() => {
+    const rev = {};
+    Object.keys(IRREGULAR_WORD_FORMS).forEach((base) => {
+      IRREGULAR_WORD_FORMS[base].forEach((f) => { rev[f] = base; });
+    });
+    return rev;
+  })();
+  const TRIVIAL_STOPWORDS = new Set([
+    'a', 'an', 'the', 'to', 'of', 'in', 'on', 'at', 'by', 'for', 'with', 'from', 'as', 'is', 'are',
+    'was', 'were', 'be', 'been', 'being', 'and', 'or', 'but', 'so', 'it', 'its', 'this', 'that',
+    'these', 'those', 'they', 'them', 'their', 'we', 'our', 'you', 'your', 'he', 'she', 'his', 'her',
+    'can', 'may', 'will', 'would', 'could', 'should', 'must', 'have', 'has', 'had', 'do', 'does', 'did'
+  ]);
+
+  function normFlexText(s) {
+    return String(s || '')
+      .toLowerCase()
+      .replace(/[\u2018\u2019'`]/g, "'")
+      .replace(/[-–—/]+/g, ' ')
+      .replace(/[^a-z0-9'\s]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function expandWordForms(word) {
+    const w = String(word || '').toLowerCase().replace(/^'+|'+$/g, '');
+    const out = new Set();
+    if (!w) return out;
+    const bases = new Set([w]);
+    if (IRREGULAR_REVERSE_MAP[w]) bases.add(IRREGULAR_REVERSE_MAP[w]);
+    if (w.endsWith('ies') && w.length > 4) bases.add(`${w.slice(0, -3)}y`);
+    if (w.endsWith('ied') && w.length > 4) bases.add(`${w.slice(0, -3)}y`);
+    if (w.endsWith('ing') && w.length > 5) {
+      const stem = w.slice(0, -3);
+      bases.add(stem);
+      bases.add(`${stem}e`);
+      if (stem.length >= 3 && stem[stem.length - 1] === stem[stem.length - 2]) {
+        bases.add(stem.slice(0, -1));
+      }
+    }
+    if (w.endsWith('ed') && w.length > 4) {
+      const stem = w.slice(0, -2);
+      bases.add(stem);
+      bases.add(`${stem}e`);
+      if (stem.length >= 3 && stem[stem.length - 1] === stem[stem.length - 2]) {
+        bases.add(stem.slice(0, -1));
+      }
+    }
+    if (w.endsWith('es') && w.length > 4) bases.add(w.slice(0, -2));
+    if (w.endsWith('s') && !w.endsWith('ss') && w.length > 3) bases.add(w.slice(0, -1));
+
+    bases.forEach((b) => {
+      out.add(b);
+      out.add(`${b}s`);
+      out.add(`${b}es`);
+      out.add(`${b}d`);
+      out.add(`${b}ed`);
+      out.add(`${b}ing`);
+      if (b.endsWith('y') && b.length > 3) {
+        out.add(`${b.slice(0, -1)}ies`);
+        out.add(`${b.slice(0, -1)}ied`);
+      }
+      if (b.endsWith('e') && b.length > 3) {
+        out.add(`${b.slice(0, -1)}ing`);
+      }
+      if (IRREGULAR_WORD_FORMS[b]) {
+        IRREGULAR_WORD_FORMS[b].forEach((f) => out.add(f));
+      }
+    });
+    return out;
+  }
+
+  function tokenMatchesInText(normText, token) {
+    const clean = normFlexText(token);
+    if (!clean) return false;
+    if (clean.includes(' ')) {
+      const parts = clean.split(' ').filter(Boolean);
+      const pattern = parts.map((p) => {
+        const forms = [...expandWordForms(p)].map(escapeRegExp);
+        return `(?:${forms.join('|')})`;
+      }).join('\\s+');
+      return new RegExp(`\\b${pattern}\\b`, 'i').test(normText);
+    }
+    const forms = [...expandWordForms(clean)].map(escapeRegExp);
+    return new RegExp(`\\b(?:${forms.join('|')})\\b`, 'i').test(normText);
+  }
+
   function phraseMatchesSentence(sentenceLow, targetPhrase) {
-    const cleanTarget = normStr(targetPhrase).replace(/^to\s+/, '');
+    const flexSent = normFlexText(sentenceLow);
+    const cleanTarget = normFlexText(targetPhrase).replace(/^to\s+/, '');
     if (!cleanTarget) return true;
-    if (sentenceLow.includes(cleanTarget)) return true;
-    const parts = cleanTarget.split(' ');
-    const head = parts[0];
-    const rest = parts.slice(1).join(' ');
-    const headVariants = new Set([head, `${head}s`, `${head}es`, `${head}d`, `${head}ed`, `${head}ing`]);
-    if (head.endsWith('y') && head.length > 3) {
-      headVariants.add(`${head.slice(0, -1)}ies`);
-      headVariants.add(`${head.slice(0, -1)}ied`);
-    }
-    if (head.endsWith('e') && head.length > 3) {
-      headVariants.add(`${head.slice(0, -1)}ing`);
-    }
-    for (const hv of headVariants) {
-      const cand = rest ? `${hv} ${rest}` : hv;
-      if (new RegExp(`\\b${escapeRegExp(cand)}\\b`, 'i').test(sentenceLow)) return true;
+    if (new RegExp(`\\b${escapeRegExp(cleanTarget)}\\b`, 'i').test(flexSent)) return true;
+    if (tokenMatchesInText(flexSent, cleanTarget)) return true;
+    // Allow 1 optional modifier between words of a 2–4 word collocation (e.g. "cut daily travel costs" vs "cutting their daily travel costs")
+    const parts = cleanTarget.split(' ').filter(Boolean);
+    if (parts.length >= 2 && parts.length <= 5) {
+      const flexPattern = parts.map((p) => {
+        const forms = [...expandWordForms(p)].map(escapeRegExp);
+        return `(?:${forms.join('|')})`;
+      }).join('(?:\\s+[a-z\']+){0,1}\\s+');
+      if (new RegExp(`\\b${flexPattern}\\b`, 'i').test(flexSent)) return true;
     }
     return false;
+  }
+
+  function vocabHitsInText(rawText, targetPhrase) {
+    const flexSent = normFlexText(rawText);
+    if (!flexSent) return false;
+    if (phraseMatchesSentence(flexSent, targetPhrase)) return true;
+    // For longer phrases (3+ words), match if all core content words appear in inflected form
+    const cleanTarget = normFlexText(targetPhrase).replace(/^(to|a|an|the)\s+/, '');
+    const contentWords = cleanTarget.split(' ').filter((w) => w.length >= 3 && !TRIVIAL_STOPWORDS.has(w));
+    if (contentWords.length >= 3) {
+      const hits = contentWords.filter((cw) => tokenMatchesInText(flexSent, cw)).length;
+      return hits >= contentWords.length - 1;
+    }
+    return false;
+  }
+
+  const GRAMMAR_FORMULA_PATTERNS = [
+    { match: /\bwithout\s*\+\s*v-?ing\b/i, re: /\bwithout\s+[a-z]{3,}ing\b/i, label: 'without + V-ing' },
+    { match: /\bby\s*\+\s*v-?ing\b/i, re: /\bby\s+[a-z]{3,}ing\b/i, label: 'By + V-ing' },
+    { match: /\bwhile\s*\+\s*v-?ing\b/i, re: /\b(while|whilst)\s+[a-z]{3,}ing\b|\bwhereas\b/i, label: 'while + V-ing' },
+    { match: /\bthereby\s*\+\s*v-?ing\b/i, re: /\b(thereby|thus)\s+[a-z]{3,}ing\b/i, label: 'thereby + V-ing' },
+    { match: /\bultimately\s*\+\s*v-?ing\b/i, re: /\b(ultimately|eventually|gradually)\s+[a-z]{3,}ing\b/i, label: 'ultimately + V-ing' },
+    { match: /\bnot\s+only\b/i, re: /\bnot\s+only\b.+\bbut\b/i, label: 'not only ... but also' },
+    { match: /\bin\s+addition\b/i, re: /\b(in addition|furthermore|moreover|additionally|besides)\b/i, label: 'In addition / Furthermore' },
+    { match: /\bas\s+a\s+result\b/i, re: /\b(as a result|consequently|therefore|as a consequence|hence)\b/i, label: 'As a result / Consequently' },
+    { match: /\bhowever\b/i, re: /\b(however|nevertheless|nonetheless|by contrast|on the other hand)\b/i, label: 'However' },
+    { match: /\b(although|even though|though)\b/i, re: /\b(although|even though|though|whereas)\b/i, label: 'Although / Even though' },
+    { match: /\bdespite\b/i, re: /\b(despite|in spite of)\b/i, label: 'Despite / In spite of' },
+    { match: /\bthanks\s+to\b/i, re: /\b(thanks to|due to|owing to|because of)\b/i, label: 'Thanks to / Due to' },
+    { match: /\bdue\s+to\b|\bbecause\s+of\b/i, re: /\b(due to|owing to|because of|as a result of)\b/i, label: 'Due to / Because of' },
+    { match: /\b(allow|enable)\b[^,]*\bto-?v\b/i, re: /\b(allow|allows|allowed|allowing|enable|enables|enabled|enabling)\b[^.!?]{1,55}\bto\s+[a-z]{2,}\b/i, label: 'allow/enable + O + to-V' },
+    { match: /\b(force|compel|push|oblige)\b[^,]*\bto-?v\b/i, re: /\b(force|forces|forced|forcing|compel|compels|compelled|push|pushes|pushed|oblige|obliges|obliged)\b[^.!?]{1,55}\bto\s+[a-z]{2,}\b/i, label: 'force + O + to-V' },
+    { match: /\b(tend\s+to|likely\s+to)\b/i, re: /\b(tend|tends|tended|likely|prone)\s+to\b/i, label: 'tend to / likely to' },
+    { match: /\b(lead\s+to|result\s+in|contribute\s+to)\b/i, re: /\b(lead|leads|led|leading)\s+to\b|\b(result|results|resulted|resulting)\s+in\b|\b(contribute|contributes|contributed)\s+to\b/i, label: 'lead to / result in' },
+    { match: /\bmake\s*\+\s*o\s*\+\s*adj\b/i, re: /\b(make|makes|made|making)\b[^.!?]{1,45}\b[a-z]{3,}\b/i, label: 'make + O + adj' },
+    { match: /\bsince\b|\bbecause\b/i, re: /\b(since|because|given that|as)\b/i, label: 'since / because' },
+    { match: /\bif\s*\+/i, re: /\b(if|when|whenever|unless|once)\b/i, label: 'If / When' },
+    { match: /\bwhen\s*\+/i, re: /\b(when|whenever|once|as soon as)\b/i, label: 'When' },
+    { match: /^with\s*\+\s*n\b/i, re: /\bwith\s+(?:a|an|the|[a-z]{3,})\b/i, label: 'With + N' },
+    { match: /\b(first|firstly)\s*,/i, re: /\b(first|firstly|to begin with|primarily|initially)\b/i, label: 'First / Firstly' },
+    { match: /\bso\s*\+[^,]*\bthat\b|\bsuch\s*\+[^,]*\bthat\b/i, re: /\b(so|such)\b[^.!?]{1,45}\bthat\b/i, label: 'so / such ... that' },
+    { match: /^to\s*\+\s*v\b/i, re: /(?:^|[.!?]\s+)to\s+[a-z]{3,}\b|\bin order to\b/i, label: 'To + V (mục đích)' },
+    { match: /\bwhich\b/i, re: /\b(which|that|who|where)\b/i, label: 'Mệnh đề quan hệ (which/that)' },
+    { match: /\b(v-?ed\s*\+|v-?ing\s*\+)/i, re: /\b[a-z]{4,}(?:ing|ed)\b/i, label: 'Cấu trúc phân từ (V-ing / V-ed)' }
+  ];
+
+  function evaluateGrammarSentence(rawText, sentence) {
+    const raw = String(rawText || '').trim();
+    const flex = normFlexText(raw);
+    const formula = String(sentence?.grammar || '');
+    const rawMust = Array.isArray(sentence?.mustGrammar) ? sentence.mustGrammar : [];
+    const cleanMust = rawMust
+      .map((g) => String(g || '').trim())
+      .filter((g) => g && (g.includes(' ') || (g.length >= 4 && !TRIVIAL_STOPWORDS.has(g.toLowerCase())) || /^(if|so|as|yet)$/i.test(g)));
+
+    const matchedPatterns = GRAMMAR_FORMULA_PATTERNS.filter((p) => p.match.test(formula));
+
+    if (!raw) {
+      const hints = matchedPatterns.slice(0, 2).map((p) => p.label);
+      if (!hints.length && cleanMust.length) hints.push(...cleanMust.slice(0, 2));
+      return { ok: false, missing: hints.length ? hints : [formula || 'cấu trúc câu'] };
+    }
+
+    // Check 1: structural regex from formula
+    if (matchedPatterns.some((p) => p.re.test(raw))) {
+      return { ok: true, missing: [] };
+    }
+    // Check 2: meaningful mustGrammar tokens with word boundaries + inflections
+    if (cleanMust.length > 0 && cleanMust.some((g) => tokenMatchesInText(flex, g))) {
+      return { ok: true, missing: [] };
+    }
+    // Check 3: if sentence had neither matchedPatterns nor cleanMust, check non-placeholder words in formula
+    if (matchedPatterns.length === 0 && cleanMust.length === 0) {
+      const formulaWords = (formula.match(/\b[a-z]{3,}\b/gi) || [])
+        .map((w) => w.toLowerCase())
+        .filter((w) => !/^(adj|adv|ing|the|and|for|with|not|can|may)$/i.test(w));
+      if (formulaWords.length === 0) return { ok: flex.split(' ').length >= 6, missing: [] };
+      const ok = formulaWords.some((fw) => tokenMatchesInText(flex, fw));
+      return { ok, missing: ok ? [] : formulaWords.slice(0, 2) };
+    }
+
+    const hints = matchedPatterns.slice(0, 2).map((p) => p.label);
+    if (!hints.length) hints.push(...cleanMust.slice(0, 2));
+    return { ok: false, missing: hints };
+  }
+
+  function evaluateT3Readiness(rawText, mod) {
+    const raw = String(rawText || '').trim();
+    const wc = raw ? raw.split(/\s+/).length : 0;
+    const sents = mod?.sentences || [];
+    const allPhrases = (mod?.vocab || []).map((v) => v.en).filter(Boolean);
+    const paraPhrases = (mod?.paraphrases || []).flatMap((p) => (p.items || []).map((it) => it.en)).filter(Boolean);
+    const vocabPool = [...new Set([...allPhrases, ...paraPhrases])];
+
+    const typos = raw ? detectSpellingTypos(raw, vocabPool) : [];
+    const words = (raw.match(/[A-Za-z'-]+/g) || []);
+    words.forEach((w) => {
+      const lw = w.toLowerCase();
+      if (COMMON_IELTS_TYPOS.has(lw) && !typos.some((t) => t.toLowerCase() === lw)) typos.push(w);
+    });
+    const gramErrs = raw && wc >= 4 ? detectIeltsGrammarErrors(raw) : [];
+
+    const matchedVocab = allPhrases.filter((ph) => vocabHitsInText(raw, ph));
+    const matchedParas = paraPhrases.filter((ph) => !matchedVocab.includes(ph) && vocabHitsInText(raw, ph));
+    const vocabHits = matchedVocab.length + matchedParas.length;
+    const vocabNeed = Math.min(3, Math.max(1, allPhrases.length));
+
+    const gramRows = sents.map((s) => evaluateGrammarSentence(raw, s));
+    const gramHits = gramRows.filter((r) => r.ok).length;
+    const gramNeed = Math.min(2, Math.max(1, sents.length));
+
+    const lenOk = wc >= 85;
+    const vocabOk = vocabHits >= vocabNeed;
+    const gramOk = gramHits >= gramNeed;
+    const cleanOk = typos.length === 0 && gramErrs.length === 0;
+
+    return {
+      wc, lenOk,
+      vocabHits, vocabNeed, vocabOk,
+      gramHits, gramNeed, gramOk,
+      typos, gramErrs, cleanOk
+    };
   }
 
   function validateRecallSentence(rawSentence, card, mod) {
@@ -2133,7 +2358,7 @@
         <div class="ws-recall-vi-prompt">${esc(viPromptText)}</div>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
           <div class="ws-col-lbl" style="margin:0;">Viết lại câu trên bằng Tiếng Anh đúng chính tả &amp; ngữ pháp</div>
-          <span class="ws-pill tabular" id="ws-recall-sent-wc">${curWc} words</span>
+          <span class="ws-pill tabular" id="ws-recall-sent-wc">${curWc} từ</span>
         </div>
         <textarea class="ws-recall-sent-input" id="ws-recall-sent-input" ${passedModel ? 'readonly' : ''}
           autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
@@ -2259,7 +2484,7 @@
     recallState.sentenceDraft = String(val || '');
     const wc = recallState.sentenceDraft.trim() ? recallState.sentenceDraft.trim().split(/\s+/).length : 0;
     const pill = document.getElementById('ws-recall-sent-wc');
-    if (pill) pill.textContent = `${wc} words`;
+    if (pill) pill.textContent = `${wc} từ`;
   }
 
   function submitRecallSentence() {
@@ -2775,7 +3000,9 @@
       }
       const el = document.getElementById('ws-exam-timer');
       if (el) {
-        el.textContent = fmtMmSs(examState.stageSecsLeft);
+        const txtEl = el.querySelector('span');
+        if (txtEl) txtEl.textContent = fmtMmSs(examState.stageSecsLeft);
+        else el.textContent = fmtMmSs(examState.stageSecsLeft);
         el.classList.toggle('urgent', examState.stageSecsLeft <= 60);
       }
       if (!isTeacherBypass() && examState.stageSecsLeft <= 0) {
@@ -2812,11 +3039,12 @@
 
     if (stage === 1) {
       const t1Total = getFlowNodeSpecList(mod).length;
+      topActionHtml = `<button type="button" class="btn btn-primary ws-t1-cta" onclick="WritingStudio.checkTaskTest1()">Kiểm tra &amp; Sang Test 2 →</button>`;
       bodyHtml = `
         <div class="ws-t1-stage-head">
           <div>
-            <div class="ws-t1-stage-title">Dịch trực tiếp sơ đồ Flow VI → EN</div>
-            <div class="ws-t1-stage-sub">Gõ tiếng Anh ngay trên từng mắt xích — nhấn <strong>Tab</strong> hoặc <strong>Enter</strong> khi xong ý để sang ô tiếp theo.</div>
+            <div class="ws-t1-stage-title">Dịch sơ đồ Flow từ Tiếng Việt sang Tiếng Anh</div>
+            <div class="ws-t1-stage-sub">Gõ câu/cụm tiếng Anh vào ô bên dưới từng mắt xích — nhấn <strong>Tab</strong> hoặc <strong>Enter</strong> để chuyển nhanh sang ô tiếp theo.</div>
           </div>
           <div class="ws-t1-telemetry">
             <div class="ws-t1-stat is-accent">
@@ -2828,7 +3056,6 @@
             </div>
             <div class="ws-t1-stat"><strong id="ws-t1-stat-words">0</strong><span>từ</span></div>
             <div class="ws-t1-stat" id="ws-t1-stat-err-wrap"><strong id="ws-t1-stat-typos">0</strong><span>lỗi</span></div>
-            <button type="button" class="btn btn-primary ws-t1-cta" onclick="WritingStudio.checkTaskTest1()">Kiểm tra &amp; Sang Test 2 →</button>
           </div>
         </div>
         ${renderSmartFlowDiagram(mod, {
@@ -2839,33 +3066,48 @@
           clauseIdx: examState.t1NodeClauseIdx
         })}
         <div class="ws-t1-footer">
-          <span class="ws-t1-footer-note">Tự do paraphrase hoặc đổi cấu trúc — chữ tiếng Việt chỉ ẩn khi bạn bấm xác nhận xong ý.</span>
+          <span class="ws-t1-footer-note">Tự do paraphrase hoặc biến đổi thì/dạng từ miễn diễn đạt đúng ý &amp; chuẩn chính tả tiếng Anh.</span>
           <div class="ws-t1-kb-group">
-            <button type="button" class="ws-t1-kb-btn is-primary" id="ws-t1-btn-next">Xong ý này <kbd>Tab</kbd></button>
+            <button type="button" class="ws-t1-kb-btn is-primary" id="ws-t1-btn-next">Ô tiếp theo <kbd>Tab</kbd></button>
             <button type="button" class="ws-t1-kb-btn" id="ws-t1-btn-prev">Lùi ô <kbd>Shift</kbd>+<kbd>Tab</kbd></button>
           </div>
         </div>
       `;
     } else if (stage === 2) {
-      const wc = String(examState.t2Paragraph || '').trim() ? String(examState.t2Paragraph).trim().split(/\s+/).length : 0;
+      const rawT2 = String(examState.t2Paragraph || '');
+      const wc = rawT2.trim() ? rawT2.trim().split(/\s+/).length : 0;
+      const minWords = Math.max(30, sents.length * 8);
+      const minNeed = Math.max(1, sents.length - 1);
+      const liveRows = sents.map((s) => evaluateGrammarSentence(rawT2, s));
+      const livePassed = liveRows.filter((r) => r.ok).length;
       const aud = examState.t2Audit;
       topActionHtml = `<button type="button" class="btn btn-primary ws-t1-cta" onclick="WritingStudio.checkTaskTest2()">Kiểm tra &amp; Sang Test 3 →</button>`;
       bodyHtml = `
         <div class="ws-write-2col ws-task-2col">
           <div class="ws-pane ws-task-ref-pane">
-            <div class="ws-col-lbl">Ý tiếng Việt &amp; Khung sườn Grammar</div>
+            <div class="ws-task-write-head">
+              <div class="ws-col-lbl" style="margin:0;">Ý tiếng Việt &amp; Khung Grammar</div>
+              <span class="ws-pill tabular ${livePassed >= minNeed ? 'ok' : ''}" id="ws-t2-gram-stat">Khớp ${livePassed}/${sents.length}</span>
+            </div>
             <div class="ws-gram-skeleton-list">
               ${sents.map((s, idx) => {
-                const gRow = aud?.rows?.[idx];
-                const cls = gRow ? (gRow.ok ? 'is-ok' : 'is-bad') : '';
+                const liveR = liveRows[idx];
+                const audR = aud?.rows?.[idx];
+                const isOk = liveR.ok;
+                const isBad = !isOk && Boolean(audR && !audR.ok);
+                const cls = isOk ? 'is-ok' : (isBad ? 'is-bad' : '');
+                const statusTxt = isOk
+                  ? '✓ Khớp khung'
+                  : (isBad ? `Thiếu: ${esc((audR.missing || liveR.missing || []).join(' / '))}` : '');
                 return `
-                  <div class="ws-gram-skel-item ${cls}">
+                  <div class="ws-gram-skel-item ${cls}" id="ws-t2-row-${idx}">
                     <div class="ws-gram-skel-top">
                       <span class="ws-t1-step-badge"><span class="ws-t1-step-num">${idx + 1}</span><span class="ws-t1-step-role">Câu ${idx + 1}</span></span>
-                      ${gRow ? `<strong class="ws-gram-status ${gRow.ok ? 'is-ok' : 'is-bad'}">${gRow.ok ? '✓ Đạt khung' : `Thiếu: ${esc(gRow.missing.join(' / '))}`}</strong>` : ''}
+                      <strong class="ws-gram-status ${isOk ? 'is-ok' : (isBad ? 'is-bad' : '')}" id="ws-t2-status-${idx}">${statusTxt}</strong>
                     </div>
                     <div class="ws-gram-skel-vi">${esc(s.vi || s.viBrief || '')}</div>
                     <div class="ws-gram-skel-formula">${esc(s.grammar || 'S + V + O')}</div>
+                    ${s.grammarVi ? `<div class="ws-gram-skel-hint">${esc(s.grammarVi)}</div>` : ''}
                   </div>
                 `;
               }).join('')}
@@ -2874,14 +3116,15 @@
           <div class="ws-pane ws-task-write-pane">
             <div class="ws-task-write-head">
               <div class="ws-col-lbl" style="margin:0;">Đoạn văn của bạn</div>
-              <span class="ws-pill tabular" id="ws-t2-wc">${wc} từ</span>
+              <span class="ws-pill tabular ${wc >= minWords ? 'ok' : ''}" id="ws-t2-wc">${wc} / ${minWords}+ từ</span>
             </div>
             <textarea class="ws-para-editor ws-task-editor" id="ws-t2-para"
-              placeholder="Viết liền mạch nguyên đoạn văn tiếng Anh gồm ${sents.length} câu bám sát ý và khung Grammar bên trái..."
+              placeholder="Viết liền mạch nguyên đoạn văn tiếng Anh gồm ${sents.length} câu (tối thiểu ${minWords} từ) bám sát ý và công thức Grammar bên trái..."
               oninput="WritingStudio.saveT2Paragraph(this.value)"
               onpaste="${!isTeacherBypass() ? "event.preventDefault(); WritingStudio.toastMsg('Không được dán bài — hãy tự gõ trực tiếp!');" : ''}">${esc(examState.t2Paragraph || '')}</textarea>
-            ${(aud?.typos?.length || aud?.gramErrs?.length) ? `
+            ${(aud?.typos?.length || aud?.gramErrs?.length || (aud && wc < minWords)) ? `
               <div class="ws-chk-tags">
+                ${(aud && wc < minWords) ? `<span class="ws-chk-tag miss">✕ Độ dài tối thiểu ${minWords} từ (hiện tại ${wc} từ)</span>` : ''}
                 ${(aud.typos || []).map((tp) => `<span class="ws-chk-tag miss">✕ Sai chính tả: "${esc(tp)}"</span>`).join('')}
                 ${(aud.gramErrs || []).map((ge) => `<span class="ws-chk-tag miss">✕ ${esc(ge)}</span>`).join('')}
               </div>
@@ -2892,11 +3135,46 @@
     } else {
       const prompts = examState.prompts || [];
       const curPrompt = prompts[examState.promptIdx] || { type: 'IELTS Writing Task 2', prompt: mod.title, bodyGuide: [], paraphrases: [] };
-      const wc = String(examState.t3Body || '').trim() ? String(examState.t3Body).trim().split(/\s+/).length : 0;
+      const rawT3 = String(examState.t3Body || '');
+      const liveT3 = evaluateT3Readiness(rawT3, mod);
+      const wc = liveT3.wc;
       const aud = examState.t3Audit;
       const modelParagraph = sents.map((s) => s.enKey).join(' ');
       const cleanParas = cleanPromptParaphrases(curPrompt);
       const focusVi = mod.bodyFocusVi || `mạch lập luận của ${flowLabel(mod)}`;
+      const viFlowSummary = (mod.viFlowSteps && mod.viFlowSteps.length)
+        ? mod.viFlowSteps
+        : (mod.smartFlow?.mode === 'branches'
+          ? (mod.smartFlow.rows || []).map((r) => `${r.label}: ${(r.nodes || []).join(' → ')}`)
+          : (mod.smartFlow?.stages || []).map((st) => `${st.role}: ${st.text}`));
+
+      const renderPromptSwitcher = () => {
+        if (prompts.length <= 1 || examState.t3Finalized) return '';
+        if (prompts.length <= 4) {
+          return `
+            <div class="ws-t3-prompt-pills">
+              ${prompts.map((pr, pIdx) => `
+                <button type="button" class="ws-pill ws-prompt-sw ${pIdx === examState.promptIdx ? 'is-active' : ''}" onclick="WritingStudio.selectT3Prompt(${pIdx})" title="${esc(pr.prompt || '')}">Đề ${pIdx + 1}</button>
+              `).join('')}
+            </div>
+          `;
+        }
+        return `
+          <div class="ws-t3-prompt-bar">
+            <button type="button" class="ws-t3-nav-btn" onclick="WritingStudio.stepT3Prompt(-1)" title="Đề trước" aria-label="Đề trước">‹</button>
+            <select class="ws-t3-prompt-select" onchange="WritingStudio.selectT3Prompt(Number(this.value))" aria-label="Chọn đề thi thật">
+              ${prompts.map((pr, pIdx) => {
+                const snippet = String(pr.prompt || '').trim();
+                const shortTxt = snippet.length > 56 ? `${snippet.slice(0, 56)}…` : snippet;
+                return `<option value="${pIdx}" ${pIdx === examState.promptIdx ? 'selected' : ''}>Đề ${pIdx + 1}/${prompts.length} · ${esc(pr.type || 'Task 2')} — ${esc(shortTxt)}</option>`;
+              }).join('')}
+            </select>
+            <button type="button" class="ws-t3-nav-btn" onclick="WritingStudio.stepT3Prompt(1)" title="Đề tiếp theo" aria-label="Đề tiếp theo">›</button>
+          </div>
+        `;
+      };
+
+      const t3ErrCount = liveT3.typos.length + liveT3.gramErrs.length;
 
       topActionHtml = !examState.t3Finalized
         ? `<button type="button" class="btn btn-primary ws-t1-cta" onclick="WritingStudio.submitTaskTest3()">${aud ? `Nộp lại · Còn ${examState.t3RetriesLeft} lượt` : 'Nộp đoạn Body & Chấm bài'}</button>`
@@ -2913,12 +3191,9 @@
           <div class="ws-pane ws-task-ref-pane">
             <div class="ws-task-write-head">
               <div class="ws-col-lbl" style="margin:0;">Đề thi thật IELTS Task 2</div>
-              ${prompts.length > 1 && !examState.t3Finalized ? `
-                <div style="display:flex;gap:4px;">
-                  ${prompts.map((_, pIdx) => `<button type="button" class="ws-pill ws-prompt-sw ${pIdx === examState.promptIdx ? 'is-active' : ''}" onclick="WritingStudio.selectT3Prompt(${pIdx})">Đề ${pIdx + 1}</button>`).join('')}
-                </div>
-              ` : ''}
+              ${prompts.length > 1 ? `<span class="ws-pill tabular">Đề ${examState.promptIdx + 1}/${prompts.length}</span>` : ''}
             </div>
+            ${renderPromptSwitcher()}
             <div class="ws-prompt-box ws-task-prompt-card">
               <span class="ws-type-pill">${esc(curPrompt.type || 'Task 2')}</span>
               <div class="ws-prompt-q">${esc(curPrompt.prompt)}</div>
@@ -2926,6 +3201,41 @@
                 <strong>Trọng tâm đoạn Body:</strong> Viết 01 đoạn Body từ 90–140 từ giải quyết phần <strong>${esc(focusVi)}</strong> bằng mạch lập luận vừa học.
               </div>
             </div>
+            ${!examState.t3Finalized ? `
+              <div class="ws-t3-check-card" id="ws-t3-checklist">
+                <div class="ws-t3-check-title">Tiêu chí đạt chuẩn nộp bài</div>
+                <div class="ws-t3-check-list">
+                  <div class="ws-t3-check-row ${liveT3.lenOk ? 'is-ok' : ''}" id="ws-t3-ck-len">
+                    <span class="ws-t3-ck-dot">${liveT3.lenOk ? '✓' : '1'}</span>
+                    <span class="ws-t3-ck-lbl">Độ dài đoạn Body</span>
+                    <strong class="ws-t3-ck-val tabular">${wc} / 85+ từ</strong>
+                  </div>
+                  <div class="ws-t3-check-row ${liveT3.vocabOk ? 'is-ok' : ''}" id="ws-t3-ck-vocab">
+                    <span class="ws-t3-ck-dot">${liveT3.vocabOk ? '✓' : '2'}</span>
+                    <span class="ws-t3-ck-lbl">Từ vựng học thuật của bài</span>
+                    <strong class="ws-t3-ck-val tabular">${liveT3.vocabHits} / ${liveT3.vocabNeed}+ cụm</strong>
+                  </div>
+                  <div class="ws-t3-check-row ${liveT3.gramOk ? 'is-ok' : ''}" id="ws-t3-ck-gram">
+                    <span class="ws-t3-ck-dot">${liveT3.gramOk ? '✓' : '3'}</span>
+                    <span class="ws-t3-ck-lbl">Cấu trúc Grammar của bài</span>
+                    <strong class="ws-t3-ck-val tabular">${liveT3.gramHits} / ${liveT3.gramNeed}+ mẫu</strong>
+                  </div>
+                  <div class="ws-t3-check-row ${wc >= 10 && liveT3.cleanOk ? 'is-ok' : (t3ErrCount > 0 ? 'is-bad' : '')}" id="ws-t3-ck-clean">
+                    <span class="ws-t3-ck-dot">${wc >= 10 && liveT3.cleanOk ? '✓' : (t3ErrCount > 0 ? '!' : '4')}</span>
+                    <span class="ws-t3-ck-lbl">Chính tả &amp; Ngữ pháp cơ bản</span>
+                    <strong class="ws-t3-ck-val">${t3ErrCount > 0 ? `${t3ErrCount} lỗi` : (wc >= 10 ? 'Sạch lỗi' : 'Đang chờ')}</strong>
+                  </div>
+                </div>
+              </div>
+              ${viFlowSummary.length ? `
+                <details class="ws-t3-flow-details">
+                  <summary>Xem lại mạch Flow tiếng Việt (không lộ tiếng Anh)</summary>
+                  <ol class="ws-t3-flow-ol">
+                    ${viFlowSummary.map((step) => `<li>${esc(step)}</li>`).join('')}
+                  </ol>
+                </details>
+              ` : ''}
+            ` : ''}
           </div>
 
           <div class="ws-pane ws-task-write-pane">
@@ -2940,10 +3250,11 @@
 
             ${aud && !examState.t3Finalized ? `
               <div class="ws-chk-tags">
-                ${aud.typos.map((tp) => `<span class="ws-chk-tag miss">✕ Sai chính tả: "${esc(tp)}"</span>`).join('')}
+                ${(aud.typos || []).map((tp) => `<span class="ws-chk-tag miss">✕ Sai chính tả: "${esc(tp)}"</span>`).join('')}
+                ${(aud.gramErrs || []).map((ge) => `<span class="ws-chk-tag miss">✕ ${esc(ge)}</span>`).join('')}
                 ${!aud.lenOk ? '<span class="ws-chk-tag miss">✕ Đoạn Body cần tối thiểu 85 từ</span>' : ''}
-                ${!aud.vocabOk ? '<span class="ws-chk-tag miss">✕ Hãy vận dụng ít nhất 3 cụm từ học thuật của bài</span>' : ''}
-                ${!aud.gramOk ? '<span class="ws-chk-tag miss">✕ Hãy vận dụng ít nhất 2 cấu trúc Grammar của bài</span>' : ''}
+                ${!aud.vocabOk ? `<span class="ws-chk-tag miss">✕ Hãy vận dụng ít nhất ${liveT3.vocabNeed} cụm từ học thuật của bài (hiện khớp ${aud.vocabHits ?? liveT3.vocabHits})</span>` : ''}
+                ${!aud.gramOk ? `<span class="ws-chk-tag miss">✕ Hãy vận dụng ít nhất ${liveT3.gramNeed} cấu trúc Grammar của bài (hiện khớp ${aud.gramHits ?? liveT3.gramHits})</span>` : ''}
               </div>
             ` : ''}
 
@@ -3014,6 +3325,8 @@
       ${bodyHtml}
     `;
     if (stage === 1) bindT1InlineFlow();
+    else if (stage === 2) setTimeout(() => document.getElementById('ws-t2-para')?.focus(), 40);
+    else if (stage === 3 && !examState.t3Finalized) setTimeout(() => document.getElementById('ws-t3-body')?.focus(), 40);
   }
 
   function teacherJumpExam(stageNum) {
@@ -3021,9 +3334,7 @@
     advanceTaskStage(stageNum);
   }
 
-  /* Stage 1 Handlers: Inline Tab-Controlled Monkeytype Flow + Live Spelling Check */
-  const t1IdleTimers = new WeakMap();
-
+  /* Stage 1 Handlers: Clean 2-Zone Cue-Above-Input Flow + Live Spelling Check */
   function saveT1NodeDraft(nodeKey, val) {
     if (examState) examState.t1NodeDrafts[nodeKey] = val;
   }
@@ -3054,49 +3365,22 @@
     return list;
   }
 
-  function renderT1MirrorTokens(text, isAtEnd, targetPhrases) {
-    if (!text) return { html: '', typos: 0 };
-    const parts = text.match(/(\s+|\S+)/g) || [];
-    const typoList = detectSpellingTypos(text, targetPhrases);
-    const typoSet = new Set(typoList.map((w) => w.toLowerCase()));
-    let typos = 0;
-    const html = parts.map((part, idx) => {
-      if (/^\s+$/.test(part)) return esc(part);
-      const isLastActiveWord = isAtEnd && idx === parts.length - 1 && !/[.,;:!?)]$/.test(part);
-      const cleanWord = part.toLowerCase().replace(/^[^a-z'-]+|[^a-z'-]+$/g, '');
-      const isBad = !isLastActiveWord && cleanWord.length >= 3 && (COMMON_IELTS_TYPOS.has(cleanWord) || typoSet.has(cleanWord));
-      if (isBad) {
-        typos++;
-        return `<span class="ws-t1-tok-err">${esc(part)}</span>`;
-      }
-      return `<span class="ws-t1-tok-ok">${esc(part)}</span>`;
-    }).join('');
-    return { html, typos };
-  }
-
-  function positionT1Caret(wrapEl, caretEl, isFocused, isTypingEvent) {
-    if (!wrapEl || !caretEl) return;
-    if (!isFocused) {
-      clearTimeout(t1IdleTimers.get(caretEl));
-      t1IdleTimers.delete(caretEl);
-      caretEl.classList.remove('is-visible', 'is-idle');
-      return;
-    }
-    const anchor = wrapEl.querySelector('.ws-t1-anchor');
-    if (!anchor) return;
-    const wrapRect = wrapEl.getBoundingClientRect();
-    const anchorRect = anchor.getBoundingClientRect();
-    const x = Math.round(anchorRect.left - wrapRect.left);
-    const y = Math.round(anchorRect.top - wrapRect.top + (anchorRect.height - caretEl.offsetHeight) * 0.5);
-    caretEl.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-    caretEl.classList.add('is-visible');
-    if (isTypingEvent) {
-      caretEl.classList.remove('is-idle');
-      clearTimeout(t1IdleTimers.get(caretEl));
-      t1IdleTimers.set(caretEl, setTimeout(() => caretEl.classList.add('is-idle'), 450));
-    } else if (!t1IdleTimers.has(caretEl)) {
-      caretEl.classList.add('is-idle');
-    }
+  function detectLiveNodeTypos(rawText, targetPhrases, isFocused) {
+    const raw = String(rawText || '');
+    if (!raw.trim()) return [];
+    const tokens = raw.match(/[A-Za-z'-]+/g) || [];
+    const endsWithSpaceOrPunct = /[\s.,;:!?)]$/.test(raw);
+    const completedText = (isFocused && !endsWithSpaceOrPunct && tokens.length > 0)
+      ? raw.replace(/[A-Za-z'-]+$/, '')
+      : raw;
+    if (!completedText.trim()) return [];
+    const typos = detectSpellingTypos(completedText, targetPhrases);
+    const compWords = completedText.match(/[A-Za-z'-]+/g) || [];
+    compWords.forEach((w) => {
+      const lw = w.toLowerCase();
+      if (COMMON_IELTS_TYPOS.has(lw) && !typos.some((t) => t.toLowerCase() === lw)) typos.push(w);
+    });
+    return typos;
   }
 
   function bindT1InlineFlow() {
@@ -3112,17 +3396,24 @@
     const entries = [];
     const typoByNode = {};
 
+    const autoGrow = (ta) => {
+      ta.style.height = 'auto';
+      ta.style.height = `${Math.max(38, ta.scrollHeight)}px`;
+    };
+
     const updateTelemetry = () => {
       let doneCnt = 0;
       let wordCnt = 0;
       let typoCnt = 0;
       entries.forEach((en) => {
         const val = en.ta.value.trim();
-        if (val) wordCnt += val.split(/\s+/).length;
+        const wc = val ? val.split(/\s+/).length : 0;
+        wordCnt += wc;
         const locked = Boolean(examState.t1NodeLocked[en.key]);
-        const cIdx = Number(examState.t1NodeClauseIdx[en.key] || 0);
-        if (locked || (cIdx >= en.clauses.length && val.length > 0)) doneCnt++;
-        typoCnt += typoByNode[en.key] || 0;
+        const nodeTypos = typoByNode[en.key] || 0;
+        const isBad = en.cell.classList.contains('is-bad');
+        if (locked || (wc >= 2 && nodeTypos === 0 && !isBad)) doneCnt++;
+        typoCnt += nodeTypos;
       });
       const total = entries.length || 1;
       const doneEl = document.getElementById('ws-t1-stat-done');
@@ -3145,85 +3436,50 @@
         state.lastActivityAt = Date.now();
         scheduleWsTaskDraftSave();
       }
+      autoGrow(en.ta);
       const locked = Boolean(examState.t1NodeLocked[en.key]);
-      if (!val.trim() && !locked) examState.t1NodeClauseIdx[en.key] = 0;
-      const activeIdx = locked ? en.clauses.length : Number(examState.t1NodeClauseIdx[en.key] || 0);
+      const typos = detectLiveNodeTypos(val, en.targetPhrases, en.focused);
+      typoByNode[en.key] = typos.length;
 
-      const sel = en.ta.selectionStart ?? val.length;
-      const before = val.slice(0, sel);
-      const after = val.slice(sel);
-      const tBefore = renderT1MirrorTokens(before, after.length === 0, en.targetPhrases);
-      const tAfter = renderT1MirrorTokens(after, true, en.targetPhrases);
-      typoByNode[en.key] = tBefore.typos + tAfter.typos;
-
-      let viHtml = '';
-      if (activeIdx < en.clauses.length) {
-        const gap = val.length > 0 ? (!/\s$/.test(val) ? '<span class="ws-t1-gap"></span>' : '<span class="ws-t1-pad"></span>') : '';
-        const activeTxt = `<span class="ws-t1-vi-active">${esc(en.clauses[activeIdx])}</span>`;
-        const restTxt = en.clauses.slice(activeIdx + 1).map((c) => esc(c)).join(' ');
-        viHtml = `${gap}${activeTxt}${restTxt ? ` <span class="ws-t1-vi-upcoming">${restTxt}</span>` : ''}`;
+      if (en.typoBar) {
+        en.typoBar.innerHTML = typos.length
+          ? `<span class="ws-t1-typo-chip">Sai chính tả: ${typos.map((t) => `"${esc(t)}"`).join(', ')}</span>`
+          : '';
       }
 
-      en.mirror.innerHTML = `${tBefore.html}<span class="ws-t1-anchor"></span>${tAfter.html}${viHtml}`;
-      en.ta.style.height = `${Math.max(54, en.mirror.scrollHeight)}px`;
-
-      const isDone = locked || (activeIdx >= en.clauses.length && val.trim().length > 0);
+      const wc = val.trim() ? val.trim().split(/\s+/).length : 0;
+      const isBad = en.cell.classList.contains('is-bad');
+      const isDone = locked || (wc >= 2 && typos.length === 0 && !isBad);
       en.cell.classList.toggle('is-done', isDone);
       if (en.arrowAfter) en.arrowAfter.classList.toggle('is-lit', isDone);
 
       updateTelemetry();
-      requestAnimationFrame(() => positionT1Caret(en.wrap, en.caret, en.focused && !locked, isTypingEvent));
     };
 
     const stepFocusedNode = (dir) => {
       const idx = entries.findIndex((e) => e.key === examState.t1FocusedKey);
-      const targetIdx = idx >= 0 ? idx : 0;
-      const en = entries[targetIdx];
-      if (!en) return;
-      const locked = Boolean(examState.t1NodeLocked[en.key]);
-      let cIdx = Number(examState.t1NodeClauseIdx[en.key] || 0);
-      if (dir < 0) {
-        if (!locked && cIdx > 0) {
-          examState.t1NodeClauseIdx[en.key] = cIdx - 1;
-          syncEntry(en, true);
-          en.ta.focus();
-        } else if (targetIdx > 0) {
-          entries[targetIdx - 1].ta.focus();
-        }
-      } else {
-        if (!locked && en.ta.value.trim().length > 0 && cIdx < en.clauses.length) {
-          if (cIdx < en.clauses.length - 1 && !/\s$/.test(en.ta.value)) {
-            en.ta.value += ' ';
-            en.ta.selectionStart = en.ta.selectionEnd = en.ta.value.length;
-          }
-          examState.t1NodeClauseIdx[en.key] = cIdx + 1;
-          syncEntry(en, true);
-          if (examState.t1NodeClauseIdx[en.key] >= en.clauses.length && targetIdx < entries.length - 1) {
-            entries[targetIdx + 1].ta.focus();
-          }
-        } else if (targetIdx < entries.length - 1) {
-          entries[targetIdx + 1].ta.focus();
-        }
+      const curIdx = idx >= 0 ? idx : 0;
+      let nextIdx = curIdx + dir;
+      while (nextIdx >= 0 && nextIdx < entries.length && entries[nextIdx].ta.readOnly) {
+        nextIdx += dir;
+      }
+      if (nextIdx >= 0 && nextIdx < entries.length) {
+        entries[nextIdx].ta.focus();
       }
     };
 
     card.querySelectorAll('.ws-t1-cell[data-t1-key]').forEach((cell) => {
       const key = cell.getAttribute('data-t1-key');
       const spec = specMap[key] || { cue: '', keys: [] };
-      const wrap = cell.querySelector('.ws-t1-wrap');
-      const mirror = cell.querySelector('.ws-t1-mirror');
-      const caret = cell.querySelector('.ws-t1-caret');
-      const ta = cell.querySelector('.ws-t1-ta');
-      if (!wrap || !mirror || !caret || !ta) return;
+      const ta = cell.querySelector('.ws-t1-input');
+      const typoBar = cell.querySelector('.ws-t1-typo-bar');
+      if (!ta) return;
 
       const entry = {
         key,
         cell,
-        wrap,
-        mirror,
-        caret,
         ta,
-        clauses: splitFlowCueClauses(spec.cue),
+        typoBar,
         targetPhrases: [...(spec.keys || []), ...allPhrases],
         arrowAfter: card.querySelector(`.ws-t1-arrow[data-t1-arrow-after="${key}"]`),
         focused: false
@@ -3255,14 +3511,8 @@
         }
         syncEntry(entry, true);
       });
-      ta.addEventListener('keyup', (e) => {
-        if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)) {
-          syncEntry(entry, true);
-        }
-      });
-      ta.addEventListener('click', () => syncEntry(entry, true));
       ta.addEventListener('keydown', (e) => {
-        if (e.key === 'Tab' || e.key === 'Enter') {
+        if (e.key === 'Tab' || (e.key === 'Enter' && !e.shiftKey)) {
           e.preventDefault();
           examState.t1FocusedKey = key;
           stepFocusedNode(e.key === 'Tab' && e.shiftKey ? -1 : 1);
@@ -3276,13 +3526,25 @@
     if (btnPrev) btnPrev.addEventListener('mousedown', (e) => { e.preventDefault(); stepFocusedNode(-1); });
 
     entries.forEach((en) => syncEntry(en, false));
+
+    // Auto-focus first unlocked or failed node so student sees immediately where to type
+    const focusTarget = entries.find((en) => en.cell.classList.contains('is-bad') && !en.ta.readOnly)
+      || entries.find((en) => !en.ta.readOnly && !en.ta.value.trim())
+      || entries.find((en) => !en.ta.readOnly);
+    if (focusTarget) {
+      setTimeout(() => {
+        if (examState && examState.stage === 1) focusTarget.ta.focus();
+      }, 45);
+    }
   }
 
   function checkTaskTest1() {
     if (!examState) return;
     const mod = examState.mod;
     const nodes = getFlowNodeSpecList(mod);
-    const allPhrases = (mod.vocab || []).map((v) => v.en);
+    const allPhrases = (mod.vocab || []).map((v) => v.en).filter(Boolean);
+    const paraPhrases = (mod.paraphrases || []).flatMap((p) => (p.items || []).map((it) => it.en)).filter(Boolean);
+    const modLexPool = [...allPhrases, ...paraPhrases];
     const allDraftVals = nodes.map((n) => String(examState.t1NodeDrafts[n.key] || '').trim());
 
     if (isTeacherBypass() && allDraftVals.every((v) => !v)) {
@@ -3294,14 +3556,15 @@
     let allPass = true;
     nodes.forEach((n) => {
       const raw = String(examState.t1NodeDrafts[n.key] || '').trim();
-      const low = raw.toLowerCase();
+      const flex = normFlexText(raw);
       const words = (raw.match(/[A-Za-z'-]+/g) || []);
+      const contentWords = words.filter((w) => w.length >= 3 && !TRIVIAL_STOPWORDS.has(w.toLowerCase()));
       if (!raw) {
         auditMap[n.key] = { pass: false, msg: '✕ Chưa gõ tiếng Anh' };
         allPass = false;
         return;
       }
-      const typos = detectSpellingTypos(raw, [...n.keys, ...allPhrases]);
+      const typos = detectSpellingTypos(raw, [...n.keys, ...modLexPool]);
       words.forEach((w) => {
         const lw = w.toLowerCase();
         if (COMMON_IELTS_TYPOS.has(lw) && !typos.some((t) => t.toLowerCase() === lw)) typos.push(w);
@@ -3311,11 +3574,17 @@
         allPass = false;
         return;
       }
-      const keyHit = n.keys.length > 0
-        ? n.keys.some((k) => low.includes(String(k).toLowerCase()))
-        : allPhrases.some((ph) => low.includes(ph.toLowerCase()));
-      if (words.length < 2 || !keyHit) {
-        auditMap[n.key] = { pass: false, msg: '✕ Chưa thể hiện đúng từ khóa cốt lõi của mắt xích này' };
+      const meaningfulKeys = (n.keys || []).filter((k) => {
+        const ck = normFlexText(k);
+        return ck && (ck.includes(' ') || (ck.length >= 3 && !TRIVIAL_STOPWORDS.has(ck)));
+      });
+      const keyPool = meaningfulKeys.length ? meaningfulKeys : (n.keys || []);
+      const directKeyHit = keyPool.some((k) => tokenMatchesInText(flex, k));
+      const vocabHit = modLexPool.some((ph) => vocabHitsInText(raw, ph));
+      const validShortClause = contentWords.length >= 2 && (directKeyHit || vocabHit);
+      const validParaphraseClause = contentWords.length >= 4 && detectIeltsGrammarErrors(raw.charAt(0).toUpperCase() + raw.slice(1)).length === 0;
+      if (!validShortClause && !validParaphraseClause) {
+        auditMap[n.key] = { pass: false, msg: '✕ Diễn đạt rõ ý mắt xích này bằng từ khóa tiếng Anh của bài' };
         allPass = false;
         return;
       }
@@ -3339,14 +3608,54 @@
   }
 
   /* Stage 2 Handlers: Grammar Skeleton -> Cohesive Paragraph */
+  function updateT2LiveUI(val) {
+    if (!examState || examState.stage !== 2) return;
+    const raw = String(val || '');
+    const sents = examState.mod.sentences || [];
+    const wc = raw.trim() ? raw.trim().split(/\s+/).length : 0;
+    const minWords = Math.max(30, sents.length * 8);
+    const minNeed = Math.max(1, sents.length - 1);
+
+    const wcEl = document.getElementById('ws-t2-wc');
+    if (wcEl) {
+      wcEl.textContent = `${wc} / ${minWords}+ từ`;
+      wcEl.classList.toggle('ok', wc >= minWords);
+    }
+
+    let passed = 0;
+    sents.forEach((s, idx) => {
+      const res = evaluateGrammarSentence(raw, s);
+      if (res.ok) passed++;
+      const rowEl = document.getElementById(`ws-t2-row-${idx}`);
+      const stEl = document.getElementById(`ws-t2-status-${idx}`);
+      if (rowEl) {
+        rowEl.classList.toggle('is-ok', res.ok);
+        if (res.ok) rowEl.classList.remove('is-bad');
+      }
+      if (stEl) {
+        if (res.ok) {
+          stEl.className = 'ws-gram-status is-ok';
+          stEl.textContent = '✓ Khớp khung';
+        } else if (!rowEl?.classList.contains('is-bad')) {
+          stEl.className = 'ws-gram-status';
+          stEl.textContent = '';
+        }
+      }
+    });
+
+    const statEl = document.getElementById('ws-t2-gram-stat');
+    if (statEl) {
+      statEl.textContent = `Khớp ${passed}/${sents.length}`;
+      statEl.classList.toggle('ok', passed >= minNeed);
+    }
+  }
+
   function saveT2Paragraph(val) {
     if (!examState) return;
     examState.t2Paragraph = val;
     state.lastActivityAt = Date.now();
     scheduleWsTaskDraftSave();
-    const wc = String(val || '').trim() ? String(val).trim().split(/\s+/).length : 0;
-    const el = document.getElementById('ws-t2-wc');
-    if (el) el.textContent = `${wc} words`;
+    updateT2LiveUI(val);
   }
 
   function checkTaskTest2() {
@@ -3356,26 +3665,25 @@
       advanceTaskStage(3);
       return;
     }
-    const low = raw.toLowerCase();
     const sents = examState.mod.sentences || [];
     const allPhrases = (examState.mod.vocab || []).map((v) => v.en);
     const typos = detectSpellingTypos(raw, allPhrases);
+    const words = (raw.match(/[A-Za-z'-]+/g) || []);
+    words.forEach((w) => {
+      const lw = w.toLowerCase();
+      if (COMMON_IELTS_TYPOS.has(lw) && !typos.some((t) => t.toLowerCase() === lw)) typos.push(w);
+    });
     const gramErrs = detectIeltsGrammarErrors(raw);
 
-    const rows = sents.map((s) => {
-      const gList = s.mustGrammar || [];
-      const ok = gList.length === 0 || gList.some((g) => low.includes(g.toLowerCase()));
-      const missing = ok ? [] : gList;
-      return { ok, missing };
-    });
-
+    const rows = sents.map((s) => evaluateGrammarSentence(raw, s));
     const passedRows = rows.filter((r) => r.ok).length;
     const minNeed = Math.max(1, sents.length - 1);
+    const minWords = Math.max(30, sents.length * 8);
     const wc = raw ? raw.split(/\s+/).length : 0;
     examState.t2Audit = { rows, typos, gramErrs };
     saveWsTaskExamDraft();
 
-    if (wc >= sents.length * 8 && passedRows >= minNeed && typos.length === 0 && gramErrs.length === 0) {
+    if (wc >= minWords && passedRows >= minNeed && typos.length === 0 && gramErrs.length === 0) {
       toast('Đoạn văn bám sát Khung Grammar & chuẩn chính tả! Mở khóa Test 3 Đề thi thật.');
       setTimeout(() => {
         if (!examState) return;
@@ -3385,16 +3693,55 @@
       renderExamModal();
       if (typos.length > 0) toast(`Phát hiện từ gõ sai chính tả (${typos.join(', ')}) — hãy sửa lại!`);
       else if (gramErrs.length > 0) toast(`Còn lỗi ngữ pháp: ${gramErrs[0]}`);
-      else toast('Hãy viết đủ độ dài đoạn văn và vận dụng các công thức trong Khung Grammar bên trái.');
+      else if (wc < minWords) toast(`Đoạn văn cần tối thiểu ${minWords} từ (hiện tại ${wc} từ).`);
+      else toast(`Hãy vận dụng ít nhất ${minNeed}/${sents.length} công thức trong Khung Grammar bên trái (hiện khớp ${passedRows}).`);
     }
   }
 
   /* Stage 3 Handlers: Real Exam Prompt -> Full Body Paragraph */
   function selectT3Prompt(idx) {
     if (!examState || examState.t3Finalized) return;
-    examState.promptIdx = idx;
+    const total = (examState.prompts || []).length;
+    if (!total) return;
+    examState.promptIdx = ((idx % total) + total) % total;
     saveWsTaskExamDraft();
     renderExamModal();
+  }
+
+  function stepT3Prompt(delta) {
+    if (!examState || examState.t3Finalized) return;
+    selectT3Prompt((examState.promptIdx || 0) + delta);
+  }
+
+  function updateT3LiveChecklist(rawVal) {
+    if (!examState || examState.stage !== 3 || examState.t3Finalized) return;
+    const r = evaluateT3Readiness(rawVal, examState.mod);
+    const wcEl = document.getElementById('ws-t3-wc');
+    if (wcEl) {
+      wcEl.textContent = `${r.wc} / 85+ từ`;
+      wcEl.classList.toggle('ok', r.lenOk);
+    }
+    const setRow = (id, ok, bad, dotTxt, valTxt) => {
+      const row = document.getElementById(id);
+      if (!row) return;
+      row.classList.toggle('is-ok', Boolean(ok));
+      row.classList.toggle('is-bad', Boolean(bad));
+      const dot = row.querySelector('.ws-t3-ck-dot');
+      const val = row.querySelector('.ws-t3-ck-val');
+      if (dot) dot.textContent = dotTxt;
+      if (val) val.textContent = valTxt;
+    };
+    setRow('ws-t3-ck-len', r.lenOk, false, r.lenOk ? '✓' : '1', `${r.wc} / 85+ từ`);
+    setRow('ws-t3-ck-vocab', r.vocabOk, false, r.vocabOk ? '✓' : '2', `${r.vocabHits} / ${r.vocabNeed}+ cụm`);
+    setRow('ws-t3-ck-gram', r.gramOk, false, r.gramOk ? '✓' : '3', `${r.gramHits} / ${r.gramNeed}+ mẫu`);
+    const errCnt = r.typos.length + r.gramErrs.length;
+    setRow(
+      'ws-t3-ck-clean',
+      r.wc >= 10 && r.cleanOk,
+      errCnt > 0,
+      r.wc >= 10 && r.cleanOk ? '✓' : (errCnt > 0 ? '!' : '4'),
+      errCnt > 0 ? `${errCnt} lỗi` : (r.wc >= 10 ? 'Sạch lỗi' : 'Đang chờ')
+    );
   }
 
   function saveT3Body(val) {
@@ -3402,40 +3749,30 @@
     examState.t3Body = val;
     state.lastActivityAt = Date.now();
     scheduleWsTaskDraftSave();
-    const wc = String(val || '').trim() ? String(val).trim().split(/\s+/).length : 0;
-    const el = document.getElementById('ws-t3-wc');
-    if (el) {
-      el.textContent = `${wc} / 85+ words`;
-      el.classList.toggle('ok', wc >= 85);
-    }
+    updateT3LiveChecklist(val);
   }
 
   async function submitTaskTest3() {
     if (!examState || examState.t3Finalized) return;
     const raw = String(examState.t3Body || '').trim();
-    const low = raw.toLowerCase();
-    const wc = raw ? raw.split(/\s+/).length : 0;
     const mod = examState.mod;
     const sents = mod.sentences || [];
     const allPhrases = (mod.vocab || []).map((v) => v.en);
-    const allGram = sents.flatMap((s) => s.mustGrammar || []);
+    const allGram = sents.map((s) => s.grammar || '').filter(Boolean);
 
-    const typos = detectSpellingTypos(raw, allPhrases);
-    const vocabHits = allPhrases.filter((ph) => low.includes(ph.toLowerCase())).length;
-    const gramHits = allGram.filter((g) => low.includes(g.toLowerCase())).length;
-    const lenOk = wc >= 85;
-    const vocabOk = vocabHits >= Math.min(3, Math.max(1, allPhrases.length));
-    const gramOk = gramHits >= Math.min(2, Math.max(1, allGram.length));
+    const live = evaluateT3Readiness(raw, mod);
+    const { wc, typos, gramErrs, lenOk, vocabOk, gramOk, vocabHits, gramHits } = live;
 
-    examState.t3Audit = { typos, lenOk, vocabOk, gramOk, tr: 6.0, cc: 6.0, lr: 6.0, gra: 6.0 };
+    examState.t3Audit = { typos, gramErrs, lenOk, vocabOk, gramOk, vocabHits, gramHits, tr: 6.0, cc: 6.0, lr: 6.0, gra: 6.0 };
 
-    const allPass = lenOk && vocabOk && gramOk && typos.length === 0;
+    const allPass = lenOk && vocabOk && gramOk && typos.length === 0 && gramErrs.length === 0;
     if (!allPass && examState.t3RetriesLeft > 0 && !isTeacherBypass()) {
       examState.t3RetriesLeft--;
       saveWsTaskExamDraft();
       renderExamModal();
       if (typos.length > 0) toast(`Còn lỗi chính tả ("${typos[0]}") — hãy sửa lại (còn ${examState.t3RetriesLeft + 1} lượt)!`);
-      else toast(`Đoạn Body chưa đủ chuẩn (cần ≥85 từ, vận dụng cụm từ & Grammar của bài) — hãy hoàn thiện thêm!`);
+      else if (gramErrs.length > 0) toast(`Còn lỗi ngữ pháp: ${gramErrs[0]}`);
+      else toast(`Đoạn Body chưa đủ chuẩn (xem bảng Tiêu chí bên trái) — hãy hoàn thiện thêm!`);
       return;
     }
 
@@ -3447,7 +3784,7 @@
 
     if (isTeacherBypass() && !raw) {
       examState.finalBand = 8.5;
-      examState.t3Audit = { typos: [], lenOk: true, vocabOk: true, gramOk: true, tr: 8.5, cc: 8.5, lr: 8.5, gra: 8.5 };
+      examState.t3Audit = { typos: [], gramErrs: [], lenOk: true, vocabOk: true, gramOk: true, tr: 8.5, cc: 8.5, lr: 8.5, gra: 8.5 };
       const prog = getTaskProgMap();
       prog[mod.id] = { status: 'completed', score: sents.length, total: sents.length, band: 8.5, completedAt: Date.now() };
       saveTaskProgMap(prog);
@@ -3457,7 +3794,7 @@
 
     renderExamModal();
 
-    const prompts = (mod.linkedPromptIds || []).map((pid) => (DATA().PRACTICE_PROMPTS || []).find((p) => p.id === pid)).filter(Boolean);
+    const prompts = getModulePrompts(mod);
     const curPrompt = prompts[examState.promptIdx] || prompts[0] || { prompt: mod.title, type: 'Task 2' };
     const focusVi = mod.bodyFocusVi || mod.title || '';
 
@@ -3487,7 +3824,7 @@
     examState.t3Report = report;
     examState.finalBand = band;
     examState.t3Audit = {
-      typos, lenOk, vocabOk, gramOk,
+      typos, gramErrs, lenOk, vocabOk, gramOk, vocabHits, gramHits,
       tr: report?.criteria?.tr?.band ?? band,
       cc: report?.criteria?.cc?.band ?? band,
       lr: report?.criteria?.lr?.band ?? band,
@@ -7062,6 +7399,7 @@
     saveT2Paragraph,
     checkTaskTest2,
     selectT3Prompt,
+    stepT3Prompt,
     saveT3Body,
     submitTaskTest3,
     requestExitTaskExam,
