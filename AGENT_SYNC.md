@@ -1,6 +1,6 @@
 # Totoro IELTS Master — Live Multi-Chat Handoff Board (`AGENT_SYNC.md`)
 
-> **Last updated:** 2026-12-04 13:13 (+07) | **Current `origin/main` HEAD:** `ac40259` (Track D **V5.5b Restore V2.5 GRA Floor + Task 1 LR Anti-Overpenalty Floor (`7/7/5/7 → 7/7/6/7 = 7.0`) + 4 Locked Vietnamese Sub-Scores**)
+> **Last updated:** 2026-12-04 13:37 (+07) | **Current `origin/main` HEAD:** `258a64c` (Track D **V6 100% Real-Candidate Micro-Calibration Cards + Verbatim May 2023 Two-Axis LR Rules + Zero Cross-Criterion Hacks**)
 > Keep this file short & up to date (2–3 lines per push). Always check `git status -s` alongside this board.
 
 ---
@@ -12,7 +12,7 @@
 | **Track A** (Reading / Live / GAS) | `06a27512-53c3-4162-8a04-dae4f79889f7` | `8842dbe` (Live Reading draw/laser), `74b7a91` (Passage Copy) | `sync/google_apps_script.gs` (auto-sync 2 Google Sheet training data tabs for all students) | Do NOT revert `js/reading_practice.js` (already cleanly at `8842dbe`). |
 | **Track B** (UI / Flashcards / Growing Up / Mindmap) | `be863234-3eed-4381-9e64-9577a43f4891` | `d126bf7` (Reading 5-minute resubmit cooldown anti-guess guard) | None (clean) | Updated `js/reading_practice.js?v=20261203c`, `css/totoro_theme.css?v=20261203a`, `js/core/LazyDataLoader.js?v=20261203v29`, `index.html` (preserving Track C `c0aba59` sandboxed clipboard). |
 | **Track C** (RBAC / History / Key Isolation / Home & Overviews) | `db6cdfbf-a44c-4cac-9061-e8431da8dc8b` | `c0aba59` (In-Page Sandboxed Clipboard for Reading Anti-Cheat) | None (clean) | Updated `js/reading_practice.js?v=20261203b`, `js/core/LazyDataLoader.js?v=20261203v28`, `index.html`. |
-| **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `82b2697` (**V5.5 4-SubScore May 2023 Vietnamese Lock + Task 1 LR 5-vs-6 + GRA Simple-Sentence Guard**) | None (clean) | Updated `functions/api/grade-ielts.js`: locked 4 fixed official May 2023 Vietnamese `subScores` per criterion across Task 1 & Task 2 (`buildWritingExaminerPureSchema(mode)`); refined Task 1 `LR 5 vs 6` so 2–4 L1 false-friend slips on adequate map/chart vocab stay LR 6 (not LR 5) and banned Task 2 `If...` advice in Task 1 GRA; guarded V2.5 `efr >= 0.70` floor from falsely inflating simple-sentence `GRA 6 -> 7`. 41/41 unit tests PASS. |
+| **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `258a64c` (**V6 100% Real-Candidate Micro-Calibration Cards + Verbatim May 2023 Two-Axis LR Rules + Zero Cross-Criterion Hacks**) | None (clean) | Updated `functions/api/_calibration_anchors.js` & `functions/api/grade-ielts.js`: tagged & excluded all 6 synthetic 0-error Examiner Model Answers (`isModelAnswer: true`: `sul_sample_10/12/13/14/15/16`) from `selectCalibrationAnchors()` across BOTH Task 1 & Task 2 (Task 1 Map now selects real Band 7.5 candidate `sul_sample_23`), formatted compact Real-Candidate Micro-Cards (`compactAnchorExcerpt(..., 720)` + full 4-criterion verdicts), upgraded Task 1 & Task 2 LR rules to verbatim Official May 2023 Two-Axis LR evaluation (anti-catastrophizing, zero essay-specific leaked words), and removed the ad-hoc `V5.5b` cross-criterion LR hack while keeping V2.5/V2.6 CC/GRA floors & 4 locked Vietnamese `subScores`. 41/41 unit tests PASS. |
 
 ---
 
@@ -26,6 +26,8 @@
 ---
 
 ## 3. Handoff Log (Newest First — Keep Last ~15 Entries)
+
+- **2026-12-04 13:37 — Track D (`a046d3d7`):** Pushed `258a64c` — **V6 100% Real-Candidate Micro-Calibration Cards + Verbatim May 2023 Two-Axis LR Rules + Zero Cross-Criterion Hacks** (`functions/api/_calibration_anchors.js`, `functions/api/grade-ielts.js`). Tagged all 6 synthetic 0-error Examiner Model Answers (`sul_sample_10, 12, 13, 14, 15, 16`) with `isModelAnswer: true` and strictly excluded them from `selectCalibrationAnchors()` across BOTH Task 1 and Task 2 (eliminating Anchor Ceiling Bias so Task 1 Map picks real Band 7.5 candidate `sul_sample_23` instead of 0-error model `sul_sample_13`); compacted anchor prompts into Real-Candidate Micro-Cards (`compactAnchorExcerpt(..., 720)` + full 4-criterion verdicts); replaced ad-hoc Task 1 LR rules & essay-specific leaked words with verbatim Official May 2023 Two-Axis LR evaluation across both Task 1 & Task 2; removed the ad-hoc `V5.5b` cross-criterion LR hack (`TA>=7 && CC>=7 && GRA>=7 && LR===5 -> 6`) so all 4 criteria stay strictly independent while preserving V2.5/V2.6 CC/GRA floors & 4 locked Vietnamese `subScores`. 41/41 unit tests PASS.
 
 - **2026-12-04 13:13 — Track D (`a046d3d7`):** Pushed `ac40259` — **V5.5b Restore V2.5 GRA Floor + Task 1 LR Anti-Overpenalty Floor** (`functions/api/grade-ielts.js` only). Reverted unsolicited `graLowVariety` restriction on V2.5 GRA floor (keeping Cambridge 12 Islip Map official Band 7.0 intact at `GRA 7`); sharpened Task 1 `LR 5 vs 6` so 1–2 repeated L1 false-friend slips (`deserve/serve`) on adequate map/chart lexis never slash LR to 5; added Task 1 LR anti-overpenalty guard (`TA>=7 && CC>=7 && GRA>=7 && wc>=150` lifts `LR 5 -> 6`, turning `7/7/5/7 (6.5)` into `7/7/6/7 = 7.0` while leaving weak `6/6/5/5` essays strictly at LR 5). 41/41 unit tests PASS.
 
