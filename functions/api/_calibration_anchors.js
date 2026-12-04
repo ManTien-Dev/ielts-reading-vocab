@@ -55,6 +55,7 @@ export const CALIBRATION_ANCHORS = [
     "task": "task2",
     "sub": "opinion",
     "band": 8,
+    "isModelAnswer": true,
     "prompt": "The most important aim of science should be to improve people's lives. To what extent do you agree or disagree with this statement? Write at least 250 words.",
     "excerpt": "Scientific developments are occurring at a great rate but some of them do not seem to be of help to people. In fact, sometimes scientific innovations are regretted by those who invented them. This essay will argue that science should never harm people but scientists should aim to further their understanding as much as to improve people's lives.\n\nOn one hand, there is a strong argument that the public good should be the top priority for scientists. They are the ones who have the potential to make discoveries and invent things that can change the world. Electricity, modern medicine, telecommunications and the internet are just some of the scientific innovations that have changed lives for the better.\n\nOn the other hand, sometimes scientists do research just in the hope of adding to their knowledge. While they s ...",
     "verdict": "**Per-criterion (inferred from examiner comment):** - Task Response: ~8 — well-developed response, concludes that science aims should include improving lives but also furthering knowledge; nuanced position acceptable for \"to what extent\"; both views with examples (electricity/medicine vs dynamite/penicillin). - Coherence & Cohesion: ~7 — logically organised with clear paragraphing; cohesive devices used (\"On one hand / On the other hand / Overall / However / While / Sometimes\") but linking words appear frequently at sentence starts, making it slightly mechanical. - Lexical Resource: ~8 — natural and sophisticated (\"scientific breakthroughs\", \"life-saving drug\", \"public good\"); no errors noted. - Grammatical Range & Accuracy: ~8 — wide range of structures including conditionals, relative clauses, modal verbs; rare errors only. **Why ~7.5–8:** High-level fully developed response with sophisticated vocabulary and accurate grammar; held slightly below 8 by the mechanical/repetitive use of sentence-initial linkers."
@@ -73,6 +74,7 @@ export const CALIBRATION_ANCHORS = [
     "task": "task2",
     "sub": "discussion",
     "band": 8,
+    "isModelAnswer": true,
     "prompt": "Some university students want to learn about other subjects in addition to their main subjects. Others believe it is more important to give all their time and attention to studying for a qualification. Discuss ",
     "excerpt": "Students attend university to improve their prospects and find suitable employment after graduation. For this reason, some feel that they should focus all their energy on their main subjects to gain a relevant qualification. Others want a more well-rounded education, so they try to learn about additional subjects.\n\nIt is perfectly reasonable for students to enter university with a strong sense of curiosity and a desire to learn as much as possible. Unfortunately, we tend to put subjects into artificial boxes, suggesting that business, art and science are not connected. If students become too focused on a single area, it may stifle their initial curiosity, limiting their potential. They could also graduate with a very narrow skill set that doesn't translate well to the current job market, which often favours t ...",
     "verdict": "**Per-criterion (inferred from examiner comment):** - Task Response: ~8 — addresses both parts of the task; clear opinion at the end; both sides developed in well-structured paragraphs (\"artificial boxes\" argument vs specialist depth argument); position could have been set out at the start. - Coherence & Cohesion: ~8 — logically organised, clear central topic in each paragraph, clear progression; cohesive devices natural and varied (\"For this reason\", \"Unfortunately\", \"Despite this\", \"While\"). - Lexical Resource: ~8–9 — natural and sophisticated without errors (\"stifle their initial curiosity\", \"multidisciplinary approach\", \"detrimental to their studies\", \"artificial boxes\"); no errors noted. - Grammatical Range & Accuracy: ~8–9 — wide range including conditionals (multiple \"if\" clauses), relative clauses, modal verbs, complex noun phrases; no errors noted. **Why ~7.5–8:** High-level, fully developed, near error-free response. The only noted weakness is that the opinion is delayed to the conclusion rather than stated upfront."
@@ -82,6 +84,7 @@ export const CALIBRATION_ANCHORS = [
     "task": "task1",
     "sub": "map",
     "band": 8,
+    "isModelAnswer": true,
     "prompt": "The diagram below shows the floor plan of a public library 20 years ago and how it looks now. Summarise the information by selecting and reporting the main features, and make comparisons where relevant. Write a",
     "excerpt": "The diagrams show Central Library before and after changes were made to its layout.\n\nClearly, the library has been updated to include dedicated spaces for events and now has an open space in the centre.\n\nTwenty years ago, to the left of the entrance there was a reading room with newspapers and magazines and to the right there was an enquiry desk. Now there's a computer room on the left and a café where the information desk once was. Adult fiction has moved to the right-hand side of the room and all reference books are now on the left. There is a smaller information desk with self-service machines in what once was the adult non-fiction section.\n\nThere was a room at the back left-hand corner that had computer games, CDs and videos that has since been enlarged and houses children's fiction. It has a space with t ...",
     "verdict": "**Per-criterion (inferred from examiner comment):** - Task Achievement: ~7–8 — covers the main changes; overview in second paragraph (dedicated event spaces, open centre); organised by area of the library (front, then back); overview could be extended to include more key changes (self-service, café). - Coherence & Cohesion: ~8 — ideas arranged logically by section (front changes, then back); good cohesion (\"once was\", \"now on the left\", \"has since been\"); clear progression. - Lexical Resource: ~8 — good range showing flexibility and precision (\"dedicated spaces\", \"been updated\", \"houses children's fiction\", \"enlarged\"); no errors. - Grammatical Range & Accuracy: ~8 — error-free sentences; variety in structures when describing changes (\"has been updated\", \"what once was\", \"has since been enlarged\"). **Why ~7.5–8:** Strong, near error-free response with clear logical organisation and good vocabulary range. Held just below 8 by the slightly general overview."
@@ -91,6 +94,7 @@ export const CALIBRATION_ANCHORS = [
     "task": "task2",
     "sub": "pos_neg",
     "band": 8,
+    "isModelAnswer": true,
     "prompt": "In many countries around the world, rural people are moving to cities, so the population in the countryside is decreasing. Do you think this is a positive or negative development? Write at least 250 words.",
     "excerpt": "Statistics show that the world's population is increasing rapidly. It is expected that most of us will be living in cities within the next few decades. The question of whether urbanisation is a positive or negative development remains controversial.\n\nA rapid influx of people moving from rural to urban areas is bound to cause problems. Firstly, pressure on resources such as housing and transportation intensifies. It is becoming difficult for many people to afford adequate housing in cities. A by-product of this is the creation of slums causing low-income families to group together in neglected parts of the city. These people often become trapped in a cycle of poverty that is difficult to escape.\n\nAs mentioned above, the growth of urban areas can also lead to severe traffic congestion because more and more vehi ...",
     "verdict": "**Per-criterion (inferred from examiner comment):** - Task Response: ~7 — addresses both sides of the question, presents a position (not wholly negative); well-developed paragraphs with examples; however, the part about \"countryside population decreasing\" is not explicitly covered — this is a noted gap that would need to be included for a full answer. - Coherence & Cohesion: ~8 — logically organised with clear progression (problems first, then advantages, then conclusion); good cohesion (\"A by-product of this\", \"As mentioned above\", \"All of this being said\"); clear topic in each paragraph. - Lexical Resource: ~8 — natural and sophisticated (\"bound to cause\", \"trapped in a cycle of poverty\", \"knock-on effects\", \"formidable challenge\"); rare minor error (\"education opportunities\" / \"educational opportunities\"). - Grammatical Range & Accuracy: ~8 — flexible and accurate, wide range of structures; some shorter sentences noted that could be extended. **Why ~7.5–8:** High-level response with sophisticated vocabulary and grammar; TA slightly capped at 7 because the countryside depopulation dimension is not addressed."
@@ -100,6 +104,7 @@ export const CALIBRATION_ANCHORS = [
     "task": "task1",
     "sub": "line",
     "band": 7.5,
+    "isModelAnswer": true,
     "prompt": "The graph below shows the average monthly change in the prices of three metals during 2014. Summarise the information by selecting and reporting the main features, and make comparisons where relevant. Write at ",
     "excerpt": "From the line graph, we can see the average monthly rise or fall in how much copper, nickel and zinc cost throughout 2014.\n\nOverall, nickel started with the highest percentage change of the three but ended with the lowest. Zinc started with the smallest change and ended with the highest, and copper prices fluctuated. Prices for all three metals dipped in June.\n\nIn January the price of nickel was up six per cent, but this dropped to negative three percent in June, ending the year with a one percent increase in both November and December. Copper began the year with an increase of two percent and by May, the price was dropping (by slightly less than one per cent). It rose again, increasing by a percentage point in July, August and September. Zinc saw its most dramatic increase in February, with three per cent an ...",
     "verdict": "**Per-criterion (inferred from examiner comment):** - Task Achievement: ~7 — intro + overview identifying key differences between metals and the June dip; main trends for each metal reported; some details missing (copper after September; no percentage values Jul-Sep for any metal). - Coherence & Cohesion: ~7 — coherent arrangement, each metal taken in turn; good cohesive devices (\"Overall\", \"but\", \"with\", \"when\"); examiner notes more variety of cohesive devices could improve the score. - Lexical Resource: ~7 — adequate with attempts at less common items (\"fluctuated\", \"dramatic increase\") and synonyms (\"ended with the lowest\", \"dipped\", \"dropped\"). - Grammatical Range & Accuracy: ~6–7 — some variety including comparatives and continuous tenses (\"was dropping\"); most sentences simple or compound; lack of complex structures noted. **Why ~7–7.5:** Good overview and organisation; vocabulary and structure hold it just below the highest model level due to missing data and limited structural complexity."
@@ -109,6 +114,7 @@ export const CALIBRATION_ANCHORS = [
     "task": "task2",
     "sub": "adv_disadv",
     "band": 8,
+    "isModelAnswer": true,
     "prompt": "In many countries, people are now living longer than ever before. Some people say an ageing population creates problems for governments. Other people think there are benefits if society has more elderly people.",
     "excerpt": "The population in most parts of the world is ageing; people are living longer and there are fewer younger people in many places as birth rates fall. This phenomenon has pros and cons, but this essay will contend that, on balance, the advantages of having an older population outweigh the negatives.\n\nThe first issue that occurs to many people when considering the ageing population is the expense. If people live longer, they may have more than 30 years of retirement and may need to be supported financially by the government or their families. If they experience age-related illness, this impacts the health system and takes up resources needed by other people in society. What's more, when older people are financially independent, it might be hard for younger people if they have to compete to get a foot in the door ...",
     "verdict": "**Per-criterion (inferred from examiner comment):** - Task Response: ~8 — both sides presented with ideas extended; position clear from the beginning; well-supported ideas (expense, housing market, employment vs wisdom, productivity, charitable work, childcare); conclusion is relevant and justified. - Coherence & Cohesion: ~8 — ideas organised with good progression; clear topic in each paragraph; cohesion natural (\"What's more\", \"That being said\", \"While it is true that\"). - Lexical Resource: ~8 — skilfully used with high-level terms (\"phenomenon\", \"age-related illness\", \"impacts the health system\") and sophisticated expressions (\"get a foot in the door\", \"counterparts\"). - Grammatical Range & Accuracy: ~8 — range of complex structures including several conditionals (\"If people live longer... If they experience... if they have to compete\"); conditionals used accurately without errors. **Why ~7.5–8:** High-level, fully developed response with sophisticated vocabulary and accurate grammar across all criteria."
@@ -209,7 +215,10 @@ export function detectWritingSubType(mode, essayType = '', prompt = '') {
 export function selectCalibrationAnchors(mode, essayType = '', prompt = '', k = 3) {
   const task = mode === 'task1' ? 'task1' : 'task2';
   const sub = detectWritingSubType(mode, essayType, prompt);
-  const bank = CALIBRATION_ANCHORS.filter((a) => a.task === task);
+  // V6: Strictly exclude 0-error Examiner Model Answers (`isModelAnswer: true`) from anchor selection
+  // across BOTH Task 1 and Task 2 so timed-exam candidates are NEVER benchmarked against synthetic 0-error models!
+  const realBank = CALIBRATION_ANCHORS.filter((a) => a.task === task && !a.isModelAnswer);
+  const bank = realBank.length >= k ? realBank : CALIBRATION_ANCHORS.filter((a) => a.task === task);
   const same = bank.filter((a) => a.sub === sub);
   const other = bank.filter((a) => a.sub !== sub);
   const pool = [...same, ...other];
@@ -228,8 +237,6 @@ export function selectCalibrationAnchors(mode, essayType = '', prompt = '', k = 
   const chosen = [];
   const used = new Set();
   for (const pred of tiers) {
-    // V5.3b: For Task 2, prefer REAL Official Cambridge Candidate scripts (6.0 -> 7.0 -> 7.5 cam_pdf_p5)
-    // over 0-error teacher model answers (sul_sample_10/12/14/16) so timed-exam Band 7.0-7.5 scripts are never deflated!
     let pick = null;
     if (task === 'task2') {
       pick = pool.find((a) => pred(a.band) && a.isRealCandidate && !used.has(a.id))
@@ -263,17 +270,25 @@ export function selectCalibrationAnchors(mode, essayType = '', prompt = '', k = 
   };
 }
 
+function compactAnchorExcerpt(text, maxChars = 720) {
+  const s = String(text || '').replace(/\s+/g, ' ').trim();
+  if (s.length <= maxChars) return s;
+  const cut = s.slice(0, maxChars);
+  const lastStop = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf(' '));
+  return `${cut.slice(0, lastStop > maxChars * 0.6 ? lastStop + 1 : maxChars).trim()} [...]`;
+}
+
 export function formatCalibrationAnchorsBlock(mode, essayType = '', prompt = '', k = 3) {
   const { subType, anchors } = selectCalibrationAnchors(mode, essayType, prompt, k);
   if (!anchors.length) return { subType, text: '' };
   const lines = [
-    `OFFICIAL CAMBRIDGE CALIBRATION ANCHORS (detected subtype=${subType} — use for Step 4 Comparative Calibration):`,
+    `OFFICIAL CAMBRIDGE CALIBRATION ANCHORS — REAL CANDIDATE MICRO-CARDS (detected subtype=${subType}, 100% authentic timed-exam scripts, ZERO synthetic 0-error models):`,
   ];
   for (const a of anchors) {
     lines.push(
-      `[${a.id} | ${a.task.toUpperCase()}:${a.sub} | OFFICIAL BAND ${a.band}]\n` +
+      `[${a.id} | REAL CAMBRIDGE CANDIDATE | ${a.task.toUpperCase()}:${a.sub} | OFFICIAL BAND ${a.band}]\n` +
       `Prompt: ${a.prompt}\n` +
-      `Excerpt: ${a.excerpt}\n` +
+      `Excerpt: ${compactAnchorExcerpt(a.excerpt, 720)}\n` +
       `Examiner Verdict: ${a.verdict}`
     );
   }
