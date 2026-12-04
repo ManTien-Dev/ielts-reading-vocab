@@ -1681,29 +1681,52 @@ async function callGroqExaminer(systemPrompt, userMessage, apiKey, opts = {}) {
   throw lastErr || new Error('Groq grading failed');
 }
 
-async function callCloudflareExaminer(systemPrompt, userMessage, env) {
+// Cloudflare Workers AI live free-tier edge models (10,000 free Neurons/day via env.AI):
+export const CF_AI_MODELS_LIVE = [
+  '@cf/qwen/qwen3-30b-a3b-fp8',
+  '@cf/meta/llama-4-scout-17b-16e-instruct',
+  '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
+];
+export const CF_AI_VISION_MODEL = '@cf/meta/llama-4-scout-17b-16e-instruct';
+
+async function callCloudflareExaminer(systemPrompt, userMessage, env, opts = {}) {
   if (!env.AI || typeof env.AI.run !== 'function') {
     throw new Error('Workers AI binding not configured');
   }
-  const models = [
-    '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
-    '@cf/meta/llama-3.1-8b-instruct-fast',
-  ];
+  const hasImage = Boolean(opts.inlineImage?.data);
+  const models = hasImage
+    ? [CF_AI_VISION_MODEL, ...CF_AI_MODELS_LIVE.filter((m) => m !== CF_AI_VISION_MODEL)]
+    : CF_AI_MODELS_LIVE;
   let lastErr = null;
   for (const model of models) {
     try {
+      const supportsVision = hasImage && model === CF_AI_VISION_MODEL;
+      const userContent = supportsVision
+        ? [
+            { type: 'text', text: userMessage },
+            {
+              type: 'image_url',
+              image_url: { url: `data:${opts.inlineImage.mimeType || 'image/png'};base64,${opts.inlineImage.data}` },
+            },
+          ]
+        : userMessage;
       const out = await env.AI.run(model, {
         messages: [
           { role: 'system', content: systemPrompt },
-          { role: 'user', content: userMessage },
+          { role: 'user', content: userContent },
         ],
-        temperature: 0.05,
-        max_tokens: 2800,
+        temperature: Number.isFinite(Number(opts.temperature)) ? Number(opts.temperature) : 0.05,
+        max_tokens: Number(opts.maxOutputTokens) || 2800,
       });
       const content = typeof out?.response === 'string'
         ? out.response
         : (out?.choices?.[0]?.message?.content || JSON.stringify(out?.response || ''));
-      return { raw: parseAiJson(content), engine: `cloudflare:${model.split('/').pop()}` };
+      const shortName = model.split('/').pop();
+      const tag = supportsVision ? `${shortName}:vision` : shortName;
+      return {
+        raw: parseAiJson(content, { requireCriteria: opts.requireCriteria !== false }),
+        engine: `cloudflare:${tag}`,
+      };
     } catch (err) {
       lastErr = err;
     }
@@ -2034,9 +2057,12 @@ export async function onRequestPost({ request, env }) {
             exErr = qErr;
           }
         }
-        if (env.AI && (Date.now() - t0) < 44000) {
+        if (env.AI && (Date.now() - t0) < 48000) {
           try {
-            const res = await callCloudflareExaminer(examinerSysPrompt, examinerUserMsg, env);
+            const res = await callCloudflareExaminer(examinerSysPrompt, examinerUserMsg, env, {
+              inlineImage,
+              maxOutputTokens: 2400,
+            });
             return { res, fallbackReason: primaryFailReason };
           } catch (cfErr) {
             exErr = cfErr;
@@ -2078,6 +2104,18 @@ export async function onRequestPost({ request, env }) {
               { poolTag: `${keyPool}:coach_groq`, deadlineMs: coachDeadlineMs, max503Retries: 0 }
             );
           } catch (_) {
+            // Fall through to Cloudflare Workers AI edge coach backup
+          }
+        }
+        if (env.AI && (coachDeadlineMs - Date.now()) >= 5000) {
+          try {
+            return await callCloudflareExaminer(coachSysPrompt, coachUserMsg, env, {
+              inlineImage,
+              temperature: 0.1,
+              maxOutputTokens: 3200,
+              requireCriteria: false,
+            });
+          } catch (_) {
             return null;
           }
         }
@@ -2112,7 +2150,7 @@ export async function onRequestPost({ request, env }) {
           dualJudge: false,
           adjudicated: false,
           nativeAudio: false,
-          vision: Boolean(inlineImage?.data && (String(exRes.engine || '').startsWith('gemini:') || String(exRes.engine || '').startsWith('xkiro:'))),
+          vision: Boolean(inlineImage?.data && (String(exRes.engine || '').startsWith('gemini:') || String(exRes.engine || '').startsWith('xkiro:') || String(exRes.engine || '').endsWith(':vision'))),
           languageTool: languageToolAudit ? { totalIssues: languageToolAudit.totalIssues, grammarCount: languageToolAudit.grammarCount, spellingCount: languageToolAudit.spellingCount } : null,
           deepPronunciation: null,
           keyPool,
@@ -2263,9 +2301,9 @@ export async function onRequestPost({ request, env }) {
       }
     }
 
-    if (env.AI && (Date.now() - t0) < 44000) {
+    if (env.AI && (Date.now() - t0) < 48000) {
       try {
-        const res = await callCloudflareExaminer(systemPrompt, userMessage, env);
+        const res = await callCloudflareExaminer(systemPrompt, userMessage, env, { inlineImage });
         const grade = finalizeGrade(res.raw, false);
         return jsonResponse(
           {
@@ -2274,6 +2312,7 @@ export async function onRequestPost({ request, env }) {
             engines: [res.engine],
             dualJudge: false,
             adjudicated: false,
+            vision: Boolean(inlineImage?.data && String(res.engine || '').endsWith(':vision')),
             keyPool,
             latencyMs: Date.now() - t0,
             grade,

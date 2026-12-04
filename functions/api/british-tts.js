@@ -2,12 +2,14 @@
  * Totoro IELTS Master — British English Neural Examiner TTS Proxy
  * Endpoint: GET /api/british-tts?text=...&voice=claire|oliver
  *
- * Uses Cloudflare Workers AI (`@cf/deepgram/aura-1`) native British Neural voices:
- *   - claire -> speaker "athena" (Calm, smooth British female examiner)
- *   - oliver -> speaker "helios" (Confident, warm British male examiner)
+ * Uses Cloudflare Workers AI native British Neural voices (10,000 free Neurons/day):
+ *   - Layer 1 (Primary): `@cf/deepgram/aura-2-en` (2nd-gen context-aware British neural voices)
+ *       * claire -> speaker "pandora" (Smooth, calm British female en-GB examiner)
+ *       * oliver -> speaker "draco" (Warm, trustworthy British baritone en-GB examiner)
+ *   - Layer 2 (Fallback): `@cf/deepgram/aura-1` (`athena` / `helios`)
+ *   - Layer 3 (Fallback): Youdao UK (`type=1`)
  *
- * Edge-cached for 30 days; cleanly falls back to Youdao UK if Workers AI binding
- * is unavailable or rate-limited.
+ * Edge-cached for 30 days.
  */
 
 const ALLOWED_STATIC = [
@@ -54,24 +56,46 @@ export async function onRequestGet(context) {
     return new Response('Invalid text parameter', { status: 400, headers: corsHeaders(origin, reqUrl, true) });
   }
 
-  const speaker = voice === 'oliver' ? 'helios' : 'athena';
+  const aura2Speaker = voice === 'oliver' ? 'draco' : 'pandora';
+  const aura1Speaker = voice === 'oliver' ? 'helios' : 'athena';
 
-  // Layer 1: Cloudflare Workers AI — Deepgram Aura-1 British Neural Voices (Athena / Helios)
+  // Layer 1: Cloudflare Workers AI — Deepgram Aura-2 British Neural Voices (Pandora / Draco en-GB)
   if (context.env.AI && typeof context.env.AI.run === 'function') {
     try {
-      const audioRes = await context.env.AI.run('@cf/deepgram/aura-1', {
+      const audioRes = await context.env.AI.run('@cf/deepgram/aura-2-en', {
         text,
-        speaker,
+        speaker: aura2Speaker,
         encoding: 'mp3',
-      });
-      if (audioRes) {
+      }, { returnRawResponse: true });
+      if (audioRes && (!(audioRes instanceof Response) || audioRes.ok)) {
         const body = audioRes instanceof Response ? audioRes.body : audioRes;
         return new Response(body, {
           status: 200,
           headers: {
             'Content-Type': 'audio/mpeg',
             'Cache-Control': 'public, max-age=2592000',
-            'X-TTS-Engine': `cf-aura-${speaker}`,
+            'X-TTS-Engine': `cf-aura2-${aura2Speaker}`,
+            ...corsHeaders(origin, reqUrl, true),
+          },
+        });
+      }
+    } catch (_) {}
+
+    // Layer 2: Deepgram Aura-1 British Neural Voices fallback (Athena / Helios)
+    try {
+      const audioRes = await context.env.AI.run('@cf/deepgram/aura-1', {
+        text,
+        speaker: aura1Speaker,
+        encoding: 'mp3',
+      });
+      if (audioRes && (!(audioRes instanceof Response) || audioRes.ok)) {
+        const body = audioRes instanceof Response ? audioRes.body : audioRes;
+        return new Response(body, {
+          status: 200,
+          headers: {
+            'Content-Type': 'audio/mpeg',
+            'Cache-Control': 'public, max-age=2592000',
+            'X-TTS-Engine': `cf-aura1-${aura1Speaker}`,
             ...corsHeaders(origin, reqUrl, true),
           },
         });
