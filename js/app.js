@@ -7820,6 +7820,21 @@
     w_st01_m13: 'ow-ct-09-childcare',
     w_st01_m14: 'ow-ct-10-marriage',
     w_st01_m15: 'ow-ct-11-fertility',
+    w_st02_m01: 'js-2-1-competitive-salary',
+    w_st02_m02: 'js-2-2-meaningful-work',
+    w_st02_m03: 'js-2-3-career-mobility',
+    w_st02_m04: 'js-2-4-long-term-loyalty',
+    w_st02_m05: 'js-2-5-workplace-culture',
+    w_st02_m06: 'js-2-6-work-life-balance',
+    w_st02_m07: 'js-2-7-employer-retention',
+    w_st02_m08: 'js-2-8-executive-pay-gap',
+    w_st02_m09: 'js-2-9-fair-pay-solutions',
+    w_st02_m10: 'js-2-10-stem-humanities',
+    w_st02_m11: 'js-2-11-academic-brain-drain',
+    w_st02_m12: 'js-2-12-practical-vs-degree',
+    w_st02_m13: 'js-2-13-vocational-training',
+    w_st02_m14: 'js-2-14-early-workforce',
+    w_st02_m15: 'js-2-15-career-ceilings',
     w_st03_m01: 'tech-3-1-remote-benefits',
     w_st03_m02: 'tech-3-2-face-to-face-loss',
     w_st03_m03: 'tech-3-3-ai-benefits',
@@ -7847,14 +7862,99 @@
 
   window.TotoroMindmapModal = (() => {
     let loadedSrcBase = false;
+    let iframeReady = false;
+    let pendingPayload = null;
     let prevFocusEl = null;
 
-    function buildUrl(lessonId, embedded) {
+    function buildUrl(lessonId, embedded, allowedLessonIds, lock) {
       const sp = new URLSearchParams();
       if (embedded) sp.set('embed', '1');
+      if (lock) sp.set('lock', '1');
       if (lessonId && lessonId !== '__HOME__') sp.set('lesson', lessonId);
+      if (lock && Array.isArray(allowedLessonIds) && allowedLessonIds.length > 0) {
+        sp.set('lessons', allowedLessonIds.join(','));
+      }
       const q = sp.toString();
       return `mindmap.html${q ? `?${q}` : ''}`;
+    }
+
+    function buildReadingScopeCustomLesson(scopeName, list, curIdx) {
+      const items = Array.isArray(list) ? list : [];
+      if (!items.length) return null;
+      // If a huge scope (e.g., 1,500 words), show the current cluster around the active card (up to 30 words); for tasks/lists <= 40 words show ALL words!
+      let subset = items;
+      let rangeSuffix = '';
+      if (items.length > 40) {
+        const chunkSize = 24;
+        const start = Math.floor(Math.max(0, Number(curIdx || 0)) / chunkSize) * chunkSize;
+        subset = items.slice(start, start + chunkSize);
+        rangeSuffix = ` (Từ ${start + 1}–${start + subset.length})`;
+      }
+
+      // Group words cleanly by category/topic (or into groups of 6)
+      const groups = new Map();
+      subset.forEach((w, idx) => {
+        const rawCat = String(w.category || w.topic || '').trim();
+        const gKey = rawCat || `Nhóm ${Math.floor(idx / 6) + 1}`;
+        if (!groups.has(gKey)) groups.set(gKey, []);
+        groups.get(gKey).push(w);
+      });
+
+      const trees = [];
+      let gIdx = 0;
+      groups.forEach((words, gLabel) => {
+        // Split any overly large category into chunks of 8 words so every branch stays airy and readable
+        for (let off = 0; off < words.length; off += 8) {
+          gIdx++;
+          const slice = words.slice(off, off + 8);
+          const partLbl = words.length > 8 ? `${gLabel} (${Math.floor(off / 8) + 1})` : gLabel;
+          trees.push({
+            id: `rd_scope_t${gIdx}`,
+            en: `[${String(gIdx).padStart(2, '0')}] ${partLbl}`,
+            vi: `${slice.length} từ / cụm từ trong danh sách hiện tại`,
+            role: 'root',
+            pos: '',
+            note: `${scopeName}${rangeSuffix}`,
+            paraphrases: [],
+            collapsed: false,
+            done: false,
+            boundary: false,
+            children: slice.map((w, wi) => {
+              const posStr = String(w.clean_pos || w.pos || '').trim();
+              const pLow = posStr.toLowerCase();
+              const role = pLow.includes('động') || pLow.includes('verb') || pLow.includes('v phr')
+                ? 'verb'
+                : (pLow.includes('tính') || pLow.includes('trạng') || pLow.includes('adj') || pLow.includes('adv') ? 'modifier' : 'subject');
+              const syns = Array.isArray(w.clean_synonyms)
+                ? w.clean_synonyms.map((s) => (typeof s === 'string' ? s : (s?.word || s?.en || ''))).filter(Boolean).slice(0, 4)
+                : [];
+              return {
+                id: `rd_scope_t${gIdx}_c${wi + 1}`,
+                en: String(w.lemma || w.word || w.en || '').trim(),
+                vi: String(w.clean_meaning || w.definition || w.vi || '').trim(),
+                role,
+                pos: posStr,
+                note: String(w.example || (w.exam_citations?.[0]?.sentence) || '').trim(),
+                paraphrases: syns,
+                collapsed: false,
+                done: false,
+                boundary: false,
+                children: [],
+              };
+            }),
+          });
+        }
+      });
+
+      return {
+        id: `rd-custom-${String(currentScopeKey || 'list').replace(/[^a-z0-9_-]/gi, '_')}`,
+        group: 'FLOW TỪ VỰNG HIỆN TẠI',
+        title: `${scopeName}${rangeSuffix}`,
+        layout: 'right',
+        nodeStyle: 'underline',
+        order: 999,
+        trees,
+      };
     }
 
     function open(opts = {}) {
@@ -7866,27 +7966,59 @@
       const iframe = document.getElementById('tot-mm-iframe');
       const titleEl = document.getElementById('tot-mm-title');
       const popoutEl = document.getElementById('tot-mm-popout');
+      const libBtn = overlay?.querySelector('.tot-mm-bar-actions button[onclick*="openLibrary"]');
       if (!overlay || !iframe) return;
 
-      const lessonId = opts.lessonId || '__HOME__';
+      const isLocked = Boolean(opts.lock);
+      const customLesson = opts.customLesson || null;
+      const lessonId = customLesson ? customLesson.id : (opts.lessonId || '__HOME__');
+      const allowedLessonIds = Array.isArray(opts.allowedLessonIds) && opts.allowedLessonIds.length
+        ? opts.allowedLessonIds
+        : (isLocked && lessonId && lessonId !== '__HOME__' ? [lessonId] : null);
+
       if (titleEl) {
         titleEl.textContent = opts.title || (lessonId === '__HOME__' ? 'IELTS Mindmap Studio — Thư viện' : 'IELTS Mindmap Studio');
       }
+      if (libBtn) {
+        // Strictly hide "Thư viện" button when opened from a specific Task / Word List!
+        libBtn.style.display = isLocked ? 'none' : '';
+      }
       if (popoutEl) {
-        popoutEl.href = buildUrl(lessonId, false);
+        if (customLesson) {
+          popoutEl.style.display = 'none';
+        } else {
+          popoutEl.style.display = '';
+          popoutEl.href = buildUrl(lessonId, false, allowedLessonIds, isLocked);
+        }
       }
 
       prevFocusEl = document.activeElement;
-      const targetSrc = buildUrl(lessonId, true);
+      const msgPayload = {
+        type: 'totoro-mindmap-open',
+        lessonId,
+        allowedLessonIds,
+        customLesson,
+        lock: isLocked,
+      };
+      const targetSrc = customLesson
+        ? buildUrl('', true, null, true)
+        : buildUrl(lessonId, true, allowedLessonIds, isLocked);
+
       if (!loadedSrcBase || !iframe.getAttribute('src')) {
         loadedSrcBase = true;
+        iframeReady = false;
+        pendingPayload = customLesson ? msgPayload : null;
         iframe.src = targetSrc;
-      } else {
+      } else if (iframeReady) {
         try {
-          iframe.contentWindow?.postMessage({ type: 'totoro-mindmap-open', lessonId }, '*');
+          iframe.contentWindow?.postMessage(msgPayload, '*');
         } catch (_) {
+          iframeReady = false;
+          pendingPayload = customLesson ? msgPayload : null;
           iframe.src = targetSrc;
         }
+      } else {
+        pendingPayload = msgPayload;
       }
 
       overlay.classList.add('open');
@@ -7907,40 +8039,107 @@
     }
 
     function openLibrary() {
-      open({ lessonId: '__HOME__', title: 'IELTS Mindmap Studio — Thư viện' });
+      open({ lessonId: '__HOME__', lock: false, title: 'IELTS Mindmap Studio — Thư viện' });
     }
 
     function openFromReading() {
-      if (currentScopeKey === 'unit01_growing_up') {
-        const cur = currentScopeList[currentCardIndex] || null;
-        const lessonId = cur?.lessonId || 'gu-0-0-master-map';
+      const scopeDef = typeof getScopeDef === 'function' ? getScopeDef(currentScopeKey) : null;
+      const scopeName = scopeDef?.name || 'Danh sách từ hiện tại';
+      const list = Array.isArray(currentScopeList) ? currentScopeList : [];
+      const cur = list[currentCardIndex] || null;
+      const scopeLessonIds = [...new Set(list.map((w) => w?.lessonId).filter(Boolean))];
+
+      // Case 1: Current Reading Task / List maps directly to Flow Mindmap lesson(s) (e.g., Unit 01 Growing Up or Unit 01 Task)
+      if (scopeLessonIds.length > 0) {
+        const activeLessonId = (cur?.lessonId && scopeLessonIds.includes(cur.lessonId))
+          ? cur.lessonId
+          : scopeLessonIds[0];
+        // If studying a single card/lesson inside Unit 01 or a 1-lesson Task, show strictly the lesson(s) belonging to this Task/List!
+        const singleLabel = cur?.category ? String(cur.category).split('|').pop().trim() : scopeName;
         open({
-          lessonId,
-          title: `Mindmap · Unit 01: Growing Up`,
+          lessonId: activeLessonId,
+          allowedLessonIds: scopeLessonIds,
+          lock: true,
+          title: `Mindmap · ${scopeLessonIds.length === 1 ? singleLabel : scopeName}`,
         });
         return;
       }
-      openLibrary();
+
+      // Case 2: Generic Reading Task / Word List (Paraphrase, Academic, MY LIST, custom Task...) -> build scoped Mindmap strictly for THIS list's words!
+      const customLesson = buildReadingScopeCustomLesson(scopeName, list, currentCardIndex);
+      if (customLesson) {
+        open({
+          customLesson,
+          lock: true,
+          title: `Mindmap · ${scopeName}`,
+        });
+        return;
+      }
+
+      showToast('Chưa có từ vựng trong danh sách hiện tại để tạo Mindmap.');
     }
 
     function openFromWriting(modId) {
       const idStr = String(modId || '');
       const mapped = WRITING_TO_MINDMAP_ID[idStr];
+      const modObj = (window.WRITING_STUDIO_DATA?.MODULES || []).find((m) => m.id === idStr) || null;
+      const modLabel = modObj ? `${modObj.code || ''} · ${modObj.title || ''}`.replace(/^\s*·\s*/, '').trim() : idStr;
+
       if (mapped) {
-        const groupTitle = idStr.startsWith('w_st04_')
-          ? 'Unit 01: Growing Up'
-          : (idStr.startsWith('w_st03_') ? 'Subtopic 03: Technology & Work' : 'Overwork');
         open({
           lessonId: mapped,
-          title: `Mindmap · ${groupTitle}`,
+          allowedLessonIds: [mapped],
+          lock: true,
+          title: `Mindmap · ${modLabel || mapped}`,
         });
         return;
       }
-      openLibrary();
+
+      // Dynamic fallback if a Writing module has no static catalog entry yet: build ONLY this module's Flow!
+      if (modObj && Array.isArray(modObj.sentences) && modObj.sentences.length) {
+        const trees = modObj.sentences.map((s, idx) => ({
+          id: `dyn_w_${idx + 1}`,
+          en: `[${String(idx + 1).padStart(2, '0')}] ${String(s.enKey || s.en || '').trim()}`,
+          vi: String(s.vi || '').trim(),
+          role: 'root',
+          pos: '',
+          note: s.grammar ? `Cấu trúc: ${s.grammar}` : '',
+          paraphrases: [],
+          collapsed: false,
+          done: false,
+          boundary: false,
+          children: [],
+        }));
+        open({
+          customLesson: {
+            id: `dyn-${idStr}`,
+            group: 'WRITING FLOW',
+            title: modLabel || idStr,
+            layout: 'right',
+            nodeStyle: 'underline',
+            order: 999,
+            trees,
+          },
+          lock: true,
+          title: `Mindmap · ${modLabel || idStr}`,
+        });
+        return;
+      }
+
+      showToast('Chưa có sơ đồ Flow cho bài học này.');
     }
 
     window.addEventListener('message', (e) => {
-      if (e?.data && e.data.type === 'totoro-mindmap-close') close();
+      if (!e?.data) return;
+      if (e.data.type === 'totoro-mindmap-close') close();
+      if (e.data.type === 'totoro-mindmap-ready') {
+        iframeReady = true;
+        if (pendingPayload) {
+          const iframe = document.getElementById('tot-mm-iframe');
+          try { iframe?.contentWindow?.postMessage(pendingPayload, '*'); } catch (_) {}
+          pendingPayload = null;
+        }
+      }
     });
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && document.getElementById('totoro-mindmap-overlay')?.classList.contains('open')) {

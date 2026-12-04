@@ -492,6 +492,8 @@
     }
     .lesson-trigger span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .lesson-trigger:active { transform: scale(0.98); }
+    .lesson-trigger.is-locked-single { cursor: default; pointer-events: none; padding-right: 10px; }
+    .lesson-trigger.is-locked-single svg { display: none; }
 
     .segmented {
       display: inline-flex;
@@ -2285,7 +2287,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script id="EMBEDDED_CONFIG" type="application/json">{"studentLocked": false}</script>
-  <script src="data/mindmap_catalog_data.js?v=20261202c"></script>
+  <script src="data/mindmap_catalog_data.js?v=20261205a"></script>
 
   <script>
     const DEFAULT_LESSONS = [
@@ -2361,6 +2363,9 @@
     let cloudPushTimer = null;
 
     let currentLessonId = null;
+    let scopedLockActive = false;
+    let scopedAllowedLessonIds = null; // Set<string> | null
+    let scopedCustomLesson = null;     // transient in-memory Mindmap for Reading Tasks / Lists without catalog ID
     let activeTreeFilter = "ALL";
     let selectedNodeId = null;
     let editingNodeId = null;
@@ -2511,13 +2516,22 @@
       syncRoleUI();
       syncUI();
 
-      // Decide initial view from URL params (?live=mm_... or ?lesson=... or ?group=... or ?embed=1)
+      // Decide initial view from URL params (?live=mm_... or ?lesson=... or ?lessons=... or ?lock=1 or ?group=... or ?embed=1)
       const sp = new URLSearchParams(window.location.search || "");
       const urlLive = (sp.get("live") || "").trim();
       const urlLesson = (sp.get("lesson") || "").trim();
+      const urlLessonsRaw = (sp.get("lessons") || "").trim();
+      const urlLock = sp.get("lock") === "1";
       const urlGroup = (sp.get("group") || "").trim();
       if (sp.get("embed") === "1") {
         document.body.classList.add("is-embedded");
+      }
+      if (urlLock) {
+        scopedLockActive = true;
+        const parsedIds = urlLessonsRaw
+          ? urlLessonsRaw.split(",").map(x => x.trim()).filter(Boolean)
+          : (urlLesson ? [urlLesson] : []);
+        if (parsedIds.length) scopedAllowedLessonIds = new Set(parsedIds);
       }
       if (urlGroup) {
         homeActiveGroup = urlGroup;
@@ -2537,6 +2551,8 @@
         joinLiveRoom(urlLive, false);
       } else if (urlLesson) {
         openLessonInStudio(urlLesson);
+      } else if (scopedLockActive && scopedAllowedLessonIds && scopedAllowedLessonIds.size) {
+        openLessonInStudio([...scopedAllowedLessonIds][0]);
       } else {
         // Default: Home Library Dashboard (unless embedded single-topic file like 4.IELTS-SUBTOPIC-01 has >1 lessons? Home makes managing 16 lessons effortless!)
         if (embeddedConfig.startInStudio) {
@@ -2547,6 +2563,10 @@
           switchView("home");
           renderHome();
         }
+      }
+      syncRoleUI();
+      if (window.parent && window.parent !== window) {
+        try { window.parent.postMessage({ type: "totoro-mindmap-ready" }, "*"); } catch (_) {}
       }
 
       // Auto-sync SVG edges whenever anything inside trees-container changes size (resize card, font size, typing, etc.)
@@ -2579,6 +2599,11 @@
     }
 
     function getCurrentLesson() {
+      if (scopedCustomLesson && (!currentLessonId || currentLessonId === scopedCustomLesson.id)) {
+        if (!scopedCustomLesson.layout) scopedCustomLesson.layout = "right";
+        if (!scopedCustomLesson.nodeStyle) scopedCustomLesson.nodeStyle = "underline";
+        return scopedCustomLesson;
+      }
       const l = lessons.find(x => x.id === currentLessonId) || lessons[0];
       if (!l.layout) l.layout = "right";
       if (!l.nodeStyle) l.nodeStyle = "underline";
@@ -2598,7 +2623,7 @@
     }
 
     function saveState(debounced = false) {
-      if (IS_STUDENT_LOCKED) return;
+      if (IS_STUDENT_LOCKED || (scopedCustomLesson && currentLessonId === scopedCustomLesson.id)) return;
       const persistNow = () => {
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(lessons)); } catch (e) {}
         setSaveStatus("saved");
@@ -2767,10 +2792,20 @@
     function renderLessonMenu() {
       const lesson = getCurrentLesson();
       document.getElementById("lesson-title-label").textContent = lesson.title;
+      const menuBtn = document.getElementById("btn-lesson-menu");
+      const isSingleLocked = Boolean(scopedLockActive && (scopedCustomLesson || !scopedAllowedLessonIds || scopedAllowedLessonIds.size <= 1));
+      if (menuBtn) {
+        menuBtn.classList.toggle("is-locked-single", isSingleLocked);
+        menuBtn.setAttribute("aria-disabled", isSingleLocked ? "true" : "false");
+      }
       const box = document.getElementById("lesson-list-box");
       box.innerHTML = "";
+      if (isSingleLocked) return;
       let lastGroup = null;
-      const catalog = getMergedCatalog();
+      const rawCatalog = getMergedCatalog();
+      const catalog = (scopedLockActive && scopedAllowedLessonIds && scopedAllowedLessonIds.size > 0)
+        ? rawCatalog.filter(l => scopedAllowedLessonIds.has(l.id))
+        : rawCatalog;
       catalog.forEach(l => {
         if (l.group && l.group !== lastGroup) {
           if (lastGroup !== null) {
@@ -4634,6 +4669,7 @@
        (Uses Teacher's existing totoro-ielts-live Firebase RTDB under /rp_live/)
        ========================================================================= */
     function switchView(v) {
+      if (scopedLockActive && v === "home") v = "studio";
       activeView = v;
       document.body.classList.toggle("view-home", v === "home");
       document.body.classList.toggle("view-studio", v === "studio");
@@ -4672,12 +4708,13 @@
       }
 
       // Studio topbar & controls
+      show("btn-go-home", !IS_STUDENT_LOCKED && !scopedLockActive);
       show("btn-toggle-draw", canEdit || isTeacher);
-      show("btn-add-root", canEdit);
-      show("add-root-sep", canEdit);
-      show("pop-new-lesson", isTeacher);
-      show("pop-delete-lesson", isTeacher);
-      show("lesson-manage-div", isTeacher);
+      show("btn-add-root", canEdit && !scopedCustomLesson);
+      show("add-root-sep", canEdit && !scopedCustomLesson);
+      show("pop-new-lesson", isTeacher && !scopedLockActive);
+      show("pop-delete-lesson", isTeacher && !scopedLockActive);
+      show("lesson-manage-div", isTeacher && !scopedLockActive);
       show("opt-json-sync", isTeacher);
       show("opt-export-student", isTeacher);
       show("sync-div", isTeacher);
@@ -5040,6 +5077,9 @@
     }
 
     async function openLessonInStudio(lessonId) {
+      if (scopedLockActive && scopedAllowedLessonIds && scopedAllowedLessonIds.size > 0 && !scopedAllowedLessonIds.has(lessonId)) {
+        lessonId = [...scopedAllowedLessonIds][0];
+      }
       let found = lessons.find(l => l.id === lessonId);
       // Try to fetch freshest lesson from Cloud if it exists in cloudIndex (fallback cleanly to local if offline/401)
       if (cloudIndex[lessonId] || !found) {
@@ -5580,7 +5620,11 @@
     }
 
     function bindEvents() {
-      document.getElementById("btn-lesson-menu").onclick = e => { e.stopPropagation(); togglePopover("lesson-popover", e.currentTarget, false); };
+      document.getElementById("btn-lesson-menu").onclick = e => {
+        e.stopPropagation();
+        if (scopedLockActive && (scopedCustomLesson || !scopedAllowedLessonIds || scopedAllowedLessonIds.size <= 1)) return;
+        togglePopover("lesson-popover", e.currentTarget, false);
+      };
       document.getElementById("btn-more-menu").onclick = e => { e.stopPropagation(); togglePopover("more-popover", e.currentTarget, true); };
       document.getElementById("btn-help-menu").onclick = e => { e.stopPropagation(); togglePopover("help-popover", e.currentTarget, true); };
 
@@ -5983,10 +6027,34 @@
         const msg = e && e.data;
         if (!msg || typeof msg !== "object") return;
         if (msg.type === "totoro-mindmap-open") {
-          if (msg.lessonId === "__HOME__") {
+          if (msg.customLesson && Array.isArray(msg.customLesson.trees)) {
+            scopedCustomLesson = msg.customLesson;
+            scopedLockActive = true;
+            scopedAllowedLessonIds = new Set([String(msg.customLesson.id || "custom-scope")]);
+            currentLessonId = String(msg.customLesson.id || "custom-scope");
+            activeTreeFilter = "ALL";
+            selectedNodeId = null;
+            editingNodeId = null;
+            revealedNodes.clear();
+            syncRoleUI();
+            switchView("studio");
+          } else if (msg.lessonId === "__HOME__") {
+            scopedCustomLesson = null;
+            scopedLockActive = false;
+            scopedAllowedLessonIds = null;
+            syncRoleUI();
             switchView("home");
             renderHome();
           } else if (msg.lessonId) {
+            scopedCustomLesson = null;
+            scopedLockActive = Boolean(msg.lock);
+            if (Array.isArray(msg.allowedLessonIds) && msg.allowedLessonIds.length) {
+              scopedAllowedLessonIds = new Set(msg.allowedLessonIds.map(String));
+            } else if (scopedLockActive) {
+              scopedAllowedLessonIds = new Set([String(msg.lessonId)]);
+            } else {
+              scopedAllowedLessonIds = null;
+            }
             openLessonInStudio(String(msg.lessonId));
           }
         }
