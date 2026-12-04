@@ -128,8 +128,12 @@ export function collectProviderKeys(env = {}, baseName = 'GEMINI_API_KEY', isCla
   } else {
     addRaw(env[baseName]);
     addRaw(env[`${baseName}S`]);
+    addRaw(env[`${baseName}_CLASS1`]);
+    addRaw(env[`${baseName}S_CLASS1`]);
     for (let i = 1; i <= 9; i++) {
       addRaw(env[`${baseName}_${i}`]);
+      addRaw(env[`${baseName}_CLASS1_${i}`]);
+      addRaw(env[`${baseName}_${i}_CLASS1`]);
     }
   }
   return out;
