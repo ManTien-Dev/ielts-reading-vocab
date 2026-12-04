@@ -1,6 +1,6 @@
 # Totoro IELTS Master — Live Multi-Chat Handoff Board (`AGENT_SYNC.md`)
 
-> **Last updated:** 2026-12-04 16:06 (+07) | **Current `origin/main` HEAD:** `af83966` (Track D **Clean Restore to Proven `f808b51` Anchor Bank & Scoring Prompts + Keep 4 Locked Vietnamese `subScores` & 14s Coach Failover Reserve**)
+> **Last updated:** 2026-12-04 16:30 (+07) | **Current `origin/main` HEAD:** `bdd60ce` (Track D **Task 1 XKiro Vision Upgrade: `qwen/qwen3-vl-plus:free` → `qwen/qwen3.5-omni-plus:free` → `qwen3.8-omni-flash:free` + Accurate UI Badges**)
 > Keep this file short & up to date (2–3 lines per push). Always check `git status -s` alongside this board.
 
 ---
@@ -12,7 +12,7 @@
 | **Track A** (Reading / Live / GAS) | `06a27512-53c3-4162-8a04-dae4f79889f7` | `8842dbe` (Live Reading draw/laser), `74b7a91` (Passage Copy) | `sync/google_apps_script.gs` (auto-sync 2 Google Sheet training data tabs for all students) | Do NOT revert `js/reading_practice.js` (already cleanly at `8842dbe`). |
 | **Track B** (UI / Flashcards / Growing Up / Mindmap) | `be863234-3eed-4381-9e64-9577a43f4891` | `d126bf7` (Reading 5-minute resubmit cooldown anti-guess guard) | None (clean) | Updated `js/reading_practice.js?v=20261203c`, `css/totoro_theme.css?v=20261203a`, `js/core/LazyDataLoader.js?v=20261203v29`, `index.html` (preserving Track C `c0aba59` sandboxed clipboard). |
 | **Track C** (RBAC / History / Key Isolation / Home & Overviews) | `db6cdfbf-a44c-4cac-9061-e8431da8dc8b` | `c0aba59` (In-Page Sandboxed Clipboard for Reading Anti-Cheat) | None (clean) | Updated `js/reading_practice.js?v=20261203b`, `js/core/LazyDataLoader.js?v=20261203v28`, `index.html`. |
-| **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `af83966` (**Clean Restore to Proven `f808b51` Anchor Bank & Scoring Prompts + 4 Locked Vietnamese `subScores` + 14s Coach Reserve**) | None (clean) | Reverted V6/V6b/V6.1 anchor/prompt experiments cleanly back to proven `f808b51` (`functions/api/_calibration_anchors.js` 100% byte-for-byte identical to `f808b51`; `functions/api/grade-ielts.js` prompts/scoring restored to `f808b51`), preserving ONLY the 4 locked Official May 2023 Vietnamese `subScores` (`buildWritingExaminerPureSchema(mode)`) and the 14s `coach_xkiro` failover reserve. 41/41 unit tests PASS. |
+| **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `bdd60ce` (**Task 1 XKiro Vision Upgrade: `qwen3-vl-plus:free` → `qwen3.5-omni-plus:free` → `qwen3.8-omni-flash:free` + UI Badges**) | None (clean) | Updated `functions/api/grade-ielts.js`, `js/ielts_coach_ui.js?v=20261204v38` (+ 1-line `?v=20261204v38` bumps in `js/core/LazyDataLoader.js`, `js/writing_studio.js`, `index.html`): added `XKIRO_TASK1_VISION_MODELS = ['qwen/qwen3-vl-plus:free', 'qwen/qwen3.5-omni-plus:free', 'qwen/qwen3.8-omni-flash:free']` with safe per-model timeout/parse cascade for Task 1 while keeping Task 2 on proven `qwen/qwen3.8-omni-flash:free` and keeping `f808b51` anchor bank intact; added `Qwen3 VL Plus` & `Qwen3.5 Omni Plus` badges in `formatEngineBadge()`. 41/41 unit tests PASS. |
 
 ---
 
@@ -26,6 +26,8 @@
 ---
 
 ## 3. Handoff Log (Newest First — Keep Last ~15 Entries)
+
+- **2026-12-04 16:30 — Track D (`a046d3d7`):** Pushed `bdd60ce` — **Task 1 XKiro Vision Upgrade (`qwen/qwen3-vl-plus:free` → `qwen/qwen3.5-omni-plus:free` → `qwen3.8-omni-flash:free`) + Accurate UI Badges** (`functions/api/grade-ielts.js`, `js/ielts_coach_ui.js?v=20261204v38`, 1-line `?v=20261204v38` bumps in `js/core/LazyDataLoader.js`, `js/writing_studio.js`, `index.html`). Added dedicated `XKIRO_TASK1_VISION_MODELS` cascade (with safe per-model 36s timeout + fetch/JSON error cascade & optional `XKIRO_TASK1_MODEL` override) for Writing Task 1 while keeping Task 2 on `qwen/qwen3.8-omni-flash:free` and keeping restored `f808b51` anchors/prompts intact. Updated `formatEngineBadge()` to render `Qwen3 VL Plus` and `Qwen3.5 Omni Plus`. 41/41 unit tests PASS.
 
 - **2026-12-04 16:06 — Track D (`a046d3d7`):** Pushed `af83966` — **Clean Restore to Proven `f808b51` Anchor Bank & Examiner Prompts + 4 Locked Vietnamese `subScores` + 14s Coach Failover Reserve** (`functions/api/_calibration_anchors.js`, `functions/api/grade-ielts.js`). Reverted V6/V6b/V6.1 `microVerdict` and `sul_sample_17`/`sul_sample_19` experiments after live + 4-essay checks confirmed they regressed accuracy (`T1 5.5 -> 6.5` and `Islip 7.0 -> 6.0/6.5`); restored `functions/api/_calibration_anchors.js` 100% verbatim to `f808b51` (exact 19 official anchors with full untruncated `Examiner Verdict`) and restored `WRITING_TASK1_CALIBRATED_RULES` / `WRITING_TASK2_CALIBRATED_RULES` to `f808b51`, preserving ONLY the 4 locked Official May 2023 Vietnamese `subScores` per criterion and the 14s `coach_xkiro` failover reserve. 41/41 unit tests PASS.
 
