@@ -1,6 +1,6 @@
 # Totoro IELTS Master — Live Multi-Chat Handoff Board (`AGENT_SYNC.md`)
 
-> **Last updated:** 2026-12-04 11:09 (+07) | **Current `origin/main` HEAD:** `01016d2` (Track D **Cloudflare Workers AI Edge Upgrade: Qwen3-30B-MoE + Llama-4-Scout Multimodal Vision + Deepgram Aura-2 British TTS**)
+> **Last updated:** 2026-12-04 11:20 (+07) | **Current `origin/main` HEAD:** `5295963` (Track D **`*_CLASS1` env alias support + XKiro `reasoning_effort: low` + 55s timeout**)
 > Keep this file short & up to date (2–3 lines per push). Always check `git status -s` alongside this board.
 
 ---
@@ -18,7 +18,7 @@
 
 ## 2. Cloudflare Pages Environment Variables Contract
 
-- **Class 1 (`lop_thay_man`):** `XKIRO_API_KEY` / `XKIRO_API_KEYS` / `XKIRO_API_KEY_1..9` (optional Tier 1 Writing Examiner: `qwen/qwen3.8-omni-flash:free`) · `GROQ_API_KEY`, `GROQ_API_KEYS`, or `GROQ_API_KEY_1..9` · `GEMINI_API_KEY`, `GEMINI_API_KEYS`, or `GEMINI_API_KEY_1..9`
+- **Class 1 (`lop_thay_man`):** `XKIRO_API_KEY` / `XKIRO_API_KEYS` / `XKIRO_API_KEY_CLASS1` / `XKIRO_API_KEYS_CLASS1` / `XKIRO_API_KEY_1..9` (Tier 1 Writing Examiner: `qwen/qwen3.8-omni-flash:free`) · `GROQ_API_KEY`, `GROQ_API_KEYS`, or `GROQ_API_KEY_1..9` · `GEMINI_API_KEY`, `GEMINI_API_KEYS`, or `GEMINI_API_KEY_1..9`
 - **Class 2 (`lop_gv2`):** `XKIRO_API_KEY_CLASS2` / `XKIRO_API_KEYS_CLASS2` / `XKIRO_API_KEY_CLASS2_1..9` · `GROQ_API_KEY_CLASS2`, `GROQ_API_KEYS_CLASS2`, or `GROQ_API_KEY_CLASS2_1..9` · `GEMINI_API_KEY_CLASS2`, `GEMINI_API_KEYS_CLASS2`, or `GEMINI_API_KEY_CLASS2_1..9` · optional `STRICT_CLASS2_KEYS=1`
 - **Grading V2 flags (Track D):** `ENABLE_SPLIT_EXAMINER_COACH` (default ON `'1'` in V4.0 for full Writing T1/T2) · `ENABLE_DUAL_JUDGE` (default OFF `'0'`) · optional `GEMINI_API_BASE` + `GEMINI_RELAY_TOKEN` (Singapore `sin1` Vercel relay in `infra/gemini-relay-vercel/` to bypass Cloudflare HKG geo-block) · optional future Speaking adapters: `AZURE_SPEECH_KEY` / `AZURE_SPEECH_KEY_CLASS2`, `HF_TOKEN` / `HF_TOKEN_CLASS2`
 - **Live Health Check:** `https://totoro-ieltsmaster.pages.dev/api/health`
@@ -26,6 +26,8 @@
 ---
 
 ## 3. Handoff Log (Newest First — Keep Last ~15 Entries)
+
+- **2026-12-04 11:20 — Track D (`a046d3d7`):** Pushed `8f6f0c6` + `5295963` (`functions/api/grade-ielts.js` only). Added `reasoning_effort: 'low'` (with 400-safe retry) + 55s/58s timeout on XKiro `qwen/qwen3.8-omni-flash:free` to prevent live 46s aborts, and added `*_CLASS1` / `S_CLASS1` / `_CLASS1_1..9` env alias support in `collectProviderKeys()` (so `XKIRO_API_KEY_CLASS1` pairs symmetrically with `XKIRO_API_KEY_CLASS2`). 39/39 unit tests PASS.
 
 - **2026-12-04 11:09 — Track D (`a046d3d7`):** Pushed `01016d2` — **Cloudflare Workers AI Edge Upgrade (`env.AI` 10k free Neurons/day)** (`functions/api/grade-ielts.js`, `functions/api/british-tts.js`). Replaced legacy `llama-3.3-70b`/`llama-3.1-8b` Workers AI fallback with `@cf/qwen/qwen3-30b-a3b-fp8` (3B-active MoE, fast low-Neuron Vietnamese JSON) + `@cf/meta/llama-4-scout-17b-16e-instruct` (131K context + native multimodal Task 1 Vision via `image_url`), added Workers AI emergency fallback to Call 2 Coach UI, and upgraded `/api/british-tts` from Aura-1 to 2nd-gen `@cf/deepgram/aura-2-en` using verified authentic British `en-GB` voices (`claire -> pandora`, `oliver -> draco`) with clean non-200 failover to Aura-1 (`athena`/`helios`) -> Youdao UK. 39/39 unit tests PASS.
 
