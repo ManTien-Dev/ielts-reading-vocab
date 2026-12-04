@@ -170,6 +170,7 @@ export const CALIBRATION_ANCHORS = [
     "task": "task1",
     "sub": "line",
     "band": 5.5,
+    "isRealCandidate": true,
     "prompt": "The graph below shows changes in the number of jobs in four different occupations in the US from 1960 to 2020. Summarise the information by selecting and reporting the main features, and make comparisons where relevant.",
     "excerpt": "The graph shows how changes are occupations in four different kind of jobs in the US from 1960 to 2020.\n\nIn 1960, the number of Manufacturing is the highest in these four sectors, 15 millions, and the second highest is Retail and. Agriculture as a same number (5 million). I can see the hugh gap between highest number of occupations and second's in 1960. Moreover; Healthcare is lowest number at approximately 2.5 million.\n\nFirstly, the number of healthcare increace dramatically rather than the other three sectors. People who work as a healthcare had grown more than six times in 60 years, which is the highest number in 2020 with Retail sector. Furthermore, the number of Retail is also great rise.\n\nManufacturing was most common jobs in 1960, however these declined from 15 million to 13 million in 2020.\n\nIn addition, Agriculture was third highest in 1960 and had. decreased. 6 million to 2 million, which is the lowest in 2020.\n\nTo sum up, it can be seen that the economy in the US changed. significantly in 60 years from 1960 to 2020, and at the same time occupations had been altered.",
     "verdict": "**Official Cambridge Examiner (Band 5.5 — TA 6, CC 6, LR 5, GRA 5):** Good attempt covering main chart info, though misses Manufacturing 1980 peak (20M) and final overview ('economy changed significantly') is too generic (blocks TA 7+). Ideas coherent with nice cohesive devices ('Moreover', 'Firstly', 'In addition', 'To sum up') but some overuse ('Furthermore', 'however') -> CC 6. Effective vocab ('second highest', 'approximately', 'dramatically', 'significantly', 'altered') but word-choice lapses ('as a healthcare') hurt score; spelling generally good with minor slips ('hugh') -> LR 5. Grammar not well controlled with frequent errors in tenses, countables ('four different kind of', 'most common jobs'), and articles ('as a same number') -> GRA 5.",
@@ -180,6 +181,7 @@ export const CALIBRATION_ANCHORS = [
     "task": "task2",
     "sub": "opinion",
     "band": 7,
+    "isRealCandidate": true,
     "prompt": "The best way to provide enough homes in large cities is to build tall apartment blocks. To what extent do you agree or disagree with this statement? Write at least 250 words.",
     "excerpt": "Firstly, tall apartment blocks economize land area since it makes use of its vertical space compared to multiple residential areas which waste a major portion of area, multiple apartments can squeeze in more homes at each floor. Besides, heavily populated cities are rife with locals and expatriates seeking a place to live in while they go about their business there. By utilising the apartment's geometrical structure, more homes can be provided for them at a cheaper cost.\n\nMoreover, apartment blocks usually offer homes at a price lower than the ones set for onland homes. Bungalows, semi-detached, double story houses and others would usually be a pain in the wallet for someone without a stable or sufficient income, much like those who are new to the city. By building more apartments, more affordable housing can be accessed by many layers of the society. To paint a picture, we can visualize an example of a rookie worker at a major firm in a big city like Kuala Lumpur. He or she might not be planning to permanently reside there and raise a family but they definitely have the option of a stable house to return to at the end of a day's work. For families, they definitely can benefit the most as they do not have to pay a throat-choking price while still juggling the cost of raising children and dealing with bills and taxes.\n\nIn conclusion, governments should implement an urban-planning scheme which involve building more tall apartment blocks in large cities. In doing so, the percentage of homelessness may decrease largely. Not only that, the productivity of the city will improve and boost the country's overall economy. Homes are crucial for a harmonious and safe community as well as healing one's mental health. Although there may be other mechanisms in place to achieve this common goal, I still stand firm with my reasons.",
     "verdict": "**Official Cambridge Examiner (Band 7.0 — TR 7, CC 7, LR 7, GRA 7):** Strong response overall covering vertical space, cheaper costs, and affordability with concrete examples (rookie workers, families in Kuala Lumpur). Does NOT need to discuss advantages of other home types for Band 7.0 (comparing alternatives is how to reach 7.5–8.0+). Logical progression; linking expressions are appropriate ('Firstly', 'Besides', 'By...', 'Moreover', 'To paint a picture') with good referencing ('the ones', 'those who are', 'which') -> CC 7. Strong vocabulary with precise meanings and effective collocation ('squeeze in', 'rife with', 'stable or sufficient income', 'implement', 'boost', 'harmonious', 'healing one's mental health', 'mechanisms in place', 'common goal'); small slips ('onland homes', 'throat-choking price') do not blur meaning -> LR 7. Varied complex multi-clause sentences with modals ('might', 'can', 'should'), with a few errors remaining -> GRA 7.",
@@ -195,6 +197,101 @@ export const CALIBRATION_ANCHORS = [
     "excerpt": "Recently, there have been a lot of discussions about health and whether it is going to improve or not. In my opinion, I think that people will become unhealthier in the future than they are now. There are many reasons that support the idea of people becoming unhealthy in the future. Firstly, one reason is that of food. People tend to eat more fast food nowadays. They tend to treat themselves with sweets and chocolate whenever they want. This appears to be because people are busier now than they used to be. So, people don't have a chance to cook or even learn the art of cookery. Also, having a lot of unhealthy food can lead to obesity and it could be a serious issue in the future. Another reason is that technology is developing everyday. Young people enjoy buying new gadgets and the latest devices. This has a negative impact on their health, especially when they enjoy video games. Spending long hours looking at a screen can lead to bad eyesight and obesity as well. Yet another reason is that laziness is a big issue. Different forms of exercise might disappear in the future because people don't like sports. Also, people prefer spending most of their time on the internet and the internet is growing every single day. Other people might disagree and say that health will improve in the future. They believe that new sports and new ways to exercise will appear in the future. However, I don't think it can happen since the majority of people spend less time outdoors. Moreover, other people believe that technology will try and help people improve their health. For example, there have been some games released on the Wii console that makes people exercise but technology is developing more in a negative way. For instance, many phone industries are developing new applications everyday and today's generation likes to follow every trend. This prevents people to go outside to exercise. They like to spend more time on the internet downloading new programmes or reading gossips about celebraties. This affects people's health badly. In conclusion, I believe that people's health is affected negatively by fast food, technology and sports and it will be a problem in the future.",
     "verdict": "**Official Cambridge Examiner (REAL TIMED-EXAM CANDIDATE BAND 7.5 — TR 7, CC 7, LR 8, GRA 8 -> Overall 7.5):** Task Response: 7 — strong response with clear position and alternative view considered. Coherence & Cohesion: 7 — logical progression, though some sequencer overuse ('Firstly/So/Also/Yet') and dense paragraphs. Lexical Resource: 8 — wide vocabulary with higher-level softening ('They tend to', 'This appears to be', 'might disagree') despite rare timed-exam slips ('gossips', 'celebraties', contractions). Grammatical Range & Accuracy: 8 — variety of complex structures with frequent error-free sentences despite timed-exam slips ('don't', 'games ... that makes', 'prevents people to go'). **Why 7.5:** Authentic Cambridge Band 7.5 split profile (7/7/8/8 = 7.5) from a real candidate, NOT a 0-error teacher model.",
     "microVerdict": "TR 7: strong response, clear position, alternative view considered. | CC 7: logical progression despite sequencer overuse ('Firstly/So/Also/Yet') & dense paragraphs. | LR 8: wide vocabulary & softening ('They tend to', 'This appears to be') STILL Band 8 despite rare timed slips ('gossips', 'celebraties', contractions). | GRA 8: varied complex structures & frequent error-free sentences STILL Band 8 despite timed slips ('don't', 'games ... that makes', 'prevents people to go')."
+  },
+  {
+    "id": "sul_sample_01",
+    "task": "task1",
+    "sub": "line",
+    "band": 6.5,
+    "prompt": "The line graph shows the number of participants in five different activities at one social club in Melbourne, Australia between 2000 and 2020.",
+    "excerpt": "The line graph highlights data about how many people participated in 5 various activities at one social club in Melbourne, Australia for the first two decades of XXI century.\n\nOverall, over the years more participants got involved in activities on Table tennis and Musical plays, while Amateur dramatics lost its interest for public. Being flactuated, two types of activities, which are Film club and Martial arts levelled off. Another striking point is that over a twenty - year period between 2000 and 2020, the Film club kept its position as the most popular activity.\n\nLooking at the details of Table tennis, in 2000, there were about 15 participants in club for it. In the next 10 years, it attracted 5 more members, before dramatic surge from 20 to below 60 participants. In 2005, the activity on Musical performances introduced and over the following 15 years...",
+    "verdict": "**Per-criterion (inferred from examiner comment):** - Task Achievement: ~7 — covers the task, intro + overview of main trends in 2nd paragraph, then data for each group; organised logically. - Coherence & Cohesion: ~7 — logically organised, range of linking devices (\"Overall\", \"Another striking point\", \"In the next 10 years\"), some flexible reference/substitution with a few inaccuracies. - Lexical Resource: ~6 — generally good vocab (\"got involved in\", \"levelled off\", \"dramatic surge\") but errors (\"flactuated\", \"amateurs on draturgy\"). - Grammatical Range & Accuracy: ~6 — variety of structures, past simple well controlled, multi-clause sentences, but verb-form errors, missing articles, preposition errors, inconsistent capitalisation. **Why 6.5:** Strong TA and CC pull up; LR and GRA held at 6 by recurring accuracy errors.",
+    "microVerdict": "TA 7: clear overview + logical grouping of all 5 trends. | CC 7: logical progression & varied linkers ('Overall', 'Another striking point') with minor reference slips. | LR 6: good lexis ('levelled off', 'dramatic surge') STILL Band 6 despite spelling/form errors ('flactuated', 'amateurs on draturgy'). | GRA 6: past simple & multi-clause variety with verb-form/article slips."
+  },
+  {
+    "id": "sul_sample_07",
+    "task": "task1",
+    "sub": "mixed",
+    "band": 5,
+    "prompt": "The charts below give information on the location and types of dance classes young people in a town in Australia are currently attending.",
+    "excerpt": "The table and chart provide information about the location and different types of dance class undertaken by young people in Australia.\n\nThe chart says In Private Studios 48% young people are taking dance classes.\n\nAnd in community halls and other 18% folks are taking dance classes And other location. After school classes 24% people are taking classes and other last one location college based studios these are 10% percent people Taking classes. The table reveal in Ballet type dance 600 students under age of 11 learning. And 300 age of 11-16 are learning. And 420 students age of 11-16 learning and last type of Dance Modern these are 515 students are learning who are under age of 11 and 300 other students who are age of 11-16.\n\nTo conclusion in Private Studio the numbers of people much higher than other locations.",
+    "verdict": "**Per-criterion:** - Task Achievement: ~5-6 — worked hard to report all data, key areas covered, but mechanical: each point in a linear sequence with no real selection/overview. - Coherence & Cohesion: ~5 — ideas in correct order (following the question) but weak linking between and within sentences; repetitive format (\"taking classes\", \"learning\") due to lack of linking devices. - Lexical Resource: ~5 — limited; a wider range needed. - Grammatical Range & Accuracy: ~5 — minimal range; noticeable level of error, though the reader can still understand. **Why 5.0:** Even band-5 performance; mechanical, linear, under-linked approach with limited range across LR and GRA holds it at 5.",
+    "microVerdict": "TA 5-6: mechanical linear data recount, no clear selection/overview. | CC 5: weak linking, repetitive sentence openings ('And...', 'taking classes'). | LR 5: limited repetitive vocabulary across the report. | GRA 5: minimal range with noticeable errors, though still readable."
+  },
+  {
+    "id": "sul_sample_17",
+    "task": "task1",
+    "sub": "map",
+    "band": 6,
+    "prompt": "The maps below show an industrial area in the town of Norbiton, and planned future development of the site.",
+    "excerpt": "The two maps illustrates the norbiton area in the present days, as well as, the planned development.\n\nOverall, the norbiton industrial area is located at the east side of the town, with a river on the north, separating the farmland from the industrial area, which is located in the center of the map, represented by a few factory biuldings and roads, followed by the main road at the extreme south of the map.\n\nthe planned development shows a substantially growth and modifications of the overall infrastructure of the area between the farmland and the main road.\n\nFirstly, the planned development of the norbiton area replaces what once were factories for housings.\n\nMoreover, the roads have been developed to acomodate all the new biuldings that have been planned for the area, which are, a school and a playground to the east side of the roundabout located...",
+    "verdict": "**Per-criterion (inferred from examiner comment):** - Task Achievement: ~6 — covers key changes (factories to housing, new buildings, bridge); overview present in paragraph 2 but could summarise main changes more clearly; missing detail on housing to the west of the roundabout. - Coherence & Cohesion: ~6 — ideas arranged coherently; effective cohesive devices (\"what once were\", \"Firstly\", \"Secondly\", \"Moreover\") and referencing (\"which\"); sequencing logical. - Lexical Resource: ~5–6 — some less common vocabulary (\"infrastructure\", \"accommodate\"); but spelling frequently inaccurate (\"biuldings\" / buildings, \"acomodate\" / accommodate, \"acess\" / access) and word formation incorrect (\"substantially growth\" / substantial growth). - Grammatical Range & Accuracy: ~6 — mix of simple and complex structures; some errors in sentence structure. **Why 6.0:** CC adequate; TA covers key features but lacks detail; LR dragged down by frequent spelling errors; GRA at 6.",
+    "microVerdict": "TA 6: covers main map changes + overview, misses west housing detail & overview could be clearer. | CC 6: coherent sequencing with linkers ('what once were', 'Firstly', 'Moreover'). | LR 5-6: less common items ('infrastructure', 'accommodate') pulled down by frequent spelling errors ('biuldings', 'acomodate', 'acess') & word form ('substantially growth'). | GRA 6: simple/complex mix with some structural slips."
+  },
+  {
+    "id": "sul_sample_19",
+    "task": "task1",
+    "sub": "mixed",
+    "band": 7.5,
+    "isRealCandidate": true,
+    "prompt": "The table and charts below give information on the police budget for 2017 and 2018 in one area of Britain. The table shows where the money came from and the charts show how it was distributed.",
+    "excerpt": "The table illustrates the data on the police budget in which the money came from and the two pie charts describe the distribution of the amount of money in the two of year 2017 and 2018 in an area of Britain. Overall, there was an upward trend in all three different sources while the money spent on salaries was always the majority of contribution.\n\nLooking into more details, the highest amount of money on the police budget belonged to 'National Government', 175.5 million pounds in 2017 and it kept rising to 177.8 million pounds. Thus was followed by 'Local Taxes', at 91.2 million pounds in 2017, after one year, it increase significantly to 102.3 million pounds.\n\nIn term of the how the money was spent, the majority of police budget goes to salaries which was for officers and staff, dropping slightly from 75% in 2017 to 69% in 2018. Meanwhile, the pr...",
+    "verdict": "**Per-criterion (inferred from examiner comment):** - Task Achievement: ~7 — clear overview at end of first paragraph; full details for first two sources; key features of pie charts covered; key features from the table could be more fully extended (other sources and total figures barely mentioned). - Coherence & Cohesion: ~8 — information in logical order (table first, then charts); three paragraphs appropriately structured; good range of cohesive devices (\"while\", \"which was\"); well managed. - Lexical Resource: ~8 — wide range with accurate spelling (\"distribution\", \"majority of contribution\", \"figure rose sharply\", \"during the given period\"); occasional errors in word choice. - Grammatical Range & Accuracy: ~7 — wide range including modal and continuous forms (\"kept rising\", \"can be seen\"); occasional errors (present tense \"goes\" for past data, \"it increase\" / increased, \"In term\" / In terms). **Why 7.5:** Strong CC and LR; TA and GRA at 7 due to missing table details and occasional errors. Average rounds to 7.5.",
+    "microVerdict": "TA 7: clear overview + main sources/pie trends STILL Band 7 despite omitting total/other table figures. | CC 8: logical table-then-charts order, smooth cohesion ('while', 'Meanwhile'). | LR 8: wide range ('distribution', 'majority of contribution', 'rose sharply') STILL Band 8 despite occasional word-choice slips. | GRA 7: wide structures STILL Band 7 despite timed slips ('two of year', 'it increase', 'goes', 'In term')."
+  },
+  {
+    "id": "sul_sample_02",
+    "task": "task2",
+    "sub": "discussion",
+    "band": 6,
+    "prompt": "Some people think that competition at work, at school and in daily life is a good thing. Others believe that we should try to cooperate more, rather than competing against each other. Discuss both these views and give your own opinion.",
+    "excerpt": "In my opinion competition at work, at school and in daily life can both be a good thing and a bad thing. Why? because I think too much of anything can be destructive. Yes, it's a very good thing to be competitive but don't overdo it! Having no competition in your life at all can be very depressing, because you have no motivation, no goals you want to achieve, everytime you wake up in the morning. I don't believe that there is such thing as \"co-operating\" too much, when you work with someone you should work together as a team and co-operate, but also do things for yourself, like something career-wise. You should think of your future in your work. That goes the same if you are still in school, take my school life for example. If I am very good at one subject in particular, lots of other student may come up to me and ask for pointers.",
+    "verdict": "**Per-criterion:** - Task Response: ~6 — covers the task and engaging, but no specific examples, mostly discusses cooperation rather than truly comparing it with competition; conclusion (\"be a winner\") slightly contradicts an earlier point. - Coherence & Cohesion: ~5 — NO paragraphing to group ideas; this directly drags down the band. - Lexical Resource: ~6 — some higher-level vocab (\"destructive\", \"motivation\", \"career-wise\") with idiomatic use (\"draw the line\"); strongest area. - Grammatical Range & Accuracy: ~6 — range of structures including comparatives and conditionals. **Why 6.0:** Lack of paragraphing pins CC at 5, holding the overall down despite otherwise band-6 work.",
+    "microVerdict": "TR 6: covers prompt, uneven balance & slightly contradictory ending. | CC 5: NO paragraphing drags CC to 5. | LR 6: higher-level/idiomatic items ('destructive', 'career-wise', 'draw the line') with casual chatty tone. | GRA 6: comparatives/conditionals with minor slips."
+  },
+  {
+    "id": "sul_sample_06",
+    "task": "task2",
+    "sub": "opinion",
+    "band": 7,
+    "isRealCandidate": true,
+    "prompt": "It is important for everyone, including young people, to save money for their future. To what extent do you agree or disagree with this statement?",
+    "excerpt": "Saving money for the future is always a very good idea. First of all money is something that is needed in almost all areas in life. Whether you are young or old you need money to buy everyday things like food, clothing, etc. living etc.\n\nyoung people are often full of enthusiasm about their future. They are looking forward to their first job, to meeting new people or to getting to know as much of the world as they can. Many tend to live in the present rather than in the future so that they don't always plan ahead.\n\nWhen people get older and settle down they realize that buying a house, starting a family or caring for your health takes up a good considerable amount of money and everybody who began saving money in younger years is glad to have done so. However, saving money is not always possible. Sometimes unforeseen expenses cannot be avoided...",
+    "verdict": "**Per-criterion:** - Task Response: ~7 — strong; view clear in first paragraph (agrees), develops challenging ideas (young people live in the present, cost of housing/family/healthcare, unforeseen expenses); ending gives advice rather than summarising (minor weakness). - Coherence & Cohesion: ~7 — easy to follow, logically organised, well-integrated linking (\"Whether\", \"Sometimes\", \"Perhaps\"); BUT last four sentences set out separately/inappropriately, which affects the score. - Lexical Resource: ~7 — higher-level vocab with effective collocation (\"full of enthusiasm\", \"tend to live in the present\", \"settle down\", \"unforeseen expenses\"). - Grammatical Range & Accuracy: ~7 — variety including comparatives, conditionals, multi-clause sentences; errors remain (punctuation, tense, prepositions like \"In any age\" / \"At any age\") but don't affect understanding. **Why 7.0:** Consistent band-7 across all four criteria.",
+    "microVerdict": "TR 7: clear early stance, develops challenging ideas despite advice-style ending. | CC 7: easy to follow & integrated linking STILL Band 7 despite choppy 1-sentence conclusion lines. | LR 7: strong collocations ('full of enthusiasm', 'settle down', 'unforeseen expenses'). | GRA 7: varied multi-clause sentences STILL Band 7 despite punctuation/preposition slips ('In any age')."
+  },
+  {
+    "id": "sul_sample_18",
+    "task": "task2",
+    "sub": "adv_disadv",
+    "band": 6.5,
+    "isRealCandidate": true,
+    "prompt": "It is important for people to take risks, both in their professional lives and their personal lives. Do you think the advantages of taking risks outweigh the disadvantages?",
+    "excerpt": "It is said that taking risks brings a lot of benefits. However, it also gives us some drawbacks.\n\nFirst of all, it is obvious that taking risks will cause a great loss if people do it and fail. In personal life, this loss might not be so harmful. However, it will be really harmfull in professional life, because people take a responsibility not only for themselves but also others such as colleages, customers and their families. It will even damage the society from the economic point.\n\nOn the other hand, we can receive huge benefits by taking risks. Firstly, we can learn how to prepare for one goal through this process. In order to achieve the aim, people will make all the efforts to think about it and try to find more efficient way. If they do this in the professional circumstances, they will recognise the responsibility and importance of cooperation...",
+    "verdict": "**Per-criterion (inferred from examiner comment):** - Task Response: ~6 — discusses advantages and disadvantages and gives a clear conclusion (benefits outweigh); puts much greater emphasis on professional life and misses personal life examples; under 250 words (242); no concrete specific examples of actual risks taken. - Coherence & Cohesion: ~7 — clear progression, ideas logically organised (disadvantages first, then advantages); cohesive devices can be mechanical (\"First of all | However | On the other hand | Firstly\"); referencing generally appropriate (\"it | this loss | They | The failure\"); first paragraph very short and paragraphing not entirely logical. - Lexical Resource: ~6 — effective with some less common items (\"damage the society\", \"receive huge benefits\", \"enable\", \"obtain advantages from the process\"); occasional errors (\"object\" / objective, \"point\" / perspective). - Grammatical Range & Accuracy: ~7 — good sentence structure, frequent error-free sentences; variety of complex structures including conditionals; a few errors remain. **Why 6.5:** CC and GRA at ~7; TR and LR at ~6. Average ~6.5.",
+    "microVerdict": "TR 6: covers both sides + clear stance; under 250w (242) & lacks personal-life examples. | CC 7: clear progression & referencing ('this loss', 'They') STILL Band 7 despite mechanical openers ('First of all/On the other hand'). | LR 6: effective range STILL Band 6 despite slips ('harmfull', 'colleages', 'object', 'point'). | GRA 7: frequent error-free complex sentences & conditionals despite a few slips."
+  },
+  {
+    "id": "sul_sample_22",
+    "task": "task2",
+    "sub": "discussion",
+    "band": 6.5,
+    "isRealCandidate": true,
+    "prompt": "Some people believe that professionals, such as doctors and engineers, should be required to work in the country where they did their training. Others believe they should be free to work in another country if they wish.",
+    "excerpt": "As the number of professionals workking abroad increases, it is often discussed whether they should stay where hey did their trainings or they should be free to move to another country if they desired to. While I believe theat a person should be free to migrate, I agree that it has negative effects on the country of training.\n\nOn the one hand, professionals who decide to work abroad are seeking for a different lifestyle and career opportunities. Therefore, they should be allowed to improve their lives outside the limitations of their country of origin. For example, whilst in Spain residents in a hospital do not have hands-on experience due to safety measures, in other countries such as Argentina, residents actually practice their skills with patients. Besides, cultural exchanges have proven to increase efficiency, since different nationalities mean...",
+    "verdict": "**Per-criterion (inferred from examiner comment):** - Task Response: ~6 — both views considered and opinion given; for higher rating, fuller coverage of the first point (requirement to work in training country) could be included; logical organisation across four paragraphs with clear progression. - Coherence & Cohesion: ~7 — logical, clear progression through four paragraphs; effective linking (\"On the one hand / On the other hand\", \"Therefore\", \"Besides\", \"Furthermore\", \"Taking everything into account\"). - Lexical Resource: ~6 — good range with higher-level items (\"hands-on experience\", \"compensate\", \"better opportunities overseas\"); errors (\"workking\" / working, \"theat\" / that, \"believes\" / beliefs, \"lease\" / leaves, \"miving\" / moving, \"fo\" / of). - Grammatical Range & Accuracy: ~6 — reasonable range; level of error means band cannot be higher than 6.5 (\"it affect\" / affects, \"fo South African\" / of South African). **Why 6.5:** CC at ~7, TR at ~6, LR at ~6, GRA at ~6. Average = 6.25, rounds to 6.5.",
+    "microVerdict": "TR 6: both views + clear opinion, first view needs fuller development. | CC 7: 4 logical paragraphs & clear progression. | LR 6: good range ('hands-on experience', 'compensate') STILL Band 6 despite 6 typos ('workking', 'theat', 'believes', 'lease', 'miving', 'fo'). | GRA 6: reasonable range held at 6 by slips ('it affect')."
+  },
+  {
+    "id": "cam_pdf_p4",
+    "task": "task2",
+    "sub": "opinion",
+    "band": 5.5,
+    "isRealCandidate": true,
+    "prompt": "Some people believe that people's health is getting worse in modern society, while others argue that people are healthier than ever before. To what extent do you agree or disagree?",
+    "excerpt": "I completly disagree with the written statment. I believe that most of the people in the world have more information about their health and also about how they can improve their healthy conditions. Nowadays, information about how harmful is to smoke for our bodies can be seen in many packets of cigars. This is a clear example how things can change from our recent past. There is a clear trend in the diminishing of smokers and if this continues it will have a positive impact in our health. On the other hand, the alimentation habbits are changing all over the world and this can affect people's health. However every one can choose what to eat every day. Mostly everybody, from developed societies, know the importance of having a healthy diet. Advances such as the information showed in the menus of fast food restaurants will help people to have a clever...",
+    "verdict": "**Official Cambridge Examiner (Band 5.5 — TR 6, CC 6, LR 5, GRA 5):** Task Response: 6 — clear position from outset with relevant ideas, though under 250w and needs further development. Coherence & Cohesion: 6 — coherent arrangement and clear progression with effective cohesive devices, even though paragraphing is not always logical. Lexical Resource: 5 — range attempted, but lack of precision, spelling/form errors ('completly', 'statment', 'habbits') and L1 interference ('alimentation'), though still understandable. Grammatical Range & Accuracy: 5 — mix of sentence forms, but error density ('how harmful is to smoke', 'Mostly everybody... know') caps GRA at 5.",
+    "microVerdict": "TR 6: clear stance + relevant ideas, under 250w & needs deeper development. | CC 6: coherent progression despite imperfect paragraphing. | LR 5: attempted range pulled to 5 by recurring spelling/form slips ('completly', 'statment', 'habbits') + L1 word ('alimentation'). | GRA 5: mix of forms with high error density ('how harmful is to smoke', 'everybody... know')."
   }
 ];
 
@@ -236,29 +333,24 @@ export function selectCalibrationAnchors(mode, essayType = '', prompt = '', k = 
   const other = bank.filter((a) => a.sub !== sub);
   const pool = [...same, ...other];
 
-  const tiers = task === 'task2'
-    ? [
-        (b) => b <= 6.0,
-        (b) => b >= 6.5 && b <= 7.2,
-        (b) => b >= 7.5,
-      ]
-    : [
-        (b) => b <= 5.5,
-        (b) => b >= 6.0 && b <= 6.5,
-        (b) => b >= 7.5,
-      ];
+  const tiers = [
+    (b) => b <= 6.0,
+    (b) => b >= 6.5 && b <= 7.2,
+    (b) => b >= 7.5,
+  ];
   const chosen = [];
   const used = new Set();
   for (const pred of tiers) {
     let pick = null;
     if (task === 'task2') {
-      pick = pool.find((a) => pred(a.band) && a.isRealCandidate && !used.has(a.id))
-        || same.find((a) => pred(a.band) && a.band === 7.0 && !used.has(a.id))
-        || pool.find((a) => pred(a.band) && a.band === 7.0 && !used.has(a.id));
-    }
-    if (!pick) {
-      pick = same.find((a) => pred(a.band) && a.band === 7.0 && !used.has(a.id))
-        || same.find((a) => pred(a.band) && !used.has(a.id));
+      pick = same.find((a) => pred(a.band) && a.isRealCandidate && !used.has(a.id))
+        || same.find((a) => pred(a.band) && !used.has(a.id))
+        || pool.find((a) => pred(a.band) && a.isRealCandidate && a.band === 7.0 && !used.has(a.id))
+        || pool.find((a) => pred(a.band) && a.isRealCandidate && !used.has(a.id));
+    } else {
+      pick = same.find((a) => pred(a.band) && a.isRealCandidate && !used.has(a.id))
+        || same.find((a) => pred(a.band) && !used.has(a.id))
+        || pool.find((a) => pred(a.band) && a.isRealCandidate && !used.has(a.id));
     }
     if (!pick) {
       pick = pool.find((a) => pred(a.band) && a.band === 7.0 && !used.has(a.id))
@@ -293,7 +385,7 @@ function compactPrompt(text, maxChars = 130) {
   return `${cleaned.slice(0, maxChars).trim()}...`;
 }
 
-function compactAnchorExcerpt(text, maxChars = 360) {
+function compactAnchorExcerpt(text, maxChars = 800) {
   const s = String(text || '').replace(/\s+/g, ' ').trim();
   if (s.length <= maxChars) return s;
   const cut = s.slice(0, maxChars);
@@ -311,7 +403,7 @@ export function formatCalibrationAnchorsBlock(mode, essayType = '', prompt = '',
     lines.push(
       `[${a.id} | REAL CAMBRIDGE CANDIDATE | ${a.task.toUpperCase()}:${a.sub} | BAND ${a.band}]\n` +
       `Prompt: ${compactPrompt(a.prompt, 130)}\n` +
-      `Excerpt: ${compactAnchorExcerpt(a.excerpt, 360)}\n` +
+      `Excerpt: ${compactAnchorExcerpt(a.excerpt, 800)}\n` +
       `Verdict: ${a.microVerdict || a.verdict}`
     );
   }

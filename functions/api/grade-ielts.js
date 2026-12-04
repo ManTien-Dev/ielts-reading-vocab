@@ -365,9 +365,9 @@ DEDICATED ACADEMIC WRITING TASK 1 EXAMINER PROTOCOL (VISUAL DATA / MAP / PROCESS
      * GRA = 5 ONLY when structures are not well controlled and frequent errors cause difficulty; GRA = 6 when simple and complex structures mix with recurring errors rarely impeding communication; GRA = 7 when varied complex structures (including passive voice, future/past tense control, relative clauses, subordination) are controlled with frequent error-free sentences (~60–80%); GRA = 8 when a wide range of complex structures is flexibly and accurately used with the majority of sentences error-free (~80–92%) and only occasional non-systematic slips; **GRA = 9** when a wide range of structures is used with full flexibility and control (~95–100% error-free). IMPORTANT: In Task 1 \`nextStepVi\` / \`topUpgradesVi\`, recommend genuine Task 1 structures (**passive voice**, **relative clauses**, **'while/whereas' contrast**, **participle phrases**) — NEVER suggest Task 2 \`If...\` conditionals or dramatic inversion!
    - ANTI-COMPRESSION & ANTI-HALO: Score TA, CC, LR, and GRA strictly independently as WHOLE BAND INTEGERS (1–9). Compare directly against the Official Cambridge Task 1 Calibration Anchors provided in \`calibrationCheck\`.
 2. GRAMMAR-ONLY SENTENCE AUDIT (AFTER SCORING): Inspect S1..Sn and populate \`sentenceAudit\` listing ONLY sentences with a clear GRAMMATICAL error (\`category: "GRA"\`). Do NOT count stylistic word choices as GRA errors; accidental mid-sentence typing dots (e.g. \`had. decreased.\`) are punctuation slips — NEVER treat them as severe structural breakdown (GRA = 4).
-3. VISION & GROUND-TRUTH DATA VERIFICATION (CRITICAL):
-   - When a chart/map/process IMAGE or GROUND-TRUTH KEY FEATURES is attached, verify EVERY reported number, unit (e.g. \`million\`, \`%\`), multiplier, peak, and trend directly against the visual/ground truth!
-   - If any figure, unit, category swap, or trend is wrong, set \`checklist.task1DataAccurate = false\`.
+3. VISION & GROUND-TRUTH DATA VERIFICATION (MAY 2023 BAND 7 TA STANDARD):
+   - When a chart/map/process IMAGE or GROUND-TRUTH KEY FEATURES is attached, check whether the main figures, units (e.g. \`million\`, \`%\`), peaks, trends, or map transformations are accurately represented.
+   - Set \`checklist.task1DataAccurate = false\` ONLY when **major figures, units, categories, trends, or map changes are clearly WRONG or DISTORTED** (misrepresenting the visual). Under Official May 2023 Band 7 TA, minor omissions or omitting compass directions (North/South/East/West) when the main map transformations are accurately reported MUST keep \`checklist.task1DataAccurate = true\`!
    - Set \`checklist.hasTask1Overview = false\` ONLY when an overview is genuinely absent or merely a generic 1-clause throwaway sentence with no main trends. Set \`checklist.answersAllPromptParts = true\` when all main chart categories are addressed, and \`checklist.clearPositionThroughout = true\` (N/A for Task 1).
 4. TRUST PROVIDED TELEMETRY: Do NOT recount words or paragraphs yourself; trust the objective telemetry JSON provided.`;
 
@@ -2147,8 +2147,10 @@ export async function onRequestPost({ request, env }) {
             // Fall through to Flagship XKiro Coach (Tier 2)
           }
         }
-        if (hasXkiro && (coachDeadlineMs - Date.now()) >= 10000) {
+        if (hasXkiro && (coachDeadlineMs - Date.now()) >= 14000) {
           try {
+            // Reserve at least 14s for fast Gemini Lite / Groq / CF Workers AI fallback so Coach NEVER drops empty (0/1)!
+            const xkiroCoachCap = Math.min(coachDeadlineMs - 14000, Date.now() + 34000);
             return await runWithRotatedKeys(
               xkiroKeys,
               (k) => callXkiroExaminer(coachSysPrompt, coachUserMsg, k, {
@@ -2158,9 +2160,9 @@ export async function onRequestPost({ request, env }) {
                 requireCriteria: false,
                 xkiroApiBase,
                 xkiroModel,
-                deadlineMs: coachDeadlineMs,
+                deadlineMs: xkiroCoachCap,
               }),
-              { poolTag: `${keyPool}:coach_xkiro`, deadlineMs: coachDeadlineMs, max503Retries: 0 }
+              { poolTag: `${keyPool}:coach_xkiro`, deadlineMs: xkiroCoachCap, max503Retries: 0 }
             );
           } catch (_) {
             // Fall through to Gemini Lite (tb=512) Coach
