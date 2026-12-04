@@ -1,6 +1,6 @@
 # Totoro IELTS Master — Live Multi-Chat Handoff Board (`AGENT_SYNC.md`)
 
-> **Last updated:** 2026-12-04 00:54 (+07) | **Current `origin/main` HEAD:** `2ac7b66` (Track D **V4.4 Real Timed-Exam Cambridge Band 7.0–7.5 Anti-Nitpick Calibration**)
+> **Last updated:** 2026-12-04 10:53 (+07) | **Current `origin/main` HEAD:** `e09e356` (Track D **V5.3b Universal Split-Profile Calibration + Real Cambridge 7.5 Candidate Anchor + XKiro `qwen/qwen3.8-omni-flash:free` Tier 1 Examiner**)
 > Keep this file short & up to date (2–3 lines per push). Always check `git status -s` alongside this board.
 
 ---
@@ -12,20 +12,22 @@
 | **Track A** (Reading / Live / GAS) | `06a27512-53c3-4162-8a04-dae4f79889f7` | `8842dbe` (Live Reading draw/laser), `74b7a91` (Passage Copy) | `sync/google_apps_script.gs` (auto-sync 2 Google Sheet training data tabs for all students) | Do NOT revert `js/reading_practice.js` (already cleanly at `8842dbe`). |
 | **Track B** (UI / Flashcards / Growing Up / Mindmap) | `be863234-3eed-4381-9e64-9577a43f4891` | `d126bf7` (Reading 5-minute resubmit cooldown anti-guess guard) | None (clean) | Updated `js/reading_practice.js?v=20261203c`, `css/totoro_theme.css?v=20261203a`, `js/core/LazyDataLoader.js?v=20261203v29`, `index.html` (preserving Track C `c0aba59` sandboxed clipboard). |
 | **Track C** (RBAC / History / Key Isolation / Home & Overviews) | `db6cdfbf-a44c-4cac-9061-e8431da8dc8b` | `c0aba59` (In-Page Sandboxed Clipboard for Reading Anti-Cheat) | None (clean) | Updated `js/reading_practice.js?v=20261203b`, `js/core/LazyDataLoader.js?v=20261203v28`, `index.html`. |
-| **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `2ac7b66` (**V4.4 Real Timed-Exam Cambridge Band 7.0–7.5 Anti-Nitpick Calibration**) | None (clean) | Updated `functions/api/grade-ielts.js` only; calibrated TR/CC/LR/GRA to distinguish real timed-exam Band 7.0–7.5 scripts from 0-error teacher models (anti-nitpick stylistic variant & range-first LR/GRA); blind test on Lite: p.134 (`7.5 -> 7.0`, `-0.5`), `sul_sample_18` (`6.5 -> 6.5`), `cam_pdf_p4` (`5.5 -> 5.5`); 37/37 unit tests PASS. |
+| **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `e09e356` (**V5.3b Universal Split-Profile Calibration + Real Cambridge 7.5 Anchor + XKiro `qwen/qwen3.8-omni-flash:free` Tier 1 Examiner**) | None (clean) | Updated `functions/api/_calibration_anchors.js`, `functions/api/grade-ielts.js`, `functions/api/health.js`; added real Cambridge candidate 7.5 (`cam_pdf_p5_health_75`), V5.3b `goodVi -> band -> commentVi -> fixVi` + universal split-profile May 2023 rules, and XKiro `qwen/qwen3.8-omni-flash:free` Tier 1 Examiner (native Task 1 Vision + strict Class 1/2 `XKIRO_API_KEY` / `XKIRO_API_KEY_CLASS2` isolation + graceful failover to Gemini); 38/38 unit tests PASS. |
 
 ---
 
 ## 2. Cloudflare Pages Environment Variables Contract
 
-- **Class 1 (`lop_thay_man`):** `GROQ_API_KEY`, `GROQ_API_KEYS`, or `GROQ_API_KEY_1..9` · `GEMINI_API_KEY`, `GEMINI_API_KEYS`, or `GEMINI_API_KEY_1..9`
-- **Class 2 (`lop_gv2`):** `GROQ_API_KEY_CLASS2`, `GROQ_API_KEYS_CLASS2`, or `GROQ_API_KEY_CLASS2_1..9` · `GEMINI_API_KEY_CLASS2`, `GEMINI_API_KEYS_CLASS2`, or `GEMINI_API_KEY_CLASS2_1..9` · optional `STRICT_CLASS2_KEYS=1`
+- **Class 1 (`lop_thay_man`):** `XKIRO_API_KEY` / `XKIRO_API_KEYS` / `XKIRO_API_KEY_1..9` (optional Tier 1 Writing Examiner: `qwen/qwen3.8-omni-flash:free`) · `GROQ_API_KEY`, `GROQ_API_KEYS`, or `GROQ_API_KEY_1..9` · `GEMINI_API_KEY`, `GEMINI_API_KEYS`, or `GEMINI_API_KEY_1..9`
+- **Class 2 (`lop_gv2`):** `XKIRO_API_KEY_CLASS2` / `XKIRO_API_KEYS_CLASS2` / `XKIRO_API_KEY_CLASS2_1..9` · `GROQ_API_KEY_CLASS2`, `GROQ_API_KEYS_CLASS2`, or `GROQ_API_KEY_CLASS2_1..9` · `GEMINI_API_KEY_CLASS2`, `GEMINI_API_KEYS_CLASS2`, or `GEMINI_API_KEY_CLASS2_1..9` · optional `STRICT_CLASS2_KEYS=1`
 - **Grading V2 flags (Track D):** `ENABLE_SPLIT_EXAMINER_COACH` (default ON `'1'` in V4.0 for full Writing T1/T2) · `ENABLE_DUAL_JUDGE` (default OFF `'0'`) · optional `GEMINI_API_BASE` + `GEMINI_RELAY_TOKEN` (Singapore `sin1` Vercel relay in `infra/gemini-relay-vercel/` to bypass Cloudflare HKG geo-block) · optional future Speaking adapters: `AZURE_SPEECH_KEY` / `AZURE_SPEECH_KEY_CLASS2`, `HF_TOKEN` / `HF_TOKEN_CLASS2`
 - **Live Health Check:** `https://totoro-ieltsmaster.pages.dev/api/health`
 
 ---
 
 ## 3. Handoff Log (Newest First — Keep Last ~15 Entries)
+
+- **2026-12-04 10:53 — Track D (`a046d3d7`):** Pushed `e09e356` — **V5.3b Universal Split-Profile Calibration + Real Cambridge 7.5 Candidate Anchor + XKiro `qwen/qwen3.8-omni-flash:free` Tier 1 Examiner** (`functions/api/_calibration_anchors.js`, `functions/api/grade-ielts.js`, `functions/api/health.js`). Added real timed-exam Cambridge Band 7.5 candidate anchor (`cam_pdf_p5_health_75`, `7/7/8/8`) prioritized for Task 2 over 0-error teacher models; upgraded examiner schema to Positive-First Band (`goodVi -> band -> commentVi -> fixVi`), universal half-band split-profile rules (`5.5 / 6.5 / 7.5 / 8.5`), May 2023 non-penalty word-count & zero-double-penalty spelling/L1 separation, pure Vietnamese + zero student-facing Anchor leaks; integrated XKiro `qwen/qwen3.8-omni-flash:free` (1M ctx, native Task 1 Vision via `image_url`, strict per-class `XKIRO_API_KEY` / `XKIRO_API_KEY_CLASS2` isolation, graceful failover to Gemini -> Lite -> Groq; zero-downtime when key unset). Live V5.3b benchmark on `qwen/qwen3.8-omni-flash:free`: 4/4 half-band blind Cambridge essays hit exact `0.0` (`5.5 -> 5.5`, `6.5 -> 6.5`, `6.5 -> 6.5`, `7.5 -> 7.5`, Bias `-0.083`). 38/38 unit tests PASS.
 
 - **2026-12-04 00:54 — Track D (`a046d3d7`):** Pushed `2ac7b66` — **V4.4 Real Timed-Exam Cambridge Band 7.0–7.5 Anti-Nitpick Calibration** (`functions/api/grade-ielts.js` only). Added generalizable Official Cambridge examiner principles (allow stylistic 1-sentence emphasis paragraphs without CC collapse, country examples / rhetorical questions / body-start thesis without TR collapse, and 3–5 non-impeding timed-exam slips on articulate wide-range scripts without dragging LR/GRA to 6, distinguishing real Band 7.0–7.5 scripts from 0-error model answers). Blind test (even on Tier 2 Lite while Full Flash RPD is 429): Cambridge p.134 (`7.5`) rose `6.5 -> 7.0` (`TR 6->7`, within `-0.5`), while `sul_sample_18` (`6.5 -> 6.5`) and `cam_pdf_p4` (`5.5 -> 5.5`) held exact `0.0` (zero inflation). 37/37 unit tests PASS.
 
