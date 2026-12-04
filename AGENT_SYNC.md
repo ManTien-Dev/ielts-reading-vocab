@@ -1,6 +1,6 @@
 # Totoro IELTS Master — Live Multi-Chat Handoff Board (`AGENT_SYNC.md`)
 
-> **Last updated:** 2026-12-04 10:53 (+07) | **Current `origin/main` HEAD:** `e09e356` (Track D **V5.3b Universal Split-Profile Calibration + Real Cambridge 7.5 Candidate Anchor + XKiro `qwen/qwen3.8-omni-flash:free` Tier 1 Examiner**)
+> **Last updated:** 2026-12-04 11:09 (+07) | **Current `origin/main` HEAD:** `01016d2` (Track D **Cloudflare Workers AI Edge Upgrade: Qwen3-30B-MoE + Llama-4-Scout Multimodal Vision + Deepgram Aura-2 British TTS**)
 > Keep this file short & up to date (2–3 lines per push). Always check `git status -s` alongside this board.
 
 ---
@@ -12,7 +12,7 @@
 | **Track A** (Reading / Live / GAS) | `06a27512-53c3-4162-8a04-dae4f79889f7` | `8842dbe` (Live Reading draw/laser), `74b7a91` (Passage Copy) | `sync/google_apps_script.gs` (auto-sync 2 Google Sheet training data tabs for all students) | Do NOT revert `js/reading_practice.js` (already cleanly at `8842dbe`). |
 | **Track B** (UI / Flashcards / Growing Up / Mindmap) | `be863234-3eed-4381-9e64-9577a43f4891` | `d126bf7` (Reading 5-minute resubmit cooldown anti-guess guard) | None (clean) | Updated `js/reading_practice.js?v=20261203c`, `css/totoro_theme.css?v=20261203a`, `js/core/LazyDataLoader.js?v=20261203v29`, `index.html` (preserving Track C `c0aba59` sandboxed clipboard). |
 | **Track C** (RBAC / History / Key Isolation / Home & Overviews) | `db6cdfbf-a44c-4cac-9061-e8431da8dc8b` | `c0aba59` (In-Page Sandboxed Clipboard for Reading Anti-Cheat) | None (clean) | Updated `js/reading_practice.js?v=20261203b`, `js/core/LazyDataLoader.js?v=20261203v28`, `index.html`. |
-| **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `e09e356` (**V5.3b Universal Split-Profile Calibration + Real Cambridge 7.5 Anchor + XKiro `qwen/qwen3.8-omni-flash:free` Tier 1 Examiner**) | None (clean) | Updated `functions/api/_calibration_anchors.js`, `functions/api/grade-ielts.js`, `functions/api/health.js`; added real Cambridge candidate 7.5 (`cam_pdf_p5_health_75`), V5.3b `goodVi -> band -> commentVi -> fixVi` + universal split-profile May 2023 rules, and XKiro `qwen/qwen3.8-omni-flash:free` Tier 1 Examiner (native Task 1 Vision + strict Class 1/2 `XKIRO_API_KEY` / `XKIRO_API_KEY_CLASS2` isolation + graceful failover to Gemini); 38/38 unit tests PASS. |
+| **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `01016d2` (**Cloudflare Workers AI Edge Upgrade: Qwen3-30B-MoE + Llama-4-Scout Vision + Deepgram Aura-2 British TTS**) | None (clean) | Updated `functions/api/grade-ielts.js`, `functions/api/british-tts.js` (building on `e09e356` V5.3b + XKiro `qwen/qwen3.8-omni-flash:free`); upgraded Workers AI fallback from Llama-3.3/3.1 to `@cf/qwen/qwen3-30b-a3b-fp8` + `@cf/meta/llama-4-scout-17b-16e-instruct` (native Task 1 Vision + Coach fallback) and upgraded `/api/british-tts` from Aura-1 to `@cf/deepgram/aura-2-en` (`pandora`/`draco` authentic en-GB voices with Aura-1 & Youdao fallback); 39/39 unit tests PASS. |
 
 ---
 
@@ -26,6 +26,8 @@
 ---
 
 ## 3. Handoff Log (Newest First — Keep Last ~15 Entries)
+
+- **2026-12-04 11:09 — Track D (`a046d3d7`):** Pushed `01016d2` — **Cloudflare Workers AI Edge Upgrade (`env.AI` 10k free Neurons/day)** (`functions/api/grade-ielts.js`, `functions/api/british-tts.js`). Replaced legacy `llama-3.3-70b`/`llama-3.1-8b` Workers AI fallback with `@cf/qwen/qwen3-30b-a3b-fp8` (3B-active MoE, fast low-Neuron Vietnamese JSON) + `@cf/meta/llama-4-scout-17b-16e-instruct` (131K context + native multimodal Task 1 Vision via `image_url`), added Workers AI emergency fallback to Call 2 Coach UI, and upgraded `/api/british-tts` from Aura-1 to 2nd-gen `@cf/deepgram/aura-2-en` using verified authentic British `en-GB` voices (`claire -> pandora`, `oliver -> draco`) with clean non-200 failover to Aura-1 (`athena`/`helios`) -> Youdao UK. 39/39 unit tests PASS.
 
 - **2026-12-04 10:53 — Track D (`a046d3d7`):** Pushed `e09e356` — **V5.3b Universal Split-Profile Calibration + Real Cambridge 7.5 Candidate Anchor + XKiro `qwen/qwen3.8-omni-flash:free` Tier 1 Examiner** (`functions/api/_calibration_anchors.js`, `functions/api/grade-ielts.js`, `functions/api/health.js`). Added real timed-exam Cambridge Band 7.5 candidate anchor (`cam_pdf_p5_health_75`, `7/7/8/8`) prioritized for Task 2 over 0-error teacher models; upgraded examiner schema to Positive-First Band (`goodVi -> band -> commentVi -> fixVi`), universal half-band split-profile rules (`5.5 / 6.5 / 7.5 / 8.5`), May 2023 non-penalty word-count & zero-double-penalty spelling/L1 separation, pure Vietnamese + zero student-facing Anchor leaks; integrated XKiro `qwen/qwen3.8-omni-flash:free` (1M ctx, native Task 1 Vision via `image_url`, strict per-class `XKIRO_API_KEY` / `XKIRO_API_KEY_CLASS2` isolation, graceful failover to Gemini -> Lite -> Groq; zero-downtime when key unset). Live V5.3b benchmark on `qwen/qwen3.8-omni-flash:free`: 4/4 half-band blind Cambridge essays hit exact `0.0` (`5.5 -> 5.5`, `6.5 -> 6.5`, `6.5 -> 6.5`, `7.5 -> 7.5`, Bias `-0.083`). 38/38 unit tests PASS.
 
