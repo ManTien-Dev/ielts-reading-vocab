@@ -1,6 +1,6 @@
 # Totoro IELTS Master — Live Multi-Chat Handoff Board (`AGENT_SYNC.md`)
 
-> **Last updated:** 2026-12-04 11:20 (+07) | **Current `origin/main` HEAD:** `5295963` (Track D **`*_CLASS1` env alias support + XKiro `reasoning_effort: low` + 55s timeout**)
+> **Last updated:** 2026-12-04 11:26 (+07) | **Current `origin/main` HEAD:** `726dce3` (Track D **Restore FULL Native Thinking on XKiro `qwen/qwen3.8-omni-flash:free` + Remove `json_object` Hang + 68s Server / 90s Client Timeout**)
 > Keep this file short & up to date (2–3 lines per push). Always check `git status -s` alongside this board.
 
 ---
@@ -26,6 +26,8 @@
 ---
 
 ## 3. Handoff Log (Newest First — Keep Last ~15 Entries)
+
+- **2026-12-04 11:26 — Track D (`a046d3d7`):** Pushed `726dce3` (`functions/api/grade-ielts.js`, `js/ielts_grader.js?v=20261204v23`, 1-line `?v=20261204v23` bumps in `js/core/LazyDataLoader.js` & `js/writing_studio.js`). Restored **FULL native thinking** on XKiro `qwen/qwen3.8-omni-flash:free` (removed `reasoning_effort: 'low'` & removed slow `response_format: { type: 'json_object' }` lock + custom User-Agent + LanguageTool bloat from Call 1 Examiner so it matches our proven 34s / 0.0-error benchmark request); raised backend timeout to `68s` (`70s` vision) and browser `callServerGradeApi()` timeout `52s -> 90s` so frontend never prematurely aborts live grading. Verified live `/api/health`: `class1.xkiroKeys: 2`, `class2.xkiroKeys: 2`, `primaryWritingExaminer: xkiro:qwen/qwen3.8-omni-flash:free`, and live `/api/british-tts`: `cf-aura2-pandora` & `cf-aura2-draco`. 39/39 unit tests PASS.
 
 - **2026-12-04 11:20 — Track D (`a046d3d7`):** Pushed `8f6f0c6` + `5295963` (`functions/api/grade-ielts.js` only). Added `reasoning_effort: 'low'` (with 400-safe retry) + 55s/58s timeout on XKiro `qwen/qwen3.8-omni-flash:free` to prevent live 46s aborts, and added `*_CLASS1` / `S_CLASS1` / `_CLASS1_1..9` env alias support in `collectProviderKeys()` (so `XKIRO_API_KEY_CLASS1` pairs symmetrically with `XKIRO_API_KEY_CLASS2`). 39/39 unit tests PASS.
 
