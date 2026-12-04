@@ -1701,10 +1701,11 @@
       const el = document.getElementById('ws-idle-clock');
       if (el) el.textContent = fmtMmSs(elapsed / 1000);
       if (elapsed >= IDLE_LIMIT_MS) {
+        if (examState && !examState.t3Finalized) saveWsTaskExamDraft();
         setLockout(TASK_LOCK_KEY_BASE, 'Không thao tác quá 10 phút trong Task');
         exitTaskStudyMode();
         closeTaskExamModal(true);
-        showAntiCheatModal('KHÓA 30 PHÚT · TREO MÁY', 'Hệ thống phát hiện không thao tác quá 10 phút trong Task. Phiên làm việc đã kết thúc và tạm khóa 30 phút.', true);
+        showAntiCheatModal('KHÓA 30 PHÚT · TREO MÁY', 'Hệ thống phát hiện không thao tác quá 10 phút trong Task. Task tạm khóa 30 phút — toàn bộ tiến trình và nội dung bài làm của bạn vẫn được giữ nguyên để vào làm tiếp sau khi hết khóa hoặc được giáo viên mở khóa.', true);
       }
     }, 1000);
   }
@@ -2383,8 +2384,10 @@
       const mStat = getModMasteryStats(m);
       const p = prog[m.id];
       const isDone = p?.status === 'completed';
+      const savedDraft = !isDone && !isTeacherBypass() ? loadWsTaskExamDraft(m.id) : null;
+      const resumeStage = savedDraft && [1, 2, 3].includes(Number(savedDraft.stage)) ? Number(savedDraft.stage) : 0;
       const tierCls = m.tier === 'cross' ? 'is-cross' : (m.tier === 'solution' ? 'is-solution' : 'is-core');
-      const pillCls = isDone ? 'ok' : (m.tier === 'cross' ? 'warm' : (m.tier === 'solution' ? 'info' : ''));
+      const pillCls = isDone ? 'ok' : (resumeStage ? 'info' : (m.tier === 'cross' ? 'warm' : (m.tier === 'solution' ? 'info' : '')));
       const tierLabel = m.tier === 'cross' ? 'Cross-Topic' : (m.tier === 'solution' ? 'Solution' : 'Core Flow');
       const firstPromptId = (m.linkedPromptIds && m.linkedPromptIds[0]) || (getModulePrompts(m)[0]?.id) || '';
       return `
@@ -2392,7 +2395,11 @@
           <div>
             <div class="ws-task-card-top">
               <div class="ws-task-title">${esc(flowLabel(m))}</div>
-              ${isDone ? `<span class="ws-pill ok">Band ${Number(p.band || 7.5).toFixed(1)}</span>` : `<span class="ws-pill ${pillCls}">${mStat.done}/${mStat.total} thẻ</span>`}
+              ${isDone
+                ? `<span class="ws-pill ok">Band ${Number(p.band || 7.5).toFixed(1)}</span>`
+                : (resumeStage
+                  ? `<span class="ws-pill info">Đang làm dở · Test ${resumeStage}</span>`
+                  : `<span class="ws-pill ${pillCls}">${mStat.done}/${mStat.total} thẻ</span>`)}
             </div>
             <div class="ws-task-meta">${esc((m.viFlowSteps || []).slice(0, 2).join(' → '))}</div>
           </div>
@@ -2408,7 +2415,7 @@
                   ? `<button type="button" class="btn ws-task-sec-btn" onclick="WritingStudio.launchPracticeFromTask('${esc(firstPromptId)}', 'practice')" title="Thực hành viết bài hoàn chỉnh ngay trên đề thật của Flow này">Viết đề thật</button>`
                   : `<span class="ws-task-steps-hint">${isDone ? 'Đã hoàn thành ✓' : 'Flow · Gram · Write'}</span>`)}
               <button type="button" class="btn btn-primary ws-task-pri-btn" onclick="WritingStudio.openTask('${esc(m.id)}')">
-                ${isDone ? 'Làm lại Task' : 'Vào Task →'}
+                ${isDone ? 'Làm lại Task' : (resumeStage ? `Làm tiếp Test ${resumeStage} →` : 'Vào Task →')}
               </button>
             </div>
           </div>
@@ -2449,7 +2456,7 @@
     ensureOverlays();
     const lock = getLockout(TASK_LOCK_KEY_BASE);
     if (lock) {
-      showAntiCheatModal('TẠM KHÓA TASK WRITING', `Tính năng Task Writing đang bị khóa do vi phạm quy chế. Mở khóa sau ${fmtMmSs(lock.remainingMs / 1000)}.`, true);
+      showAntiCheatModal('TẠM KHÓA TASK WRITING', `Tính năng Task Writing đang bị khóa do vi phạm quy chế. Toàn bộ tiến trình và bài làm của bạn vẫn được giữ nguyên — mở khóa sau ${fmtMmSs(lock.remainingMs / 1000)}.`, true);
       return;
     }
     const mod = getModById(modId);
@@ -2466,11 +2473,16 @@
       }
     }
 
+    const savedDraft = !isTeacherBypass() ? loadWsTaskExamDraft(mod.id) : null;
+    const modStats = getModMasteryStats(mod);
+    const canResumeSavedExam = Boolean(savedDraft && [1, 2, 3].includes(Number(savedDraft.stage)) && modStats.done >= modStats.total);
+
     // From Task 2+, require 4s Old-Review Speed Quiz if student has mastered cards from OTHER modules
+    // (Skip Speed Quiz if student is resuming a saved in-progress Test 1/2/3 after unlock!)
     const allMods = DATA().MODULES || [];
     const modIdx = allMods.findIndex((m) => m.id === modId);
     const sqUnlocked = getSpeedUnlockMap();
-    if (!isTeacherBypass() && modIdx > 0 && !sqUnlocked[modId]) {
+    if (!isTeacherBypass() && !canResumeSavedExam && modIdx > 0 && !sqUnlocked[modId]) {
       const mmap = getMasteryMap();
       const oldPool = [];
       allMods.slice(0, modIdx).forEach((om) => {
@@ -2492,6 +2504,10 @@
     state.lastActivityAt = Date.now();
     window.TotoroUI?.enterSkillMode?.('Writing', 'flashcard');
     renderFlashcardWorkspace();
+    if (canResumeSavedExam) {
+      startTaskExam(mod.id);
+      return;
+    }
     toast(`Đã vào Task: ${flowLabel(mod)} · Học thuộc 100% thẻ để mở khóa Test!`);
   }
 
@@ -2663,7 +2679,18 @@
       }));
     } catch (_) {}
   }
+  let wsTaskDraftDebounce = null;
+  function scheduleWsTaskDraftSave() {
+    if (!examState || !examState.mod?.id || examState.t3Finalized || isTeacherBypass()) return;
+    clearTimeout(wsTaskDraftDebounce);
+    wsTaskDraftDebounce = setTimeout(() => {
+      wsTaskDraftDebounce = null;
+      saveWsTaskExamDraft();
+    }, 400);
+  }
   function clearWsTaskExamDraft(modId) {
+    clearTimeout(wsTaskDraftDebounce);
+    wsTaskDraftDebounce = null;
     if (!modId) return;
     try { localStorage.removeItem(getWsTaskDraftKey(modId)); } catch (_) {}
   }
@@ -2672,7 +2699,7 @@
     ensureOverlays();
     const lock = getLockout(TASK_LOCK_KEY_BASE);
     if (lock) {
-      showAntiCheatModal('TẠM KHÓA TASK WRITING', `Bạn đang bị khóa luyện tập. Mở lại sau ${fmtMmSs(lock.remainingMs / 1000)}.`, true);
+      showAntiCheatModal('TẠM KHÓA TASK WRITING', `Bạn đang bị khóa luyện tập. Toàn bộ tiến trình bài làm của bạn vẫn được giữ nguyên — mở lại sau ${fmtMmSs(lock.remainingMs / 1000)}.`, true);
       return;
     }
     const mod = getModById(modId || state.activeTaskModId || state.selectedModId);
@@ -2687,11 +2714,17 @@
     const prompts = getModulePrompts(mod);
     const saved = !isTeacherBypass() ? loadWsTaskExamDraft(mod.id) : null;
     const restoredStage = saved && [1, 2, 3].includes(Number(saved.stage)) ? Number(saved.stage) : 1;
+    const fullStageSec = getTaskStageLimitSec(mod, restoredStage);
+    const savedSec = Number(saved?.stageSecsLeft || 0);
+    const restoredSecsLeft = saved && savedSec > 10
+      ? Math.max(savedSec, Math.min(180, fullStageSec))
+      : fullStageSec;
+    state.lastActivityAt = Date.now();
     examState = {
       mod,
       stage: restoredStage,
       strikes: 0,
-      stageSecsLeft: saved && Number(saved.stageSecsLeft) > 10 ? Number(saved.stageSecsLeft) : getTaskStageLimitSec(mod, restoredStage),
+      stageSecsLeft: restoredSecsLeft,
       // Stage 1 state (Inline Editable Smart Flow Nodes · 100% Tab-controlled)
       t1NodeDrafts: saved?.t1NodeDrafts ? { ...saved.t1NodeDrafts } : {},
       t1NodeAudit: saved?.t1NodeAudit ? { ...saved.t1NodeAudit } : {},
@@ -2723,6 +2756,8 @@
     if (!examState) return;
     examState.stage = nextStage;
     examState.stageSecsLeft = getTaskStageLimitSec(examState.mod, nextStage);
+    state.lastActivityAt = Date.now();
+    saveWsTaskExamDraft();
     startStageTimer();
     renderExamModal();
   }
@@ -2734,6 +2769,9 @@
       if (!examState || examState.t3Finalized) return;
       if (!isTeacherBypass()) {
         examState.stageSecsLeft = Math.max(0, (examState.stageSecsLeft || 0) - 1);
+        if (examState.stageSecsLeft > 0 && examState.stageSecsLeft % 5 === 0) {
+          saveWsTaskExamDraft();
+        }
       }
       const el = document.getElementById('ws-exam-timer');
       if (el) {
@@ -3103,6 +3141,10 @@
       if (!examState) return;
       const val = en.ta.value;
       examState.t1NodeDrafts[en.key] = val;
+      if (isTypingEvent) {
+        state.lastActivityAt = Date.now();
+        scheduleWsTaskDraftSave();
+      }
       const locked = Boolean(examState.t1NodeLocked[en.key]);
       if (!val.trim() && !locked) examState.t1NodeClauseIdx[en.key] = 0;
       const activeIdx = locked ? en.clauses.length : Number(examState.t1NodeClauseIdx[en.key] || 0);
@@ -3283,6 +3325,7 @@
     });
 
     examState.t1NodeAudit = auditMap;
+    saveWsTaskExamDraft();
     if (allPass) {
       toast('Diễn đạt toàn bộ sơ đồ Flow sang Tiếng Anh chuẩn xác! Mở khóa Test 2.');
       setTimeout(() => {
@@ -3299,6 +3342,8 @@
   function saveT2Paragraph(val) {
     if (!examState) return;
     examState.t2Paragraph = val;
+    state.lastActivityAt = Date.now();
+    scheduleWsTaskDraftSave();
     const wc = String(val || '').trim() ? String(val).trim().split(/\s+/).length : 0;
     const el = document.getElementById('ws-t2-wc');
     if (el) el.textContent = `${wc} words`;
@@ -3328,6 +3373,7 @@
     const minNeed = Math.max(1, sents.length - 1);
     const wc = raw ? raw.split(/\s+/).length : 0;
     examState.t2Audit = { rows, typos, gramErrs };
+    saveWsTaskExamDraft();
 
     if (wc >= sents.length * 8 && passedRows >= minNeed && typos.length === 0 && gramErrs.length === 0) {
       toast('Đoạn văn bám sát Khung Grammar & chuẩn chính tả! Mở khóa Test 3 Đề thi thật.');
@@ -3347,12 +3393,15 @@
   function selectT3Prompt(idx) {
     if (!examState || examState.t3Finalized) return;
     examState.promptIdx = idx;
+    saveWsTaskExamDraft();
     renderExamModal();
   }
 
   function saveT3Body(val) {
     if (!examState) return;
     examState.t3Body = val;
+    state.lastActivityAt = Date.now();
+    scheduleWsTaskDraftSave();
     const wc = String(val || '').trim() ? String(val).trim().split(/\s+/).length : 0;
     const el = document.getElementById('ws-t3-wc');
     if (el) {
@@ -3383,6 +3432,7 @@
     const allPass = lenOk && vocabOk && gramOk && typos.length === 0;
     if (!allPass && examState.t3RetriesLeft > 0 && !isTeacherBypass()) {
       examState.t3RetriesLeft--;
+      saveWsTaskExamDraft();
       renderExamModal();
       if (typos.length > 0) toast(`Còn lỗi chính tả ("${typos[0]}") — hãy sửa lại (còn ${examState.t3RetriesLeft + 1} lượt)!`);
       else toast(`Đoạn Body chưa đủ chuẩn (cần ≥85 từ, vận dụng cụm từ & Grammar của bài) — hãy hoàn thiện thêm!`);
@@ -6120,13 +6170,26 @@
   async function checkCloudUnlock() {
     const btn = document.getElementById('ws-ac-check-unlock-btn');
     if (btn) { btn.disabled = true; btn.textContent = 'Đang kiểm tra...'; }
+    const prevTaskLock = getLockout(TASK_LOCK_KEY_BASE);
+    const resumeModId = prevTaskLock?.modId || state.activeTaskModId || state.selectedModId || '';
     try {
       await window.__VOCAB_BRIDGE__?.syncPullClassData?.();
       const tLock = getLockout(TASK_LOCK_KEY_BASE);
       const pLock = getLockout(PRAC_LOCK_KEY_BASE);
       if (!tLock && !pLock) {
         closeAcModal();
-        toast('Đã mở khóa Writing! Bạn có thể vào làm bài ngay.');
+        const savedDraft = resumeModId ? loadWsTaskExamDraft(resumeModId) : null;
+        if (prevTaskLock && resumeModId && savedDraft) {
+          toast('Giáo viên đã mở khóa! Đang đưa em trở lại đúng chỗ đang làm dở...');
+          openTask(resumeModId);
+          return;
+        }
+        toast('Đã mở khóa Writing! Em có thể vào làm tiếp bài (toàn bộ tiến trình vẫn được giữ nguyên).');
+        const tabsEl = document.getElementById('inline-task-suites');
+        const gridEl = document.getElementById('inline-tasks-grid');
+        if (document.documentElement.getAttribute('data-skill') === 'writing' && gridEl) {
+          renderTaskHub(tabsEl, gridEl);
+        }
         return;
       }
       toast('Chưa thấy lệnh mở khóa từ giáo viên — vui lòng báo giáo viên mở rồi bấm lại nhé.');
@@ -6926,6 +6989,7 @@
   }
 
   window.addEventListener('beforeunload', () => {
+    if (examState && !examState.t3Finalized) saveWsTaskExamDraft();
     if (pracState && !pracState.submitted) savePracDraftToStorage(true);
   });
 
