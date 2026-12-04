@@ -2287,7 +2287,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script id="EMBEDDED_CONFIG" type="application/json">{"studentLocked": false}</script>
-  <script src="data/mindmap_catalog_data.js?v=20261205a"></script>
+  <script src="data/mindmap_catalog_data.js?v=20261205b"></script>
 
   <script>
     const DEFAULT_LESSONS = [
@@ -2484,10 +2484,19 @@
         if (!lessons.length) {
           lessons = structuredClone(builtinCatalog);
         } else {
-          const existingIds = new Set(lessons.map(l => l && l.id).filter(Boolean));
+          const existingMap = new Map(lessons.map((l, idx) => [l && l.id, idx]));
           builtinCatalog.forEach(item => {
-            if (item && item.id && !existingIds.has(item.id)) {
+            if (!item || !item.id) return;
+            const existIdx = existingMap.get(item.id);
+            if (existIdx === undefined) {
               lessons.push(structuredClone(item));
+            } else {
+              const cur = lessons[existIdx];
+              const itemVer = Number(item.ver || 0);
+              const curVer = Number(cur && cur.ver || 0);
+              if (itemVer > curVer && !cur._userEdited) {
+                lessons[existIdx] = structuredClone(item);
+              }
             }
           });
           if (lessons.length > 1) {
@@ -2645,7 +2654,9 @@
     }
 
     function pushUndo() {
-      if (IS_STUDENT_LOCKED) return;
+      if (IS_STUDENT_LOCKED || (scopedCustomLesson && currentLessonId === scopedCustomLesson.id)) return;
+      const curL = getCurrentLesson();
+      if (curL) curL._userEdited = true;
       undoStack.push(JSON.stringify(lessons));
       if (undoStack.length > 40) undoStack.shift();
     }
