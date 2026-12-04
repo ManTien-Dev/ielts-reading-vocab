@@ -2452,6 +2452,15 @@
     const hasAudio = low.includes(':audio') || Boolean(report?.nativeAudio);
     const modeTag = hasVision ? ' · Vision' : (hasAudio ? ' · Audio' : '');
 
+    if (low.includes('qwen3.8-omni-flash') || low.includes('xkiro:')) {
+      const xLabel = low.includes('qwen3.8-omni-flash') ? 'Qwen3.8 Omni Flash' : 'XKiro Qwen Flagship';
+      return { label: `${xLabel}${modeTag}`, isFallback: false, raw };
+    }
+    if (low.includes('cloudflare:')) {
+      if (low.includes('llama-4-scout')) return { label: `Cloudflare Llama 4 Scout (dự phòng)${modeTag}`, isFallback: true, raw };
+      if (low.includes('qwen3-30b')) return { label: `Cloudflare Qwen3 30B (dự phòng)${modeTag}`, isFallback: true, raw };
+      return { label: `Cloudflare AI (dự phòng)${modeTag}`, isFallback: true, raw };
+    }
     if (low.includes('gemini-3.5-flash-lite')) return { label: `Gemini 3.5 Lite (dự phòng)${modeTag}`, isFallback: true, raw };
     if (low.includes('gemini-3.5-flash')) return { label: `Gemini 3.5 Flash${modeTag}`, isFallback: false, raw };
     if (low.includes('gemini-3-flash')) return { label: `Gemini 3 Flash${modeTag}`, isFallback: false, raw };
@@ -2460,9 +2469,9 @@
       return { label: `Gemini Flash Lite (dự phòng)${modeTag}`, isFallback: true, raw };
     }
     if (low.includes('gemini-2.5-flash')) return { label: `Gemini 2.5 Flash${modeTag}`, isFallback: false, raw };
-    if (low.includes('qwen3.8')) return { label: 'Groq Qwen3.8 27B (dự phòng)', isFallback: false, raw };
-    if (low.includes('qwen')) return { label: 'Groq Qwen3 (dự phòng)', isFallback: false, raw };
-    if (low.includes('llama-3.3-70b')) return { label: 'Groq Llama 3.3 70B (dự phòng)', isFallback: false, raw };
+    if (low.includes('groq:') && low.includes('qwen3.8')) return { label: 'Groq Qwen3.8 27B (dự phòng)', isFallback: true, raw };
+    if (low.includes('groq:') && low.includes('qwen')) return { label: 'Groq Qwen3 (dự phòng)', isFallback: true, raw };
+    if (low.includes('llama-3.3-70b')) return { label: 'Groq Llama 3.3 70B (dự phòng)', isFallback: true, raw };
     if (low.includes('groq')) return { label: 'Groq AI (dự phòng)', isFallback: true, raw };
     if (low.includes('cloudflare')) return { label: 'Cloudflare AI (dự phòng)', isFallback: true, raw };
     if (low.includes('local') || low.includes('offline')) return { label: 'Chấm offline (dự phòng)', isFallback: true, raw };
