@@ -6287,7 +6287,7 @@
     </div>
   </main>
   <script src="js/ielts_coach_ui.js?v=20261203v36"><\/script>
-  <script src="js/ielts_grader.js?v=20261203v22"><\/script>
+  <script src="js/ielts_grader.js?v=20261204v23"><\/script>
   <script>
     (function(){
       var data = ${payloadJson};

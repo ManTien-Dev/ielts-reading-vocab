@@ -161,7 +161,7 @@
       deps: [],
       scripts: [
         'js/ielts_coach_ui.js?v=20261203v36',
-        'js/ielts_grader.js?v=20261203v22',
+        'js/ielts_grader.js?v=20261204v23',
       ],
     },
     reading_practice: {

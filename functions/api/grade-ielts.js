@@ -477,7 +477,7 @@ OUTPUT REQUIREMENTS (PURE EXAMINER JSON ONLY — NO markdown fences; NEVER put r
     "errorFreeSentenceRatio": <number 0.0 to 1.0>
   },
   "sentenceAudit": [
-    { "idx": 1, "hasError": true, "severity": "minor" | "major", "category": "GRA" | "LR" | "CC" | "TR" }
+    { "idx": 1, "hasError": true, "severity": "minor" | "major", "category": "GRA" }
   ],
   "topUpgradesVi": [
     "<lời khuyên nâng band thực chiến số 1>",
@@ -1559,71 +1559,64 @@ async function callXkiroExaminer(systemPrompt, userMessage, apiKey, opts = {}) {
     ? opts.models
     : (opts.xkiroModel ? [opts.xkiroModel] : XKIRO_MODELS_LIVE);
   const hasImage = Boolean(opts.inlineImage?.data);
-  const userContent = hasImage
-    ? [
-        { type: 'text', text: userMessage },
-        {
-          type: 'image_url',
-          image_url: { url: `data:${opts.inlineImage.mimeType || 'image/png'};base64,${opts.inlineImage.data}` },
-        },
-      ]
-    : userMessage;
 
   let lastErr = null;
   for (const model of baseList) {
     if (opts.deadlineMs && (opts.deadlineMs - Date.now()) < 5000) break;
-    let includeEffort = true;
-    for (let attempt = 0; attempt < 2; attempt++) {
-      const bodyObj = {
-        model,
-        temperature: Number.isFinite(Number(opts.temperature)) ? Number(opts.temperature) : 0.1,
-        max_tokens: Number(opts.maxOutputTokens) || 2400,
-        response_format: { type: 'json_object' },
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userContent },
-        ],
-      };
-      if (includeEffort) {
-        bodyObj.reasoning_effort = String(opts.reasoningEffort || 'low');
-      }
-      const xFetchInit = {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          'Content-Type': 'application/json',
-          'User-Agent': 'TotoroIeltsGrader/2.2',
-        },
-        body: JSON.stringify(bodyObj),
-      };
-      if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
-        const baseMs = hasImage ? 58000 : 55000;
-        const remMs = opts.deadlineMs ? Math.max(8000, opts.deadlineMs - Date.now()) : baseMs;
-        xFetchInit.signal = AbortSignal.timeout(Math.min(baseMs, remMs));
-      }
-      const res = await fetch(endpoint, xFetchInit);
-      if (!res.ok) {
-        const txt = await res.text().catch(() => '');
-        const err = new Error(`XKiro ${model} HTTP ${res.status}: ${txt.slice(0, 180)}`);
-        err.status = res.status;
-        lastErr = err;
-        if (res.status === 400 && includeEffort) {
-          includeEffort = false;
-          continue;
-        }
-        if (res.status === 429 || res.status === 401 || res.status === 403) {
-          throw err;
-        }
-        break;
-      }
-      const data = await res.json();
-      const content = data?.choices?.[0]?.message?.content || '';
-      const tag = hasImage ? `${model}:vision` : model;
-      return {
-        raw: parseAiJson(content, { requireCriteria: opts.requireCriteria !== false }),
-        engine: `xkiro:${tag}`,
-      };
+    // Strip optional LanguageTool pre-audit dump from Pure Examiner call (Call 2 Coach already uses it!)
+    // so XKiro Qwen3.8 Omni Flash stays compact (~14-18k chars) and finishes cleanly in ~30-38s with FULL native thinking!
+    const cleanUserMsg = typeof userMessage === 'string'
+      ? userMessage.replace(/LANGUAGETOOL MECHANICAL PRE-AUDIT[\s\S]*?(?=\n\n(?:NUMBERED STUDENT SUBMISSION|STUDENT SUBMISSION|PROMPT|V1 -> V2))/i, '').trim()
+      : userMessage;
+    const finalUserContent = hasImage
+      ? [
+          { type: 'text', text: cleanUserMsg },
+          {
+            type: 'image_url',
+            image_url: { url: `data:${opts.inlineImage.mimeType || 'image/png'};base64,${opts.inlineImage.data}` },
+          },
+        ]
+      : cleanUserMsg;
+    const bodyObj = {
+      model,
+      temperature: Number.isFinite(Number(opts.temperature)) ? Number(opts.temperature) : 0.1,
+      max_tokens: Number(opts.maxOutputTokens) || 2400,
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: finalUserContent },
+      ],
+    };
+    const xFetchInit = {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(bodyObj),
+    };
+    if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+      const baseMs = hasImage ? 70000 : 68000;
+      const remMs = opts.deadlineMs ? Math.max(8000, opts.deadlineMs - Date.now()) : baseMs;
+      xFetchInit.signal = AbortSignal.timeout(Math.min(baseMs, remMs));
     }
+    const res = await fetch(endpoint, xFetchInit);
+    if (!res.ok) {
+      const txt = await res.text().catch(() => '');
+      const err = new Error(`XKiro ${model} HTTP ${res.status}: ${txt.slice(0, 180)}`);
+      err.status = res.status;
+      lastErr = err;
+      if (res.status === 429 || res.status === 401 || res.status === 403) {
+        throw err;
+      }
+      continue;
+    }
+    const data = await res.json();
+    const content = data?.choices?.[0]?.message?.content || '';
+    const tag = hasImage ? `${model}:vision` : model;
+    return {
+      raw: parseAiJson(content, { requireCriteria: opts.requireCriteria !== false }),
+      engine: `xkiro:${tag}`,
+    };
   }
   throw lastErr || new Error('XKiro grading failed');
 }
@@ -1983,7 +1976,7 @@ export async function onRequestPost({ request, env }) {
       // - Call 2 (Pure Coach UI): runs IN PARALLEL strictly on Lite/Groq inside the SAME class pool (0% Flash quota burn,
       //   0% cross-class leak) solely for Stage 1 errors[], Stage 2 upgrades[], and strengths[] — NEVER touches Band scores!
       const hasXkiro = xkiroKeys.length > 0;
-      const deadlineMs = t0 + (hasXkiro ? 76000 : 54000);
+      const deadlineMs = t0 + (hasXkiro ? 84000 : 54000);
       const coachDeadlineMs = t0 + 38000;
       const examinerSysPrompt = getExaminerPromptForWriting(mode);
       const examinerUserMsg = buildUserMessage(payload, {
@@ -2003,7 +1996,7 @@ export async function onRequestPost({ request, env }) {
         let exErr = null;
         if (hasXkiro) {
           try {
-            const xCap = inlineImage?.data ? 58000 : 55000;
+            const xCap = inlineImage?.data ? 70000 : 68000;
             const res = await runWithRotatedKeys(
               xkiroKeys,
               (k) => callXkiroExaminer(examinerSysPrompt, examinerUserMsg, k, {
@@ -2178,11 +2171,11 @@ export async function onRequestPost({ request, env }) {
     } else {
       let primaryFailReason = null;
       const canUseXkiroPrimary = xkiroKeys.length > 0 && !inlineAudio?.data;
-      const deadlineMs = t0 + (canUseXkiroPrimary ? 74000 : 48000);
+      const deadlineMs = t0 + (canUseXkiroPrimary ? 82000 : 48000);
       // Tier 1 (Writing body/revision & text-only when XKIRO_API_KEY configured): XKiro Qwen3.8 Omni Flash
       if (canUseXkiroPrimary) {
         try {
-          const xCap = inlineImage?.data ? 58000 : 55000;
+          const xCap = inlineImage?.data ? 70000 : 68000;
           const res = await runWithRotatedKeys(
             xkiroKeys,
             (k) => callXkiroExaminer(systemPrompt, userMessage, k, { inlineImage, maxOutputTokens: 2800, xkiroApiBase, xkiroModel, deadlineMs: t0 + xCap }),
