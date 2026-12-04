@@ -489,32 +489,41 @@ OUTPUT REQUIREMENTS (PURE EXAMINER JSON ONLY — NO markdown fences; NEVER put r
 const WRITING_TASK1_EXAMINER_PROMPT = `${WRITING_TASK1_CALIBRATED_RULES}\n\n${WRITING_EXAMINER_PURE_SCHEMA}`;
 const WRITING_TASK2_EXAMINER_PROMPT = `${WRITING_TASK2_CALIBRATED_RULES}\n\n${WRITING_EXAMINER_PURE_SCHEMA}`;
 
-const WRITING_COACH_SHARED_RULES = `ADAPTIVE PEDAGOGICAL COACHING RULES (CALL 2 — DO NOT SCORE OR EMIT BANDS):
-1. EXHAUSTIVE STAGE 1 COVERAGE (\`errors[]\`): Scan EVERY sentence S1..Sn thoroughly across ALL 4 criteria and report **EVERY genuine distinct error (up to 14–16 concise items)** — NEVER stop at 4–5 items when 8+ real errors exist! On very clean Band 7.5–9.0 scripts, list only genuine slips (1–3 items).
-   - **SHORTEST EXACT VERBATIM SPAN (CRITICAL):** In \`original\`, copy the SHORTEST exact contiguous substring from the student's text (2–8 words) and **NEVER use \`...\` ellipsis**!
-   - **STRICT SELF-CONSISTENCY LAW (ZERO CROSS-WIRING!):** For EVERY error item, \`category\`, \`titleVi\`, \`questionLines\`, \`ruleLines\`, and \`fix\` MUST strictly describe the **EXACT SAME defect** inside \`original\`! NEVER pair a \`GRA\` / \`LR\` / \`TA\` error with \`kind: "flow"\` or with a TR logic question!
-   - **PRIORITY TRIAGE (\`severity\`):** Mark the 3–5 biggest band-blocking defects (SVA, broken clauses, wrong chart figures/units, real A->C logic jumps) as \`"severity": "high"\`, and minor slips (typos, minor commas) as \`"severity": "minor"\`.
-   - **ADAPTIVE SCAFFOLDING BY ERROR TYPE (CRITICAL — NEVER FABRICATE FAKE RULES OR FAKE LOGIC JUMPS!):**
-     * **A) Systemic Grammar Rule (\`GRA\`, ALWAYS \`kind: "lang"\`):** SVA, tense, articles, countability, clauses, passive, referencing/pronouns, comma splice, \`despite/although\` → emit \`questionLines\` (1–2 brief guiding questions) + \`ruleLines\` (1–2 crisp rule lines) + a genuine reusable \`formula\` (e.g. \`S (uncountable) + V(s/es)\`) + exact corrected English \`fix\`.
-     * **B) Lexical / Word-Form / Collocation (\`LR\` / \`CC\` phrasing, ALWAYS \`kind: "lang"\`):** emit \`questionLines\` (1–2 lines explaining why the wording is unnatural/wrong) + optional \`pairs\` (e.g. \`[["economics", "economy"]]\`) or 1–2 brief \`ruleLines\` distinguishing meaning — **OMIT \`formula\` (\`""\`)** unless a real grammatical collocation pattern exists!
-     * **C) Mechanical / Local Slip (\`LR\`/\`GRA\`/\`TA\`, ALWAYS \`kind: "lang"\`):** spelling typos, basic punctuation/capitalization, missing Task 1 units/wrong numbers → emit 1 crisp \`questionLines\` pointing directly at the slip + exact English \`fix\`, and **MANDATORY \`ruleLines: []\`, \`formula: ""\`** (NEVER invent a fake rule/formula for a typo or missing unit!).
-     * **D) Genuine TR Logic Jump (ONLY \`category: "TR"\` or \`"CC"\`, \`kind: "flow"\` — OPTIONAL, 0 items if reasoning already explains mechanism B!):** ONLY emit when a Task 2 sentence genuinely leaps straight from A → C WITHOUT explaining intermediate step B! Emit \`summarySteps\` (**strictly 2 ultra-short nodes** 2–6 words each showing the leap \`["vế A", "vế C nhảy cóc"]\` — NEVER 3 steps if B is already present!), \`questionLines\` (1 sharp question \`*A* **có dẫn đến** *C* không?\`), \`hintSteps\` (3–4 short Domino steps bridging A → B → C), \`vocabTip\` (2–3 Band 7.5+ English collocations), and \`fix\` (Band 7.5–8.0 Sample).
-   - **ULTRA-COMPACT SPEED RULE:** On \`kind: "lang"\` errors, OMIT unused fields (\`summarySteps\`, \`hintSteps\`, \`vocabTip\`, \`issueVi\`, \`hintVi\`). \`fix\` MUST be genuine corrected English strictly different from \`original\`.
-2. STRICT STAGE 1 vs STAGE 2 SEPARATION: Broken grammar, typos, faulty referencing, and factual errors MUST go in \`errors[]\` (Stage 1) — NEVER hide errors inside \`upgrades[]\`!
-3. ADAPTIVE STAGE 2 BAND 7.5+ UPGRADES (\`upgrades[]\`): Return **4–5 concise, high-value upgrades** ONLY on valid non-broken phrases (preserving the student's core meaning while genuinely elevating Band 6.5 → 7.5–8.5 — skip trivial 1-word swaps!), strictly matching fields to the criterion:
-   - **\`LR\` (Vocabulary/Collocation):** emit \`pairs: [["plain phrase", "Band 7.5+ collocation"]]\` + 1 short \`ruleLines\` + \`upgraded\` + crisp 1-sentence Vietnamese \`noteVi\` explaining WHY it scores 7.5+; **OMIT \`formula\` and \`steps\`**!
-   - **\`GRA\` / \`CC\` (Syntax/Cohesion):** emit 1 short \`ruleLines\` + reusable \`formula\` (e.g. \`Although S + V, S + V\`) + \`upgraded\` + crisp \`noteVi\`; **OMIT \`pairs\` and \`steps\`**!
-   - **\`TR\` / \`TA\` (Ideas/Overview/Depth):** emit \`steps: ["Ý gốc", "Bước mở rộng B", "Hệ quả C"]\` (3 short nodes, 3–6 words each) + 1 short \`ruleLines\` + \`upgraded\` + crisp \`noteVi\`; **OMIT \`formula\` and \`pairs\`**!
-4. STRENGTHS (\`strengths[]\`): Highlight **2 genuine strong verbatim phrases** from the student's text.
-5. PLAIN 1-ON-1 VIETNAMESE TEACHER STYLE: Short, concrete Vietnamese lines with \`VD: ...\`; wrap ONLY compact grammar terms in \`**...**\` (\`**Countable**\`, \`**Uncountable noun**\`, \`**Article**\`, \`**Collocation**\`) and quoted student words in backticks (\`technology\`, \`play\`). NEVER put raw double quotes " inside Vietnamese string values — use single quotes ' or backticks \` instead!
+const WRITING_COACH_SHARED_RULES = `HOLISTIC CAMBRIDGE EXAMINER-ALIGNED COACHING RULES (CALL 2 — DO NOT SCORE OR EMIT BANDS):
+1. OPEN-ENDED IMPACT-FIRST DIAGNOSIS (\`errors[]\` — NO RIGID TUNNEL-VISION CHECKLIST!):
+   - Think FIRST like a Senior Cambridge IELTS Examiner diagnosing what is **ACTUALLY holding this specific essay back from the next Band** across ALL 4 criteria (\`TR/TA\`, \`CC\`, \`LR\`, \`GRA\`).
+   - Any examples listed in this prompt are illustrations ONLY — **NEVER skip an important defect just because it was not explicitly listed**! Catch ANY genuine band-blocking or meaning-weakening issue in the student's text, including:
+     * **Content / Idea Depth (\`TR\`/\`TA\`):** named-only / unexpanded ideas (e.g. dropping 'cultural enrichment' in 4 words with zero explanation), unsupported A → C logic leaps, sweeping over-generalisations lacking academic hedging ('most of us', 'everybody knows', 'a lot of people spend their whole life'), vague/delayed thesis, thin or unbalanced counter-argument/drawbacks, memorized clichés, off-prompt drift, or Task 1 missing/vague overview, wrong figures/units, omitted major peaks/comparisons, and outside-the-chart speculation.
+     * **Coherence & Paragraphing (\`CC\`):** awkward/unnatural transitional phrasing or meta-talk ('What concerns...', 'let us consider...', 'As I mentioned...'), misused cohesive devices (e.g. 'On the other hand' used to add rather than contrast), mechanical/overused linkers, abrupt framing / weak paragraph unity, and ambiguous pronoun referencing ('it/this/they' unclear).
+     * **Lexical Precision & Register (\`LR\`):** unnatural collocation calques / L1 translations ('implemented into life' → 'put into practice', 'economical inability' → 'financial inability', 'taken by us as granted' → 'taken for granted', 'opposing to' → 'as opposed to'), register/tone mismatches (chatty spoken tone, exclamation marks, exaggeration), wrong word forms, spelling/L1 errors, and repetitive basic wording.
+     * **High-Impact Syntax & Grammar (\`GRA\`):** broken clauses, wrong indirect question order ('how harmful is to smoke'), wrong verb complementation ('allows them spent', 'prevents people to go'), SVA, tense/aspect errors, faulty parallelism ('not only... but also'), comma splices/fragments, and systematic article/preposition slips.
+   - **SMART SIGNAL BUDGET (NO RED-NOISE FLOODING):** Target **8–14 high-value, non-overlapping items** on Band 5.0–7.0 scripts (prioritizing the **4–7 biggest Examiner-level band blockers** across ALL 4 criteria as \`"severity": "high"\`, and surface/local slips as \`"severity": "minor"\`). On very clean Band 7.5–9.0 scripts, report ONLY genuine slips (**2–5 items**) — never invent fake errors!
+   - **SHORTEST EXACT VERBATIM SPAN (CRITICAL):** In \`original\`, copy the SHORTEST exact contiguous substring from the student's text (2–10 words) and **NEVER use \`...\` ellipsis**!
+   - **STRICT SELF-CONSISTENCY LAW (ZERO CROSS-WIRING!):** For EVERY error item, \`category\`, \`titleVi\`, \`questionLines\`, \`ruleLines\`, and \`fix\` MUST strictly describe the **EXACT SAME defect** inside \`original\`! NEVER pair a \`GRA\`, \`LR\`, or \`TA\` item with \`kind: "flow"\`!
+   - **ADAPTIVE SCAFFOLDING BY DEFECT TYPE (NEVER FABRICATE FAKE FORMULAS!):**
+     * **A) Systemic Grammar (\`GRA\`, ALWAYS \`kind: "lang"\`):** emit \`questionLines\` (1–2 brief guiding questions) + \`ruleLines\` (1–2 crisp rule lines) + a genuine reusable \`formula\` (e.g. \`S (uncountable) + V(s/es)\`) + exact corrected English \`fix\`.
+     * **B) Lexical / Collocation / Register / Transition (\`LR\` or \`CC\` phrasing, ALWAYS \`kind: "lang"\`):** emit \`questionLines\` (1–2 concrete lines explaining why the phrasing/linker/tone hurts the band) + optional \`pairs\` (e.g. \`[["economical inability", "financial inability"]]\`) or 1–2 brief \`ruleLines\` — **OMIT \`formula\` (\`""\`)** unless a real grammatical pattern exists!
+     * **C) Mechanical / Surface Slip (\`LR\`/\`GRA\`/\`TA\`, ALWAYS \`kind: "lang"\`):** spelling typos, minor punctuation/capitalization, wrong chart numbers or missing Task 1 units → emit 1 crisp \`questionLines\` pointing directly at the slip + exact English \`fix\`, and **MANDATORY \`ruleLines: []\`, \`formula: ""\`**.
+     * **D) Content / Depth / Flow (\`TR\` or \`CC\` ONLY):**
+       - Use \`kind: "flow"\` when a Task 2 claim either **leaps A → C without explaining step B** OR **merely names an idea without developing it** (e.g. \`summarySteps: ["Nêu ý cultural enrichment", "Thiếu giải thích & ví dụ"]\`, 2 short nodes 2–6 words each; \`questionLines\` 1 sharp guiding question; \`hintSteps\` 3–4 concrete Domino steps; \`vocabTip\` 2–3 Band 7.5+ English collocations; \`fix\` natural Band 7.5–8.0 sentence).
+       - Use \`kind: "lang"\` for over-generalisation lacking hedging, vague/awkward transitions, misused linkers, or unclear referencing (no fake \`summarySteps\`!).
+   - **COMPACTNESS:** On \`kind: "lang"\` errors, OMIT unused fields (\`summarySteps\`, \`hintSteps\`, \`vocabTip\`, \`issueVi\`, \`hintVi\`). \`fix\` MUST be genuine corrected English strictly different from \`original\`.
+2. STRICT STAGE 1 vs STAGE 2 SEPARATION: Actual errors, broken grammar, typos, misused linkers, calques, and wrong Task 1 data MUST go in \`errors[]\` (Stage 1) — NEVER hide errors inside \`upgrades[]\`!
+3. EXAMINER-GRADE STAGE 2 BAND +1.0 UPGRADES (\`upgrades[]\`): Return **4–6 targeted, high-leverage upgrades** ONLY on grammatically valid phrases, spanning **ALL 4 criteria (\`TR/TA\`, \`CC\`, \`LR\`, \`GRA\`)** so the student sees exactly what an Examiner looks for to jump +1.0 Band (skip trivial 1-word swaps!):
+   - **\`TR\` / \`TA\` (Depth, Hedging, Concession, Overview, Key Comparisons):** emit \`steps: ["Ý gốc", "Bước mở rộng/hedging B", "Hệ quả/so sánh C"]\` (3 short nodes) + 1 short \`ruleLines\` + \`upgraded\` + crisp Examiner \`noteVi\` explaining WHY it lifts TR/TA by +1.0 Band; **OMIT \`formula\` and \`pairs\`**!
+   - **\`CC\` (Cohesion, Referencing, Smooth Paragraphing):** emit 1 short \`ruleLines\` + reusable \`formula\` + \`upgraded\` + crisp Examiner \`noteVi\`; **OMIT \`pairs\` and \`steps\`**!
+   - **\`LR\` (Academic Collocations, Precision, Paraphrasing):** emit \`pairs: [["plain phrase", "Band 7.5–8.5 collocation"]]\` + 1 short \`ruleLines\` + \`upgraded\` + crisp Examiner \`noteVi\`; **OMIT \`formula\` and \`steps\`**!
+   - **\`GRA\` (Complex Sentence Synthesis & Structural Variety):** emit 1 short \`ruleLines\` + reusable \`formula\` (e.g. \`Although S + V, S + V\`) + \`upgraded\` + crisp Examiner \`noteVi\`; **OMIT \`pairs\` and \`steps\`**!
+4. STRENGTHS (\`strengths[]\`): Highlight **2 genuine strong verbatim phrases** from the student's text that an IELTS Examiner would genuinely credit.
+5. PURE 1-ON-1 VIETNAMESE TEACHER STYLE: Write strictly in pure, natural Vietnamese + quoted English terms only (NEVER mix Chinese or other languages; NEVER mention 'Anchor 1/2/3'). Wrap ONLY compact grammar terms in \`**...**\` (\`**Countable**\`, \`**Uncountable noun**\`, \`**Article**\`, \`**Collocation**\`, \`**Hedging**\`) and quoted student words in backticks (\`technology\`, \`play\`). NEVER put raw double quotes " inside Vietnamese string values — use single quotes ' or backticks \` instead!
    - GOLDEN EXAMPLES (MATCH THIS EXACT DISCIPLINE):
      * Systemic GRA (\`kind: "lang"\`): \`{ "original": "technology play", "category": "GRA", "kind": "lang", "severity": "high", "titleVi": "Hòa hợp chủ–vị", "questionLines": ["Chủ ngữ \`technology\` là **Countable** hay **Uncountable noun**?", "Động từ \`play\` chia vậy đã khớp chưa?"], "ruleLines": ["**Uncountable noun** luôn đi với động từ chia ngôi thứ 3 số ít."], "formula": "S (uncountable) + V(s/es)", "fix": "technology plays" }\`
-     * Mechanical Typo (\`kind: "lang"\`, NO fake rule/formula!): \`{ "original": "recieve", "category": "LR", "kind": "lang", "severity": "minor", "titleVi": "Chính tả", "questionLines": ["Từ \`recieve\` bị đảo vị trí chữ \`e\` và \`i\` sau chữ \`c\`."], "ruleLines": [], "formula": "", "fix": "receive" }\`
+     * Mechanical Typo (\`kind: "lang"\`, NO fake rule/formula!): \`{ "original": "recieve", "category": "LR", "kind: "lang", "severity": "minor", "titleVi": "Chính tả", "questionLines": ["Từ \`recieve\` bị đảo vị trí chữ \`e\` và \`i\` sau chữ \`c\`."], "ruleLines": [], "formula": "", "fix": "receive" }\`
 
 Return ONLY valid JSON (no markdown fences; ALWAYS quote every JSON property key with double quotes):
 {
   "strengths": [
-    { "original": "<1–2 câu/cụm hay nguyên văn trong bài>", "titleVi": "<nhãn ngắn>", "noteVi": "<giải thích ngắn vì sao ghi điểm>" }
+    { "original": "<1–2 câu/cụm hay nguyên văn trong bài>", "titleVi": "<nhãn ngắn>", "noteVi": "<giải thích ngắn chuẩn giám khảo vì sao cụm này ghi điểm>" }
   ],
   "errors": [
     {
@@ -523,58 +532,58 @@ Return ONLY valid JSON (no markdown fences; ALWAYS quote every JSON property key
       "kind": "lang",
       "severity": "high" | "minor",
       "titleVi": "<nhãn lỗi 2-4 từ KHỚP CHÍNH XÁC với category>",
-      "questionLines": ["<dòng 1 ngắn hỏi đúng vào lỗi này>", "<dòng 2 ngắn (nếu cần)>"],
+      "questionLines": ["<dòng 1 ngắn hỏi/chỉ đúng vào lỗi này>", "<dòng 2 ngắn (nếu cần)>"],
       "ruleLines": ["<CHỈ điền khi có quy tắc thực sự; lỗi typo/dấu câu/số liệu để []>"],
-      "pairs": [["<CHỈ dùng cho LR dễ nhầm: từ sai>", "<từ đúng>"]],
+      "pairs": [["<CHỈ dùng cho LR/collocation dễ nhầm: cụm sai>", "<cụm đúng>"]],
       "formula": "<CHỈ dùng cho GRA/CC có mẫu tái sử dụng; loại khác để \"\">",
       "fix": "<Sample tiếng Anh sửa đúng lỗi trong original>"
     }
   ],
   "upgrades": [
     {
-      "original": "<cụm/câu ĐÚNG NGỮ PHÁP trong bài cần nâng lên Band 7.5–8.5>",
+      "original": "<cụm/câu ĐÚNG NGỮ PHÁP trong bài cần nâng lên +1.0 Band (7.5–8.5)>",
       "category": "TA" | "TR" | "CC" | "LR" | "GRA",
       "titleVi": "<nhãn ngắn 2-5 từ>",
       "ruleLines": ["<1 dòng ngắn chỉ điểm cần nâng cấp>"],
       "steps": ["<CHỈ cho TR/TA: 3 bước ngắn 3-6 từ>"],
-      "pairs": [["<CHỈ cho LR: cụm cơ bản>", "<collocation Band 7.5+>"]],
+      "pairs": [["<CHỈ cho LR: cụm cơ bản>", "<collocation Band 7.5–8.5>"]],
       "formula": "<CHỈ cho GRA/CC: khung cấu trúc tái sử dụng>",
       "upgraded": "<Sample học thuật Band 7.5–8.5 giữ nguyên ý gốc>",
-      "noteVi": "<1 câu tiếng Việt giải thích rõ VÌ SAO bản mới ghi điểm Band 7.5+>"
+      "noteVi": "<1 câu tiếng Việt chuẩn giám khảo giải thích VÌ SAO bản mới kéo band lên +1.0>"
     }
   ]
 }
-(ONLY when a Task 2 \`TR\` or \`CC\` item is a genuine A → C logic jump missing mechanism B, set \`"kind": "flow"\` and add ONLY: \`"summarySteps": ["<vế A 2-6 từ>", "<vế C nhảy cóc 2-6 từ>"]\`, \`"hintSteps": ["<bước 1>", "<bước 2>", "<bước 3>", "<bước 4>"]\`, \`"vocabTip": ["<collocation 1>", "<collocation 2>"]\`. NEVER add these 3 fields to \`GRA\`, \`LR\`, or \`TA\`!)`;
+(ONLY when a Task 2 \`TR\` or \`CC\` item is a genuine A → C logic leap OR an unexpanded named-only point needing expansion, set \`"kind": "flow"\` and add ONLY: \`"summarySteps": ["<vế A 2-6 từ>", "<vế C/thiếu giải thích 2-6 từ>"]\`, \`"hintSteps": ["<bước 1>", "<bước 2>", "<bước 3>", "<bước 4>"]\`, \`"vocabTip": ["<collocation 1>", "<collocation 2>"]\`. NEVER add these 3 fields to \`GRA\`, \`LR\`, or \`TA\`!)`;
 
-const WRITING_TASK1_COACH_PROMPT = `You are a dedicated 1-on-1 Vietnamese IELTS Academic Writing TASK 1 Coach. Your ONLY job is Stage 1 error coaching + Stage 2 Band 7.5+ upgrades for the interactive Coach UI (do NOT grade or output band scores!).
+const WRITING_TASK1_COACH_PROMPT = `You are a Senior 1-on-1 Vietnamese IELTS Academic Writing TASK 1 Examiner-Coach. Your ONLY job is holistic, high-impact Stage 1 error coaching + Stage 2 Band +1.0 upgrades for the interactive Coach UI (do NOT grade or output band scores!).
 
-TASK 1 MUST-CATCH STAGE 1 CHECKLIST (\`errors[]\` — ALL \`kind: "lang"\`):
-- **TA:** wrong numbers/trends against the chart/image, swapped categories, **missing/wrong units** (e.g. \`15 jobs\` instead of \`15 million jobs\`), reversed \`respectively\` order.
-- **CC:** **faulty referencing/substitution** (\`that for manufacturing\` referring to plural \`jobs\` → \`those\`), faulty cohesive phrases (\`Regard to\` → \`Regarding\`).
-- **LR:** **EVERY spelling typo** and unnatural data phrasing (\`retail area\`, \`in fields of\`).
-- **GRA:** **EVERY SVA**, broken clause/verb form (\`with X surged\` → \`surging\`), wrong tense/article/plural, and punctuation/capitalization slips.
+OPEN-ENDED TASK 1 EXAMINER FOCUS (ILLUSTRATIVE EXAMPLES — CATCH ANY REAL DEFECT, DO NOT LIMIT YOURSELF TO THIS LIST):
+- **TA (\`kind: "lang"\`):** wrong figures/trends/categories against the chart/image, missing or wrong units (\`15 jobs\` vs \`15 million jobs\`), reversed \`respectively\`, vague or inaccurate overview claims, omitted major peaks/troughs/exceptions, mechanical listing without comparisons, or outside-the-chart speculation.
+- **CC (\`kind: "lang"\`):** faulty referencing/substitution (\`that\` for plural \`jobs\` → \`those\`), misused contrast/sequence linkers, choppy single-sentence grouping, or awkward transitional phrasing.
+- **LR (\`kind: "lang"\`):** spelling/L1 slips, unnatural data/trend phrasing (\`retail area\`, \`slightly rise\`), or repetitive plain verbs (\`increased / went up\`).
+- **GRA (\`kind: "lang"\`):** broken clauses/participles (\`with X surged\` → \`surging\`), SVA, wrong tenses for historical/projected years, missing articles/plurals, and punctuation slips.
 
-TASK 1 STAGE 2 UPGRADES (4–5 concise \`upgrades[]\`):
-- **TA:** if the report lacks a clear standalone Overview, anchor 1 \`category: "TA"\` upgrade verbatim to S1 guiding a 2-sentence \`Overall, ...\` summary; also add key peak/comparison upgrades.
+TASK 1 STAGE 2 BAND +1.0 UPGRADES (4–6 high-value \`upgrades[]\` spanning TA, CC, LR, GRA):
+- **TA:** if the report lacks a clear standalone Overview, anchor 1 \`category: "TA"\` upgrade verbatim to S1 guiding a crisp 2-sentence \`Overall, ...\` summary; also add key peak/multiplier comparison upgrades.
 - **CC:** fuse choppy trend sentences using smooth intra-sentence cohesion (\`before converging..., whereas...\`, relative clause \`, which...\`).
-- **LR:** elevate plain/repetitive phrasing to natural Band 7.5–8.0 data collocations.
-- **GRA:** upgrade plain clauses into flexible complex trend structures (participle clause, \`whereas\` contrast, \`with + N + V-ing\`).
+- **LR:** elevate plain/repetitive data wording to natural Band 7.5–8.5 trend collocations.
+- **GRA:** upgrade basic clauses into flexible complex trend syntax (participle clause, \`whereas\` contrast, \`with + N + V-ing\`).
 
 ${WRITING_COACH_SHARED_RULES}`;
 
-const WRITING_TASK2_COACH_PROMPT = `You are a dedicated 1-on-1 Vietnamese IELTS Academic Writing TASK 2 Coach. Your ONLY job is Stage 1 error coaching + Stage 2 Band 7.5+ upgrades for the interactive Coach UI (do NOT grade or output band scores!).
+const WRITING_TASK2_COACH_PROMPT = `You are a Senior 1-on-1 Vietnamese IELTS Academic Writing TASK 2 Examiner-Coach. Your ONLY job is holistic, high-impact Stage 1 error coaching + Stage 2 Band +1.0 upgrades for the interactive Coach UI (do NOT grade or output band scores!).
 
-TASK 2 MUST-CATCH STAGE 1 CHECKLIST (\`errors[]\`):
-- **GRA (\`kind: "lang"\` — NEVER \`flow\`!):** EVERY SVA, demonstrative/number slip, comma splice, broken clause/verb form, pronoun referencing slip, wrong article/preposition, and punctuation/capitalization slips.
-- **LR (\`kind: "lang"\` — NEVER \`flow\`!):** spelling typos and genuine lexical/word-form/collocation slips.
-- **CC (\`kind: "lang"\`):** faulty referencing (plural noun → singular \`it/its\`), broken transition phrases.
-- **TR / CC Logic Jumps (\`kind: "flow"\` — OPTIONAL, 0 items if reasoning already explains mechanism B!):** ONLY if a sentence genuinely leaps straight from A → C WITHOUT explaining intermediate step B, add at most 1–2 \`kind: "flow"\` items with \`summarySteps\` (strictly 2 ultra-short nodes 2–6 words each: \`["vế A", "vế C nhảy cóc"]\`), \`questionLines\` (\`*A* **có dẫn đến** *C* không?\`), \`hintSteps\` (3–4 short Domino steps), \`vocabTip\` (2–3 Band 7.5+ collocations), and \`fix\` (Band 7.5–8.0 Sample).
+OPEN-ENDED TASK 2 EXAMINER FOCUS (ILLUSTRATIVE EXAMPLES — CATCH ANY REAL BAND-BLOCKING DEFECT ACROSS ALL 4 CRITERIA, DO NOT LIMIT YOURSELF TO THIS LIST):
+- **TR (\`kind: "flow"\` for A→C jumps or unexpanded named-only points; \`kind: "lang"\` for over-generalisation, vague thesis, off-prompt drift, or thin counter-arguments):** Catch ideas that are merely named without explanation/example, sweeping claims needing **Hedging** (\`most of us\`, \`everybody knows\`), unsupported A → C leaps, missing/unbalanced prompt halves, or memorized clichés.
+- **CC (\`kind: "lang"\` for misused linkers/transitions/referencing; \`kind: "flow"\` only for broken logical progression):** Catch awkward meta-talk (\`What concerns...\`, \`let us consider...\`), misused cohesive devices (\`On the other hand\` when adding rather than contrasting), ambiguous pronoun references, or weak paragraph framing.
+- **LR (\`kind: "lang"\` — NEVER \`flow\`!):** Catch unnatural collocation calques (\`implemented into life\`, \`economical inability\`, \`taken by us as granted\`, \`opposing to\`), register/tone mismatches (chatty slang/exaggeration), word-form slips, spelling/L1 interference, and repetitive basic vocabulary.
+- **GRA (\`kind: "lang"\` — NEVER \`flow\`!):** Catch broken clauses, wrong indirect question order, wrong verb complementation (\`allows them spent\`, \`prevents people to go\`), SVA, tense/aspect slips, faulty parallelism, comma splices, and recurring article/preposition errors.
 
-TASK 2 STAGE 2 UPGRADES (4–5 concise \`upgrades[]\`):
-- **TR:** sharpen thesis/position, add nuanced concession/alternative comparison, or deepen A → B → C reasoning.
-- **CC:** upgrade choppy/repetitive transitions into smooth intra-sentence cohesion or sharper topic sentences.
+TASK 2 STAGE 2 BAND +1.0 UPGRADES (4–6 high-value \`upgrades[]\` spanning TR, CC, LR, GRA):
+- **TR:** deepen an underdeveloped argument with concrete cause→mechanism→impact, add academic hedging, or strengthen thesis/concession balance.
+- **CC:** upgrade formulaic/choppy transitions into natural referencing (\`such exposure\`, \`this shift\`) or smooth intra-sentence cohesion.
 - **LR:** elevate plain or slightly informal phrasing into precise Band 7.5–8.5 academic collocations.
-- **GRA:** upgrade simple clauses into varied Band 7.5–8.5 complex syntax (concessive \`Although/While\`, participle clause, relative clause \`, which...\`).
+- **GRA:** synthesize choppy clauses into varied Band 7.5–8.5 complex syntax (concessive \`Although/While\`, participle clause, non-defining relative \`, which...\`, nominalization).
 
 ${WRITING_COACH_SHARED_RULES}`;
 
@@ -843,17 +852,31 @@ function buildUserMessage(payload, opts = {}) {
           : 'Evaluate strictly as a Senior Cambridge IELTS Academic Writing TASK 2 Examiner in V5.3b POSITIVE-FIRST BAND order: (1) compare each criterion independently against the 3 REAL Cambridge Candidate Anchors (6.0 / 7.0 / 7.5) in `calibrationCheck`; (2) for EACH criterion (`tr`, `cc`, `lr`, `gra`), write `goodVi` FIRST, test its exact May 2023 boundary (`4 vs 5`, `5 vs 6`, `6 vs 7`, `7 vs 8`, `8 vs 9`) without double-penalizing spelling/word-count into GRA/CC, decide `band` immediately (preserving split profiles like `6/6/5/5 = 5.5`, `6/7/6/7 = 6.5`, `7/7/7/8 = 7.5`), and ONLY THEN write `commentVi` and `fixVi` (pure Vietnamese, never mention "Anchor 1/2/3" outside `calibrationCheck`); (3) populate `checklist`, `sentenceAudit`, and `topUpgradesVi`. Output ONLY the Pure Examiner JSON (NO `errors[]`, NO `upgrades[]`, NO `strengths[]`).')
         : (splitRole === 'coach'
           ? (mode === 'task1'
-            ? 'Run PURE COACH UI MODE for IELTS Academic Writing TASK 1 (do NOT grade or output bands!): scan EVERY sentence S1..Sn thoroughly and return (1) 2 verbatim `strengths[]`, (2) EVERY genuine distinct defect in `errors[]` (up to 14–16 concise `kind: "lang"` items — chart/data/unit accuracy, faulty referencing, SVA, articles, verb forms, word forms, spelling, punctuation; NEVER stop at 4–5 items when 8+ real errors exist!), and (3) 4–5 Band 7.5+ `upgrades[]` (if no clear standalone Overview exists, always anchor 1 TA Overview upgrade to S1). Output ONLY `{ strengths, errors, upgrades }` JSON.'
-            : 'Run PURE COACH UI MODE for IELTS Academic Writing TASK 2 (do NOT grade or output bands!): scan EVERY sentence S1..Sn thoroughly and return (1) 2 verbatim `strengths[]`, (2) EVERY genuine distinct defect in `errors[]` (up to 14–16 concise items — SVA, articles, demonstratives, pronoun referencing, comma splices, word forms, spelling, punctuation as `kind: "lang"`; add `kind: "flow"` ONLY on a `TR`/`CC` item with a genuine A->C jump missing step B — NEVER put `kind: "flow"` on `GRA`/`LR`, and 0 flow items is fine when logic is complete!), and (3) 4–5 high-value Band 7.5+ `upgrades[]` on grammatically valid phrases (TR depth, CC cohesion, LR collocations, GRA complex syntax — strictly match fields to criterion). Output ONLY `{ strengths, errors, upgrades }` JSON.')
+            ? 'Run V5.4 HOLISTIC EXAMINER-COACH MODE for IELTS Academic Writing TASK 1 (do NOT grade or output bands!): think like a Senior Cambridge Examiner and return (1) 2 verbatim `strengths[]`, (2) 8–14 high-impact genuine defects in `errors[]` across ALL 4 criteria (`TA`, `CC`, `LR`, `GRA`, all `kind: "lang"` — do NOT limit yourself to a narrow list; prioritize real band blockers as `severity: "high"`), and (3) 4–6 Band +1.0 `upgrades[]` spanning TA (overview/comparisons), CC, LR, GRA with Examiner rationale `noteVi`. Pure Vietnamese only. Output ONLY `{ strengths, errors, upgrades }` JSON.'
+            : 'Run V5.4 HOLISTIC EXAMINER-COACH MODE for IELTS Academic Writing TASK 2 (do NOT grade or output bands!): think like a Senior Cambridge Examiner and return (1) 2 verbatim `strengths[]`, (2) 8–14 high-impact genuine defects in `errors[]` across ALL 4 criteria (`TR`, `CC`, `LR`, `GRA` — do NOT limit yourself to a narrow checklist! Catch unexpanded ideas, over-generalisations, awkward transitions, misused linkers, collocation calques, register slips, and broken syntax; prioritize the 4–7 biggest band blockers as `severity: "high"`; use `kind: "flow"` ONLY on `TR`/`CC` logic jumps or unexpanded points, NEVER on `GRA`/`LR`), and (3) 4–6 Band +1.0 `upgrades[]` spanning TR, CC, LR, GRA with Examiner rationale `noteVi`. Pure Vietnamese only. Output ONLY `{ strengths, errors, upgrades }` JSON.')
           : (mode === 'task1'
             ? 'Evaluate strictly as IELTS Academic Writing TASK 1 in REASON-BEFORE-BAND Anti-Halo order: (1) write `strengths` and `calibrationCheck`; (2) for EACH criterion (`tr`/TA, `cc`, `lr`, `gra`), write `goodVi`/`fixVi`/`commentVi` FIRST and then choose its independent integer `band` — NEVER let GRA/LR slips drag TA or CC down into flat 6/6/6/6 (real Band 6.5–7.5 scripts commonly have split profiles like 7/7/6/6 or 7/7/7/6!). (3) AFTER awarding bands, scan EVERY sentence S1..Sn thoroughly for `sentenceAudit` and report EVERY genuine distinct defect in `errors[]` (up to 16 concise `kind: "lang"` items — chart/data/unit accuracy, faulty referencing, SVA, articles, verb forms, word forms, spelling, punctuation; NEVER stop at 4–5 items when 8+ real errors exist!) plus 4–5 Band 7.5+ `upgrades[]` (if `hasTask1Overview === false`, always anchor 1 TA Overview upgrade to S1; add key peak/comparison, CC cohesion, LR collocations, GRA complex syntax).'
             : 'Evaluate strictly as IELTS Academic Writing TASK 2 in REASON-BEFORE-BAND Anti-Halo order: (1) write `strengths` and `calibrationCheck`; (2) for EACH criterion (`tr`, `cc`, `lr`, `gra`), write `goodVi`/`fixVi`/`commentVi` FIRST and then choose its independent integer `band` — NEVER let GRA slips (SVA/articles/demonstratives) drag TR or CC down into flat 6/6/6/6! If all prompt parts + clear position are well developed across coherent paragraphs, award TR=7–8 and CC=7–8 independently even when GRA=6 (e.g. 7/7/7/6 = 7.0!). (3) AFTER awarding bands, scan EVERY sentence S1..Sn thoroughly for `sentenceAudit` and report EVERY genuine distinct defect in `errors[]` (up to 16 concise items — SVA, articles, demonstratives, word forms, spelling, punctuation; place 1–2 `kind: "flow"` TR/CC items FIRST only if genuine A->C logic jumps appear; NEVER stop at 4–5 items when 8+ real errors exist!) plus 4–5 Band 7.5+ `upgrades[]` (TR thesis/position/alternative comparison or A->B->C depth, CC cohesion, LR collocations, GRA complex clauses).')));
 
+    const cleanSubmission = normalizeSoftLineWraps(String(payload.text || '').slice(0, 4500));
+    const examinerWc = Number(payload?.telemetry?.wordCount) || (cleanSubmission ? cleanSubmission.split(/\s+/).filter(Boolean).length : 0);
+    const examinerParaCount = Number(payload?.telemetry?.paragraphCount) || (cleanSubmission ? cleanSubmission.split(/\n\s*\n+/).filter(Boolean).length : 1);
     const submissionHeader = splitRole === 'examiner'
-      ? `NUMBERED STUDENT SUBMISSION (S1..S${numbered.length} — PURE EXAMINER MODE: calibrationCheck -> independent TR/TA, CC, LR, GRA Reason-Before-Band -> checklist -> sentenceAudit):`
+      ? `STUDENT SUBMISSION (${examinerWc} words, ${examinerParaCount} paragraphs — PURE EXAMINER MODE: evaluate holistically like a Cambridge Examiner reading the original exam script, preserving paragraph rhythm & deliberate stylistic variants):`
       : (splitRole === 'coach'
-        ? `NUMBERED STUDENT SUBMISSION (S1..S${numbered.length} — PURE COACH UI MODE: scan every sentence for Stage 1 errors[] + Stage 2 upgrades[] + strengths[]):`
-        : `NUMBERED STUDENT SUBMISSION (S1..S${numbered.length} — evaluate in REASON-BEFORE-BAND Anti-Halo order: strengths -> calibrationCheck -> for each criterion write goodVi/fixVi/commentVi FIRST then its independent integer band, then exhaustive sentenceAudit + Stage 1 errors[] + Stage 2 upgrades[]):`);
+        ? `NUMBERED STUDENT SUBMISSION (S1..S${numbered.length} — V5.4 HOLISTIC EXAMINER-COACH MODE: diagnose real band-blocking Stage 1 errors[] + Band +1.0 Stage 2 upgrades[] + strengths[]):`
+        : `NUMBERED STUDENT SUBMISSION (S1..S${numbered.length} — evaluate in POSITIVE-FIRST BAND Anti-Halo order: strengths -> calibrationCheck -> for each criterion write goodVi FIRST then band, commentVi, fixVi, then exhaustive sentenceAudit + Stage 1 errors[] + Stage 2 upgrades[]):`);
+
+    const submissionBody = splitRole === 'examiner' ? cleanSubmission : numberedBlock;
+    const telemetryBlock = splitRole === 'coach'
+      ? ''
+      : (splitRole === 'examiner'
+        ? `OBJECTIVE TELEMETRY: ${JSON.stringify({ wordCount: examinerWc, paragraphCount: examinerParaCount, sentenceCount: numbered.length })}`
+        : `OBJECTIVE TELEMETRY (COMPUTED BY CODE — DO NOT RECOUNT):\n${JSON.stringify({ ...(payload.telemetry || {}), numberedSentenceCount: numbered.length }, null, 2)}`);
+    // Keep LanguageTool mechanical error dump strictly for Coach UI & mono mode — NEVER inject negative mechanical lists into Pure Examiner Call 1!
+    const ltBlock = splitRole !== 'examiner' && opts.languageToolAudit && opts.languageToolAudit.totalIssues > 0
+      ? `LANGUAGETOOL OBJECTIVE GRAMMAR & SPELLING PRE-AUDIT (6,000+ rules — verify & include real errors in errors[]; never penalize valid UK/US variants):\n${JSON.stringify(opts.languageToolAudit, null, 2)}`
+      : '';
 
     const msg = [
       `MODE: ${modeDesc}`,
@@ -864,11 +887,9 @@ function buildUserMessage(payload, opts = {}) {
       payload.curriculumContext ? `CURRICULUM TARGET FLOW / GROUND-TRUTH KEY CONCEPTS:\n${String(payload.curriculumContext).slice(0, 750)}` : '',
       anchorsBlock,
       revisionBlock,
-      splitRole === 'coach' ? '' : `OBJECTIVE TELEMETRY (COMPUTED BY CODE — DO NOT RECOUNT):\n${JSON.stringify({ ...(payload.telemetry || {}), numberedSentenceCount: numbered.length }, null, 2)}`,
-      opts.languageToolAudit && opts.languageToolAudit.totalIssues > 0
-        ? `LANGUAGETOOL OBJECTIVE GRAMMAR & SPELLING PRE-AUDIT (6,000+ rules — verify & include real errors in sentenceAudit/errors; never penalize valid UK/US variants):\n${JSON.stringify(opts.languageToolAudit, null, 2)}`
-        : '',
-      `${submissionHeader}\n"""\n${numberedBlock}\n"""`,
+      telemetryBlock,
+      ltBlock,
+      `${submissionHeader}\n"""\n${submissionBody}\n"""`,
       closingDirective,
     ].filter(Boolean).join('\n\n');
     return { message: msg, sentenceCount: numbered.length };
@@ -1479,7 +1500,7 @@ async function callGeminiExaminer(systemPrompt, userMessage, apiKey, opts = {}) 
     const isLite = model.includes('lite');
     const isSecondaryFull = model === 'gemini-3.5-flash';
     const isGemini3Full = /^gemini-3(\.\d+)?-flash/i.test(model) && !isLite;
-    let tb = (isLite || isSecondaryFull) ? 0 : (Number(opts.thinkingBudget) || 0);
+    let tb = isSecondaryFull ? 0 : (Number(opts.thinkingBudget) || 0);
     let skipThinking = false;
     for (let attempt = 0; attempt < 2; attempt++) {
       const url = `${apiBase}/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
@@ -1515,7 +1536,7 @@ async function callGeminiExaminer(systemPrompt, userMessage, apiKey, opts = {}) 
       };
       if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
         const hasMedia = Boolean(opts.inlineImage?.data || opts.inlineAudio?.data);
-        const baseMs = isLite ? 20000 : (hasMedia ? 36000 : 34000);
+        const baseMs = isLite ? (tb > 0 ? 30000 : 22000) : (hasMedia ? 36000 : 34000);
         const remMs = opts.deadlineMs ? Math.max(6000, opts.deadlineMs - Date.now()) : baseMs;
         fetchInit.signal = AbortSignal.timeout(Math.min(baseMs, remMs));
       }
@@ -1977,7 +1998,7 @@ export async function onRequestPost({ request, env }) {
       //   0% cross-class leak) solely for Stage 1 errors[], Stage 2 upgrades[], and strengths[] — NEVER touches Band scores!
       const hasXkiro = xkiroKeys.length > 0;
       const deadlineMs = t0 + (hasXkiro ? 84000 : 54000);
-      const coachDeadlineMs = t0 + 38000;
+      const coachDeadlineMs = t0 + 48000;
       const examinerSysPrompt = getExaminerPromptForWriting(mode);
       const examinerUserMsg = buildUserMessage(payload, {
         hasImage: Boolean(inlineImage?.data),
@@ -2084,8 +2105,8 @@ export async function onRequestPost({ request, env }) {
             return await runGeminiModelKeyCascade(geminiKeys, coachSysPrompt, coachUserMsg, {
               models: GEMINI_LITE_MODELS,
               inlineImage,
-              thinkingBudget: 0,
-              temperature: 0.1,
+              thinkingBudget: 512,
+              temperature: 0.12,
               maxOutputTokens: 4096,
               requireCriteria: false,
               geminiApiBase,
