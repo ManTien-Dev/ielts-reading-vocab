@@ -1998,7 +1998,7 @@ export async function onRequestPost({ request, env }) {
       //   0% cross-class leak) solely for Stage 1 errors[], Stage 2 upgrades[], and strengths[] — NEVER touches Band scores!
       const hasXkiro = xkiroKeys.length > 0;
       const deadlineMs = t0 + (hasXkiro ? 84000 : 54000);
-      const coachDeadlineMs = t0 + 48000;
+      const coachDeadlineMs = t0 + (hasXkiro ? 68000 : 48000);
       const examinerSysPrompt = getExaminerPromptForWriting(mode);
       const examinerUserMsg = buildUserMessage(payload, {
         hasImage: Boolean(inlineImage?.data),
@@ -2100,6 +2100,50 @@ export async function onRequestPost({ request, env }) {
       };
 
       const runCoachCall = async () => {
+        // V5.4b Flagship Coach Cascade:
+        // When Tầng 1 runs on XKiro (`hasXkiro`), Gemini 3 Flash is 100% idle -> promote Tầng 2 Coach to FLAGSHIP:
+        //   Tier 1: gemini-3-flash-preview (thinkingLevel: 'low', ~10-15s, native Task 1 Vision)
+        //   Tier 2: xkiro:qwen/qwen3.8-omni-flash:free (Full Thinking + native Vision, rotated key)
+        //   Tier 3: gemini-3.5-flash-lite (thinkingBudget: 512) -> Tier 4: Groq -> Tier 5: Cloudflare Workers AI
+        // When `hasXkiro` is false (Tầng 1 already uses Gemini 3 Flash), keep Coach on Lite (tb=512) to avoid 2x Flash RPD burn.
+        if (hasXkiro && geminiKeys.length > 0 && (coachDeadlineMs - Date.now()) >= 8000) {
+          try {
+            return await runGeminiModelKeyCascade(geminiKeys, coachSysPrompt, coachUserMsg, {
+              models: GEMINI_FULL_MODELS,
+              inlineImage,
+              thinkingBudget: 256,
+              temperature: 0.12,
+              maxOutputTokens: 4096,
+              requireCriteria: false,
+              geminiApiBase,
+              geminiRelayToken,
+              deadlineMs: Math.min(coachDeadlineMs, Date.now() + 26000),
+              poolTag: `${keyPool}:coach_flash`,
+              max503Retries: 1,
+            });
+          } catch (_) {
+            // Fall through to Flagship XKiro Coach (Tier 2)
+          }
+        }
+        if (hasXkiro && (coachDeadlineMs - Date.now()) >= 10000) {
+          try {
+            return await runWithRotatedKeys(
+              xkiroKeys,
+              (k) => callXkiroExaminer(coachSysPrompt, coachUserMsg, k, {
+                inlineImage,
+                temperature: 0.12,
+                maxOutputTokens: 3600,
+                requireCriteria: false,
+                xkiroApiBase,
+                xkiroModel,
+                deadlineMs: coachDeadlineMs,
+              }),
+              { poolTag: `${keyPool}:coach_xkiro`, deadlineMs: coachDeadlineMs, max503Retries: 0 }
+            );
+          } catch (_) {
+            // Fall through to Gemini Lite (tb=512) Coach
+          }
+        }
         if (geminiKeys.length > 0 && (coachDeadlineMs - Date.now()) >= 5000) {
           try {
             return await runGeminiModelKeyCascade(geminiKeys, coachSysPrompt, coachUserMsg, {
