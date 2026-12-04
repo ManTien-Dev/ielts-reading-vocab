@@ -2452,8 +2452,12 @@
     const hasAudio = low.includes(':audio') || Boolean(report?.nativeAudio);
     const modeTag = hasVision ? ' · Vision' : (hasAudio ? ' · Audio' : '');
 
-    if (low.includes('qwen3.8-omni-flash') || low.includes('xkiro:')) {
-      const xLabel = low.includes('qwen3.8-omni-flash') ? 'Qwen3.8 Omni Flash' : 'XKiro Qwen Flagship';
+    if (low.includes('qwen3-vl-plus') || low.includes('qwen3.5-omni-plus') || low.includes('qwen3.8-omni-flash') || low.includes('xkiro:')) {
+      const xLabel = low.includes('qwen3-vl-plus')
+        ? 'Qwen3 VL Plus'
+        : (low.includes('qwen3.5-omni-plus')
+          ? 'Qwen3.5 Omni Plus'
+          : (low.includes('qwen3.8-omni-flash') ? 'Qwen3.8 Omni Flash' : 'XKiro Qwen Flagship'));
       return { label: `${xLabel}${modeTag}`, isFallback: false, raw };
     }
     if (low.includes('cloudflare:')) {
