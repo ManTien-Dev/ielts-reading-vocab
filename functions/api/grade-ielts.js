@@ -30,7 +30,12 @@ const MAX_INLINE_IMAGE_B64 = 4_500_000;
 const MAX_INLINE_AUDIO_B64 = 3_800_000;
 
 // Verified high-accuracy tiered free-tier model cascades (separate per-model RPD quotas):
-// Tier 1: Full Thinking + Vision + Native Audio Gemini models
+// Tier 1 (Primary Writing Examiner when XKIRO_API_KEY configured): Qwen3.8 Omni Flash (1M context, native Vision + Thinking)
+export const XKIRO_MODELS_LIVE = [
+  'qwen/qwen3.8-omni-flash:free',
+];
+export const XKIRO_DEFAULT_BASE = 'https://api.xkiro.com/v1/chat/completions';
+// Tier 1/2: Full Thinking + Vision + Native Audio Gemini models
 export const GEMINI_FULL_MODELS = [
   'gemini-3-flash-preview',
 ];
@@ -137,6 +142,7 @@ export function isClass2Request(classId) {
 
 export function hasAnyClass2Key(env = {}) {
   return Boolean(
+    collectProviderKeys(env, 'XKIRO_API_KEY', true).length ||
     collectProviderKeys(env, 'GROQ_API_KEY', true).length ||
     collectProviderKeys(env, 'GEMINI_API_KEY', true).length ||
     String(env.AZURE_SPEECH_KEY_CLASS2 || '').trim() ||
@@ -162,6 +168,7 @@ export function resolveClassPools(env = {}, classId = '') {
       keyPool: 'class2',
       isClass2: true,
       isolated: true,
+      xkiroKeys: collectProviderKeys(env, 'XKIRO_API_KEY', true),
       groqKeys: collectProviderKeys(env, 'GROQ_API_KEY', true),
       geminiKeys: collectProviderKeys(env, 'GEMINI_API_KEY', true),
     };
@@ -170,6 +177,7 @@ export function resolveClassPools(env = {}, classId = '') {
     keyPool: isClass2 ? 'class2' : 'class1',
     isClass2,
     isolated: false,
+    xkiroKeys: collectProviderKeys(env, 'XKIRO_API_KEY', false),
     groqKeys: collectProviderKeys(env, 'GROQ_API_KEY', false),
     geminiKeys: collectProviderKeys(env, 'GEMINI_API_KEY', false),
   };
@@ -250,11 +258,12 @@ STRICT ANTI-HALO & SPLIT-PROFILE LAW (CRITICAL — HOW REAL CAMBRIDGE BAND 6.5�
 - NEVER let grammar, subject–verb agreement, article, or demonstrative slips (e.g. 'there are many problem', 'these kind of issue', missing 'the/a') drag down **TR/TA** or **CC**! Those errors belong strictly to **GRA** (and word-form or collocation slips belong strictly to **LR**).
 - Real Official Cambridge Band 7.0 essays by non-native candidates VERY OFTEN have **UNEVEN / SPLIT profiles** such as **TR=7, CC=7, LR=7, GRA=6 → avg 6.75 → Overall 7.0** (or **TR=8, CC=7, LR=7, GRA=6 → 7.0**; or **TR=7, CC=8, LR=7, GRA=6 → 7.0**), and Band 6.5 essays often have **TR=7, CC=7, LR=6, GRA=6 → 6.5**!
 - NEVER lazily flatten all 4 criteria to identical **6/6/6/6** when TR/TA or CC clearly meets Band 7–8 criteria (all prompt parts thoroughly addressed, clear position/overview, well-extended ideas, logical paragraph progression)!
-- REASON-BEFORE-BAND ORDER: Inside EACH criterion below, write \`goodVi\`, \`fixVi\`, and \`commentVi\` **FIRST** based strictly on THAT single criterion's May 2023 descriptors, and ONLY THEN output \`band\`!
+- POSITIVE-FIRST BAND ORDER (V5.3b): Inside EACH criterion below, write \`goodVi\` **FIRST**, evaluate that single criterion strictly against its May 2023 boundaries and the real Cambridge candidate anchors, decide \`band\` **IMMEDIATELY** (avoiding self-deflation from listing faults first), and ONLY THEN write \`commentVi\`, \`fixVi\`, \`blockerVi\`, \`nextStepVi\`, \`subScores\`!
+- UX & LANGUAGE RULE: Write all Vietnamese feedback strictly in pure Vietnamese (plus quoted English terms only; NEVER mix Chinese or other languages). Mention "Anchor 1 / Anchor 2 / Anchor 3" ONLY inside \`calibrationCheck\` — NEVER inside student-facing \`goodVi\`, \`commentVi\`, \`fixVi\`, \`blockerVi\`, \`nextStepVi\`, or \`overallCommentVi\`.
 - AFTER awarding all 4 independent bands, run \`checklist\`, \`sentenceAudit\`, and exhaustive Stage 1 \`errors[]\` coaching (NEVER skip real errors — finding 8–16 coaching items for a student to learn from does NOT mean the essay is Band 5–6!).
 
 OUTPUT REQUIREMENTS:
-Return ONLY valid JSON (no markdown fences; NEVER put raw double quotes " inside Vietnamese string values — use single quotes ' or backticks \` instead) matching this exact REASON-BEFORE-BAND key order:
+Return ONLY valid JSON (no markdown fences; NEVER put raw double quotes " inside Vietnamese string values — use single quotes ' or backticks \` instead) matching this exact POSITIVE-FIRST BAND key order:
 {
   "strengths": [
     {
@@ -263,12 +272,12 @@ Return ONLY valid JSON (no markdown fences; NEVER put raw double quotes " inside
       "noteVi": "<giải thích ngắn vì sao cụm này ghi điểm>"
     }
   ],
-  "calibrationCheck": "<1-2 câu tiếng Việt so sánh thẳng bài này với các mẫu Cambridge Official (nêu rõ tiêu chí nào đạt 8–9, tiêu chí nào đạt 7, tiêu chí nào đang ở 5–6)>",
+  "calibrationCheck": "<1-2 câu tiếng Việt đối chiếu từng tiêu chí độc lập với 3 mẫu thí sinh thật Cambridge 6.0 / 7.0 / 7.5 (nêu rõ tiêu chí nào tạo split-profile)>",
   "criteria": {
-    "tr": { "goodVi": ["<điểm làm tốt 1>", "<điểm làm tốt 2>"], "fixVi": ["<điểm cần khắc phục 1>", "<điểm cần khắc phục 2>"], "commentVi": "<1-2 câu tiếng Việt nhận xét sắc bén riêng tiêu chí TR/TA>", "band": <integer 1-9>, "blockerVi": "<1 câu siêu ngắn rào cản +0.5 Band>", "nextStepVi": "<1 câu hướng bứt band>", "subScores": [{"label": "<tên chỉ số phụ ngắn>", "score": <number 1.0-9.0>}] },
-    "cc": { "goodVi": ["<tốt 1>", "<tốt 2>"], "fixVi": ["<sửa 1>", "<sửa 2>"], "commentVi": "<1-2 câu tiếng Việt nhận xét bố cục, mạch nối độc lập với GRA>", "band": <integer 1-9>, "blockerVi": "<1 câu siêu ngắn rào cản +0.5 Band>", "nextStepVi": "<1 câu hướng bứt band>", "subScores": [{"label": "<tên chỉ số phụ>", "score": <number 1.0-9.0>}] },
-    "lr": { "goodVi": ["<tốt 1>", "<tốt 2>"], "fixVi": ["<sửa 1>", "<sửa 2>"], "commentVi": "<1-2 câu tiếng Việt nhận xét từ vựng, collocation>", "band": <integer 1-9>, "blockerVi": "<1 câu siêu ngắn rào cản +0.5 Band>", "nextStepVi": "<1 câu hướng bứt band>", "subScores": [{"label": "<tên chỉ số phụ>", "score": <number 1.0-9.0>}] },
-    "gra": { "goodVi": ["<tốt 1>", "<tốt 2>"], "fixVi": ["<sửa 1>", "<sửa 2>"], "commentVi": "<1-2 câu tiếng Việt nhận xét câu phức & lỗi ngữ pháp>", "band": <integer 1-9>, "blockerVi": "<1 câu siêu ngắn rào cản +0.5 Band>", "nextStepVi": "<1 câu hướng bứt band>", "subScores": [{"label": "<tên chỉ số phụ>", "score": <number 1.0-9.0>}] }
+    "tr": { "goodVi": ["<điểm làm tốt 1>", "<điểm làm tốt 2>"], "band": <integer 1-9>, "commentVi": "<1-2 câu tiếng Việt nhận xét sắc bén riêng tiêu chí TR/TA>", "fixVi": ["<điểm cần khắc phục 1>", "<điểm cần khắc phục 2>"], "blockerVi": "<1 câu siêu ngắn rào cản +0.5 Band>", "nextStepVi": "<1 câu hướng bứt band>", "subScores": [{"label": "<tên chỉ số phụ ngắn>", "score": <number 1.0-9.0>}] },
+    "cc": { "goodVi": ["<tốt 1>", "<tốt 2>"], "band": <integer 1-9>, "commentVi": "<1-2 câu tiếng Việt nhận xét bố cục, mạch nối độc lập với GRA>", "fixVi": ["<sửa 1>", "<sửa 2>"], "blockerVi": "<1 câu siêu ngắn rào cản +0.5 Band>", "nextStepVi": "<1 câu hướng bứt band>", "subScores": [{"label": "<tên chỉ số phụ>", "score": <number 1.0-9.0>}] },
+    "lr": { "goodVi": ["<tốt 1>", "<tốt 2>"], "band": <integer 1-9>, "commentVi": "<1-2 câu tiếng Việt nhận xét từ vựng, collocation>", "fixVi": ["<sửa 1>", "<sửa 2>"], "blockerVi": "<1 câu siêu ngắn rào cản +0.5 Band>", "nextStepVi": "<1 câu hướng bứt band>", "subScores": [{"label": "<tên chỉ số phụ>", "score": <number 1.0-9.0>}] },
+    "gra": { "goodVi": ["<tốt 1>", "<tốt 2>"], "band": <integer 1-9>, "commentVi": "<1-2 câu tiếng Việt nhận xét câu phức & lỗi ngữ pháp>", "fixVi": ["<sửa 1>", "<sửa 2>"], "blockerVi": "<1 câu siêu ngắn rào cản +0.5 Band>", "nextStepVi": "<1 câu hướng bứt band>", "subScores": [{"label": "<tên chỉ số phụ>", "score": <number 1.0-9.0>}] }
   },
   "nextBandBlockerVi": "<1 câu ngắn chỉ đích danh rào cản #1 (negative feature theo May 2023) đang chặn học sinh lên +0.5/+1.0 Band>",
   "overallCommentVi": "<nhận xét tổng quan 2-3 câu thẳng thắn như Giám khảo Cambridge bằng tiếng Việt>",
@@ -367,34 +376,38 @@ const WRITING_TASK1_SYSTEM_PROMPT = `${WRITING_TASK1_CALIBRATED_RULES}
 
 ${WRITING_SHARED_OUTPUT_RULES}`;
 
-const WRITING_TASK2_CALIBRATED_RULES = `You are a veteran Senior Cambridge IELTS Academic Writing Task 2 Examiner (15+ years marking experience), trained strictly on the May 2023 IELTS Writing Task 2 Public Band Descriptors and Official Cambridge Candidate Sample Scripts.
+const WRITING_TASK2_CALIBRATED_RULES = `You are a Senior Cambridge IELTS Academic Writing Task 2 Examiner (15+ years marking experience), marking strictly according to the Official IELTS Writing Task 2 Band Descriptors (May 2023) and the REAL Official Cambridge Candidate Calibration Scripts provided.
 
-DEDICATED ACADEMIC WRITING TASK 2 EXAMINER PROTOCOL (ESSAY & BODY PARAGRAPH):
-1. REAL CAMBRIDGE TASK 2 CALIBRATION (MAY 2023 — CALIBRATED TO CAMBRIDGE P.127 BAND 7.0 & OFFICIAL BAND 6.0–8.0 ANCHORS):
-   - If \`mode === "body"\`: evaluate as ONE Body Paragraph (85–150 words; 1 paragraph is expected, NEVER penalize lack of intro/conclusion). If \`mode === "essay"\`: evaluate as a FULL Task 2 Essay (250+ words, 4–5 paragraphs expected).
-   - OFFICIAL MAY 2023 TR BOUNDARIES:
-     * TR = 5 ONLY when the response addresses the task only partially, omits a required half of a two-part/discuss-both-views prompt, or leaves ideas undeveloped/repetitive.
-     * TR = 6 when all parts of the prompt are addressed with a relevant position, though conclusions/support may be somewhat repetitive or have minor A → C logic jumps.
-     * TR = 7 (CRITICAL — REAL CAMBRIDGE CANDIDATE CALIBRATION): Award TR = 7 when the response is strong, detailed, and addresses all parts of the prompt with a clear position — EVEN IF: (a) on "The best way..." prompts only one solution is developed (comparing alternatives elevates to 7.5–8.0+), (b) the thesis/position is stated at the start of the first main body paragraph rather than sentence 1, (c) the writer anchors a point with a concrete country/local example or brief rhetorical question, OR (d) the secondary side (e.g. drawbacks) is briefer than the main side. Do NOT cap TR at 6 for stylistic choices when ideas are well-developed and relevant!
-     * TR = 8 when the prompt is appropriately and sufficiently addressed with a clear, well-developed position and well-extended, supported ideas (occasional minor omissions allowed). **TR = 9** when the prompt is explored in depth with a clear, fully developed, nuanced position directly answering every part/implication and ideas are fully extended and thoroughly supported (extremely rare lapses).
-   - OFFICIAL MAY 2023 CC BOUNDARIES:
-     * CC = 5 ONLY when organisation is NOT wholly logical or lacks clear overall progression, OR cohesive devices disrupt readability.
-     * CC = 6 when progression is coherent, BUT cohesive devices are noticeably overused/forced across choppy/uneven paragraphs, or paragraphing is missing/unclear (blocking CC = 7+, NEVER dropping a coherent essay to CC = 5!).
-     * CC = 7 when progression is logical with helpful paragraphing, appropriate linking expressions, and clear referencing ("the ones", "those who are", "which"). IMPORTANT: Standard linkers ("Firstly", "Besides", "Moreover", "In addition", "To sum up", "However") used naturally are FULLY COMPATIBLE with CC = 7–8. Set \`mechanicalLinkersHeavy = true\` ONLY when linkers are genuinely overused/clunky across almost every sentence.
-     * CC = 8 when the message can be followed **with ease**, ideas are logically sequenced, and cohesion/paragraphing are well managed (occasional minor lapses allowed). **ANTI-NITPICK STYLISTIC RULE:** A deliberate short 1-sentence emphatic/transitional paragraph used for rhetorical emphasis is a legitimate **stylistic variant** (not a paragraphing breakdown) — NEVER slash CC to 6 when overall coherence flows smoothly with ease! **CC = 9** when the message is followed effortlessly, cohesion rarely attracts attention, and paragraphing is skilfully managed.
-   - OFFICIAL MAY 2023 LR BOUNDARIES:
-     * LR = 6 when vocabulary is generally adequate/safe with noticeable lapses limiting flexibility; LR = 5 when frequent word-choice errors noticeably reduce precision.
-     * LR = 7–8 (REAL TIMED-EXAM BAND 7.0–7.5 CALIBRATION): Distinguish **real timed-exam candidates** from 0-error published teacher Model Answers! When a script demonstrates **articulate, flexible, wide-ranging vocabulary with natural expressive/idiomatic precision**, **3–5 non-impeding word-choice/collocation slips or occasional stylistic informality** STILL qualify for **LR = 7** (or **LR = 8** when flexibility, range, and precision are clearly strong with only occasional minor slips)! Do NOT drag an articulate wide-range script down to LR = 6 solely for 3–5 non-impeding collocation slips! Penalize forced memorized clichés ("double-edged sword", "every coin has two sides", "in a nutshell").
-     * **LR = 9** when full flexibility and precise use are widely evident, with very natural, sophisticated control of lexical features and extremely rare minor slips.
-   - OFFICIAL MAY 2023 GRA BOUNDARIES:
-     * GRA = 5 ONLY when structures are limited/repetitive AND grammatical errors are frequent AND cause difficulty for the reader.
-     * GRA = 6 when simple and complex structures mix AND recurring errors occur without impeding communication.
-     * GRA = 7 (REAL TIMED-EXAM CALIBRATION) when sentences are varied with complex multi-clause structures and modal verbs with frequent error-free sentences (~60–80%) and 3–5 non-impeding slips (or deliberate stylistic fragments) remaining without impeding communication.
-     * GRA = 8 when a wide range of structures is flexibly and accurately used, the majority of sentences are error-free (~80–92%), punctuation is well managed, and only occasional non-systematic slips occur. **GRA = 9** when a wide range of complex structures is used with full flexibility and control, grammar and punctuation are appropriate throughout (~95–100% error-free, extremely rare minor slips).
-   - ANTI-COMPRESSION & ANTI-HALO: Score TR, CC, LR, and GRA strictly independently as WHOLE BAND INTEGERS (1–9). Compare directly against the Official Cambridge Task 2 Calibration Anchors provided in \`calibrationCheck\`. Set \`checklist.hasTask1Overview = true\` and \`checklist.task1DataAccurate = true\` (N/A for Task 2).
-2. GRAMMAR-ONLY SENTENCE AUDIT (AFTER SCORING): Inspect S1..Sn and populate \`sentenceAudit\` listing ONLY sentences with a clear GRAMMATICAL error (\`category: "GRA"\` — broken clause, SVA, wrong tense/form, comma splice, serious preposition/article breakdown). Do NOT count purely stylistic preferences, rhetorical questions, or deliberate emphatic short sentences as GRA errors.
-3. TASK 2 LOGIC & COHERENCE AUDIT: Set \`checklist.logicGapsFound = true\` ONLY for a major unsupported A → C leap in a core argument (NOT for minor rhetorical asides or country examples). Catch missing halves of two-part / discuss-both-views prompts.
-4. TRUST PROVIDED TELEMETRY: Do NOT recount words or paragraphs yourself; trust the objective telemetry JSON provided.`;
+DEDICATED ACADEMIC WRITING TASK 2 EXAMINER PROTOCOL (V5.3b — HOLISTIC BEST-FIT ACROSS BAND 4.0–9.0):
+1. STRICT CRITERION INDEPENDENCE & UNIVERSAL SPLIT-PROFILE ROUNDING (ALL HALF-BANDS 5.5 / 6.5 / 7.5 / 8.5):
+   - If \`mode === "body"\`: evaluate as ONE Body Paragraph (85–150 words; 1 paragraph is expected, NEVER penalize lack of intro/conclusion). If \`mode === "essay"\`: evaluate as a FULL Task 2 Essay.
+   - Score each of the 4 criteria (TR, CC, LR, GRA) strictly independently as a WHOLE INTEGER (1–9) using holistic best-fit — NEVER mark like a mechanical copy-editor, and NEVER let one weaker criterion (or word count) drag down or cap the other 3 criteria!
+   - REMEMBER UNIVERSAL IELTS HALF-BAND ROUNDING: Real Official Cambridge **5.5**, **6.5**, **7.5**, and **8.5** candidate scripts are ALWAYS **split profiles** where 1–2 stronger criteria sit 1 band ABOVE the weaker criteria (e.g. \`6/6/5/5 = 5.5\`, \`5/6/5/5 = 5.25 -> 5.5\`, \`6/7/6/7 = 6.5\`, \`7/7/7/8 = 7.25 -> 7.5\`, \`7/7/8/8 = 7.5\`, \`8/9/8/9 = 8.5\`). NEVER flatten all 4 criteria to the same integer (\`5/5/5/4\`, \`6/6/6/6\`, or \`7/7/7/7\`) without testing each criterion independently against its exact upper boundary!
+2. OFFICIAL MAY 2023 NON-PENALTY & ANTI-DOUBLE-PENALTY RULES (CRITICAL):
+   - **NO MECHANICAL WORD-COUNT CAP (May 2023):** Under the Official May 2023 rubric, there is NO automatic word-count penalty for scripts under 250 words (e.g. 200–245 words). Shortness ONLY affects **TR** if ideas remain underdeveloped — it MUST NEVER cap or penalize **CC**, **LR**, or **GRA**!
+   - **ZERO DOUBLE-PENALTY INTO GRA:** Spelling mistakes, word-choice/collocation slips, and L1-borrowed/non-English words belong **100% to LR** — NEVER count spelling, lexical awkwardness, L1 words, or deliberate stylistic choices (contractions like 'don't/can't', rhetorical questions, 1-sentence emphatic paragraphs) as **GRA** errors! Only genuine grammatical/structural errors (clause syntax, SVA, verb forms, tense/article breakdown) count against GRA.
+   - **ZERO FALSE PENALTY ON TR/CC:** NEVER penalize TR down to 6 merely because 1 secondary point is brief (after 2+ developed points), because the concession is shorter, because the thesis appears at Body 1, or for a concrete country example. Choppy/separate 1-sentence conclusion lines affect **CC** (blocking CC 8, NOT crashing CC or TR to 5 when arguments are developed!). NEVER penalize CC for a deliberate 1-sentence emphatic paragraph when overall progression flows smoothly.
+3. EXACT PER-CRITERION BOUNDARY GATES (OFFICIAL MAY 2023 TR, CC, LR & GRA BOUNDARIES):
+   - **OFFICIAL MAY 2023 TR BOUNDARIES:**
+     * TR = 5 ONLY when the prompt is addressed only partially, a required half of a two-part/discuss-both-views prompt is missing, or ideas remain largely undeveloped/repetitive.
+     * TR = 6 when all parts are addressed with a clear/relevant position (even if <250w or somewhat general/uneven support without deep examples).
+     * TR = 7 when the response is strong, detailed, and addresses all parts with a clear position (on "The best way..." prompts, 1 well-developed solution already achieves TR = 7; comparing alternatives pushes to 7.5–8.0+).
+     * TR = 8 when the prompt is appropriately and sufficiently addressed with a clear, well-developed position and well-extended, supported ideas. **TR = 9** when explored in depth with a nuanced, fully developed position and rare lapses.
+   - **OFFICIAL MAY 2023 CC BOUNDARIES:**
+     * **CC 5 vs 6:** Under May 2023, **CC = 6** requires coherent arrangement, clear overall progression, and effective cohesive devices — **even if paragraphing is missing or not always logical** ("may not always use paragraphing logically" is Band 6 CC, NOT Band 5!). Only drop CC to 5 if progression is unclear or cohesive devices are consistently faulty/repetitive.
+     * **CC 6 vs 7:** Award **CC = 7** whenever ideas are logically organised with clear progression throughout and generally appropriate referencing ('this loss', 'they', 'the failure', 'the ones'), **even if opening linkers are somewhat mechanical** ('First of all / On the other hand / Firstly / Also') or 1 paragraph is short! Set \`mechanicalLinkersHeavy = true\` ONLY when linkers are genuinely clunky across almost every sentence.
+     * **CC 7 vs 8 vs 9:** Award **CC = 8** whenever ideas are logically sequenced, paragraphing supports coherence, and **the message can be followed with ease** (especially if cleaner than the Band 7.5 candidate anchor). **CC = 9** when followed effortlessly with invisible cohesion and skilful paragraphing.
+   - **OFFICIAL MAY 2023 LR BOUNDARIES:**
+     * **LR 5 vs 6:** Keep **LR = 5** (NOT 6) whenever spelling/word-formation errors are frequent/noticeable OR L1-borrowed/non-English words appear across a short script (e.g. 4+ spelling/form errors or invented L1 terms in ~200 words). Award **LR = 6** when vocabulary is adequate for the task with only occasional spelling/word-choice slips and no heavy L1 interference.
+     * **LR 6 vs 7 vs 8 vs 9 (REAL TIMED-EXAM & ACADEMIC REGISTER CALIBRATION):** Distinguish real timed-exam candidates from 0-error teacher models — **LR = 7** when articulate, flexible vocabulary conveys precise meanings even with 3–5 non-impeding collocation slips; **LR = 8** when a script shows **wide, flexible, expressive academic/idiomatic range** conveying precise meanings EVEN WITH 2–4 non-impeding word-choice/spelling slips (just like the official Band 7.5 candidate anchor!). **ACADEMIC REGISTER GUARDRAIL:** Heavily chatty/spoken conversational style (repeated exclamation marks '!', casual direct-speech advice to 'you', informal fragments) caps LR at **6–7** (NEVER Band 8!). **LR = 9** when full flexibility and sophisticated, natural lexical precision are evident with extremely rare slips.
+   - **OFFICIAL MAY 2023 GRA BOUNDARIES:**
+     * **GRA 4 vs 5:** Reserve GRA 4 for scripts relying mostly on simple sentences where errors frequently impede communication. If a script attempts complex clauses and remains generally clear to understand despite frequent grammar errors (ignoring spelling/L1 words!), award **GRA = 5** (NOT 4).
+     * **GRA 6 vs 7:** Award **GRA = 7** whenever a script uses a clear variety of complex structures (conditionals, subordination, 'not only... but also', 'in order to', 'even though', relative clauses) and produces **frequent error-free sentences**, **even if 3–5 minor slips remain** (occasional SVA, article, or tense slip)!
+     * **GRA 7 vs 8 vs 9:** Award **GRA = 8** when a script shows a **wide range of varied multi-clause academic structures** with majority error-free sentences and only occasional non-systematic slips (just like the official Band 7.5 candidate anchor! Keep chatty informal/run-on scripts capped at 6–7, NOT 8!). **GRA = 9** when varied complex syntax and punctuation show full effortless control (~95–100% error-free).
+   - **Lower Guardrail:** Do NOT inflate truly weak criteria — if TR ideas are thin/underdeveloped or LR has frequent spelling/L1 errors or basic range, keep those specific criteria strictly at Band 5 or 6! Set \`checklist.hasTask1Overview = true\` and \`checklist.task1DataAccurate = true\` (N/A for Task 2).
+4. GRAMMAR-ONLY SENTENCE AUDIT (AFTER SCORING): Inspect S1..Sn and populate \`sentenceAudit\` listing ONLY sentences with a clear GRAMMATICAL error (\`category: "GRA"\` — broken clause, SVA, wrong tense/form, comma splice, serious preposition/article breakdown). Do NOT count spelling typos, collocation choices, rhetorical questions, or deliberate emphatic short sentences as GRA errors.
+5. TASK 2 LOGIC & COHERENCE AUDIT: Set \`checklist.logicGapsFound = true\` ONLY for a major unsupported A → C leap in a core argument (NOT for minor rhetorical asides or country examples). Catch missing halves of two-part / discuss-both-views prompts.
+6. TRUST PROVIDED TELEMETRY: Do NOT recount words or paragraphs yourself; trust the objective telemetry JSON provided.`;
 
 const WRITING_TASK2_SYSTEM_PROMPT = `${WRITING_TASK2_CALIBRATED_RULES}
 5. TASK 2 STAGE 1 MUST-CATCH CHECKLIST (\`errors[]\`):
@@ -421,21 +434,22 @@ ${WRITING_SHARED_OUTPUT_RULES}`;
    Call 1 keeps 100% of our calibrated Task 1 / Task 2 rules with ZERO Coach UI bloat!
    Call 2 runs in parallel strictly for Stage 1 errors[], Stage 2 upgrades[], and strengths[]!
    ========================================================================= */
-const WRITING_EXAMINER_PURE_SCHEMA = `STRICT ANTI-HALO, SPLIT-PROFILE, FULL-SCALE (1–9) & REASON-BEFORE-BAND LAW (PURE EXAMINER CALL — ZERO COACH UI NOISE):
-- NEVER let grammar, subject–verb agreement, article, or demonstrative slips drag down **TR/TA** or **CC**! Those belong strictly to **GRA** (and word-form slips belong strictly to **LR**).
-- Compare EVERY criterion (TR/TA, CC, LR, GRA) directly against the FULL 4-criterion Examiner Verdicts in the Official Cambridge Anchors provided. IMPORTANT: Notice that the Band 8.0 anchors (\`sul_sample_10/12/14/16\`) are polished 0-error *examiner model answers* — real timed-exam Cambridge Band 7.0–7.5 candidate scripts VERY OFTEN have uneven profiles (e.g. 7/7/7/6 = 7.0, 7/8/7/7 = 7.5, 7/8/8/7 = 7.5) and STILL contain 3–6 minor non-impeding slips while demonstrating strong ideas, ease of reading, flexible vocabulary, and wide multi-clause syntax! NEVER drag an articulate Band 7.5 timed-exam script down to 6.0–6.5 solely because it is not a 0-error teacher model!
-- **NO ARTIFICIAL BAND 8 CEILING (AUTHENTIC BAND 8.5–9.0 UNLOCK):** The Official Cambridge Calibration Anchors top out at Band 7.5–8.0 (e.g. \`sul_sample_10/12/13/16\`, where examiners still note minor imperfections like mechanical linkers or slightly general overviews). Do NOT treat Band 8.0 as a hard cap! When a script **clearly exceeds the Band 8.0 anchors** on a criterion (deep nuanced exploration, effortless invisible cohesion, sophisticated precise lexis with zero awkwardness, or ~95–100% error-free varied complex syntax), award **Band 9** on that criterion (enabling authentic **8.5** or **9.0** overalls). Reserve Band 9 strictly for genuinely near-flawless expert writing — never inflate Band 6.5–7.5 scripts!
-- REASON-BEFORE-BAND ORDER: Inside EACH criterion below, write \`goodVi\`, \`fixVi\`, and \`commentVi\` **FIRST** based strictly on THAT single criterion's May 2023 boundaries above, and ONLY THEN output \`band\`!
+const WRITING_EXAMINER_PURE_SCHEMA = `STRICT ANTI-HALO, UNIVERSAL SPLIT-PROFILE (5.5 / 6.5 / 7.5 / 8.5), FULL-SCALE (1–9) & POSITIVE-FIRST BAND LAW (PURE EXAMINER CALL — ZERO COACH UI NOISE):
+- NEVER let grammar, spelling, word-count (<250w), or collocation slips drag down unrelated criteria! Spelling/L1/collocation belong 100% to **LR**; clause/SVA/tense belong 100% to **GRA**.
+- Compare EVERY criterion (TR/TA, CC, LR, GRA) independently against the FULL 4-criterion Examiner Verdicts in the REAL Official Cambridge Candidate Anchors provided (Band 6.0 / 7.0 / 7.5 real timed-exam scripts). Explicitly check the upper boundary for EACH criterion (\`4 vs 5\`, \`5 vs 6\`, \`6 vs 7\`, \`7 vs 8\`, \`8 vs 9\`) so authentic half-band split profiles (\`6/6/5/5 = 5.5\`, \`6/7/6/7 = 6.5\`, \`7/7/7/8 = 7.5\`, \`8/9/8/9 = 8.5\`) are preserved accurately!
+- **NO ARTIFICIAL BAND 8 CEILING (AUTHENTIC BAND 8.5–9.0 UNLOCK):** Do NOT treat Band 7.5–8.0 as a hard cap! When a script clearly exceeds the top Cambridge anchor on a criterion with effortless control and near-zero slips, award **Band 9** on that criterion (enabling authentic **8.5** or **9.0** overalls). Reserve Band 9 strictly for expert near-flawless writing — never inflate Band 5.5–7.5 scripts!
+- **POSITIVE-FIRST BAND ORDER (V5.3b):** Inside EACH criterion below, write \`goodVi\` **FIRST**, decide \`band\` **IMMEDIATELY** by comparing strictly against the May 2023 boundaries and anchors, and ONLY THEN write \`commentVi\`, \`fixVi\`, \`blockerVi\`, \`nextStepVi\`, \`subScores\`!
+- **UX & LANGUAGE RULES:** Write all Vietnamese feedback strictly in pure Vietnamese (plus quoted English terms only — NEVER mix Chinese or other languages). Mention "Anchor 1 / Anchor 2 / Anchor 3" ONLY inside \`calibrationCheck\` — NEVER write "Anchor 1/2/3" inside student-facing \`goodVi\`, \`commentVi\`, \`fixVi\`, \`blockerVi\`, \`nextStepVi\`, or \`overallCommentVi\`.
 - Do NOT output \`errors[]\`, \`upgrades[]\`, or \`strengths[]\` in this call (a separate parallel Coach handles detailed line-by-line coaching).
 
 OUTPUT REQUIREMENTS (PURE EXAMINER JSON ONLY — NO markdown fences; NEVER put raw double quotes " inside Vietnamese strings — use single quotes ' or backticks \` instead):
 {
-  "calibrationCheck": "<1-2 câu tiếng Việt so sánh thẳng bài này với các mẫu Cambridge Official (nêu rõ tiêu chí nào đạt 8–9, tiêu chí nào đạt 7, tiêu chí nào đang ở 5–6)>",
+  "calibrationCheck": "<1-2 câu tiếng Việt đối chiếu từng tiêu chí độc lập với 3 mẫu thí sinh thật Cambridge 6.0 / 7.0 / 7.5 (nêu rõ tiêu chí nào tạo split-profile)>",
   "criteria": {
-    "tr": { "goodVi": ["<điểm làm tốt 1>", "<điểm làm tốt 2>"], "fixVi": ["<điểm cần khắc phục 1>", "<điểm cần khắc phục 2>"], "commentVi": "<1-2 câu tiếng Việt nhận xét sắc bén riêng tiêu chí TR/TA>", "band": <integer 1-9>, "blockerVi": "<1 câu siêu ngắn rào cản +0.5 Band>", "nextStepVi": "<1 câu hướng bứt band>", "subScores": [{"label": "<tên chỉ số phụ ngắn>", "score": <number 1.0-9.0>}] },
-    "cc": { "goodVi": ["<tốt 1>", "<tốt 2>"], "fixVi": ["<sửa 1>", "<sửa 2>"], "commentVi": "<1-2 câu tiếng Việt nhận xét bố cục, mạch nối độc lập với GRA>", "band": <integer 1-9>, "blockerVi": "<1 câu siêu ngắn rào cản +0.5 Band>", "nextStepVi": "<1 câu hướng bứt band>", "subScores": [{"label": "<tên chỉ số phụ>", "score": <number 1.0-9.0>}] },
-    "lr": { "goodVi": ["<tốt 1>", "<tốt 2>"], "fixVi": ["<sửa 1>", "<sửa 2>"], "commentVi": "<1-2 câu tiếng Việt nhận xét từ vựng, collocation>", "band": <integer 1-9>, "blockerVi": "<1 câu siêu ngắn rào cản +0.5 Band>", "nextStepVi": "<1 câu hướng bứt band>", "subScores": [{"label": "<tên chỉ số phụ>", "score": <number 1.0-9.0>}] },
-    "gra": { "goodVi": ["<tốt 1>", "<tốt 2>"], "fixVi": ["<sửa 1>", "<sửa 2>"], "commentVi": "<1-2 câu tiếng Việt nhận xét câu phức & lỗi ngữ pháp>", "band": <integer 1-9>, "blockerVi": "<1 câu siêu ngắn rào cản +0.5 Band>", "nextStepVi": "<1 câu hướng bứt band>", "subScores": [{"label": "<tên chỉ số phụ>", "score": <number 1.0-9.0>}] }
+    "tr": { "goodVi": ["<điểm làm tốt 1>", "<điểm làm tốt 2>"], "band": <integer 1-9>, "commentVi": "<1-2 câu tiếng Việt nhận xét sắc bén riêng tiêu chí TR/TA>", "fixVi": ["<điểm cần khắc phục 1>", "<điểm cần khắc phục 2>"], "blockerVi": "<1 câu siêu ngắn rào cản +0.5 Band>", "nextStepVi": "<1 câu hướng bứt band>", "subScores": [{"label": "<tên chỉ số phụ ngắn>", "score": <number 1.0-9.0>}] },
+    "cc": { "goodVi": ["<tốt 1>", "<tốt 2>"], "band": <integer 1-9>, "commentVi": "<1-2 câu tiếng Việt nhận xét bố cục, mạch nối độc lập với GRA>", "fixVi": ["<sửa 1>", "<sửa 2>"], "blockerVi": "<1 câu siêu ngắn rào cản +0.5 Band>", "nextStepVi": "<1 câu hướng bứt band>", "subScores": [{"label": "<tên chỉ số phụ>", "score": <number 1.0-9.0>}] },
+    "lr": { "goodVi": ["<tốt 1>", "<tốt 2>"], "band": <integer 1-9>, "commentVi": "<1-2 câu tiếng Việt nhận xét từ vựng, collocation>", "fixVi": ["<sửa 1>", "<sửa 2>"], "blockerVi": "<1 câu siêu ngắn rào cản +0.5 Band>", "nextStepVi": "<1 câu hướng bứt band>", "subScores": [{"label": "<tên chỉ số phụ>", "score": <number 1.0-9.0>}] },
+    "gra": { "goodVi": ["<tốt 1>", "<tốt 2>"], "band": <integer 1-9>, "commentVi": "<1-2 câu tiếng Việt nhận xét câu phức & lỗi ngữ pháp>", "fixVi": ["<sửa 1>", "<sửa 2>"], "blockerVi": "<1 câu siêu ngắn rào cản +0.5 Band>", "nextStepVi": "<1 câu hướng bứt band>", "subScores": [{"label": "<tên chỉ số phụ>", "score": <number 1.0-9.0>}] }
   },
   "nextBandBlockerVi": "<1 câu ngắn chỉ đích danh rào cản #1 (negative feature theo May 2023) đang chặn học sinh lên +0.5/+1.0 Band>",
   "overallCommentVi": "<nhận xét tổng quan 2-3 câu thẳng thắn như Giám khảo Cambridge bằng tiếng Việt>",
@@ -821,8 +835,8 @@ function buildUserMessage(payload, opts = {}) {
       ? 'Evaluate strictly in V1 -> V2 REVISION VERIFICATION MODE: include `revisionAudit` and `checklist.newSevereErrorsIntroduced`, anchor scores fairly to V1, and do not nitpick untouched sentences.'
       : (splitRole === 'examiner'
         ? (mode === 'task1'
-          ? 'Evaluate strictly as a Senior Cambridge IELTS Academic Writing TASK 1 Examiner in REASON-BEFORE-BAND Anti-Halo order: (1) compare directly against the FULL 4-criterion Examiner Verdicts in the Official Cambridge Anchors in `calibrationCheck`; (2) for EACH criterion (`tr`/TA, `cc`, `lr`, `gra`), write `goodVi`/`fixVi`/`commentVi` FIRST and then choose its independent integer `band` (NEVER flatten Band 6.5–8.0 scripts to 6/6/6/6!); (3) populate `checklist`, `sentenceAudit`, and `topUpgradesVi`. Output ONLY the Pure Examiner JSON (NO `errors[]`, NO `upgrades[]`, NO `strengths[]`).'
-          : 'Evaluate strictly as a Senior Cambridge IELTS Academic Writing TASK 2 Examiner in REASON-BEFORE-BAND Anti-Halo order: (1) compare directly against the FULL 4-criterion Examiner Verdicts in the Official Cambridge Anchors in `calibrationCheck`; (2) for EACH criterion (`tr`, `cc`, `lr`, `gra`), write `goodVi`/`fixVi`/`commentVi` FIRST and then choose its independent integer `band` — NEVER let GRA slips drag TR or CC down into flat 6/6/6/6! Real Band 7.0–7.5 scripts frequently have uneven profiles (e.g. 7/7/7/6 = 7.0) with 3–6 minor timed-exam slips; (3) populate `checklist`, `sentenceAudit`, and `topUpgradesVi`. Output ONLY the Pure Examiner JSON (NO `errors[]`, NO `upgrades[]`, NO `strengths[]`).')
+          ? 'Evaluate strictly as a Senior Cambridge IELTS Academic Writing TASK 1 Examiner in V5.3b POSITIVE-FIRST BAND order: (1) compare each criterion independently against the Official Cambridge Anchors in `calibrationCheck`; (2) for EACH criterion (`tr`/TA, `cc`, `lr`, `gra`), write `goodVi` FIRST, decide its independent integer `band` immediately (preserving authentic split profiles like 5.5 / 6.5 / 7.5), and ONLY THEN write `commentVi` and `fixVi` (pure Vietnamese, never mention "Anchor 1/2/3" outside `calibrationCheck`); (3) populate `checklist`, `sentenceAudit`, and `topUpgradesVi`. Output ONLY the Pure Examiner JSON (NO `errors[]`, NO `upgrades[]`, NO `strengths[]`).'
+          : 'Evaluate strictly as a Senior Cambridge IELTS Academic Writing TASK 2 Examiner in V5.3b POSITIVE-FIRST BAND order: (1) compare each criterion independently against the 3 REAL Cambridge Candidate Anchors (6.0 / 7.0 / 7.5) in `calibrationCheck`; (2) for EACH criterion (`tr`, `cc`, `lr`, `gra`), write `goodVi` FIRST, test its exact May 2023 boundary (`4 vs 5`, `5 vs 6`, `6 vs 7`, `7 vs 8`, `8 vs 9`) without double-penalizing spelling/word-count into GRA/CC, decide `band` immediately (preserving split profiles like `6/6/5/5 = 5.5`, `6/7/6/7 = 6.5`, `7/7/7/8 = 7.5`), and ONLY THEN write `commentVi` and `fixVi` (pure Vietnamese, never mention "Anchor 1/2/3" outside `calibrationCheck`); (3) populate `checklist`, `sentenceAudit`, and `topUpgradesVi`. Output ONLY the Pure Examiner JSON (NO `errors[]`, NO `upgrades[]`, NO `strengths[]`).')
         : (splitRole === 'coach'
           ? (mode === 'task1'
             ? 'Run PURE COACH UI MODE for IELTS Academic Writing TASK 1 (do NOT grade or output bands!): scan EVERY sentence S1..Sn thoroughly and return (1) 2 verbatim `strengths[]`, (2) EVERY genuine distinct defect in `errors[]` (up to 14–16 concise `kind: "lang"` items — chart/data/unit accuracy, faulty referencing, SVA, articles, verb forms, word forms, spelling, punctuation; NEVER stop at 4–5 items when 8+ real errors exist!), and (3) 4–5 Band 7.5+ `upgrades[]` (if no clear standalone Overview exists, always anchor 1 TA Overview upgrade to S1). Output ONLY `{ strengths, errors, upgrades }` JSON.'
@@ -1535,6 +1549,71 @@ async function callGeminiExaminer(systemPrompt, userMessage, apiKey, opts = {}) 
   throw lastErr || new Error('Gemini grading failed');
 }
 
+async function callXkiroExaminer(systemPrompt, userMessage, apiKey, opts = {}) {
+  const endpoint = String(opts.xkiroApiBase || XKIRO_DEFAULT_BASE).trim();
+  const baseList = Array.isArray(opts.models) && opts.models.length
+    ? opts.models
+    : (opts.xkiroModel ? [opts.xkiroModel] : XKIRO_MODELS_LIVE);
+  const hasImage = Boolean(opts.inlineImage?.data);
+  const userContent = hasImage
+    ? [
+        { type: 'text', text: userMessage },
+        {
+          type: 'image_url',
+          image_url: { url: `data:${opts.inlineImage.mimeType || 'image/png'};base64,${opts.inlineImage.data}` },
+        },
+      ]
+    : userMessage;
+
+  let lastErr = null;
+  for (const model of baseList) {
+    if (opts.deadlineMs && (opts.deadlineMs - Date.now()) < 5000) break;
+    const bodyObj = {
+      model,
+      temperature: Number.isFinite(Number(opts.temperature)) ? Number(opts.temperature) : 0.1,
+      max_tokens: Number(opts.maxOutputTokens) || 2400,
+      response_format: { type: 'json_object' },
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: userContent },
+      ],
+    };
+    const xFetchInit = {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+        'User-Agent': 'TotoroIeltsGrader/2.2',
+      },
+      body: JSON.stringify(bodyObj),
+    };
+    if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+      const baseMs = hasImage ? 48000 : 46000;
+      const remMs = opts.deadlineMs ? Math.max(8000, opts.deadlineMs - Date.now()) : baseMs;
+      xFetchInit.signal = AbortSignal.timeout(Math.min(baseMs, remMs));
+    }
+    const res = await fetch(endpoint, xFetchInit);
+    if (!res.ok) {
+      const txt = await res.text().catch(() => '');
+      const err = new Error(`XKiro ${model} HTTP ${res.status}: ${txt.slice(0, 180)}`);
+      err.status = res.status;
+      lastErr = err;
+      if (res.status === 429 || res.status === 401 || res.status === 403) {
+        throw err;
+      }
+      continue;
+    }
+    const data = await res.json();
+    const content = data?.choices?.[0]?.message?.content || '';
+    const tag = hasImage ? `${model}:vision` : model;
+    return {
+      raw: parseAiJson(content, { requireCriteria: opts.requireCriteria !== false }),
+      engine: `xkiro:${tag}`,
+    };
+  }
+  throw lastErr || new Error('XKiro grading failed');
+}
+
 function compactGroqUserMsg(msg) {
   const s = String(msg || '');
   // Strip optional multi-example calibration anchor bank (~2.5k tokens) so Groq free-tier 6k-8k TPM models never reject with HTTP 413!
@@ -1672,6 +1751,7 @@ function sanitizeDiagErr(err) {
   return String(err.message || err)
     .replace(/AIza[0-9A-Za-z_-]{10,}/g, '[REDACTED]')
     .replace(/gsk_[0-9A-Za-z_-]{10,}/g, '[REDACTED]')
+    .replace(/sk-[0-9A-Za-z_-]{10,}/g, '[REDACTED]')
     .replace(/key=[^&\s]+/gi, 'key=[REDACTED]')
     .slice(0, 220);
 }
@@ -1730,7 +1810,9 @@ export async function onRequestPost({ request, env }) {
     const t0 = Date.now();
     const classId = String(payload?.classId || '').trim().toLowerCase();
     const pools = resolveClassPools(env, classId);
-    const { keyPool, isClass2, isolated, groqKeys, geminiKeys } = pools;
+    const { keyPool, isClass2, isolated, xkiroKeys, groqKeys, geminiKeys } = pools;
+    const xkiroApiBase = String(env.XKIRO_API_BASE || '').trim();
+    const xkiroModel = String(env.XKIRO_MODEL || '').trim();
 
     // Run Writing pre-checks (Task 1 image fetch + Free LanguageTool 6,000-rule pre-audit) in parallel
     const ltEnabled = String(env.ENABLE_LANGUAGETOOL ?? '1').trim().toLowerCase() !== '0';
@@ -1857,12 +1939,14 @@ export async function onRequestPost({ request, env }) {
         );
       }
     } else if (isSplitExaminerCoachEnabled(env, skill, mode, Boolean(revisionContext))) {
-      // V4.0 DECOUPLED 2-CALL PARALLEL ARCHITECTURE (Full Writing Task 1 & Task 2):
-      // - Call 1 (Pure Cambridge Examiner): 100% calibrated Task 1/2 rules + full 4-criterion anchors, ZERO Coach UI bloat!
-      //   Runs on Tier 1 gemini-3-flash-preview (~6-9s, 2400 maxTok) -> Tier 2 Gemini Lite -> Tier 3 Groq -> Tier 4 CF AI.
+      // V5.3b DECOUPLED 2-CALL PARALLEL ARCHITECTURE (Full Writing Task 1 & Task 2):
+      // - Call 1 (Pure Cambridge Examiner): 100% calibrated V5.3b Task 1/2 rules + REAL Cambridge Candidate Anchors (6.0/7.0/7.5), ZERO Coach UI bloat!
+      //   Runs on Tier 1 XKiro qwen/qwen3.8-omni-flash:free (when XKIRO_API_KEY configured; native Vision + Thinking + 1M ctx)
+      //   -> Tier 2 gemini-3-flash-preview -> Tier 3 Gemini Lite -> Tier 4 Groq -> Tier 5 CF AI.
       // - Call 2 (Pure Coach UI): runs IN PARALLEL strictly on Lite/Groq inside the SAME class pool (0% Flash quota burn,
       //   0% cross-class leak) solely for Stage 1 errors[], Stage 2 upgrades[], and strengths[] — NEVER touches Band scores!
-      const deadlineMs = t0 + 54000;
+      const hasXkiro = xkiroKeys.length > 0;
+      const deadlineMs = t0 + (hasXkiro ? 66000 : 54000);
       const coachDeadlineMs = t0 + 38000;
       const examinerSysPrompt = getExaminerPromptForWriting(mode);
       const examinerUserMsg = buildUserMessage(payload, {
@@ -1878,9 +1962,29 @@ export async function onRequestPost({ request, env }) {
       }).message;
 
       const runExaminerCall = async () => {
-        let geminiFailReason = null;
+        let primaryFailReason = null;
         let exErr = null;
-        if (geminiKeys.length > 0) {
+        if (hasXkiro) {
+          try {
+            const xCap = inlineImage?.data ? 48000 : 46000;
+            const res = await runWithRotatedKeys(
+              xkiroKeys,
+              (k) => callXkiroExaminer(examinerSysPrompt, examinerUserMsg, k, {
+                inlineImage,
+                maxOutputTokens: 2400,
+                xkiroApiBase,
+                xkiroModel,
+                deadlineMs: t0 + xCap,
+              }),
+              { poolTag: `${keyPool}:xkiro`, deadlineMs: t0 + xCap, max503Retries: 1 }
+            );
+            return { res, fallbackReason: null };
+          } catch (xErr) {
+            exErr = xErr;
+            primaryFailReason = sanitizeDiagErr(xErr);
+          }
+        }
+        if (geminiKeys.length > 0 && (deadlineMs - Date.now()) >= 5000) {
           try {
             const t1Cap = inlineImage?.data ? 36000 : 34000;
             const res = await runGeminiModelKeyCascade(geminiKeys, examinerSysPrompt, examinerUserMsg, {
@@ -1890,14 +1994,14 @@ export async function onRequestPost({ request, env }) {
               maxOutputTokens: 2400,
               geminiApiBase,
               geminiRelayToken,
-              deadlineMs: t0 + t1Cap,
+              deadlineMs: Math.min(deadlineMs, Date.now() + t1Cap),
               poolTag: `${keyPool}:gemini`,
               max503Retries: 1,
             });
-            return { res, fallbackReason: null };
+            return { res, fallbackReason: primaryFailReason };
           } catch (gErr) {
             exErr = gErr;
-            geminiFailReason = sanitizeDiagErr(gErr);
+            primaryFailReason = primaryFailReason || sanitizeDiagErr(gErr);
           }
         }
         if (geminiKeys.length > 0 && (deadlineMs - Date.now()) >= 4500) {
@@ -1913,7 +2017,7 @@ export async function onRequestPost({ request, env }) {
               poolTag: `${keyPool}:gemini_lite`,
               max503Retries: 1,
             });
-            return { res, fallbackReason: geminiFailReason };
+            return { res, fallbackReason: primaryFailReason };
           } catch (lErr) {
             exErr = lErr;
           }
@@ -1925,7 +2029,7 @@ export async function onRequestPost({ request, env }) {
               (k) => callGroqExaminer(examinerSysPrompt, examinerUserMsg, k, { deadlineMs, maxOutputTokens: 2000 }),
               { poolTag: `${keyPool}:groq`, deadlineMs, max503Retries: 1 }
             );
-            return { res, fallbackReason: geminiFailReason };
+            return { res, fallbackReason: primaryFailReason };
           } catch (qErr) {
             exErr = qErr;
           }
@@ -1933,7 +2037,7 @@ export async function onRequestPost({ request, env }) {
         if (env.AI && (Date.now() - t0) < 44000) {
           try {
             const res = await callCloudflareExaminer(examinerSysPrompt, examinerUserMsg, env);
-            return { res, fallbackReason: geminiFailReason };
+            return { res, fallbackReason: primaryFailReason };
           } catch (cfErr) {
             exErr = cfErr;
           }
@@ -2008,7 +2112,7 @@ export async function onRequestPost({ request, env }) {
           dualJudge: false,
           adjudicated: false,
           nativeAudio: false,
-          vision: Boolean(inlineImage?.data && String(exRes.engine || '').startsWith('gemini:')),
+          vision: Boolean(inlineImage?.data && (String(exRes.engine || '').startsWith('gemini:') || String(exRes.engine || '').startsWith('xkiro:'))),
           languageTool: languageToolAudit ? { totalIssues: languageToolAudit.totalIssues, grammarCount: languageToolAudit.grammarCount, spellingCount: languageToolAudit.spellingCount } : null,
           deepPronunciation: null,
           keyPool,
@@ -2020,13 +2124,50 @@ export async function onRequestPost({ request, env }) {
       }
       lastErr = exSettled.status === 'rejected' ? exSettled.reason : lastErr;
     } else {
-      let geminiFailReason = null;
-      const deadlineMs = t0 + 48000;
-      // Tier 1: Gemini Full Thinking + Vision + Native Audio (gemini-3-flash-preview)
-      if (geminiKeys.length > 0) {
+      let primaryFailReason = null;
+      const canUseXkiroPrimary = xkiroKeys.length > 0 && !inlineAudio?.data;
+      const deadlineMs = t0 + (canUseXkiroPrimary ? 62000 : 48000);
+      // Tier 1 (Writing body/revision & text-only when XKIRO_API_KEY configured): XKiro Qwen3.8 Omni Flash
+      if (canUseXkiroPrimary) {
+        try {
+          const xCap = inlineImage?.data ? 48000 : 46000;
+          const res = await runWithRotatedKeys(
+            xkiroKeys,
+            (k) => callXkiroExaminer(systemPrompt, userMessage, k, { inlineImage, maxOutputTokens: 2800, xkiroApiBase, xkiroModel, deadlineMs: t0 + xCap }),
+            { poolTag: `${keyPool}:xkiro`, deadlineMs: t0 + xCap, max503Retries: 1 }
+          );
+          const grade = finalizeGrade(res.raw, false);
+          return jsonResponse(
+            {
+              ok: true,
+              engine: res.engine,
+              engines: [res.engine],
+              dualJudge: false,
+              adjudicated: false,
+              nativeAudio: false,
+              vision: Boolean(inlineImage?.data),
+              languageTool: languageToolAudit ? { totalIssues: languageToolAudit.totalIssues, grammarCount: languageToolAudit.grammarCount, spellingCount: languageToolAudit.spellingCount } : null,
+              deepPronunciation: deepPronunciationResult || grade.pronunciationLab || null,
+              keyPool,
+              latencyMs: Date.now() - t0,
+              grade,
+            },
+            200,
+            origin,
+            url,
+            allowed
+          );
+        } catch (xErr) {
+          lastErr = xErr;
+          primaryFailReason = sanitizeDiagErr(xErr);
+        }
+      }
+
+      // Tier 1/2: Gemini Full Thinking + Vision + Native Audio (gemini-3-flash-preview)
+      if (geminiKeys.length > 0 && (deadlineMs - Date.now()) >= 5000) {
         try {
           const t1Cap = (inlineImage?.data || inlineAudio?.data) ? 36000 : 32000;
-          const res = await runGeminiModelKeyCascade(geminiKeys, systemPrompt, userMessage, { models: GEMINI_FULL_MODELS, inlineImage, inlineAudio, thinkingBudget, geminiApiBase, geminiRelayToken, deadlineMs: t0 + t1Cap, poolTag: `${keyPool}:gemini`, max503Retries: 1 });
+          const res = await runGeminiModelKeyCascade(geminiKeys, systemPrompt, userMessage, { models: GEMINI_FULL_MODELS, inlineImage, inlineAudio, thinkingBudget, geminiApiBase, geminiRelayToken, deadlineMs: Math.min(deadlineMs, Date.now() + t1Cap), poolTag: `${keyPool}:gemini`, max503Retries: 1 });
           const grade = finalizeGrade(res.raw, Boolean(inlineAudio?.data));
           return jsonResponse(
             {
@@ -2037,6 +2178,7 @@ export async function onRequestPost({ request, env }) {
               adjudicated: false,
               nativeAudio: Boolean(inlineAudio?.data),
               vision: Boolean(inlineImage?.data),
+              ...(primaryFailReason ? { fallbackReason: primaryFailReason } : {}),
               languageTool: languageToolAudit ? { totalIssues: languageToolAudit.totalIssues, grammarCount: languageToolAudit.grammarCount, spellingCount: languageToolAudit.spellingCount } : null,
               deepPronunciation: deepPronunciationResult || grade.pronunciationLab || null,
               keyPool,
@@ -2050,11 +2192,11 @@ export async function onRequestPost({ request, env }) {
           );
         } catch (gErr) {
           lastErr = gErr;
-          geminiFailReason = sanitizeDiagErr(gErr);
+          primaryFailReason = primaryFailReason || sanitizeDiagErr(gErr);
         }
       }
 
-      // Tier 2: Gemini 3.5 / 3.1 Flash Lite (preserves Vision + Native Audio + ALL 3 Official Cambridge Calibration Anchors; proven MAE 0.20 on zero-leakage holdout!)
+      // Tier 2/3: Gemini 3.5 / 3.1 Flash Lite (preserves Vision + Native Audio + ALL 3 Official Cambridge Calibration Anchors)
       if (geminiKeys.length > 0 && (deadlineMs - Date.now()) >= 4500) {
         try {
           const res = await runGeminiModelKeyCascade(geminiKeys, systemPrompt, userMessage, { models: GEMINI_LITE_MODELS, inlineImage, inlineAudio, thinkingBudget: 0, geminiApiBase, geminiRelayToken, deadlineMs, poolTag: `${keyPool}:gemini_lite`, max503Retries: 1 });
@@ -2068,7 +2210,7 @@ export async function onRequestPost({ request, env }) {
               adjudicated: false,
               nativeAudio: Boolean(inlineAudio?.data),
               vision: Boolean(inlineImage?.data),
-              fallbackReason: geminiFailReason,
+              fallbackReason: primaryFailReason,
               languageTool: languageToolAudit ? { totalIssues: languageToolAudit.totalIssues, grammarCount: languageToolAudit.grammarCount, spellingCount: languageToolAudit.spellingCount } : null,
               deepPronunciation: deepPronunciationResult || grade.pronunciationLab || null,
               keyPool,
@@ -2085,7 +2227,7 @@ export async function onRequestPost({ request, env }) {
         }
       }
 
-      // Tier 3 (Emergency last resort): Groq (ONLY if ALL Gemini Full & Lite models fail across all class keys!)
+      // Tier 3/4 (Emergency): Groq
       if (groqKeys.length > 0 && (deadlineMs - Date.now()) >= 4500) {
         try {
           const res = await runWithRotatedKeys(
@@ -2103,7 +2245,7 @@ export async function onRequestPost({ request, env }) {
               adjudicated: false,
               nativeAudio: false,
               vision: false,
-              fallbackReason: geminiFailReason,
+              fallbackReason: primaryFailReason,
               languageTool: languageToolAudit ? { totalIssues: languageToolAudit.totalIssues, grammarCount: languageToolAudit.grammarCount, spellingCount: languageToolAudit.spellingCount } : null,
               deepPronunciation: deepPronunciationResult || null,
               keyPool,

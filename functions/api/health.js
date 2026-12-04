@@ -58,6 +58,8 @@ export async function onRequestGet({ request, env }) {
   const origin = request.headers.get('Origin') || '';
   const allowed = isOriginAllowed(origin, url, env);
 
+  const c1Xkiro = collectProviderKeys(env, 'XKIRO_API_KEY', false).length;
+  const c2Xkiro = collectProviderKeys(env, 'XKIRO_API_KEY', true).length;
   const c1Groq = collectProviderKeys(env, 'GROQ_API_KEY', false).length;
   const c2Groq = collectProviderKeys(env, 'GROQ_API_KEY', true).length;
   const c1Gem = collectProviderKeys(env, 'GEMINI_API_KEY', false).length;
@@ -67,25 +69,29 @@ export async function onRequestGet({ request, env }) {
     String(env.HF_TOKEN_CLASS2 || '').trim() ||
     String(env.HF_PHONEME_ENDPOINT_CLASS2 || '').trim()
   );
-  const c2Isolated = c2Groq > 0 || c2Gem > 0 || c2HasOptional || String(env.STRICT_CLASS2_KEYS || '') === '1';
+  const c2Isolated = c2Xkiro > 0 || c2Groq > 0 || c2Gem > 0 || c2HasOptional || String(env.STRICT_CLASS2_KEYS || '') === '1';
   const dualJudgeFlag = String(env.ENABLE_DUAL_JUDGE ?? '0').trim().toLowerCase();
   const dualJudgeEnabled = dualJudgeFlag === '1' || dualJudgeFlag === 'true' || dualJudgeFlag === 'on';
+  const xkiroModel = String(env.XKIRO_MODEL || 'qwen/qwen3.8-omni-flash:free').trim();
 
   return new Response(
     JSON.stringify({
       ok: true,
       service: 'totoro-ieltsmaster-stt',
       gradingEngine: 'v2-unified',
+      primaryWritingExaminer: c1Xkiro > 0 ? `xkiro:${xkiroModel}` : 'gemini:gemini-3-flash-preview',
       dualJudgeEnabled,
       geminiRelayConfigured: Boolean(String(env.GEMINI_API_BASE || '').trim()),
       groqKeysConfigured: c1Groq,
       class1: {
+        xkiroKeys: c1Xkiro,
         groqKeys: c1Groq,
         geminiKeys: c1Gem,
         dualJudgeReady: dualJudgeEnabled && c1Groq > 0 && c1Gem > 0,
         speakingAdapters: getSpeakingAdapterStatus(env, false, c2Isolated),
       },
       class2: {
+        xkiroKeys: c2Xkiro,
         groqKeys: c2Groq,
         geminiKeys: c2Gem,
         isolated: c2Isolated,
