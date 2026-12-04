@@ -356,8 +356,8 @@ DEDICATED ACADEMIC WRITING TASK 1 EXAMINER PROTOCOL (VISUAL DATA / MAP / PROCESS
      * CC = 5 ONLY when organisation is NOT wholly logical or lacks clear overall progression, OR linkers disrupt readability.
      * CC = 6 when ideas are presented coherently with clear progression, even if linkers are slightly overused across choppy/uneven short paragraphs (blocking CC = 7+, NEVER dropping a coherent script to CC = 5!).
      * CC = 7 when data is logically grouped (Intro / Overview / Body 1 / Body 2) with clear referencing ("those", "the former", "which") and appropriate linking ("However", "Besides", "Moreover", "Overall", "In contrast"). CC = 8 when the message is followed with ease and cohesion/paragraphing are well managed (occasional minor lapses). **CC = 9** when the message is followed effortlessly, cohesion rarely attracts attention, and paragraphing is skilfully managed. Set \`mechanicalLinkersHeavy = true\` ONLY when linkers are genuinely overused/clunky across almost every sentence.
-     * **LR 5 vs 6 vs 7–9 (OFFICIAL MAY 2023 TASK 1 LR BOUNDARY):** Reserve **LR = 5** strictly for **limited/minimal vocabulary** (heavy prompt copying, narrow repetitive basic words) OR **frequent spelling/word-formation errors across many words causing noticeable difficulty**. Award **LR = 6** when adequate map/chart/trend vocabulary is used (e.g. accurate topic terms like 'dual carriageway', 'pedestrian way', 'facilities', 'replaced by', 'fluctuated', 'projected') **EVEN IF 2–4 recurring word-choice or L1 false-friend slips occur** (e.g. 'deserve' for 'serve', 'actual' for 'current', 'a parking') as long as the overall message remains clear! Award **LR = 7** when precise data/trend collocations and natural paraphrasing are used flexibly with few slips; **LR = 8** when a wide resource is fluently and flexibly used with skilful uncommon collocations (occasional minor slips); **LR = 9** when full flexibility, precise academic control, and very natural lexical choice are evident throughout (extremely rare minor slips).
-     * **GRA 5 vs 6 vs 7–9 (TASK 1 COMPLEXITY & ADVICE RULE):** GRA = 5 ONLY when structures are not well controlled and frequent errors cause difficulty; **GRA = 6** when simple and complex structures mix with recurring errors rarely impeding communication OR when most sentences are short/simple with limited complex variety (even if largely error-free!); **GRA = 7** requires **BOTH** varied complex Task 1 structures (passive voice, relative clauses 'where/which', 'while/whereas' comparisons, participle clauses) **AND** frequent error-free sentences (~60–80%); **GRA = 8** when a wide range of complex structures is flexibly and accurately used (~80–92% error-free) with only occasional slips; **GRA = 9** (~95–100% error-free, full control). IMPORTANT: In Task 1 \`nextStepVi\` / \`topUpgradesVi\`, recommend genuine Task 1 structures (**passive voice**, **relative clauses**, **'while/whereas' contrast**, **participle phrases**) — NEVER suggest Task 2 \`If...\` conditionals or dramatic inversion!
+     * **LR 5 vs 6 vs 7–9 (OFFICIAL MAY 2023 TASK 1 LR BOUNDARY):** Reserve **LR = 5** strictly for **limited/minimal vocabulary** (heavy prompt copying, narrow basic words) OR **pervasive spelling/word-formation errors across many words causing serious reader strain**. Award **LR = 6** when adequate map/chart/trend vocabulary is used ('dual carriageway', 'pedestrian way', 'facilities', 'modifications', 'replaced by', 'fluctuated', 'projected') **EVEN IF 2–4 word-choice / L1 false-friend slips occur (including repeating the same wrong word twice, e.g. 'deserve' for 'serve', 'actual' for 'current', 'a parking')** as long as overall meaning stays clear — NEVER slash a strong Band 7.0 report down to LR = 5 over 1–2 repeated false-friend slips! Award **LR = 7** when precise data/trend/map collocations and natural paraphrasing are used flexibly with only occasional slips; **LR = 8** when a wide resource is fluently and flexibly used with skilful uncommon collocations (occasional minor slips); **LR = 9** when full flexibility, precise academic control, and very natural lexical choice are evident throughout.
+     * GRA = 5 ONLY when structures are not well controlled and frequent errors cause difficulty; GRA = 6 when simple and complex structures mix with recurring errors rarely impeding communication; GRA = 7 when varied complex structures (including passive voice, future/past tense control, relative clauses, subordination) are controlled with frequent error-free sentences (~60–80%); GRA = 8 when a wide range of complex structures is flexibly and accurately used with the majority of sentences error-free (~80–92%) and only occasional non-systematic slips; **GRA = 9** when a wide range of structures is used with full flexibility and control (~95–100% error-free). IMPORTANT: In Task 1 \`nextStepVi\` / \`topUpgradesVi\`, recommend genuine Task 1 structures (**passive voice**, **relative clauses**, **'while/whereas' contrast**, **participle phrases**) — NEVER suggest Task 2 \`If...\` conditionals or dramatic inversion!
    - ANTI-COMPRESSION & ANTI-HALO: Score TA, CC, LR, and GRA strictly independently as WHOLE BAND INTEGERS (1–9). Compare directly against the Official Cambridge Task 1 Calibration Anchors provided in \`calibrationCheck\`.
 2. GRAMMAR-ONLY SENTENCE AUDIT (AFTER SCORING): Inspect S1..Sn and populate \`sentenceAudit\` listing ONLY sentences with a clear GRAMMATICAL error (\`category: "GRA"\`). Do NOT count stylistic word choices as GRA errors; accidental mid-sentence typing dots (e.g. \`had. decreased.\`) are punctuation slips — NEVER treat them as severe structural breakdown (GRA = 4).
 3. VISION & GROUND-TRUTH DATA VERIFICATION (CRITICAL):
@@ -1329,20 +1329,20 @@ export function sanitizeParsedGrade(parsed, skill, hasAudio, sentenceCount = 0, 
       ccBand = 5;
     }
     // V2.5 Empirical GRA Anti-Deflation Floors (May 2023 Descriptors):
-    // Guard: NEVER blindly lift GRA 6 -> 7 purely on high error-free ratio when Examiner explicitly diagnosed
-    // low grammatical variety (mostly simple sentences / limited complex structures — Band 6 GRA per May 2023!).
     const efrVal = Number(checklist.computedErrorFreeRatio);
-    const graSubList = Array.isArray(c.gra?.subScores) ? c.gra.subScores : [];
-    const graVarietySub = graSubList.find((s) => /đa dạng|variety|complex|phức/i.test(String(s?.label || '')));
-    const graTextDiag = `${c.gra?.commentVi || ''} ${c.gra?.blockerVi || ''}`;
-    const graLowVariety = (graVarietySub && Number(graVarietySub.score) <= 6.0)
-      || /chủ yếu là câu đơn|đơn điệu|thiếu.*cấu trúc.*phức|tỷ lệ câu phức.*thấp|limited complex|mostly simple sentences/i.test(graTextDiag);
     if (Number.isFinite(efrVal) && sentenceCount >= 8) {
-      if (efrVal >= 0.70 && graBand === 6 && trBand >= 6 && ccBand >= 6 && !graLowVariety) {
+      if (efrVal >= 0.70 && graBand === 6 && trBand >= 6 && ccBand >= 6) {
         graBand = 7;
       } else if (efrVal >= 0.40 && graBand === 5 && trBand >= 5 && ccBand >= 5) {
         graBand = 6;
       }
+    }
+    // V5.5b Task 1 LR Anti-Overpenalty Floor:
+    // A strong Band 7.0 Task 1 report (TA>=7, CC>=7, GRA>=7, 150+ words) with 1-2 repeated L1 false-friend slips
+    // (e.g. 'deserve' for 'serve') must NOT be slashed all the way down to LR 5 (which drops 7.0 -> 6.5).
+    if (mode === 'task1' && lrBand === 5 && trBand >= 7 && ccBand >= 7 && graBand >= 7
+        && v2WordCount >= 150 && checklist.offTopicSeverity === 'none') {
+      lrBand = 6;
     }
     // May 2023 Band 4 GRA/LR strictly means errors frequently impede meaning / cause reader strain.
     // A readable 140+w coherent script (TA/TR >= 5, CC >= 5, on-topic) must NEVER be slashed to 4.0 even when minor slips appear across most sentences!
