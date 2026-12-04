@@ -356,8 +356,8 @@ DEDICATED ACADEMIC WRITING TASK 1 EXAMINER PROTOCOL (VISUAL DATA / MAP / PROCESS
      * CC = 5 ONLY when organisation is NOT wholly logical or lacks clear overall progression, OR linkers disrupt readability.
      * CC = 6 when ideas are presented coherently with clear progression, even if linkers are slightly overused across choppy/uneven short paragraphs (blocking CC = 7+, NEVER dropping a coherent script to CC = 5!).
      * CC = 7 when data is logically grouped (Intro / Overview / Body 1 / Body 2) with clear referencing ("those", "the former", "which") and appropriate linking ("However", "Besides", "Moreover", "Overall", "In contrast"). CC = 8 when the message is followed with ease and cohesion/paragraphing are well managed (occasional minor lapses). **CC = 9** when the message is followed effortlessly, cohesion rarely attracts attention, and paragraphing is skilfully managed. Set \`mechanicalLinkersHeavy = true\` ONLY when linkers are genuinely overused/clunky across almost every sentence.
-     * LR = 5 when recurring word-choice lapses noticeably reduce precision; LR = 6 when adequate topic/trend lexis is used with noticeable spelling/collocation slips not impeding meaning; LR = 7 when precise data/trend collocations and natural paraphrasing are used flexibly with few slips; LR = 8 when a wide resource is fluently and flexibly used with skilful uncommon collocations (occasional minor slips); **LR = 9** when full flexibility, precise academic control, and very natural lexical choice are evident throughout (extremely rare minor slips).
-     * GRA = 5 ONLY when structures are not well controlled and frequent errors cause difficulty; GRA = 6 when simple and complex structures mix with recurring errors rarely impeding communication; GRA = 7 when varied complex structures are controlled with frequent error-free sentences (~60–80%); GRA = 8 when a wide range of complex structures is flexibly and accurately used with the majority of sentences error-free (~80–92%) and only occasional non-systematic slips; **GRA = 9** when a wide range of structures is used with full flexibility and control, punctuation and grammar appropriate throughout (~95–100% error-free, extremely rare minor slips).
+     * **LR 5 vs 6 vs 7–9 (OFFICIAL MAY 2023 TASK 1 LR BOUNDARY):** Reserve **LR = 5** strictly for **limited/minimal vocabulary** (heavy prompt copying, narrow repetitive basic words) OR **frequent spelling/word-formation errors across many words causing noticeable difficulty**. Award **LR = 6** when adequate map/chart/trend vocabulary is used (e.g. accurate topic terms like 'dual carriageway', 'pedestrian way', 'facilities', 'replaced by', 'fluctuated', 'projected') **EVEN IF 2–4 recurring word-choice or L1 false-friend slips occur** (e.g. 'deserve' for 'serve', 'actual' for 'current', 'a parking') as long as the overall message remains clear! Award **LR = 7** when precise data/trend collocations and natural paraphrasing are used flexibly with few slips; **LR = 8** when a wide resource is fluently and flexibly used with skilful uncommon collocations (occasional minor slips); **LR = 9** when full flexibility, precise academic control, and very natural lexical choice are evident throughout (extremely rare minor slips).
+     * **GRA 5 vs 6 vs 7–9 (TASK 1 COMPLEXITY & ADVICE RULE):** GRA = 5 ONLY when structures are not well controlled and frequent errors cause difficulty; **GRA = 6** when simple and complex structures mix with recurring errors rarely impeding communication OR when most sentences are short/simple with limited complex variety (even if largely error-free!); **GRA = 7** requires **BOTH** varied complex Task 1 structures (passive voice, relative clauses 'where/which', 'while/whereas' comparisons, participle clauses) **AND** frequent error-free sentences (~60–80%); **GRA = 8** when a wide range of complex structures is flexibly and accurately used (~80–92% error-free) with only occasional slips; **GRA = 9** (~95–100% error-free, full control). IMPORTANT: In Task 1 \`nextStepVi\` / \`topUpgradesVi\`, recommend genuine Task 1 structures (**passive voice**, **relative clauses**, **'while/whereas' contrast**, **participle phrases**) — NEVER suggest Task 2 \`If...\` conditionals or dramatic inversion!
    - ANTI-COMPRESSION & ANTI-HALO: Score TA, CC, LR, and GRA strictly independently as WHOLE BAND INTEGERS (1–9). Compare directly against the Official Cambridge Task 1 Calibration Anchors provided in \`calibrationCheck\`.
 2. GRAMMAR-ONLY SENTENCE AUDIT (AFTER SCORING): Inspect S1..Sn and populate \`sentenceAudit\` listing ONLY sentences with a clear GRAMMATICAL error (\`category: "GRA"\`). Do NOT count stylistic word choices as GRA errors; accidental mid-sentence typing dots (e.g. \`had. decreased.\`) are punctuation slips — NEVER treat them as severe structural breakdown (GRA = 4).
 3. VISION & GROUND-TRUTH DATA VERIFICATION (CRITICAL):
@@ -438,22 +438,37 @@ ${WRITING_SHARED_OUTPUT_RULES}`;
    Call 1 keeps 100% of our calibrated Task 1 / Task 2 rules with ZERO Coach UI bloat!
    Call 2 runs in parallel strictly for Stage 1 errors[], Stage 2 upgrades[], and strengths[]!
    ========================================================================= */
-const WRITING_EXAMINER_PURE_SCHEMA = `STRICT ANTI-HALO, UNIVERSAL SPLIT-PROFILE (5.5 / 6.5 / 7.5 / 8.5), FULL-SCALE (1–9) & POSITIVE-FIRST BAND LAW (PURE EXAMINER CALL — ZERO COACH UI NOISE):
+function buildWritingExaminerPureSchema(mode = 'essay') {
+  const isT1 = mode === 'task1';
+  const trSubs = isT1
+    ? '[{"label": "Overview (Xu hướng chính)", "score": <1.0-9.0>}, {"label": "Chọn lọc điểm nổi bật", "score": <1.0-9.0>}, {"label": "Chính xác số liệu & vị trí", "score": <1.0-9.0>}, {"label": "So sánh & đối chiếu", "score": <1.0-9.0>}]'
+    : '[{"label": "Trả lời đủ các vế đề", "score": <1.0-9.0>}, {"label": "Lập trường xuyên suốt", "score": <1.0-9.0>}, {"label": "Phát triển ý (A → B → C)", "score": <1.0-9.0>}, {"label": "Ví dụ & phản biện", "score": <1.0-9.0>}]';
+  const ccSubs = isT1
+    ? '[{"label": "Chia đoạn & gom nhóm", "score": <1.0-9.0>}, {"label": "Tiến trình mạch lạc", "score": <1.0-9.0>}, {"label": "Từ nối tự nhiên", "score": <1.0-9.0>}, {"label": "Tham chiếu & thay thế", "score": <1.0-9.0>}]'
+    : '[{"label": "Chia đoạn & câu chủ đề", "score": <1.0-9.0>}, {"label": "Tiến trình mạch lạc", "score": <1.0-9.0>}, {"label": "Liên kết tự nhiên", "score": <1.0-9.0>}, {"label": "Tham chiếu & thay thế", "score": <1.0-9.0>}]';
+  const lrSubs = isT1
+    ? '[{"label": "Từ vựng xu hướng & chủ đề", "score": <1.0-9.0>}, {"label": "Paraphrase & Collocation", "score": <1.0-9.0>}, {"label": "Độ chính xác chọn từ", "score": <1.0-9.0>}, {"label": "Chính tả & Từ loại", "score": <1.0-9.0>}]'
+    : '[{"label": "Độ rộng & Paraphrase", "score": <1.0-9.0>}, {"label": "Collocation & văn phong", "score": <1.0-9.0>}, {"label": "Độ chính xác ngữ nghĩa", "score": <1.0-9.0>}, {"label": "Chính tả & Từ loại", "score": <1.0-9.0>}]';
+  const graSubs = isT1
+    ? '[{"label": "Đa dạng cấu trúc câu phức", "score": <1.0-9.0>}, {"label": "Kiểm soát thì & bị động", "score": <1.0-9.0>}, {"label": "Tỷ lệ câu sạch lỗi", "score": <1.0-9.0>}, {"label": "Dấu câu & viết hoa", "score": <1.0-9.0>}]'
+    : '[{"label": "Đa dạng cấu trúc câu phức", "score": <1.0-9.0>}, {"label": "Tỷ lệ câu sạch lỗi", "score": <1.0-9.0>}, {"label": "Ngữ pháp lõi (SVA/Thì/Mạo từ)", "score": <1.0-9.0>}, {"label": "Dấu câu & ngắt câu", "score": <1.0-9.0>}]';
+
+  return `STRICT ANTI-HALO, UNIVERSAL SPLIT-PROFILE (5.5 / 6.5 / 7.5 / 8.5), FULL-SCALE (1–9) & POSITIVE-FIRST BAND LAW (PURE EXAMINER CALL — ZERO COACH UI NOISE):
 - NEVER let grammar, spelling, word-count (<250w), or collocation slips drag down unrelated criteria! Spelling/L1/collocation belong 100% to **LR**; clause/SVA/tense belong 100% to **GRA**.
 - Compare EVERY criterion (TR/TA, CC, LR, GRA) independently against the FULL 4-criterion Examiner Verdicts in the REAL Official Cambridge Candidate Anchors provided (Band 6.0 / 7.0 / 7.5 real timed-exam scripts). Explicitly check the upper boundary for EACH criterion (\`4 vs 5\`, \`5 vs 6\`, \`6 vs 7\`, \`7 vs 8\`, \`8 vs 9\`) so authentic half-band split profiles (\`6/6/5/5 = 5.5\`, \`6/7/6/7 = 6.5\`, \`7/7/7/8 = 7.5\`, \`8/9/8/9 = 8.5\`) are preserved accurately!
 - **NO ARTIFICIAL BAND 8 CEILING (AUTHENTIC BAND 8.5–9.0 UNLOCK):** Do NOT treat Band 7.5–8.0 as a hard cap! When a script clearly exceeds the top Cambridge anchor on a criterion with effortless control and near-zero slips, award **Band 9** on that criterion (enabling authentic **8.5** or **9.0** overalls). Reserve Band 9 strictly for expert near-flawless writing — never inflate Band 5.5–7.5 scripts!
-- **POSITIVE-FIRST BAND ORDER (V5.3b):** Inside EACH criterion below, write \`goodVi\` **FIRST**, decide \`band\` **IMMEDIATELY** by comparing strictly against the May 2023 boundaries and anchors, and ONLY THEN write \`commentVi\`, \`fixVi\`, \`blockerVi\`, \`nextStepVi\`, \`subScores\`!
-- **UX & LANGUAGE RULES:** Write all Vietnamese feedback strictly in pure Vietnamese (plus quoted English terms only — NEVER mix Chinese or other languages). Mention "Anchor 1 / Anchor 2 / Anchor 3" ONLY inside \`calibrationCheck\` — NEVER write "Anchor 1/2/3" inside student-facing \`goodVi\`, \`commentVi\`, \`fixVi\`, \`blockerVi\`, \`nextStepVi\`, or \`overallCommentVi\`.
+- **POSITIVE-FIRST BAND ORDER (V5.3b):** Inside EACH criterion below, write \`goodVi\` **FIRST**, decide \`band\` **IMMEDIATELY** by comparing strictly against the May 2023 boundaries and anchors, and ONLY THEN write \`commentVi\`, \`fixVi\`, \`blockerVi\`, \`nextStepVi\`, and ALL **4 exact Vietnamese \`subScores\`** listed below!
+- **UX & LANGUAGE RULES:** Write all Vietnamese feedback strictly in pure Vietnamese (plus quoted English terms only — NEVER mix Chinese or other languages). Mention "Anchor 1 / Anchor 2 / Anchor 3" ONLY inside \`calibrationCheck\` — NEVER write "Anchor 1/2/3" inside student-facing \`goodVi\`, \`commentVi\`, \`fixVi\`, \`blockerVi\`, \`nextStepVi\`, or \`overallCommentVi\`. Keep the EXACT 4 Vietnamese \`subScores\` labels verbatim for every criterion (do NOT translate them to English or omit any of the 4!).
 - Do NOT output \`errors[]\`, \`upgrades[]\`, or \`strengths[]\` in this call (a separate parallel Coach handles detailed line-by-line coaching).
 
 OUTPUT REQUIREMENTS (PURE EXAMINER JSON ONLY — NO markdown fences; NEVER put raw double quotes " inside Vietnamese strings — use single quotes ' or backticks \` instead):
 {
   "calibrationCheck": "<1-2 câu tiếng Việt đối chiếu từng tiêu chí độc lập với 3 mẫu thí sinh thật Cambridge 6.0 / 7.0 / 7.5 (nêu rõ tiêu chí nào tạo split-profile)>",
   "criteria": {
-    "tr": { "goodVi": ["<điểm làm tốt 1>", "<điểm làm tốt 2>"], "band": <integer 1-9>, "commentVi": "<1-2 câu tiếng Việt nhận xét sắc bén riêng tiêu chí TR/TA>", "fixVi": ["<điểm cần khắc phục 1>", "<điểm cần khắc phục 2>"], "blockerVi": "<1 câu siêu ngắn rào cản +0.5 Band>", "nextStepVi": "<1 câu hướng bứt band>", "subScores": [{"label": "<tên chỉ số phụ ngắn>", "score": <number 1.0-9.0>}] },
-    "cc": { "goodVi": ["<tốt 1>", "<tốt 2>"], "band": <integer 1-9>, "commentVi": "<1-2 câu tiếng Việt nhận xét bố cục, mạch nối độc lập với GRA>", "fixVi": ["<sửa 1>", "<sửa 2>"], "blockerVi": "<1 câu siêu ngắn rào cản +0.5 Band>", "nextStepVi": "<1 câu hướng bứt band>", "subScores": [{"label": "<tên chỉ số phụ>", "score": <number 1.0-9.0>}] },
-    "lr": { "goodVi": ["<tốt 1>", "<tốt 2>"], "band": <integer 1-9>, "commentVi": "<1-2 câu tiếng Việt nhận xét từ vựng, collocation>", "fixVi": ["<sửa 1>", "<sửa 2>"], "blockerVi": "<1 câu siêu ngắn rào cản +0.5 Band>", "nextStepVi": "<1 câu hướng bứt band>", "subScores": [{"label": "<tên chỉ số phụ>", "score": <number 1.0-9.0>}] },
-    "gra": { "goodVi": ["<tốt 1>", "<tốt 2>"], "band": <integer 1-9>, "commentVi": "<1-2 câu tiếng Việt nhận xét câu phức & lỗi ngữ pháp>", "fixVi": ["<sửa 1>", "<sửa 2>"], "blockerVi": "<1 câu siêu ngắn rào cản +0.5 Band>", "nextStepVi": "<1 câu hướng bứt band>", "subScores": [{"label": "<tên chỉ số phụ>", "score": <number 1.0-9.0>}] }
+    "tr": { "goodVi": ["<điểm làm tốt 1>", "<điểm làm tốt 2>"], "band": <integer 1-9>, "commentVi": "<1-2 câu tiếng Việt nhận xét sắc bén riêng tiêu chí TR/TA>", "fixVi": ["<điểm cần khắc phục 1>", "<điểm cần khắc phục 2>"], "blockerVi": "<1 câu siêu ngắn rào cản +0.5 Band>", "nextStepVi": "<1 câu hướng bứt band>", "subScores": ${trSubs} },
+    "cc": { "goodVi": ["<tốt 1>", "<tốt 2>"], "band": <integer 1-9>, "commentVi": "<1-2 câu tiếng Việt nhận xét bố cục, mạch nối độc lập với GRA>", "fixVi": ["<sửa 1>", "<sửa 2>"], "blockerVi": "<1 câu siêu ngắn rào cản +0.5 Band>", "nextStepVi": "<1 câu hướng bứt band>", "subScores": ${ccSubs} },
+    "lr": { "goodVi": ["<tốt 1>", "<tốt 2>"], "band": <integer 1-9>, "commentVi": "<1-2 câu tiếng Việt nhận xét từ vựng, collocation>", "fixVi": ["<sửa 1>", "<sửa 2>"], "blockerVi": "<1 câu siêu ngắn rào cản +0.5 Band>", "nextStepVi": "<1 câu hướng bứt band>", "subScores": ${lrSubs} },
+    "gra": { "goodVi": ["<tốt 1>", "<tốt 2>"], "band": <integer 1-9>, "commentVi": "<1-2 câu tiếng Việt nhận xét câu phức & lỗi ngữ pháp>", "fixVi": ["<sửa 1>", "<sửa 2>"], "blockerVi": "<1 câu siêu ngắn rào cản +0.5 Band>", "nextStepVi": "<1 câu hướng bứt band>", "subScores": ${graSubs} }
   },
   "nextBandBlockerVi": "<1 câu ngắn chỉ đích danh rào cản #1 (negative feature theo May 2023) đang chặn học sinh lên +0.5/+1.0 Band>",
   "overallCommentVi": "<nhận xét tổng quan 2-3 câu thẳng thắn như Giám khảo Cambridge bằng tiếng Việt>",
@@ -485,9 +500,10 @@ OUTPUT REQUIREMENTS (PURE EXAMINER JSON ONLY — NO markdown fences; NEVER put r
     "<lời khuyên nâng band thực chiến số 3>"
   ]
 }`;
+}
 
-const WRITING_TASK1_EXAMINER_PROMPT = `${WRITING_TASK1_CALIBRATED_RULES}\n\n${WRITING_EXAMINER_PURE_SCHEMA}`;
-const WRITING_TASK2_EXAMINER_PROMPT = `${WRITING_TASK2_CALIBRATED_RULES}\n\n${WRITING_EXAMINER_PURE_SCHEMA}`;
+const WRITING_TASK1_EXAMINER_PROMPT = `${WRITING_TASK1_CALIBRATED_RULES}\n\n${buildWritingExaminerPureSchema('task1')}`;
+const WRITING_TASK2_EXAMINER_PROMPT = `${WRITING_TASK2_CALIBRATED_RULES}\n\n${buildWritingExaminerPureSchema('essay')}`;
 
 const WRITING_COACH_SHARED_RULES = `HOLISTIC CAMBRIDGE EXAMINER-ALIGNED COACHING RULES (CALL 2 — DO NOT SCORE OR EMIT BANDS):
 1. OPEN-ENDED IMPACT-FIRST DIAGNOSIS (\`errors[]\` — NO RIGID TUNNEL-VISION CHECKLIST!):
@@ -1313,9 +1329,16 @@ export function sanitizeParsedGrade(parsed, skill, hasAudio, sentenceCount = 0, 
       ccBand = 5;
     }
     // V2.5 Empirical GRA Anti-Deflation Floors (May 2023 Descriptors):
+    // Guard: NEVER blindly lift GRA 6 -> 7 purely on high error-free ratio when Examiner explicitly diagnosed
+    // low grammatical variety (mostly simple sentences / limited complex structures — Band 6 GRA per May 2023!).
     const efrVal = Number(checklist.computedErrorFreeRatio);
+    const graSubList = Array.isArray(c.gra?.subScores) ? c.gra.subScores : [];
+    const graVarietySub = graSubList.find((s) => /đa dạng|variety|complex|phức/i.test(String(s?.label || '')));
+    const graTextDiag = `${c.gra?.commentVi || ''} ${c.gra?.blockerVi || ''}`;
+    const graLowVariety = (graVarietySub && Number(graVarietySub.score) <= 6.0)
+      || /chủ yếu là câu đơn|đơn điệu|thiếu.*cấu trúc.*phức|tỷ lệ câu phức.*thấp|limited complex|mostly simple sentences/i.test(graTextDiag);
     if (Number.isFinite(efrVal) && sentenceCount >= 8) {
-      if (efrVal >= 0.70 && graBand === 6 && trBand >= 6 && ccBand >= 6) {
+      if (efrVal >= 0.70 && graBand === 6 && trBand >= 6 && ccBand >= 6 && !graLowVariety) {
         graBand = 7;
       } else if (efrVal >= 0.40 && graBand === 5 && trBand >= 5 && ccBand >= 5) {
         graBand = 6;
