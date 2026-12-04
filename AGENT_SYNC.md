@@ -1,6 +1,6 @@
 # Totoro IELTS Master — Live Multi-Chat Handoff Board (`AGENT_SYNC.md`)
 
-> **Last updated:** 2026-12-04 13:08 (+07) | **Current `origin/main` HEAD:** `82b2697` (Track D **V5.5 Lock 4 Official May 2023 Vietnamese `subScores` + Refine Task 1 LR 5-vs-6 & GRA Simple-Sentence Anti-Inflation Guard**)
+> **Last updated:** 2026-12-04 13:13 (+07) | **Current `origin/main` HEAD:** `ac40259` (Track D **V5.5b Restore V2.5 GRA Floor + Task 1 LR Anti-Overpenalty Floor (`7/7/5/7 → 7/7/6/7 = 7.0`) + 4 Locked Vietnamese Sub-Scores**)
 > Keep this file short & up to date (2–3 lines per push). Always check `git status -s` alongside this board.
 
 ---
@@ -26,6 +26,8 @@
 ---
 
 ## 3. Handoff Log (Newest First — Keep Last ~15 Entries)
+
+- **2026-12-04 13:13 — Track D (`a046d3d7`):** Pushed `ac40259` — **V5.5b Restore V2.5 GRA Floor + Task 1 LR Anti-Overpenalty Floor** (`functions/api/grade-ielts.js` only). Reverted unsolicited `graLowVariety` restriction on V2.5 GRA floor (keeping Cambridge 12 Islip Map official Band 7.0 intact at `GRA 7`); sharpened Task 1 `LR 5 vs 6` so 1–2 repeated L1 false-friend slips (`deserve/serve`) on adequate map/chart lexis never slash LR to 5; added Task 1 LR anti-overpenalty guard (`TA>=7 && CC>=7 && GRA>=7 && wc>=150` lifts `LR 5 -> 6`, turning `7/7/5/7 (6.5)` into `7/7/6/7 = 7.0` while leaving weak `6/6/5/5` essays strictly at LR 5). 41/41 unit tests PASS.
 
 - **2026-12-04 13:08 — Track D (`a046d3d7`):** Pushed `82b2697` — **V5.5 Lock 4 Official May 2023 Vietnamese `subScores` + Refine Task 1 LR 5-vs-6 & GRA Simple-Sentence Anti-Inflation Guard** (`functions/api/grade-ielts.js` only). Split `WRITING_EXAMINER_PURE_SCHEMA` via `buildWritingExaminerPureSchema(mode)` locking 4 standardized Vietnamese May 2023 sub-criteria per criterion for both Task 1 & Task 2; calibrated Task 1 `LR 5 vs 6` (fixing Cambridge 12 Islip Map false-friend `deserve/serve` over-penalization to LR 5 when map/chart vocabulary is adequate for LR 6) and banned Task 2 `If...`/inversion advice in Task 1 GRA; guarded V2.5 `efr >= 0.70` floor so mostly simple-sentence essays (`Grammatical Variety <= 6.0` or simple-sentence diagnosis) are NEVER falsely inflated from GRA 6 -> 7. 41/41 unit tests PASS.
 
