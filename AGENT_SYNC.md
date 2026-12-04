@@ -1,6 +1,6 @@
 # Totoro IELTS Master — Live Multi-Chat Handoff Board (`AGENT_SYNC.md`)
 
-> **Last updated:** 2026-12-04 11:35 (+07) | **Current `origin/main` HEAD:** `64dfe23` (Track D **V5.4 Open-Ended Examiner-Aligned Holistic Coach + Unlocked Lite `thinkingBudget: 512` + Clean Holistic Call 1 Examiner**)
+> **Last updated:** 2026-12-04 12:40 (+07) | **Current `origin/main` HEAD:** `8862df9` (Track D **V5.4b Flagship Tầng 2 Coach UI Cascade: Gemini 3 Flash → XKiro Qwen3.8 Omni Flash → Lite `tb=512` → Groq → CF Qwen3**)
 > Keep this file short & up to date (2–3 lines per push). Always check `git status -s` alongside this board.
 
 ---
@@ -12,7 +12,7 @@
 | **Track A** (Reading / Live / GAS) | `06a27512-53c3-4162-8a04-dae4f79889f7` | `8842dbe` (Live Reading draw/laser), `74b7a91` (Passage Copy) | `sync/google_apps_script.gs` (auto-sync 2 Google Sheet training data tabs for all students) | Do NOT revert `js/reading_practice.js` (already cleanly at `8842dbe`). |
 | **Track B** (UI / Flashcards / Growing Up / Mindmap) | `be863234-3eed-4381-9e64-9577a43f4891` | `d126bf7` (Reading 5-minute resubmit cooldown anti-guess guard) | None (clean) | Updated `js/reading_practice.js?v=20261203c`, `css/totoro_theme.css?v=20261203a`, `js/core/LazyDataLoader.js?v=20261203v29`, `index.html` (preserving Track C `c0aba59` sandboxed clipboard). |
 | **Track C** (RBAC / History / Key Isolation / Home & Overviews) | `db6cdfbf-a44c-4cac-9061-e8431da8dc8b` | `c0aba59` (In-Page Sandboxed Clipboard for Reading Anti-Cheat) | None (clean) | Updated `js/reading_practice.js?v=20261203b`, `js/core/LazyDataLoader.js?v=20261203v28`, `index.html`. |
-| **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `64dfe23` (**V5.4 Open-Ended Examiner-Aligned Holistic Coach + Lite `thinkingBudget: 512` + Clean Call 1 Examiner**) | None (clean) | Updated `functions/api/grade-ielts.js`: redesigned Call 2 Coach UI prompts to open-ended Senior Cambridge Examiner diagnosis across TR/TA, CC, LR, GRA (no rigid checklist tunnel vision, catches unexpanded ideas, over-generalisations, misused linkers, calques, register slips + Band +1.0 Examiner-grade Stage 2 upgrades); fixed `isLite ? 0` bug in `callGeminiExaminer` to unlock real `thinkingBudget: 512` on Call 2 `gemini-3.5-flash-lite`; cleaned Call 1 Pure Examiner input (original paragraphed essay, zero LanguageTool dump / raw `grammarIssues[]` poison). 40/40 unit tests PASS. |
+| **Track D** (Grading Engine V2) | `a046d3d7-d2aa-4e87-bbdc-8bf188fd2063` | `8862df9` (**V5.4b Flagship Tầng 2 Coach UI + Open-Ended Holistic Coach + Clean Call 1 Examiner**) | None (clean) | Updated `functions/api/grade-ielts.js`: promoted Tầng 2 Coach UI (when `hasXkiro` active) to flagship cascade (`gemini-3-flash-preview` `thinkingLevel: low` → `xkiro:qwen/qwen3.8-omni-flash:free` Full Thinking + Vision → `gemini-3.5-flash-lite` `thinkingBudget: 512` → Groq → CF Qwen3-30B/Llama4); open-ended Cambridge Examiner Coach prompt + clean paragraphed Call 1 Examiner input. 40/40 unit tests PASS. |
 
 ---
 
@@ -26,6 +26,8 @@
 ---
 
 ## 3. Handoff Log (Newest First — Keep Last ~15 Entries)
+
+- **2026-12-04 12:40 — Track D (`a046d3d7`):** Pushed `8862df9` — **V5.4b Flagship Tầng 2 Coach UI Cascade** (`functions/api/grade-ielts.js` only). Promoted Call 2 Coach UI whenever `hasXkiro` is active (since Tầng 1 moved to XKiro leaving Gemini 3 Flash idle!) to **Tier 1 `gemini-3-flash-preview`** (`thinkingLevel: 'low'`, native Vision, ~10–15s) → **Tier 2 `xkiro:qwen/qwen3.8-omni-flash:free`** (Full Thinking + native Vision, rotated key) → **Tier 3 `gemini-3.5-flash-lite`** (`thinkingBudget: 512`) → **Tier 4 Groq** → **Tier 5 Cloudflare Workers AI (`qwen3-30b-a3b-fp8` / `llama-4-scout`)** (`coachDeadlineMs: 68s`); preserves zero-double-Flash-burn Lite mode when XKiro is unset. 40/40 unit tests PASS.
 
 - **2026-12-04 11:35 — Track D (`a046d3d7`):** Pushed `64dfe23` — **V5.4 Open-Ended Examiner-Aligned Holistic Coach + Unlocked Lite `thinkingBudget: 512` + Clean Holistic Call 1 Examiner** (`functions/api/grade-ielts.js` only). Live smoke on `5f4c3e8` confirmed `xkiro:qwen/qwen3.8-omni-flash:free` succeeded live in `42.5s` (`HTTP 200`, `0` timeout) AND exposed that `buildUserMessage()` was still injecting `LANGUAGETOOL OBJECTIVE GRAMMAR & SPELLING PRE-AUDIT` + `S1..S16` line splits + raw `payload.telemetry.grammarIssues` into Call 1 Examiner (biasing p.134 `7.5 -> 6.5` via `Yet.` fragment penalty). Fixed Call 1 Examiner to receive clean original paragraphed essay + minimal `{wordCount, paragraphCount, sentenceCount}` telemetry (keeping LanguageTool & `S1..Sn` strictly in Call 2 Coach); redesigned Call 2 Coach (`WRITING_COACH_SHARED_RULES` / Task 1 & Task 2 prompts) to open-ended Cambridge Examiner diagnosis (catching unexpanded ideas, over-generalisations, misused linkers, calques, register slips, plus Band +1.0 Examiner-grade Stage 2 upgrades across all 4 criteria); fixed `isLite ? 0` bug in `callGeminiExaminer()` to unlock real `thinkingBudget: 512` on Call 2 Lite Coach (`coachDeadlineMs: 48s`, Lite timeout `30s`). 40/40 unit tests PASS.
 
