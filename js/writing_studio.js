@@ -2301,7 +2301,7 @@
     recallState = {
       card,
       mod,
-      stage: 1, // 1: Hint-Free Exact Typing (45s, 2 tries) -> 2: VI->EN Sentence (120s, 3 tries)
+      stage: 1, // 1: Hint-Free Exact Typing (45s, 2 tries) -> 2: VI->EN Sentence (300s, 6 tries)
       isStrictSrs,
       attemptsLeft: isStrictSrs ? 1 : 2,
       secLeft: 45,
@@ -2325,7 +2325,7 @@
       const pill = document.getElementById('ws-recall-timer');
       if (pill) {
         pill.textContent = recallState.stage === 2 ? fmtMmSs(recallState.secLeft) : `${Math.max(0, recallState.secLeft)}s`;
-        pill.classList.toggle('urgent', recallState.secLeft <= (recallState.stage === 2 ? 15 : 8));
+        pill.classList.toggle('urgent', recallState.secLeft <= (recallState.stage === 2 ? 30 : 8));
       }
       if (recallState.secLeft <= 0) {
         failRecall('Hết giờ!');
@@ -2352,7 +2352,7 @@
           <div class="ws-modal-title">KIỂM TRA ĐÃ THUỘC · TEST 2 · VIẾT CÂU TIẾNG ANH</div>
           <div style="display:flex;gap:8px;align-items:center;">
             ${!passedModel ? `<span class="ws-pill">Còn ${attemptsLeft} lượt</span>` : '<span class="ws-pill ok">Đã chốt Đã thuộc ✓</span>'}
-            ${!passedModel ? `<span class="ws-pill ${secLeft <= 15 ? 'urgent' : ''}" id="ws-recall-timer">${fmtMmSs(secLeft)}</span>` : ''}
+            ${!passedModel ? `<span class="ws-pill ${secLeft <= 30 ? 'urgent' : ''}" id="ws-recall-timer">${fmtMmSs(secLeft)}</span>` : ''}
           </div>
         </div>
         <div class="ws-recall-vi-prompt">${esc(viPromptText)}</div>
@@ -2444,8 +2444,8 @@
 
     if (accepted.includes(typed)) {
       recallState.stage = 2;
-      recallState.secLeft = 120;
-      recallState.attemptsLeft = recallState.isStrictSrs ? 2 : 3;
+      recallState.secLeft = 300;
+      recallState.attemptsLeft = 6;
       recallState.targetPhrase = card.kind === 'paraphrase' ? rawTyped : card.en;
       recallState.sentenceDraft = '';
       recallState.lastErrors = [];
