@@ -186,11 +186,11 @@
       ],
     },
     dictation: {
-      styles: ['css/dictation.css?v=20261127e'],
+      styles: ['css/dictation.css?v=20261205a'],
       deps: [],
       scripts: [
-        'data/dictation_data.js?v=20261127e',
-        'js/dictation_studio.js?v=20261127f',
+        'data/dictation_data.js?v=20261205a',
+        'js/dictation_studio.js?v=20261205a',
       ],
     },
     writing: {
