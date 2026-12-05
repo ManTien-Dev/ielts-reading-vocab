@@ -557,7 +557,7 @@ function doGet(e) {
       var dSheet = getOrCreateGradingDetailSheet_();
       return jsonOut_({
         ok: true,
-        gasVersion: 5,
+        gasVersion: 6,
         writing: readSheetAsObjects_(wSheet),
         speaking: readSheetAsObjects_(sSheet),
         gradingDetail: readSheetAsObjects_(dSheet),
@@ -577,7 +577,7 @@ function doGet(e) {
       var sliced = allDetail.slice(-limit).reverse();
       return jsonOut_({
         ok: true,
-        gasVersion: 5,
+        gasVersion: 6,
         total: allDetail.length,
         rows: sliced,
         serverTime: new Date().toISOString()
@@ -608,13 +608,13 @@ function doGet(e) {
         syncData: syncData
       });
     }
-    return jsonOut_({ ok: true, gasVersion: 5, students: students, serverTime: new Date().toISOString() });
+    return jsonOut_({ ok: true, gasVersion: 6, students: students, serverTime: new Date().toISOString() });
   } catch (err) {
     return jsonOut_({ ok: false, error: String(err) });
   }
 }
 
-var MAX_SYNC_CELL_CHARS = 41000;
+var MAX_SYNC_CELL_CHARS = 46000;
 var LOCK_WINDOW_MS = 30 * 60 * 1000;
 
 function mergePracticeHistoryArray_(curArr, incArr, keyFn, limit) {
@@ -654,13 +654,46 @@ function trimMapOldest_(mapObj, slim, maxChars) {
   }
 }
 
+function slimCheckpointsForCell_(cpMap) {
+  var out = {};
+  if (!cpMap || typeof cpMap !== 'object') return out;
+  Object.keys(cpMap).forEach(function(k) {
+    var rec = cpMap[k];
+    if (!rec || typeof rec !== 'object') return;
+    var copy = {};
+    Object.keys(rec).forEach(function(rk) {
+      if (rk === 'orderIds' && Array.isArray(rec[rk]) && rec[rk].length > 80) {
+        return; // Drop huge 28KB shuffled ID arrays; keep progress metadata cleanly!
+      }
+      copy[rk] = rec[rk];
+    });
+    out[k] = copy;
+  });
+  return out;
+}
+
+function slimPracticeHistoryForCell_(arr, maxItems, textKeys, maxTextLen) {
+  if (!Array.isArray(arr)) return [];
+  return arr.slice(0, maxItems).map(function(item) {
+    if (!item || typeof item !== 'object') return item;
+    var copy = {};
+    Object.keys(item).forEach(function(k) {
+      if (textKeys.indexOf(k) >= 0 && typeof item[k] === 'string' && item[k].length > maxTextLen) {
+        copy[k] = item[k].slice(0, maxTextLen);
+      } else {
+        copy[k] = item[k];
+      }
+    });
+    return copy;
+  });
+}
+
 function compactSyncData_(sd, maxChars) {
   if (!sd || typeof sd !== 'object') return '';
   var limit = maxChars || MAX_SYNC_CELL_CHARS;
-  var fullJson = JSON.stringify(sd);
-  if (fullJson.length <= limit) return fullJson;
 
-  // Preserve all SYNC_META_KEYS first — NEVER drop resetEpoch, teacherUnlockedAt, taskLocks, taskProgress
+  // Step 0: Always strip oversized listFinalCheckpoints.orderIds (>80 items) first so 28KB checkpoints
+  // NEVER evict srsData or assessments! Full essays remain archived in BangBaiWriting / BangBaiSpeaking.
   var slim = {
     resetEpoch: Number(sd.resetEpoch || 0),
     skillNamespaceVersion: Number(sd.skillNamespaceVersion || 2),
@@ -673,27 +706,34 @@ function compactSyncData_(sd, maxChars) {
     listeningTaskProgress: (sd.listeningTaskProgress && typeof sd.listeningTaskProgress === 'object') ? sd.listeningTaskProgress : {},
     writingTaskProgress: (sd.writingTaskProgress && typeof sd.writingTaskProgress === 'object') ? sd.writingTaskProgress : {},
     speakingTaskProgress: (sd.speakingTaskProgress && typeof sd.speakingTaskProgress === 'object') ? sd.speakingTaskProgress : {},
-    writingPracticeHistory: Array.isArray(sd.writingPracticeHistory) ? sd.writingPracticeHistory.slice(0, 12) : [],
-    speakingPracticeHistory: Array.isArray(sd.speakingPracticeHistory) ? sd.speakingPracticeHistory.slice(0, 15) : [],
+    grammarProgress: (sd.grammarProgress && typeof sd.grammarProgress === 'object') ? sd.grammarProgress : undefined,
+    writingMastery: (sd.writingMastery && typeof sd.writingMastery === 'object') ? sd.writingMastery : {},
+    speakingMastery: (sd.speakingMastery && typeof sd.speakingMastery === 'object') ? sd.speakingMastery : {},
+    writingPracticeHistory: slimPracticeHistoryForCell_(sd.writingPracticeHistory, 12, ['essay', 'essay1', 'essay2'], 280),
+    speakingPracticeHistory: slimPracticeHistoryForCell_(sd.speakingPracticeHistory, 15, ['transcript'], 280),
     readingPracticeHistory: Array.isArray(sd.readingPracticeHistory) ? sd.readingPracticeHistory.slice(0, 20) : [],
     listeningPracticeHistory: Array.isArray(sd.listeningPracticeHistory) ? sd.listeningPracticeHistory.slice(0, 20) : [],
-    listFinalCheckpoints: (sd.listFinalCheckpoints && typeof sd.listFinalCheckpoints === 'object') ? sd.listFinalCheckpoints : {},
+    listFinalCheckpoints: slimCheckpointsForCell_(sd.listFinalCheckpoints),
     listMasteryCerts: (sd.listMasteryCerts && typeof sd.listMasteryCerts === 'object') ? sd.listMasteryCerts : {},
     timerByDay: (sd.timerByDay && typeof sd.timerByDay === 'object') ? sd.timerByDay : {},
     wordsByDay: (sd.wordsByDay && typeof sd.wordsByDay === 'object') ? sd.wordsByDay : {},
     streakDays: Array.isArray(sd.streakDays) ? sd.streakDays.slice() : [],
     currentScopeKey: String(sd.currentScopeKey || 'paraphrase'),
     scopePositions: (sd.scopePositions && typeof sd.scopePositions === 'object') ? sd.scopePositions : {},
-    assessments: {},
-    srsData: {}
+    assessments: (sd.assessments && typeof sd.assessments === 'object') ? sd.assessments : {},
+    srsData: (sd.srsData && typeof sd.srsData === 'object') ? sd.srsData : {}
   };
   if (!slim.teacherTaskDeadlines) delete slim.teacherTaskDeadlines;
+  if (!slim.grammarProgress) delete slim.grammarProgress;
 
-  var assessSrc = (sd.assessments && typeof sd.assessments === 'object') ? sd.assessments : {};
-  var srsSrc = (sd.srsData && typeof sd.srsData === 'object') ? sd.srsData : {};
+  var initialJson = JSON.stringify(slim);
+  if (initialJson.length <= limit) return initialJson;
 
-  // Step 1: Try keeping all assessments + binary-searched top-priority srsData
-  slim.assessments = assessSrc;
+  var assessSrc = slim.assessments;
+  var srsSrc = slim.srsData;
+
+  // Step 1: Keep 100% of assessments + writingMastery + speakingMastery, binary-search top-priority srsData
+  slim.srsData = {};
   if (JSON.stringify(slim).length <= limit) {
     var srsKeys = Object.keys(srsSrc).sort(function(a, b) {
       var la = assessSrc[a] || 0;
@@ -960,6 +1000,34 @@ function mergeScopePositions_(curMap, incMap) {
   return out;
 }
 
+function mergeCompactLevelMap_(curMap, incMap) {
+  var out = {};
+  var apply = function(src) {
+    if (!src || typeof src !== 'object') return;
+    Object.keys(src).forEach(function(k) {
+      var raw = src[k];
+      var lv = (raw && typeof raw === 'object') ? Number(raw.level || 0) : Number(raw || 0);
+      if (lv !== 1 && lv !== 2 && lv !== 3) return;
+      var prev = Number(out[k] || 0);
+      if (lv > prev) out[k] = lv;
+    });
+  };
+  apply(curMap);
+  apply(incMap);
+  return out;
+}
+
+function countLevel3CompactMap_(m) {
+  if (!m || typeof m !== 'object') return 0;
+  var cnt = 0;
+  Object.keys(m).forEach(function(k) {
+    var raw = m[k];
+    var lv = (raw && typeof raw === 'object') ? Number(raw.level || 0) : Number(raw || 0);
+    if (lv === 3) cnt++;
+  });
+  return cnt;
+}
+
 function countLevel3Assessments_(assessObj) {
   if (!assessObj || typeof assessObj !== 'object') return 0;
   var cnt = 0;
@@ -968,6 +1036,13 @@ function countLevel3Assessments_(assessObj) {
     if (Number(assessObj[k] || 0) === 3) cnt++;
   });
   return cnt;
+}
+
+function countTotalMasteredAllSkills_(sd) {
+  if (!sd || typeof sd !== 'object') return 0;
+  return countLevel3Assessments_(sd.assessments)
+    + countLevel3CompactMap_(sd.writingMastery)
+    + countLevel3CompactMap_(sd.speakingMastery);
 }
 
 function formatDayKeyYmd_(y, m, d) {
@@ -1159,8 +1234,8 @@ function doPost(e) {
 
       // Guard 2: monotonic union merge when in the same resetEpoch (NEVER lose historical progress!)
       if (incomingEpoch === existingEpoch) {
-        var rawIncAssess = (incomingSync.assessments && typeof incomingSync.assessments === 'object') ? incomingSync.assessments : {};
-        var rawIncL3 = countLevel3Assessments_(rawIncAssess);
+        var curTotalAll = countTotalMasteredAllSkills_(curSync);
+        var rawIncTotalAll = countTotalMasteredAllSkills_(incomingSync);
 
         incomingSync.timerByDay = mergeNumericMaxMap_(curSync.timerByDay, incomingSync.timerByDay);
         incomingSync.wordsByDay = mergeNumericMaxMap_(curSync.wordsByDay, incomingSync.wordsByDay);
@@ -1169,6 +1244,8 @@ function doPost(e) {
         var mergedVocab = mergeAssessmentsAndSrs_(curSync.assessments, curSync.srsData, incomingSync.assessments, incomingSync.srsData);
         incomingSync.assessments = mergedVocab.assessments;
         incomingSync.srsData = mergedVocab.srsData;
+        incomingSync.writingMastery = mergeCompactLevelMap_(curSync.writingMastery, incomingSync.writingMastery);
+        incomingSync.speakingMastery = mergeCompactLevelMap_(curSync.speakingMastery, incomingSync.speakingMastery);
 
         incomingSync.taskProgress = mergeTaskProgressMap_(curSync.taskProgress, incomingSync.taskProgress);
         incomingSync.listeningTaskProgress = mergeTaskProgressMap_(curSync.listeningTaskProgress, incomingSync.listeningTaskProgress);
@@ -1243,8 +1320,14 @@ function doPost(e) {
         finalStreak = Math.max(srvMetrics.streak, finalStreak);
 
         var existingMastered = Number(existingRowForSync[5] || 0);
-        var mergedL3 = countLevel3Assessments_(incomingSync.assessments);
-        if (rawIncL3 < mergedL3 || (finalMastered === 0 && existingMastered > 0 && mergedL3 > 0)) {
+        var mergedTotalAll = countTotalMasteredAllSkills_(incomingSync);
+        var addedMasteredDelta = Math.max(0, mergedTotalAll - curTotalAll);
+        if (rawIncTotalAll < mergedTotalAll || (finalMastered === 0 && existingMastered > 0 && mergedTotalAll > 0)) {
+          finalMastered = Math.max(existingMastered + addedMasteredDelta, finalMastered);
+        } else if (curTotalAll < existingMastered && finalMastered <= existingMastered && addedMasteredDelta > 0) {
+          // Recover smoothly for rows whose legacy assessments were previously truncated below existingMastered
+          finalMastered = Math.max(finalMastered, existingMastered + addedMasteredDelta);
+        } else {
           finalMastered = Math.max(existingMastered, finalMastered);
         }
       }
@@ -1283,7 +1366,7 @@ function doPost(e) {
 
     return jsonOut_({
       ok: true,
-      gasVersion: 4,
+      gasVersion: 6,
       id: id,
       updatedAt: nowStr,
       todayMins: finalTodayMins,

@@ -1865,7 +1865,10 @@
       updatedAt: Date.now()
     };
     saveMasteryMap(mmap);
-    try { B()?.recordDailyWordActivity?.(); } catch (_) {}
+    if (level === 3) {
+      try { B()?.recordDailyWordActivity?.(); } catch (_) {}
+    }
+    try { B()?.scheduleCloudPush?.(); } catch (_) {}
     renderFlashcardWorkspace();
   }
 

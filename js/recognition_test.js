@@ -1388,8 +1388,20 @@
 
   // Cloud Sync serialization hooks
   function exportCloudRecognitionData() {
+    const rawCk = loadCheckpoints();
+    const slimCk = {};
+    if (rawCk && typeof rawCk === 'object') {
+      Object.entries(rawCk).forEach(([k, rec]) => {
+        if (!rec || typeof rec !== 'object') return;
+        const copy = { ...rec };
+        if (Array.isArray(copy.orderIds) && copy.orderIds.length > 80) {
+          delete copy.orderIds;
+        }
+        slimCk[k] = copy;
+      });
+    }
     return {
-      listFinalCheckpoints: loadCheckpoints(),
+      listFinalCheckpoints: slimCk,
       listMasteryCerts: loadListCerts(),
     };
   }

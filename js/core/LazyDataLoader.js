@@ -199,7 +199,7 @@
       scripts: [
         'data/writing_task2_public.js?v=20261128n',
         'data/writing_task1_data.js?v=20261128g',
-        'js/writing_studio.js?v=20261205v31',
+        'js/writing_studio.js?v=20261205v32',
       ],
     },
     speaking: {
@@ -212,7 +212,7 @@
         'js/speaking_vad_engine.js?v=20261128l',
         'js/speaking_gemini_live.js?v=20261129b',
         'js/speaking_examiner_cinema.js?v=20261129a',
-        'js/speaking_studio.js?v=20261205e',
+        'js/speaking_studio.js?v=20261205f',
       ],
     },
     teacher: {

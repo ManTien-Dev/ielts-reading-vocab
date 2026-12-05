@@ -1095,6 +1095,59 @@
     return out;
   }
 
+  function readCompactStudioMastery(lsKey) {
+    const out = {};
+    try {
+      const raw = JSON.parse(localStorage.getItem(lsKey) || '{}');
+      if (raw && typeof raw === 'object') {
+        Object.entries(raw).forEach(([k, v]) => {
+          const lvl = (v && typeof v === 'object') ? Number(v.level || 0) : Number(v || 0);
+          if (lvl === 1 || lvl === 2 || lvl === 3) out[k] = lvl;
+        });
+      }
+    } catch (_) {}
+    return out;
+  }
+
+  function mergeCompactStudioMasteryIntoLocal(lsKey, cloudMap) {
+    if (!cloudMap || typeof cloudMap !== 'object') return false;
+    try {
+      const cur = JSON.parse(localStorage.getItem(lsKey) || '{}') || {};
+      let dirty = false;
+      Object.entries(cloudMap).forEach(([id, v]) => {
+        const incLvl = (v && typeof v === 'object') ? Number(v.level || 0) : Number(v || 0);
+        if (incLvl !== 1 && incLvl !== 2 && incLvl !== 3) return;
+        const prevRec = cur[id];
+        const prevLvl = (prevRec && typeof prevRec === 'object') ? Number(prevRec.level || 0) : Number(prevRec || 0);
+        if (incLvl > prevLvl) {
+          cur[id] = (prevRec && typeof prevRec === 'object')
+            ? { ...prevRec, level: incLvl, updatedAt: Math.max(Number(prevRec.updatedAt || 0), Date.now()) }
+            : { level: incLvl, updatedAt: Date.now() };
+          dirty = true;
+        }
+      });
+      if (dirty) {
+        localStorage.setItem(lsKey, JSON.stringify(cur));
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  function countStudioMasteredCards(localMap, cloudMap) {
+    const merged = {};
+    [localMap, cloudMap].forEach((m) => {
+      if (!m || typeof m !== 'object') return;
+      Object.entries(m).forEach(([k, v]) => {
+        const lvl = (v && typeof v === 'object') ? Number(v.level || 0) : Number(v || 0);
+        if (lvl > (merged[k] || 0)) merged[k] = lvl;
+      });
+    });
+    let n = 0;
+    Object.values(merged).forEach((lvl) => { if (lvl === 3) n++; });
+    return n;
+  }
+
   function buildUserSyncData(uid = currentUser?.id) {
     const scoped = getScopedUid(uid);
     const timerByDay = collectPrefixMap(`${TIMER_KEY_BASE}${scoped}_`);
@@ -1227,6 +1280,9 @@
       ? window.RecognitionTestModule.exportCloudRecognitionData()
       : {};
 
+    const writingMastery = readCompactStudioMastery(`totoro_writing_mastery_v1_${scoped}`);
+    const speakingMastery = readCompactStudioMastery(`totoro_speaking_mastery_v1_${scoped}`);
+
     return {
       resetEpoch: CLASS_RESET_EPOCH,
       skillNamespaceVersion: 2,
@@ -1235,6 +1291,8 @@
       wordsByDay,
       streakDays,
       assessments: compactAssess,
+      writingMastery,
+      speakingMastery,
       srsData: cloudSrsData,
       scopePositions: cloudScopePositions,
       currentScopeKey: cloudScopeKey,
@@ -1416,6 +1474,14 @@
         } catch (_) {}
       }
     });
+
+    // Merge Writing & Speaking Flashcard Mastery from Cloud (monotonic max level 1..3)
+    if (sd.writingMastery && mergeCompactStudioMasteryIntoLocal(`totoro_writing_mastery_v1_${scoped}`, sd.writingMastery)) {
+      changed = true;
+    }
+    if (sd.speakingMastery && mergeCompactStudioMasteryIntoLocal(`totoro_speaking_mastery_v1_${scoped}`, sd.speakingMastery)) {
+      changed = true;
+    }
 
     // Merge Writing Practice History from Cloud (keeps full submitted essays synced across devices)
     if (Array.isArray(sd.writingPracticeHistory) && sd.writingPracticeHistory.length) {
@@ -2045,6 +2111,12 @@
           throw new Error('Cloud push rejected');
         }
         markPendingCloudPush(pushedUid, false);
+        if (Number(res.mastered || 0) > 0 && cloudClassCache[pushedUid]) {
+          cloudClassCache[pushedUid].mastered = Math.max(
+            Number(cloudClassCache[pushedUid].mastered || 0),
+            Number(res.mastered || 0)
+          );
+        }
         if (!currentUser || getScopedUid(currentUser.id) !== pushedUid) return true;
         const now = new Date();
         lastCloudSyncTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
@@ -2245,22 +2317,34 @@
     const scoped = getScopedUid(uid);
     const cloudEntry = cloudClassCache[scoped];
     const cloudAssess = cloudEntry?.syncData?.assessments;
-    const cloudAssessCount = (cloudAssess && typeof cloudAssess === 'object')
-      ? countUniqueMasteredWords(cloudAssess)
-      : 0;
-    const cloudMastered = Math.max(cloudAssessCount, Number(cloudEntry?.mastered || 0));
+
+    const mergedAssess = {};
     if (currentUser && scoped === getScopedUid(currentUser.id)) {
-      return Math.max(countUniqueMasteredWords(assessments), cloudMastered);
+      Object.assign(mergedAssess, assessments || {});
+    } else {
+      try {
+        const raw = localStorage.getItem(getUserStorageKey(uid));
+        if (raw) {
+          const st = JSON.parse(raw);
+          if (st?.assessments && typeof st.assessments === 'object') Object.assign(mergedAssess, st.assessments);
+        }
+      } catch (_) {}
     }
-    let localMastered = 0;
-    try {
-      const raw = localStorage.getItem(getUserStorageKey(uid));
-      if (raw) {
-        const st = JSON.parse(raw);
-        localMastered = st?.assessments ? countUniqueMasteredWords(st.assessments) : 0;
-      }
-    } catch (_) {}
-    return Math.max(localMastered, cloudMastered);
+    if (cloudAssess && typeof cloudAssess === 'object') {
+      Object.entries(cloudAssess).forEach(([k, v]) => {
+        const lvl = Number(v || 0);
+        if (lvl > Number(mergedAssess[k] || 0)) mergedAssess[k] = lvl;
+      });
+    }
+
+    const readingListeningCount = countUniqueMasteredWords(mergedAssess);
+    const localWriting = readCompactStudioMastery(`totoro_writing_mastery_v1_${scoped}`);
+    const localSpeaking = readCompactStudioMastery(`totoro_speaking_mastery_v1_${scoped}`);
+    const writingCount = countStudioMasteredCards(localWriting, cloudEntry?.syncData?.writingMastery);
+    const speakingCount = countStudioMasteredCards(localSpeaking, cloudEntry?.syncData?.speakingMastery);
+
+    const totalAllSkills = readingListeningCount + writingCount + speakingCount;
+    return Math.max(totalAllSkills, Number(cloudEntry?.mastered || 0));
   }
 
   function getUserTaskProgressMap(uid) {

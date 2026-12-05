@@ -119,7 +119,10 @@
     try { localStorage.setItem(key, JSON.stringify(val)); } catch (_) {}
   }
   function getMasteryMap() { return loadJson(MASTERY_KEY_BASE + getUid(), {}); }
-  function saveMasteryMap(m) { saveJson(MASTERY_KEY_BASE + getUid(), m); }
+  function saveMasteryMap(m) {
+    saveJson(MASTERY_KEY_BASE + getUid(), m);
+    try { B()?.scheduleCloudPush?.(); } catch (_) {}
+  }
   function getTaskDoneMap() { return loadJson(TASK_DONE_KEY_BASE + getUid(), {}); }
   function saveTaskDoneMap(m) { saveJson(TASK_DONE_KEY_BASE + getUid(), m); }
   function getPracHistory() { return loadJson(PRAC_HIST_KEY_BASE + getUid(), []); }
@@ -1769,6 +1772,7 @@
       const mmap = getMasteryMap();
       mmap[card.id] = { level: 3, updatedAt: Date.now() };
       saveMasteryMap(mmap);
+      try { B()?.recordDailyWordActivity?.(); } catch (_) {}
       recallState.feedback = {
         ok: true,
         passedAll: true,
@@ -2044,6 +2048,7 @@
         const mmap = getMasteryMap();
         mmap[card.id] = { level: 3, updatedAt: Date.now() };
         saveMasteryMap(mmap);
+        try { B()?.recordDailyWordActivity?.(); } catch (_) {}
         recallState.feedback = { ok: true, passedAll: true, msg: 'Xuất sắc! Bạn đã vượt qua cả 2 bước (Gõ lại + Nói lại).' };
         renderRecallModal();
       } else {
@@ -2067,6 +2072,7 @@
     const mmap = getMasteryMap();
     mmap[recallState.card.id] = { level: 3, updatedAt: Date.now() };
     saveMasteryMap(mmap);
+    try { B()?.recordDailyWordActivity?.(); } catch (_) {}
     closeRecall();
     renderFlashcardWorkspace();
     toast('GV: Đã đánh dấu Đã thuộc!');
