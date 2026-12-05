@@ -2611,15 +2611,18 @@
         </div>
       `;
     } else {
-      modeCardHtml = `
+      modeCardHtml = state.hideSubUnderVideo ? `
         <div class="dict-work-card dict-sub-chill-card ink-brackets">
-          <div class="dict-work-head">
-            <span class="dict-eyebrow">CHẾ ĐỘ PHỤ ĐỀ SONG NGỮ · XEM &amp; TRA TỪ</span>
-            <span class="dict-pill">Chạm từ bất kỳ để tra nghĩa &amp; lưu</span>
+          <div class="dict-work-head" style="margin:0;">
+            <span class="dict-eyebrow">CHẾ ĐỘ PHỤ ĐỀ SONG NGỮ · ĐANG ẨN DẢI PHỤ ĐỀ DƯỚI VIDEO</span>
+            <button type="button" class="btn-subtle dict-mini-act" onclick="window.DictationStudio.toggleSubUnderVideo()">Hiện lại phụ đề</button>
           </div>
-          <div class="dict-chill-active" id="dict-chill-active">
-            <div class="dict-shadow-en">${buildClickableTokensHtml(seg.text, state.showIpa)}</div>
-            ${state.showVi && seg.vi ? `<div class="dict-shadow-vi">${esc(seg.vi)}</div>` : ''}
+        </div>
+      ` : `
+        <div class="dict-work-card dict-sub-chill-card" style="padding:10px 14px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <span class="dict-eyebrow">PHỤ ĐỀ SONG NGỮ · PHÁT LIỀN MẠCH</span>
+            <span class="dict-pill">Chạm bất kỳ từ nào để tra nghĩa, nghe UK/US &amp; lưu Sổ từ</span>
           </div>
         </div>
       `;
