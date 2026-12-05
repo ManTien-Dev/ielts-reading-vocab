@@ -1255,6 +1255,18 @@ export function sanitizeParsedGrade(parsed, skill, hasAudio, sentenceCount = 0, 
         if (stripped.length >= 3) rep = stripped;
       }
     }
+    // Trailing-tail overlap dedup: if AI's fix accidentally repeats the remaining clause right after `span.end`
+    // (e.g. ORIG="Consequently, they do not have sufficient time" + after=" to look after their families." + FIX="...insufficient time to look after their families."), strip the duplicated suffix!
+    const afterCtx = normTextSrc.slice(span.end, Math.min(normTextSrc.length, span.end + 90)).trimStart();
+    if (afterCtx.length >= 8) {
+      const afterClean = afterCtx.replace(/[.!?].*$/, '').trim();
+      if (afterClean.length >= 8) {
+        const repNoDot = rep.replace(/[.!?]+$/, '').trim();
+        if (repNoDot.toLowerCase().endsWith(afterClean.toLowerCase()) && repNoDot.length > afterClean.length + 6) {
+          rep = repNoDot.slice(0, repNoDot.length - afterClean.length).trim();
+        }
+      }
+    }
     return rep;
   };
   const isBrokenMidClauseFullSentence = (span, replacement) => {
@@ -2322,13 +2334,13 @@ export async function onRequestPost({ request, env }) {
               models: GEMINI_COACH_MODELS,
               inlineImage,
               thinkingBudget: 256,
-              thinkingLevel: 'medium',
+              thinkingLevel: 'low',
               temperature: 0.1,
               maxOutputTokens: 8192,
               requireCriteria: false,
               geminiApiBase,
               geminiRelayToken,
-              deadlineMs: Math.min(coachDeadlineMs, Date.now() + 40000),
+              deadlineMs: Math.min(coachDeadlineMs, Date.now() + 42000),
               poolTag: `${keyPool}:coach_flash`,
               max503Retries: 1,
             });
