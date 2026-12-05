@@ -196,12 +196,24 @@ function parseCaptionBodyToCues(rawBody) {
     } catch (_) {}
   }
   if (!cues.length) {
+    // YouTube timedtext format="3": <p t="7315" d="5881">... (may contain <s>word</s> child tags)
+    const pRe = /<p\b[^>]*\bt="(\d+)"[^>]*?(?:\bd="(\d+)")?[^>]*>([\s\S]*?)<\/p>/gi;
+    let m;
+    while ((m = pRe.exec(rawBody)) !== null) {
+      const start = (Number(m[1]) || 0) / 1000;
+      const dur = (Number(m[2]) || 3000) / 1000;
+      const text = decodeHtmlEntities(m[3].replace(/<[^>]+>/g, ' ').replace(/\n/g, ' '));
+      if (text) cues.push({ start, end: start + dur, text });
+    }
+  }
+  if (!cues.length) {
+    // Legacy timedtext XML: <text start="7.31" dur="5.88">...</text>
     const re = /<text\s+start="([\d.]+)"(?:\s+dur="([\d.]+)")?[^>]*>([\s\S]*?)<\/text>/gi;
     let m;
     while ((m = re.exec(rawBody)) !== null) {
       const start = Number(m[1]) || 0;
       const dur = Number(m[2]) || 3;
-      const text = decodeHtmlEntities(m[3].replace(/<[^>]+>/g, ' '));
+      const text = decodeHtmlEntities(m[3].replace(/<[^>]+>/g, ' ').replace(/\n/g, ' '));
       if (text) cues.push({ start, end: start + dur, text });
     }
   }

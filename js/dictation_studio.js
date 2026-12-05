@@ -366,11 +366,13 @@
 
   /* ================= NORMALIZATION, WORD SLOTS & DIFF ================= */
   function canonWord(w) {
-    const clean = String(w || '')
+    let clean = String(w || '')
       .toLowerCase()
       .replace(/[\u2018\u2019]/g, "'")
       .replace(/^[^a-z0-9']+|[^a-z0-9']+$/g, '');
     if (!clean) return '';
+    // Normalize dotted abbreviations like "a.m." / "p.m." / "u.s." so typing "am" or "a.m." both pass
+    if (/^[a-z]\.[a-z]\.?$/i.test(clean)) clean = clean.replace(/\./g, '');
     return UK_US_EQUIV[clean] || clean;
   }
 
@@ -394,13 +396,17 @@
     const raw = String(seg?.text || '').trim();
     if (!raw) return [];
     const tokens = raw.split(/\s+/).filter(Boolean);
-    return tokens.map((tok, idx) => {
-      const m = tok.match(/^([^a-zA-Z0-9']*)([a-zA-Z0-9'-]+)([^a-zA-Z0-9']*)$/);
+    const slots = [];
+    tokens.forEach((tok) => {
+      const m = tok.match(/^([^a-zA-Z0-9']*)([a-zA-Z0-9'.-]+)([^a-zA-Z0-9']*)$/);
       const pre = m ? m[1] : '';
       const core = m ? m[2] : tok;
       const post = m ? m[3] : '';
-      return { idx, raw: tok, pre, core, post, canon: canonWord(core) };
+      const canon = canonWord(core);
+      if (!canon) return; // Skip standalone punctuation tokens like "—" or "–"
+      slots.push({ idx: slots.length, raw: tok, pre, core, post, canon });
     });
+    return slots;
   }
 
   function extractProperNouns(seg) {
@@ -815,8 +821,33 @@
               return;
             }
             const cur = ytPlayer.getCurrentTime();
-            updateScrubberUI(cur, getLessonTotalSec(lesson));
-            if (cur >= endAt) {
+            const totalS = getLessonTotalSec(lesson);
+            updateScrubberUI(cur, totalS);
+            if (state.studioMode === 'subtitles' && !state.loopSegment) {
+              const allSegs = lesson.segments || [];
+              const hitIdx = allSegs.findIndex((s) => cur >= (Number(s.start) || 0) - 0.15 && cur < (Number(s.end) || 0));
+              if (hitIdx >= 0 && hitIdx !== state.segIdx) {
+                state.segIdx = hitIdx;
+                const activeS = allSegs[hitIdx];
+                const subHtml = `<div class="dict-live-sub-en">${buildClickableTokensHtml(activeS.text, state.showIpa)}</div>${state.showVi && activeS.vi ? `<div class="dict-live-sub-vi">${esc(activeS.vi)}</div>` : ''}`;
+                const strip = document.getElementById('dict-live-sub-strip');
+                if (strip) strip.innerHTML = subHtml;
+                const chill = document.getElementById('dict-chill-active');
+                if (chill) chill.innerHTML = `<div class="dict-shadow-en">${buildClickableTokensHtml(activeS.text, state.showIpa)}</div>${state.showVi && activeS.vi ? `<div class="dict-shadow-vi">${esc(activeS.vi)}</div>` : ''}`;
+                document.querySelectorAll('#lp-dictation-root .dict-tr-row').forEach((row) => {
+                  const rIdx = Number(row.getAttribute('data-seg-idx'));
+                  const isCurRow = rIdx === hitIdx;
+                  row.classList.toggle('is-cur', isCurRow);
+                  if (isCurRow) row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                });
+              }
+              if (cur >= totalS) {
+                ytPlayer.pauseVideo();
+                clearSegmentWatch();
+                state.isPlaying = false;
+                updatePlayBtnUI();
+              }
+            } else if (cur >= endAt) {
               ytPlayer.pauseVideo();
               clearSegmentWatch();
               state.isPlaying = false;
@@ -2298,7 +2329,7 @@
 
     // 1b. Live Bilingual Subtitle Strip right under video in Subtitles mode (AIO Chill)
     const subUnderVideoHtml = (state.studioMode === 'subtitles' && !state.hideSubUnderVideo) ? `
-      <div class="dict-live-sub-strip">
+      <div class="dict-live-sub-strip" id="dict-live-sub-strip">
         <div class="dict-live-sub-en">${buildClickableTokensHtml(seg.text, state.showIpa)}</div>
         ${state.showVi && seg.vi ? `<div class="dict-live-sub-vi">${esc(seg.vi)}</div>` : ''}
       </div>
@@ -2553,7 +2584,7 @@
             <span class="dict-eyebrow">CHẾ ĐỘ PHỤ ĐỀ SONG NGỮ · XEM &amp; TRA TỪ</span>
             <span class="dict-pill">Chạm từ bất kỳ để tra nghĩa &amp; lưu</span>
           </div>
-          <div class="dict-chill-active">
+          <div class="dict-chill-active" id="dict-chill-active">
             <div class="dict-shadow-en">${buildClickableTokensHtml(seg.text, state.showIpa)}</div>
             ${state.showVi && seg.vi ? `<div class="dict-shadow-vi">${esc(seg.vi)}</div>` : ''}
           </div>
@@ -2569,7 +2600,7 @@
       const durSec = Math.max(1, Math.round((Number(s.end) || 0) - (Number(s.start) || 0)));
       const wCount = String(s.text || '').trim().split(/\s+/).filter(Boolean).length;
       return `
-        <div class="dict-tr-row ${isCur ? 'is-cur' : ''} ${isDone ? 'is-done' : ''}" onclick="window.DictationStudio.selectSegment(${i}, ${state.studioMode === 'subtitles' ? 'true' : 'false'})">
+        <div class="dict-tr-row ${isCur ? 'is-cur' : ''} ${isDone ? 'is-done' : ''}" data-seg-idx="${i}" onclick="window.DictationStudio.selectSegment(${i}, ${state.studioMode === 'subtitles' ? 'true' : 'false'})">
           <div class="dict-tr-top">
             <button type="button" class="dict-tr-ts tabular" onclick="event.stopPropagation(); window.DictationStudio.selectSegment(${i}, true)" title="Phát từ ${fmtMmSs(s.start)}">▶ ${fmtMmSs(s.start)}</button>
             ${isCur ? `<span class="dict-tr-cur-meta">${state.studioMode === 'dictation' ? 'Câu đang chép' : 'Đang học'} · ${wCount} từ, ${durSec}s</span>` : ''}
