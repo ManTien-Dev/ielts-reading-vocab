@@ -2309,6 +2309,9 @@
       targetPhrase: correctAns,
       sentenceDraft: '',
       lastErrors: [],
+      lastPraise: '',
+      lastEngineLabel: '',
+      checking: false,
       passedModel: false,
       done: false
     };
@@ -2320,7 +2323,7 @@
     document.getElementById('ws-recall-modal').classList.add('open');
 
     recallState.timerId = setInterval(() => {
-      if (!recallState || recallState.done) return;
+      if (!recallState || recallState.done || recallState.checking) return;
       recallState.secLeft--;
       const pill = document.getElementById('ws-recall-timer');
       if (pill) {
@@ -2335,7 +2338,7 @@
 
   function renderRecallModal() {
     if (!recallState) return;
-    const { card, stage, attemptsLeft, secLeft, targetPhrase, passedModel, lastErrors } = recallState;
+    const { card, stage, attemptsLeft, secLeft, targetPhrase, passedModel, lastErrors, lastPraise, lastEngineLabel, checking } = recallState;
     const cardEl = document.getElementById('ws-recall-card');
     cardEl.classList.toggle('is-wide', false);
 
@@ -2350,28 +2353,33 @@
       cardEl.innerHTML = `
         <div class="ws-modal-head">
           <div class="ws-modal-title">KIỂM TRA ĐÃ THUỘC · TEST 2 · VIẾT CÂU TIẾNG ANH</div>
-          <div style="display:flex;gap:8px;align-items:center;">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <span class="ws-pill info" title="AI kiểm tra nghĩa câu, từ vựng mục tiêu, chính tả & ngữ pháp">${esc(lastEngineLabel || 'AI Chấm Ngữ Pháp & Từ Vựng')}</span>
             ${!passedModel ? `<span class="ws-pill">Còn ${attemptsLeft} lượt</span>` : '<span class="ws-pill ok">Đã chốt Đã thuộc ✓</span>'}
             ${!passedModel ? `<span class="ws-pill ${secLeft <= 30 ? 'urgent' : ''}" id="ws-recall-timer">${fmtMmSs(secLeft)}</span>` : ''}
           </div>
         </div>
         <div class="ws-recall-vi-prompt">${esc(viPromptText)}</div>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-          <div class="ws-col-lbl" style="margin:0;">Viết lại câu trên bằng Tiếng Anh đúng chính tả &amp; ngữ pháp</div>
+          <div class="ws-col-lbl" style="margin:0;">Viết lại câu trên bằng Tiếng Anh đúng nghĩa, từ vựng, chính tả &amp; ngữ pháp</div>
           <span class="ws-pill tabular" id="ws-recall-sent-wc">${curWc} từ</span>
         </div>
-        <textarea class="ws-recall-sent-input" id="ws-recall-sent-input" ${passedModel ? 'readonly' : ''}
+        <textarea class="ws-recall-sent-input" id="ws-recall-sent-input" ${(passedModel || checking) ? 'readonly' : ''}
           autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
           placeholder="Viết câu tiếng Anh của bạn tại đây..."
           oninput="WritingStudio.updateRecallSentenceDraft(this.value)"
           onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); WritingStudio.submitRecallSentence(); }"
           onpaste="event.preventDefault(); WritingStudio.toastMsg('Không được dán khi đang kiểm tra!');">${esc(recallState.sentenceDraft || '')}</textarea>
-        ${!passedModel && lastErrors && lastErrors.length ? `
+        ${checking ? `
+          <div class="ws-feedback" id="ws-recall-fb" style="color:var(--accent);font-weight:700;">
+            ⏳ AI đang kiểm tra nghĩa câu, từ vựng, chính tả &amp; ngữ pháp (đồng hồ tạm dừng)...
+          </div>
+        ` : (!passedModel && lastErrors && lastErrors.length ? `
           <div class="ws-feedback err" id="ws-recall-fb">
             ${lastErrors.map((er) => `<div>✕ ${esc(er)}</div>`).join('')}
             <div style="margin-top:4px;opacity:0.9;">Còn ${attemptsLeft} lượt sửa.</div>
           </div>
-        ` : `<div class="ws-feedback ${passedModel ? 'ok' : ''}" id="ws-recall-fb">${passedModel ? 'Đạt chuẩn chính tả & ngữ pháp! Đã chốt Đã thuộc.' : ''}</div>`}
+        ` : `<div class="ws-feedback ${passedModel ? 'ok' : ''}" id="ws-recall-fb">${passedModel ? esc(lastPraise || 'Đạt chuẩn nghĩa, từ vựng, chính tả & ngữ pháp! Đã chốt Đã thuộc.') : ''}</div>`)}
         ${passedModel ? `
           <div class="ws-recall-model-box">
             ${enRefText ? `
@@ -2393,11 +2401,11 @@
             ? `<button type="button" class="btn btn-primary" id="ws-recall-finish-btn" onclick="WritingStudio.finishRecallPass()">Tiếp tục →</button>`
             : `
               <button type="button" class="btn" onclick="WritingStudio.abortRecall()">Bỏ kiểm tra</button>
-              <button type="button" class="btn btn-primary" id="ws-recall-sent-submit" onclick="WritingStudio.submitRecallSentence()">Xác nhận câu</button>
+              <button type="button" class="btn btn-primary" id="ws-recall-sent-submit" ${checking ? 'disabled' : ''} onclick="WritingStudio.submitRecallSentence()">${checking ? 'Đang chấm AI...' : 'Xác nhận câu'}</button>
             `}
         </div>
       `;
-      if (!passedModel) setTimeout(() => document.getElementById('ws-recall-sent-input')?.focus(), 40);
+      if (!passedModel && !checking) setTimeout(() => document.getElementById('ws-recall-sent-input')?.focus(), 40);
     } else {
       const promptLine = card.kind === 'paraphrase'
         ? `Gõ chính xác 1 cụm Paraphrase C1–C2 thay thế cho "${esc(card.en)}" · còn ${attemptsLeft} lần.`
@@ -2449,6 +2457,9 @@
       recallState.targetPhrase = card.kind === 'paraphrase' ? rawTyped : card.en;
       recallState.sentenceDraft = '';
       recallState.lastErrors = [];
+      recallState.lastPraise = '';
+      recallState.lastEngineLabel = '';
+      recallState.checking = false;
       renderRecallModal();
       toast('Chính tả chuẩn xác! Bây giờ hãy viết lại câu Tiếng Việt sang Tiếng Anh.');
       return;
@@ -2487,18 +2498,154 @@
     if (pill) pill.textContent = `${wc} từ`;
   }
 
-  function submitRecallSentence() {
-    if (!recallState || recallState.done) return;
+  function getSentenceCheckApiUrl() {
+    if (window.SpeechSTT?.getApiUrl) return window.SpeechSTT.getApiUrl('/api/check-sentence');
+    const host = String(window.location?.hostname || '').toLowerCase();
+    if (host.includes('pages.dev')) return '/api/check-sentence';
+    return 'https://totoro-ieltsmaster.pages.dev/api/check-sentence';
+  }
+
+  function getActiveClassIdForCheck() {
+    try {
+      return String(
+        window.AccessPolicy?.getClassId?.()
+        || window.AccessPolicy?.getActivePolicy?.()?.classId
+        || window.__VOCAB_BRIDGE__?.getCurrentUser?.()?.classId
+        || 'lop_thay_man'
+      ).trim().toLowerCase() || 'lop_thay_man';
+    } catch (_) {
+      return 'lop_thay_man';
+    }
+  }
+
+  function formatSentenceEngineLabel(engine, ltIssues) {
+    const e = String(engine || '').toLowerCase();
+    const ltTag = ltIssues != null ? ' + LT' : '';
+    if (e.startsWith('groq:')) return `AI Groq${ltTag}`;
+    if (e.startsWith('gemini:')) return `AI Gemini${ltTag}`;
+    if (e.startsWith('cloudflare:')) return `AI Cloudflare${ltTag}`;
+    if (e.startsWith('xkiro:')) return `AI Qwen${ltTag}`;
+    if (e === 'offline') return 'Chấm nhanh offline';
+    return 'AI Chấm Câu';
+  }
+
+  function formatAiSentenceError(errObj) {
+    if (typeof errObj === 'string') return errObj;
+    const typeMap = {
+      grammar: '[Ngữ pháp]',
+      spelling: '[Chính tả]',
+      vocab: '[Từ vựng]',
+      meaning: '[Nghĩa câu]'
+    };
+    const tag = typeMap[String(errObj?.type || '').toLowerCase()] || '[Nhận xét]';
+    const msg = String(errObj?.msg || errObj?.message || '').trim();
+    return msg ? `${tag} ${msg}` : '';
+  }
+
+  async function evaluateRecallSentenceWithAI(rawSentence, card, mod) {
+    const text = String(rawSentence || '').trim();
+    const words = (text.match(/[A-Za-z'-]+/g) || []);
+
+    // Instant pre-flight checks (avoid wasting API quota on blank / 2-word / gibberish input)
+    if (!text) {
+      return { ok: false, noPenalty: true, errors: ['Hãy viết câu tiếng Anh hoàn chỉnh trước khi xác nhận.'] };
+    }
+    const gibberish = words.find((w) => /[bcdfghjklmnpqrstvwxz]{5,}/i.test(w) || /(.)\1\1/i.test(w));
+    if (gibberish) {
+      return { ok: false, errors: [`[Chính tả] Từ không hợp lệ: "${gibberish}".`], engine: 'offline' };
+    }
+    if (words.length < 4) {
+      return { ok: false, errors: [`[Nghĩa câu] Câu còn quá ngắn (${words.length} từ) — cần diễn đạt trọn vẹn câu Tiếng Việt trên.`], engine: 'offline' };
+    }
+
+    const targetPhrases = card.kind === 'paraphrase'
+      ? getParaphraseAccepted(card)
+      : [card.en];
+    const viPrompt = card.viPrompt || `Hãy viết một câu tiếng Anh hoàn chỉnh diễn đạt ý: "${card.vi}".`;
+
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timeoutId = controller ? setTimeout(() => controller.abort(), 14000) : null;
+    try {
+      const res = await fetch(getSentenceCheckApiUrl(), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          sentence: text,
+          viPrompt,
+          targetPhrases,
+          enRef: card.enRef || '',
+          cardKind: card.kind || 'vocab',
+          classId: getActiveClassIdForCheck(),
+        }),
+        signal: controller ? controller.signal : undefined,
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (!data || data.fallback === true) throw new Error(data?.error || 'AI fallback requested');
+
+      const formattedErrors = Array.isArray(data.errors)
+        ? data.errors.map(formatAiSentenceError).filter(Boolean)
+        : [];
+      return {
+        ok: Boolean(data.ok) && formattedErrors.length === 0,
+        errors: formattedErrors.length ? formattedErrors : (data.ok ? [] : ['Câu chưa đạt chuẩn ngữ pháp, chính tả hoặc nghĩa câu.']),
+        praise: String(data.praise || '').trim(),
+        engine: data.engine || 'ai',
+        ltIssues: data.ltIssues ?? null,
+      };
+    } catch (_) {
+      // Seamless offline fallback so students are never blocked on network / API outages
+      const local = validateRecallSentence(text, card, mod);
+      return {
+        ok: local.ok,
+        errors: local.errors,
+        praise: local.ok ? 'Đạt chuẩn chính tả & ngữ pháp (chế độ dự phòng offline)!' : '',
+        engine: 'offline',
+        ltIssues: null,
+      };
+    } finally {
+      if (timeoutId) clearTimeout(timeoutId);
+    }
+  }
+
+  async function submitRecallSentence() {
+    if (!recallState || recallState.done || recallState.checking) return;
     const inp = document.getElementById('ws-recall-sent-input');
     const raw = inp ? inp.value : recallState.sentenceDraft;
     recallState.sentenceDraft = raw;
-    const check = validateRecallSentence(raw, recallState.card, recallState.mod);
+
+    if (!String(raw || '').trim()) {
+      const fb = document.getElementById('ws-recall-fb');
+      if (fb) {
+        fb.className = 'ws-feedback err';
+        fb.textContent = 'Hãy viết câu tiếng Anh hoàn chỉnh trước khi xác nhận (chưa bị trừ lượt).';
+      }
+      inp?.focus();
+      return;
+    }
+
+    const sessionRef = recallState;
+    recallState.checking = true;
+    recallState.lastErrors = [];
+    renderRecallModal();
+
+    const check = await evaluateRecallSentenceWithAI(raw, sessionRef.card, sessionRef.mod);
+
+    // Abort safely if student closed/aborted modal while AI was in flight
+    if (recallState !== sessionRef || recallState.done) return;
+    recallState.checking = false;
+    recallState.lastEngineLabel = formatSentenceEngineLabel(check.engine, check.ltIssues);
+
     if (check.ok) {
       recallState.lastErrors = [];
+      recallState.lastPraise = check.praise || 'Đạt chuẩn nghĩa, từ vựng, chính tả & ngữ pháp! Đã chốt Đã thuộc.';
       passRecall();
       return;
     }
-    recallState.attemptsLeft--;
+
+    if (!check.noPenalty) {
+      recallState.attemptsLeft--;
+    }
     recallState.lastErrors = check.errors;
     if (recallState.attemptsLeft > 0) {
       renderRecallModal();

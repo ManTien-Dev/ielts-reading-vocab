@@ -199,7 +199,7 @@
       scripts: [
         'data/writing_task2_public.js?v=20261128n',
         'data/writing_task1_data.js?v=20261128g',
-        'js/writing_studio.js?v=20261205v29',
+        'js/writing_studio.js?v=20261205v30',
       ],
     },
     speaking: {

@@ -51,7 +51,8 @@ function isLikelyUsUkVariant(word, suggestions) {
 
 export async function runLanguageToolPreAudit(text, opts = {}) {
   const cleanText = String(text || '').trim().slice(0, 4500);
-  if (cleanText.length < 40) return null;
+  const minLen = Number(opts.minLength) > 0 ? Number(opts.minLength) : 40;
+  if (cleanText.length < minLen) return null;
 
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
   const timer = controller ? setTimeout(() => controller.abort(), opts.timeoutMs || LT_TIMEOUT_MS) : null;
