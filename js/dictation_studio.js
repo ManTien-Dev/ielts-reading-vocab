@@ -1514,6 +1514,7 @@
   function parseSrtOrPlain(raw) {
     const text = String(raw || '').replace(/\r\n/g, '\n').trim();
     if (!text) return [];
+    // 1. Standard .SRT / .VTT blocks with "-->"
     const blocks = text.split(/\n{2,}/);
     const segs = [];
     blocks.forEach((blk) => {
@@ -1528,7 +1529,39 @@
       }
     });
     if (segs.length) return segs;
-    return text.split('\n').map((l) => l.trim()).filter(Boolean).map((line, i) => ({
+
+    // 2. YouTube "Show transcript" copy-paste format ("0:00\nHello...\n0:05\nToday..." or "0:00 Hello...")
+    const rawLines = text.split('\n').map((l) => l.trim()).filter(Boolean);
+    const tsOnlyRe = /^(\d{1,2}:\d{2}(?::\d{2})?)$/;
+    const tsInlineRe = /^(\d{1,2}:\d{2}(?::\d{2})?)\s+(.+)$/;
+    const ytEntries = [];
+    for (let i = 0; i < rawLines.length; i++) {
+      const mOnly = rawLines[i].match(tsOnlyRe);
+      if (mOnly) {
+        const start = parseTimestampSec(mOnly[1]);
+        const bodyParts = [];
+        while (i + 1 < rawLines.length && !tsOnlyRe.test(rawLines[i + 1]) && !tsInlineRe.test(rawLines[i + 1])) {
+          bodyParts.push(rawLines[++i]);
+        }
+        const body = bodyParts.join(' ').trim();
+        if (body) ytEntries.push({ start, text: body });
+        continue;
+      }
+      const mIn = rawLines[i].match(tsInlineRe);
+      if (mIn) {
+        ytEntries.push({ start: parseTimestampSec(mIn[1]), text: mIn[2].trim() });
+      }
+    }
+    if (ytEntries.length >= 2) {
+      return ytEntries.map((ent, idx) => {
+        const nextStart = ytEntries[idx + 1]?.start;
+        const end = (nextStart != null && nextStart > ent.start) ? nextStart : +(ent.start + 5).toFixed(2);
+        return { idx: idx + 1, start: ent.start, end, text: ent.text, vi: '', keywords: [] };
+      });
+    }
+
+    // 3. Fallback: plain text (1 sentence per line)
+    return rawLines.map((line, i) => ({
       idx: i + 1, start: i * 6, end: (i + 1) * 6, text: line, vi: '', keywords: []
     }));
   }
@@ -1931,8 +1964,8 @@
               </label>
             </div>
             <label class="dict-imp-ta-wrap">
-              <span>Phụ đề (.srt / .vtt có mốc thời gian) hoặc dán mỗi dòng 1 câu *</span>
-              <textarea id="dict-imp-srt" rows="6" required placeholder="1&#10;00:00:08,000 --> 00:00:13,000&#10;Hello, this is 6 Minute English from BBC Learning English.">${esc(d.srt)}</textarea>
+              <span>Dán bản chép lời YouTube (Show transcript), phụ đề .SRT/.VTT hoặc mỗi dòng 1 câu *</span>
+              <textarea id="dict-imp-srt" rows="6" required placeholder="Copy trực tiếp từ nút 'Hiện bản chép lời' (Show transcript) của YouTube:&#10;0:00&#10;Hello, this is 6 Minute English from BBC Learning English.&#10;0:05&#10;Today we are talking about...">${esc(d.srt)}</textarea>
             </label>
             <div class="dict-imp-acts">
               <button type="button" class="btn-subtle dict-mini-act" onclick="window.DictationStudio.copyImportedJson()">Chép JSON</button>

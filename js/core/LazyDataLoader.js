@@ -190,7 +190,7 @@
       deps: [],
       scripts: [
         'data/dictation_data.js?v=20261205b',
-        'js/dictation_studio.js?v=20261205b',
+        'js/dictation_studio.js?v=20261205c',
       ],
     },
     writing: {
