@@ -186,7 +186,7 @@
       ],
     },
     dictation: {
-      styles: ['css/dictation.css?v=20261205c'],
+      styles: ['css/dictation.css?v=20261205d'],
       deps: [],
       scripts: [
         'data/dictation_data.js?v=20261205b',
