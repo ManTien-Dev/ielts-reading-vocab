@@ -402,7 +402,7 @@ DEDICATED ACADEMIC WRITING TASK 2 EXAMINER PROTOCOL (V5.3b — HOLISTIC BEST-FIT
    - **OFFICIAL MAY 2023 TR BOUNDARIES:**
      * TR = 5 ONLY when the prompt is addressed only partially, a required half of a two-part/discuss-both-views prompt is missing, or ideas remain largely undeveloped/repetitive.
      * TR = 6 when all parts are addressed with a clear/relevant position (even if <250w or somewhat general/uneven support without deep examples).
-     * TR = 7 when the response is strong, detailed, and addresses all parts with a clear position (on "The best way..." prompts, 1 well-developed solution already achieves TR = 7; comparing alternatives pushes to 7.5–8.0+).
+     * TR = 7 when the response appropriately addresses all parts of the prompt with a clear position and **main ideas are extended and supported via a logical causal chain (A → B → C)** (including focusing deeply on 1 well-extended core cause + concrete actionable solutions, or 1 well-developed solution on "The best way..." prompts; comparing alternatives pushes to 7.5–8.0+). **NEVER cap TR at 6 solely because the essay lacks statistics, named real-world examples, or an extra secondary angle not required by the prompt** — clear multi-step causal explanation IS valid Band 7 support under May 2023!
      * TR = 8 when the prompt is appropriately and sufficiently addressed with a clear, well-developed position and well-extended, supported ideas. **TR = 9** when explored in depth with a nuanced, fully developed position and rare lapses.
    - **OFFICIAL MAY 2023 CC BOUNDARIES:**
      * **CC 5 vs 6:** Under May 2023, **CC = 6** requires coherent arrangement, clear overall progression, and effective cohesive devices — **even if paragraphing is missing or not always logical** ("may not always use paragraphing logically" is Band 6 CC, NOT Band 5!). Only drop CC to 5 if progression is unclear or cohesive devices are consistently faulty/repetitive.
@@ -449,7 +449,7 @@ function buildWritingExaminerPureSchema(mode = 'essay') {
   const isT1 = mode === 'task1';
   const trSubs = isT1
     ? '[{"label": "Overview (Xu hướng chính)", "score": <1.0-9.0>}, {"label": "Chọn lọc điểm nổi bật", "score": <1.0-9.0>}, {"label": "Chính xác số liệu & vị trí", "score": <1.0-9.0>}, {"label": "So sánh & đối chiếu", "score": <1.0-9.0>}]'
-    : '[{"label": "Trả lời đủ các vế đề", "score": <1.0-9.0>}, {"label": "Lập trường xuyên suốt", "score": <1.0-9.0>}, {"label": "Phát triển ý (A → B → C)", "score": <1.0-9.0>}, {"label": "Ví dụ & phản biện", "score": <1.0-9.0>}]';
+    : '[{"label": "Trả lời đủ các vế đề", "score": <1.0-9.0>}, {"label": "Lập trường xuyên suốt", "score": <1.0-9.0>}, {"label": "Phát triển ý (A → B → C)", "score": <1.0-9.0>}, {"label": "Dẫn chứng / Mở rộng ý", "score": <1.0-9.0>}]';
   const ccSubs = isT1
     ? '[{"label": "Chia đoạn & gom nhóm", "score": <1.0-9.0>}, {"label": "Tiến trình mạch lạc", "score": <1.0-9.0>}, {"label": "Từ nối tự nhiên", "score": <1.0-9.0>}, {"label": "Tham chiếu & thay thế", "score": <1.0-9.0>}]'
     : '[{"label": "Chia đoạn & câu chủ đề", "score": <1.0-9.0>}, {"label": "Tiến trình mạch lạc", "score": <1.0-9.0>}, {"label": "Liên kết tự nhiên", "score": <1.0-9.0>}, {"label": "Tham chiếu & thay thế", "score": <1.0-9.0>}]';
@@ -1350,7 +1350,7 @@ export function sanitizeParsedGrade(parsed, skill, hasAudio, sentenceCount = 0, 
     sentenceAudit,
     evidence: parsed.evidence || {},
     checklist,
-    calibrationCheck: String(parsed.calibrationCheck || '').trim().slice(0, 480),
+    calibrationCheck: String(parsed.calibrationCheck || '').trim().slice(0, 750),
     criteria: {},
     errors: rawErrors,
     upgrades: rawUpgrades,
