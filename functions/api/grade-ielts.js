@@ -42,8 +42,14 @@ export const XKIRO_TASK1_VISION_MODELS = [
   'qwen/qwen3.8-omni-flash:free',
 ];
 export const XKIRO_DEFAULT_BASE = 'https://api.xkiro.com/v1/chat/completions';
-// Tier 1/2: Full Thinking + Vision + Native Audio Gemini models
+// Tier 1/2: Full Thinking + Vision + Native Audio Gemini models (Call 1 Examiner — UNTOUCHED)
 export const GEMINI_FULL_MODELS = [
+  'gemini-3-flash-preview',
+];
+// V5.7 Flagship Call 2 Coach Cascade (newer 3.6 -> 3.5 -> 3.0 preview; separate per-model RPD pools, zero Call 1 conflict)
+export const GEMINI_COACH_MODELS = [
+  'gemini-3.6-flash',
+  'gemini-3.5-flash',
   'gemini-3-flash-preview',
 ];
 // Tier 3 (Emergency only after Tier 1 Gemini Full AND Tier 2 Groq fail)
@@ -520,11 +526,19 @@ const WRITING_COACH_SHARED_RULES = `HOLISTIC CAMBRIDGE EXAMINER-ALIGNED COACHING
      * **Coherence & Paragraphing (\`CC\`):** awkward/unnatural transitional phrasing or meta-talk ('What concerns...', 'let us consider...', 'As I mentioned...'), misused cohesive devices (e.g. 'On the other hand' used to add rather than contrast), mechanical/overused linkers, abrupt framing / weak paragraph unity, and ambiguous pronoun referencing ('it/this/they' unclear).
      * **Lexical Precision & Register (\`LR\`):** unnatural collocation calques / L1 translations ('implemented into life' → 'put into practice', 'economical inability' → 'financial inability', 'taken by us as granted' → 'taken for granted', 'opposing to' → 'as opposed to'), register/tone mismatches (chatty spoken tone, exclamation marks, exaggeration), wrong word forms, spelling/L1 errors, and repetitive basic wording.
      * **High-Impact Syntax & Grammar (\`GRA\`):** broken clauses, wrong indirect question order ('how harmful is to smoke'), wrong verb complementation ('allows them spent', 'prevents people to go'), SVA, tense/aspect errors, faulty parallelism ('not only... but also'), comma splices/fragments, and systematic article/preposition slips.
-   - **SMART SIGNAL BUDGET (NO RED-NOISE FLOODING):** Target **8–14 high-value, non-overlapping items** on Band 5.0–7.0 scripts (prioritizing the **4–7 biggest Examiner-level band blockers** across ALL 4 criteria as \`"severity": "high"\`, and surface/local slips as \`"severity": "minor"\`). On very clean Band 7.5–9.0 scripts, report ONLY genuine slips (**2–5 items**) — never invent fake errors!
-   - **SHORTEST EXACT VERBATIM SPAN (CRITICAL — 100% CHARACTER-FOR-CHARACTER!):** In \`original\`, copy the **EXACT contiguous substring** from the student's text WITHOUT altering, fixing, or deleting stray punctuation/typos (e.g. if the student wrote \`refered.\` or \`and. cinemas\`, you MUST keep the exact dot inside \`original\`!). **NEVER use \`...\` ellipsis**!
-   - **100% DROP-IN REPLACEMENT LAW (CRITICAL — ZERO BROKEN SENTENCES!):** Imagine pasting \`fix\` (or \`upgraded\`) directly in place of \`original\` inside the student's original sentence. The resulting full sentence MUST be **100% grammatically valid, natural English**:
-     * **ZERO boundary word duplication:** Check the 2 words immediately BEFORE and AFTER \`original\`! NEVER start \`fix\` with a word that already appears right before \`original\` (e.g. if the text is \`Overall, as we can see...\`, NEVER set \`original: "as we can see..."\` + \`fix: "Overall, it is clear..."\` because that produces \`Overall, Overall, it is clear...\`!).
-     * **ZERO mid-clause subject clashes / dangling tails:** For \`kind: "flow"\` and any sentence-level rewrite in \`upgrades[]\`, \`original\` MUST be the **COMPLETE FULL SENTENCE** (from first word to final period \`.\`)! NEVER cut half a verb phrase after a modal/auxiliary (like \`"bring the money..."\` after \`"public theatres can"\`) and replace it with a brand-new full sentence starting with a new subject!
+   - **STRICT REAL-ERROR GATE (ZERO FALSE POSITIVES IN \`errors[]\` — CRITICAL!):**
+     * Stage 1 \`errors[]\` is **STRICTLY for genuinely WRONG, UNGRAMMATICAL, or UNNATURAL English** (broken syntax/fragments, wrong tense/SVA/article/preposition, unnatural collocation calques like \`cutting-edge lifestyle\` / \`taking care of family activities\`, factual/chart errors, genuine A → C logic jumps, or typos).
+     * **FORBIDDEN IN \`errors[]\`:** NEVER flag grammatically correct, natural plain phrases just because a fancier C1/C2 synonym exists (e.g. \`doing physical exercise\`, \`not enough income\`, \`Therefore, people can...\`, or valid logical qualifications like \`However, this policy must be combined with...\`)! **MANDATORY SELF-TEST:** If your explanation sounds like *"không sai, nhưng có cách diễn đạt học thuật hơn"* or *"khá đơn giản, có thể thay bằng từ cao cấp hơn"*, **DO NOT put it in \`errors[]\` — move it to Stage 2 \`upgrades[]\`!**
+     * **SMART SIGNAL BUDGET (QUALITY OVER QUOTA!):** On Band 5.0–6.5 scripts with many real errors, return **7–13 genuine non-overlapping defects** (prioritizing the 4–7 biggest band blockers as \`"severity": "high"\`). On clean Band 7.0–9.0 scripts, return **ONLY the 3–6 genuine errors** that actually hurt the band — **NEVER pad fake errors to reach a number!**
+   - **SHORTEST EXACT VERBATIM SPAN vs FULL BROKEN SENTENCE (100% CHARACTER-FOR-CHARACTER!):**
+     * Copy the **EXACT contiguous substring** from the student's text WITHOUT altering, fixing, or deleting stray punctuation/typos (e.g. keep \`refered.\` or \`and. cinemas\` exact). **NEVER use \`...\` ellipsis**, and **NEVER combine two separate sentences into one error item**!
+     * **FULL-SENTENCE RULE FOR BROKEN SYNTAX & FLOW:** Whenever a sentence has a **broken clause, dangling subject/noun phrase, comma splice, missing main verb, or \`kind: "flow"\` logic gap**, \`original\` MUST span the **ENTIRE SINGLE SENTENCE** (from its first word to its final period \`.\`), NEVER cut halfway after a comma or noun phrase (which leaves the first half dangling or repeated!).
+   - **100% VERIFIED DROP-IN & PARAGRAPH CONSISTENCY LAW (CRITICAL — ZERO BROKEN SENTENCES!):** Mentally paste \`fix\` (or \`upgraded\`) directly in place of \`original\` inside the student's full sentence AND check the surrounding paragraph. The result MUST be **100% grammatically valid, natural, and logically consistent**:
+     * **CHECK ARTICLES, NUMBER & PARALLELISM IN CONTEXT:** Look at the words immediately BEFORE and AFTER \`original\`! E.g., in \`Nowadays, cutting-edge lifestyle and heavy workloads...\`, replacing \`cutting-edge lifestyle\` with bare \`fast-paced lifestyle\` is STILL missing an article — you MUST write \`a fast-paced lifestyle\` or \`fast-paced lifestyles\`! If \`original\` sits inside a parallel pair (\`for doing X and taking care of Y\`), preserve parallel grammar (\`for engaging in X and attending to Y\`) or cover BOTH halves together!
+     * **EXACT BOUNDARY PUNCTUATION:** If \`original\` ends with \`.\`, \`?\`, \`!\`, \`,\`, or \`;\`, then \`fix\`/\`upgraded\` MUST keep that exact trailing punctuation (or omit trailing punctuation from BOTH \`original\` and \`fix\`) so two sentences never glue together!
+     * **ZERO boundary word duplication:** Check the 2 words immediately BEFORE and AFTER \`original\`! NEVER start \`fix\` with a word that already appears right before \`original\` (e.g. never turn \`Overall, as we can see...\` into \`Overall, Overall, it is clear...\`).
+     * **ZERO paragraph contradictions / duplicate linkers:** NEVER change a topic sentence to promise \`several reasons\` if that paragraph only explains ONE reason (if the next sentence mistakenly says \`First,\` for a single reason, fix \`First,\` → \`Specifically,\` / \`In particular,\` instead of lying that there are several reasons!). NEVER prepend \`In conclusion,\` to the 2nd sentence of a conclusion paragraph that already begins with \`In conclusion,\`!
+     * **ZERO mid-clause subject clashes:** NEVER cut half a verb phrase after a modal/auxiliary (\`can \`, \`should \`, \`to \`) and replace it with a brand-new full sentence starting with a new subject!
    - **STRICT SELF-CONSISTENCY & FORMULA VERIFICATION LAW (ZERO HALLUCINATED RULES/FORMULAS!):** For EVERY error item, \`category\`, \`titleVi\`, \`questionLines\`, \`ruleLines\`, \`formula\`, and \`fix\` MUST describe the **EXACT SAME defect** and be **100% factually true in English grammar** (e.g. \`population\` is singular/uncountable — NEVER call \`population\` a plural countable noun!). NEVER pair a \`GRA\`, \`LR\`, or \`TA\` item with \`kind: "flow"\`!
      * **REUSABLE ABSTRACT FORMULA ONLY:** \`formula\` MUST use abstract grammar slots (\`S\`, \`V\`, \`V-ing\`, \`N(singular)\`, \`N(plural)\`, \`Adj\`) and **MUST EXACTLY MATCH the grammatical pattern actually used in your \`fix\`/\`upgraded\`**! NEVER copy concrete essay words into \`formula\` (e.g. NEVER \`"reach + their + workplace"\` or \`"Online platforms offer S + V"\`), and NEVER invent a formula that disagrees with your sample! When no clean abstract template fits, leave \`formula: ""\`.
    - **ADAPTIVE SCAFFOLDING BY DEFECT TYPE (NEVER FABRICATE FAKE FORMULAS!):**
@@ -536,13 +550,13 @@ const WRITING_COACH_SHARED_RULES = `HOLISTIC CAMBRIDGE EXAMINER-ALIGNED COACHING
        - Use \`kind: "lang"\` for over-generalisation lacking hedging, vague/awkward transitions, misused linkers, or unclear referencing (no fake \`summarySteps\`!).
    - **COMPACTNESS:** On \`kind: "lang"\` errors, OMIT unused fields (\`summarySteps\`, \`hintSteps\`, \`vocabTip\`, \`issueVi\`, \`hintVi\`). \`fix\` MUST be genuine corrected English strictly different from \`original\`.
 2. STRICT STAGE 1 vs STAGE 2 SEPARATION (ZERO OVERLAP!): Actual errors, broken grammar, phrasal verb errors (\`come with\` → \`come up with\`), wrong prepositions (\`decline at\` → \`decline to\`, \`in screens\` → \`on screens\`), typos, misused linkers, calques, and wrong Task 1 data MUST go in \`errors[]\` (Stage 1) — **NEVER hide errors inside \`upgrades[]\` and NEVER let any \`upgrades[]\` span overlap with any \`errors[]\` span!**
-3. EXAMINER-GRADE STAGE 2 BAND +1.0 UPGRADES (\`upgrades[]\` — CLEAN SPANS ONLY, 100% DROP-IN!): Return **4–5 targeted, high-leverage upgrades** ONLY on **grammatically clean, error-free** phrases or COMPLETE FULL sentences that do NOT overlap any Stage 1 error, spanning **ALL 4 criteria (\`TR/TA\`, \`CC\`, \`LR\`, \`GRA\`)** (skip trivial 1-word swaps!):
+3. EXAMINER-GRADE STAGE 2 BAND +1.0 UPGRADES (\`upgrades[]\` — 4–5 ITEMS ON CLEAN SPANS, 100% DROP-IN!): Always return **4–5 targeted, high-leverage upgrades** ONLY on **grammatically clean, error-free** phrases or COMPLETE FULL sentences that do NOT overlap any Stage 1 error, spanning **ALL 4 criteria (\`TR/TA\`, \`CC\`, \`LR\`, \`GRA\`)** (skip trivial 1-word swaps! And each upgrade's \`noteVi\` MUST explain why it lifts THAT EXACT \`category\` — e.g. never explain \`TR\` inside a \`GRA\` upgrade!):
    - **\`TR\` / \`TA\` (Depth, Hedging, Concession, Overview, Key Comparisons):** \`original\` MUST be a COMPLETE FULL SENTENCE; emit \`steps: ["Ý gốc", "Bước mở rộng/hedging B", "Hệ quả/so sánh C"]\` (3 short nodes) + 1 short \`ruleLines\` + \`upgraded\` (complete sentence) + crisp Examiner \`noteVi\` explaining WHY it lifts TR/TA by +1.0 Band; **OMIT \`formula\` and \`pairs\`**!
    - **\`CC\` (Cohesion, Referencing, Smooth Paragraphing):** \`original\` MUST be a COMPLETE FULL SENTENCE; emit 1 short \`ruleLines\` + verified abstract \`formula\` matching \`upgraded\` + \`upgraded\` + crisp Examiner \`noteVi\`; **OMIT \`pairs\` and \`steps\`**!
    - **\`LR\` (Academic Collocations, Precision, Paraphrasing):** emit \`pairs: [["plain phrase", "Band 7.5–8.5 collocation"]]\` + 1 short \`ruleLines\` + exact drop-in \`upgraded\` + crisp Examiner \`noteVi\`; **OMIT \`formula\` and \`steps\`**!
    - **\`GRA\` (Complex Sentence Synthesis & Structural Variety):** \`original\` MUST be a COMPLETE FULL SENTENCE; emit 1 short \`ruleLines\` + verified abstract \`formula\` EXACTLY matching \`upgraded\` (e.g. \`S + V, V-ing\` or \`Although S + V, S + V\`) + \`upgraded\` + crisp Examiner \`noteVi\`; **OMIT \`pairs\` and \`steps\`**!
 4. STRENGTHS (\`strengths[]\`): Highlight **2 genuine strong verbatim phrases** from the student's text that an IELTS Examiner would genuinely credit.
-5. PURE 1-ON-1 VIETNAMESE TEACHER STYLE: Write strictly in pure, natural Vietnamese + quoted English terms only (NEVER mix Chinese or other languages; NEVER mention 'Anchor 1/2/3'). Wrap ONLY compact grammar terms in \`**...**\` (\`**Countable**\`, \`**Uncountable noun**\`, \`**Article**\`, \`**Collocation**\`, \`**Hedging**\`) and quoted student words in backticks (\`technology\`, \`play\`). NEVER put raw double quotes " inside Vietnamese string values — use single quotes ' or backticks \` instead!
+5. PURE 1-ON-1 VIETNAMESE TEACHER STYLE: Write strictly in pure, natural Vietnamese + quoted English terms only (NEVER mix Chinese, Russian/Cyrillic, or any other language; NEVER mention 'Anchor 1/2/3'). Wrap ONLY compact grammar terms in \`**...**\` (\`**Countable**\`, \`**Uncountable noun**\`, \`**Article**\`, \`**Collocation**\`, \`**Hedging**\`) and quoted student words in backticks (\`technology\`, \`play\`). NEVER put raw double quotes " inside Vietnamese string values — use single quotes ' or backticks \` instead!
    - GOLDEN EXAMPLES (MATCH THIS EXACT DISCIPLINE):
      * Systemic GRA (\`kind: "lang"\`): \`{ "original": "technology play", "category": "GRA", "kind": "lang", "severity": "high", "titleVi": "Hòa hợp chủ–vị", "questionLines": ["Chủ ngữ \`technology\` là **Countable** hay **Uncountable noun**?", "Động từ \`play\` chia vậy đã khớp chưa?"], "ruleLines": ["**Uncountable noun** luôn đi với động từ chia ngôi thứ 3 số ít."], "formula": "S (uncountable) + V(s/es)", "fix": "technology plays" }\`
      * Mechanical Typo (\`kind: "lang"\`, NO fake rule/formula!): \`{ "original": "recieve", "category": "LR", "kind: "lang", "severity": "minor", "titleVi": "Chính tả", "questionLines": ["Từ \`recieve\` bị đảo vị trí chữ \`e\` và \`i\` sau chữ \`c\`."], "ruleLines": [], "formula": "", "fix": "receive" }\`
@@ -598,7 +612,7 @@ TASK 1 STAGE 2 BAND +1.0 UPGRADES (4–6 high-value \`upgrades[]\` spanning TA, 
 
 ${WRITING_COACH_SHARED_RULES}`;
 
-const WRITING_TASK2_COACH_PROMPT = `You are a Senior 1-on-1 Vietnamese IELTS Academic Writing TASK 2 Examiner-Coach. Your ONLY job is holistic, high-impact Stage 1 error coaching + Stage 2 Band +1.0 upgrades for the interactive Coach UI (do NOT grade or output band scores!).
+const WRITING_TASK2_COACH_PROMPT = `You are a Senior 1-on-1 Vietnamese IELTS Academic Writing TASK 2 Examiner-Coach. Your ONLY job is holistic, high-impact Stage 1 error coaching + Stage 2 Band +1.0 upgrades for the interactive Coach UI (do NOT grade or output band scores!). TERMINOLOGY LOCK: In Task 2, ALWAYS refer to the first criterion as **Task Response (TR)** — NEVER write "Task Achievement"!
 
 OPEN-ENDED TASK 2 EXAMINER FOCUS (ILLUSTRATIVE EXAMPLES — CATCH ANY REAL BAND-BLOCKING DEFECT ACROSS ALL 4 CRITERIA, DO NOT LIMIT YOURSELF TO THIS LIST):
 - **TR (\`kind: "flow"\` for A→C jumps or unexpanded named-only points; \`kind: "lang"\` for over-generalisation, vague thesis, off-prompt drift, or thin counter-arguments):** Catch ideas that are merely named without explanation/example, sweeping claims needing **Hedging** (\`most of us\`, \`everybody knows\`), unsupported A → C leaps, missing/unbalanced prompt halves, or memorized clichés.
@@ -879,8 +893,8 @@ function buildUserMessage(payload, opts = {}) {
           : 'Evaluate strictly as a Senior Cambridge IELTS Academic Writing TASK 2 Examiner in V5.3b POSITIVE-FIRST BAND order: (1) compare each criterion independently against the 3 REAL Cambridge Candidate Anchors (6.0 / 7.0 / 7.5) in `calibrationCheck`; (2) for EACH criterion (`tr`, `cc`, `lr`, `gra`), write `goodVi` FIRST, test its exact May 2023 boundary (`4 vs 5`, `5 vs 6`, `6 vs 7`, `7 vs 8`, `8 vs 9`) without double-penalizing spelling/word-count into GRA/CC, decide `band` immediately (preserving split profiles like `6/6/5/5 = 5.5`, `6/7/6/7 = 6.5`, `7/7/7/8 = 7.5`), and ONLY THEN write `commentVi` and `fixVi` (pure Vietnamese, never mention "Anchor 1/2/3" outside `calibrationCheck`); (3) populate `checklist`, `sentenceAudit`, and `topUpgradesVi`. Output ONLY the Pure Examiner JSON (NO `errors[]`, NO `upgrades[]`, NO `strengths[]`).')
         : (splitRole === 'coach'
           ? (mode === 'task1'
-            ? 'Run V5.4 HOLISTIC EXAMINER-COACH MODE for IELTS Academic Writing TASK 1 (do NOT grade or output bands!): think like a Senior Cambridge Examiner and return (1) 2 verbatim `strengths[]`, (2) 8–14 high-impact genuine defects in `errors[]` across ALL 4 criteria (`TA`, `CC`, `LR`, `GRA`, all `kind: "lang"` — do NOT limit yourself to a narrow list; prioritize real band blockers as `severity: "high"`), and (3) 4–6 Band +1.0 `upgrades[]` spanning TA (overview/comparisons), CC, LR, GRA with Examiner rationale `noteVi`. Pure Vietnamese only. Output ONLY `{ strengths, errors, upgrades }` JSON.'
-            : 'Run V5.4 HOLISTIC EXAMINER-COACH MODE for IELTS Academic Writing TASK 2 (do NOT grade or output bands!): think like a Senior Cambridge Examiner and return (1) 2 verbatim `strengths[]`, (2) 8–14 high-impact genuine defects in `errors[]` across ALL 4 criteria (`TR`, `CC`, `LR`, `GRA` — do NOT limit yourself to a narrow checklist! Catch unexpanded ideas, over-generalisations, awkward transitions, misused linkers, collocation calques, register slips, and broken syntax; prioritize the 4–7 biggest band blockers as `severity: "high"`; use `kind: "flow"` ONLY on `TR`/`CC` logic jumps or unexpanded points, NEVER on `GRA`/`LR`), and (3) 4–6 Band +1.0 `upgrades[]` spanning TR, CC, LR, GRA with Examiner rationale `noteVi`. Pure Vietnamese only. Output ONLY `{ strengths, errors, upgrades }` JSON.')
+            ? 'Run V5.7 PRECISION EXAMINER-COACH MODE for IELTS Academic Writing TASK 1 (do NOT grade or output bands!): return (1) 2 verbatim `strengths[]`, (2) ONLY genuine defects in `errors[]` across `TA`, `CC`, `LR`, `GRA` (all `kind: "lang"`; 7–13 on weak scripts, 3–6 on clean scripts — NEVER flag valid plain English as an error; verify 100% drop-in grammar, articles & trailing punctuation!), and (3) 4–5 Band +1.0 `upgrades[]` spanning ALL 4 criteria (`TA`, `CC`, `LR`, `GRA`) on non-overlapping clean spans with matching Examiner `noteVi` (always say Task Achievement, never Task Response). Pure Vietnamese only. Output ONLY `{ strengths, errors, upgrades }` JSON.'
+            : 'Run V5.7 PRECISION EXAMINER-COACH MODE for IELTS Academic Writing TASK 2 (do NOT grade or output bands!): return (1) 2 verbatim `strengths[]`, (2) ONLY genuine defects in `errors[]` across `TR`, `CC`, `LR`, `GRA` (7–13 on weak scripts, 3–6 on clean Band 7+ scripts — NEVER flag valid plain phrasing as an error, NEVER contradict the paragraph, use the FULL single sentence for broken syntax or `kind: "flow"`, and verify 100% drop-in articles/parallelism/punctuation!), and (3) 4–5 Band +1.0 `upgrades[]` spanning ALL 4 criteria (`TR`, `CC`, `LR`, `GRA`) on non-overlapping clean spans with matching Examiner `noteVi` (always say Task Response, never Task Achievement). Pure Vietnamese only. Output ONLY `{ strengths, errors, upgrades }` JSON.')
           : (mode === 'task1'
             ? 'Evaluate strictly as IELTS Academic Writing TASK 1 in REASON-BEFORE-BAND Anti-Halo order: (1) write `strengths` and `calibrationCheck`; (2) for EACH criterion (`tr`/TA, `cc`, `lr`, `gra`), write `goodVi`/`fixVi`/`commentVi` FIRST and then choose its independent integer `band` — NEVER let GRA/LR slips drag TA or CC down into flat 6/6/6/6 (real Band 6.5–7.5 scripts commonly have split profiles like 7/7/6/6 or 7/7/7/6!). (3) AFTER awarding bands, scan EVERY sentence S1..Sn thoroughly for `sentenceAudit` and report EVERY genuine distinct defect in `errors[]` (up to 16 concise `kind: "lang"` items — chart/data/unit accuracy, faulty referencing, SVA, articles, verb forms, word forms, spelling, punctuation; NEVER stop at 4–5 items when 8+ real errors exist!) plus 4–5 Band 7.5+ `upgrades[]` (if `hasTask1Overview === false`, always anchor 1 TA Overview upgrade to S1; add key peak/comparison, CC cohesion, LR collocations, GRA complex syntax).'
             : 'Evaluate strictly as IELTS Academic Writing TASK 2 in REASON-BEFORE-BAND Anti-Halo order: (1) write `strengths` and `calibrationCheck`; (2) for EACH criterion (`tr`, `cc`, `lr`, `gra`), write `goodVi`/`fixVi`/`commentVi` FIRST and then choose its independent integer `band` — NEVER let GRA slips (SVA/articles/demonstratives) drag TR or CC down into flat 6/6/6/6! If all prompt parts + clear position are well developed across coherent paragraphs, award TR=7–8 and CC=7–8 independently even when GRA=6 (e.g. 7/7/7/6 = 7.0!). (3) AFTER awarding bands, scan EVERY sentence S1..Sn thoroughly for `sentenceAudit` and report EVERY genuine distinct defect in `errors[]` (up to 16 concise items — SVA, articles, demonstratives, word forms, spelling, punctuation; place 1–2 `kind: "flow"` TR/CC items FIRST only if genuine A->C logic jumps appear; NEVER stop at 4–5 items when 8+ real errors exist!) plus 4–5 Band 7.5+ `upgrades[]` (TR thesis/position/alternative comparison or A->B->C depth, CC cohesion, LR collocations, GRA complex clauses).')));
@@ -1256,9 +1270,50 @@ export function sanitizeParsedGrade(parsed, skill, hasAudio, sentenceCount = 0, 
     }
     return false;
   };
-  const fixTask1Term = (txt) => (mode === 'task1' ? String(txt || '').replace(/\bTask Response\b/gi, 'Task Achievement') : String(txt || ''));
+  const syncBoundaryPunctuation = (orig, rep) => {
+    const o = String(orig || '').trim();
+    let r = String(rep || '').trim();
+    if (!o || !r) return r;
+    const oEndM = o.match(/([.!?])$/);
+    // If original ends with sentence-closing punctuation (not a mid-word stray typo dot) and replacement dropped it, restore exact punctuation so pasting never glues 2 sentences together!
+    if (oEndM && !/[.!?]$/.test(r) && !/[a-z]\.[a-z]/i.test(o)) {
+      r = r.replace(/[,;:]+$/, '') + oEndM[1];
+    } else if (/([,;:])$/.test(o) && !/[,;:.!?]$/.test(r)) {
+      r = r + o.slice(-1);
+    }
+    return r;
+  };
+  const isDanglingPartialClauseCut = (span, replacement) => {
+    if (!span || !replacement || !normTextSrc) return false;
+    const beforeCtx = normTextSrc.slice(Math.max(0, span.start - 90), span.start);
+    // Catch cutting right after a comma in a broken fragment (e.g. "First, the rising cost of living in modern society, | when people..." -> "as living costs rise in modern society, ...")
+    if (/,\s+$/.test(beforeCtx) && /^(?:when|while|because|if|since|although|which|that|who)\b/i.test(span.exact.trim())) {
+      const prevWords = new Set(beforeCtx.toLowerCase().replace(/[^a-z]+/g, ' ').split(/\s+/).filter((w) => w.length >= 4));
+      const repLeadWords = String(replacement).trim().toLowerCase().slice(0, 60).replace(/[^a-z]+/g, ' ').split(/\s+/).filter((w) => w.length >= 4);
+      const dupCount = repLeadWords.filter((w) => prevWords.has(w)).length;
+      if (dupCount >= 2) return true;
+    }
+    return false;
+  };
+  const fixTask1Term = (txt) => {
+    // Strip accidental Cyrillic/CJK script leaks in Vietnamese Coach text (pure Vietnamese + Latin English terms only)
+    const s = String(txt || '')
+      .replace(/академическ\S*/gi, 'học thuật')
+      .replace(/[\u0400-\u04FF\u4E00-\u9FFF]+/g, '')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+    if (mode === 'task1') return s.replace(/\bTask Response\b/gi, 'Task Achievement');
+    if (mode === 'essay' || mode === 'body') return s.replace(/\bTask Achievement\b/gi, 'Task Response');
+    return s;
+  };
+  const isSelfAdmittedNonErrorUpgrade = (item) => {
+    if (!item || item.severity === 'high' || item.kind === 'flow') return false;
+    const joined = [...(item.questionLines || []), ...(item.ruleLines || []), item.issueVi || ''].join(' ').toLowerCase();
+    return /(?:không\s+sai\s*,?\s*nhưng|tuy\s+không\s+sai|không\s+phải\s+lỗi\s+sai|đúng\s+ngữ\s+pháp\s*,?\s*nhưng|khá\s+đơn\s+giản\s*,?\s*bạn\s+có\s+thể\s+thay)/i.test(joined);
+  };
 
   const errorSpans = [];
+  const promotedUpgrades = [];
   const rawErrInputs = Array.isArray(parsed.errors) ? parsed.errors.slice(0, 18) : [];
   const anyErrMatched = normTextSrc ? rawErrInputs.some((e) => Boolean(findSpanLoose(e?.original))) : false;
   const rawErrors = rawErrInputs.map((e) => {
@@ -1275,14 +1330,16 @@ export function sanitizeParsedGrade(parsed, skill, hasAudio, sentenceCount = 0, 
         const summarySteps = isFlow ? rawSummarySteps : [];
         const hintSteps = isFlow ? rawHintSteps : [];
         const vocabTip = isFlow ? safeStrArr(e?.vocabTip, 4, 80) : [];
-        const rawOrig = String(e?.original || '').slice(0, 240);
+        const rawOrig = String(e?.original || '').slice(0, 420);
         const span = normTextSrc ? findSpanLoose(rawOrig) : null;
         if (normTextSrc && anyErrMatched && !span) return null; // Guard A: drop unanchored hallucinated originals
         const orig = span ? span.exact : rawOrig;
-        const rawFix = String(e?.fix || '').trim().slice(0, 280);
+        const rawFix = String(e?.fix || '').trim().slice(0, 460);
         if (span && isBrokenMidClauseFullSentence(span, rawFix)) return null; // Guard C: prevent "can cinemas contribute..."
+        if (span && isDanglingPartialClauseCut(span, rawFix)) return null; // Guard C2: prevent dangling comma-fragment repetition
         const dedupedFix = span ? dedupBoundaryFix(span, rawFix) : rawFix;
-        const cleanFix = dedupedFix && dedupedFix.toLowerCase() !== orig.trim().toLowerCase() ? dedupedFix : '';
+        const syncedFix = syncBoundaryPunctuation(orig, dedupedFix);
+        const cleanFix = syncedFix && syncedFix.toLowerCase() !== orig.trim().toLowerCase() ? syncedFix : '';
         const sevRaw = String(e?.severity || '').trim().toLowerCase();
         const severity = sevRaw === 'high' || sevRaw === 'major' ? 'high' : (sevRaw === 'minor' || sevRaw === 'low' ? 'minor' : '');
         const cleanRuleLines = isFlow ? [] : safeStrArr(e?.ruleLines, 4, 220).filter((ln) => !/^(none|n\/a|không có quy tắc|không cần)$/i.test(ln)).map(fixTask1Term);
@@ -1305,6 +1362,22 @@ export function sanitizeParsedGrade(parsed, skill, hasAudio, sentenceCount = 0, 
           fix: cleanFix,
         };
         if (item.original && (item.issueVi || item.fix || item.questionLines.length)) {
+          // Guard E: If AI itself admits a minor item is NOT an error ("không sai, nhưng..."), promote to Stage 2 Upgrades instead of misleading student!
+          if (item.fix && isSelfAdmittedNonErrorUpgrade(item)) {
+            promotedUpgrades.push({
+              original: item.original,
+              category: item.category === 'GRA' || item.category === 'CC' || item.category === 'TR' || item.category === 'TA' ? item.category : 'LR',
+              titleVi: item.titleVi || 'Nâng cấp diễn đạt học thuật',
+              ruleLines: item.ruleLines.length ? item.ruleLines : item.questionLines.slice(0, 1),
+              pairs: item.pairs,
+              formula: item.formula,
+              upgraded: item.fix,
+              noteVi: item.ruleLines[0] || item.questionLines[0] || 'Cách diễn đạt học thuật tự nhiên hơn giúp nâng tiêu chí từ vựng.',
+            });
+            return null;
+          }
+          // Guard F: Prevent overlapping Stage 1 spans from colliding in Step 1 paper view
+          if (span && errorSpans.some((es) => span.start < es.end && span.end > es.start)) return null;
           if (span) errorSpans.push({ start: span.start, end: span.end });
           return item;
         }
@@ -1316,21 +1389,24 @@ export function sanitizeParsedGrade(parsed, skill, hasAudio, sentenceCount = 0, 
     return errorSpans.some((es) => span.start < es.end && span.end > es.start);
   };
 
-  const rawUpgInputs = Array.isArray(parsed.upgrades) ? parsed.upgrades.slice(0, 7) : [];
+  const rawUpgInputs = [...(Array.isArray(parsed.upgrades) ? parsed.upgrades : []), ...promotedUpgrades].slice(0, 8);
   const anyUpgMatched = normTextSrc ? rawUpgInputs.some((u) => Boolean(findSpanLoose(u?.original))) : false;
+  const usedUpgradeSpans = [];
   const rawUpgrades = rawUpgInputs.map((u) => {
-        const rawOrig = String(u?.original || '').slice(0, 240);
+        const rawOrig = String(u?.original || '').slice(0, 420);
         const span = normTextSrc ? findSpanLoose(rawOrig) : null;
         if (normTextSrc && anyUpgMatched && !span) return null; // Guard A: drop unanchored upgrades (eliminates MISS!)
         if (span && overlapsAnyError(span)) return null; // Guard D: keep Stage 2 strictly clean & separate from Stage 1 errors!
+        if (span && usedUpgradeSpans.some((us) => span.start < us.end && span.end > us.start)) return null;
         const orig = span ? span.exact : rawOrig;
-        const rawUpg = String(u?.upgraded || '').trim().slice(0, 280);
-        const upg = span ? dedupBoundaryFix(span, rawUpg) : rawUpg;
+        const rawUpg = String(u?.upgraded || '').trim().slice(0, 460);
+        const upg = syncBoundaryPunctuation(orig, span ? dedupBoundaryFix(span, rawUpg) : rawUpg);
         const cat = String(u?.category || 'LR').toUpperCase();
         const isStructCat = cat === 'GRA' || cat === 'CC';
         const isIdeaCat = cat === 'TR' || cat === 'TA';
         const isLexCat = cat === 'LR';
         if (!orig || !upg || upg.toLowerCase() === orig.trim().toLowerCase()) return null;
+        if (span) usedUpgradeSpans.push({ start: span.start, end: span.end });
         return {
           original: orig,
           category: cat,
@@ -1344,7 +1420,7 @@ export function sanitizeParsedGrade(parsed, skill, hasAudio, sentenceCount = 0, 
           upgraded: upg,
           noteVi: fixTask1Term(String(u?.noteVi || '').slice(0, 220)),
         };
-      }).filter(Boolean);
+      }).filter(Boolean).slice(0, 6);
 
   const out = {
     sentenceAudit,
@@ -2243,7 +2319,7 @@ export async function onRequestPost({ request, env }) {
         if (hasXkiro && geminiKeys.length > 0 && (coachDeadlineMs - Date.now()) >= 8000) {
           try {
             return await runGeminiModelKeyCascade(geminiKeys, coachSysPrompt, coachUserMsg, {
-              models: GEMINI_FULL_MODELS,
+              models: GEMINI_COACH_MODELS,
               inlineImage,
               thinkingBudget: 256,
               thinkingLevel: 'medium',
@@ -2252,7 +2328,7 @@ export async function onRequestPost({ request, env }) {
               requireCriteria: false,
               geminiApiBase,
               geminiRelayToken,
-              deadlineMs: Math.min(coachDeadlineMs, Date.now() + 36000),
+              deadlineMs: Math.min(coachDeadlineMs, Date.now() + 40000),
               poolTag: `${keyPool}:coach_flash`,
               max503Retries: 1,
             });
