@@ -642,6 +642,21 @@
         font-size:0.92em;font-weight:700;display:inline-flex;align-items:center;gap:0.35em;white-space:nowrap;
       }
       @media(hover:hover){.ig-cta:hover:not(:disabled){background:var(--ig-acc-hover);}}
+      .ig-foot-actions{display:flex;flex-direction:column;align-items:flex-end;gap:0.45em;}
+      .ig-cta-sub{
+        padding:0.46em 1.05em;border-radius:0.62em;border:1px solid var(--ig-bd2);background:var(--ig-bg);color:var(--ig-ink);
+        font-size:0.86em;font-weight:700;display:inline-flex;align-items:center;gap:0.35em;white-space:nowrap;
+      }
+      @media(hover:hover){.ig-cta-sub:hover:not(:disabled){border-color:var(--ig-acc);color:var(--ig-acc);background:var(--ig-acc-bg);}}
+      .ig-s2-fixed-banner{
+        margin:0 2.8em 0.65em;padding:0.55em 0.9em;border-radius:0.62em;
+        background:var(--ig-acc-bg);border:1px solid rgba(45,106,79,.22);color:var(--ig-acc);
+        font-size:0.79em;font-weight:600;display:flex;align-items:center;justify-content:space-between;gap:0.6em;flex-wrap:wrap;
+      }
+      .ig-s1-carried{
+        background:rgba(45,106,79,.11);color:var(--ig-acc);border-bottom:1.5px solid rgba(45,106,79,.45);
+        border-radius:3px;padding:0 2px;font-weight:600;
+      }
 
       /* 6. V15 Pro Editorial Floating Popover (Generous 16px+ Typography, Clean Washi Hierarchy, Zero Clutter) */
       @keyframes igPopIn{
@@ -2173,30 +2188,63 @@
     return items;
   }
 
-  function buildFixedText(st) {
+  function buildFixedTextMeta(st) {
     const raw = getDisplayText(st.report);
-    if (!raw) return '';
+    if (!raw) return { text: '', fixedRanges: [] };
     const spans = st.items
       .filter((it) => !it.isGood && it.stage === 1 && st.repaired[it.id] && it.start >= 0 && String(st.fixes[it.id] || '').trim())
       .sort((a, b) => a.start - b.start);
-    if (!spans.length) return raw;
+    if (!spans.length) return { text: raw, fixedRanges: [] };
     let out = '';
     let cur = 0;
+    const fixedRanges = [];
     for (const sp of spans) {
       if (sp.start < cur) continue;
-      out += raw.slice(cur, sp.start) + String(st.fixes[sp.id]).trim();
+      out += raw.slice(cur, sp.start);
+      const repStr = String(st.fixes[sp.id]).trim();
+      const fStart = out.length;
+      out += repStr;
+      fixedRanges.push({ id: sp.id, start: fStart, end: out.length, oldText: raw.slice(sp.start, sp.end), newText: repStr });
       cur = sp.end;
     }
     if (cur < raw.length) out += raw.slice(cur);
+    return { text: out, fixedRanges };
+  }
+
+  function buildFixedText(st) {
+    return buildFixedTextMeta(st).text;
+  }
+
+  function projectSpanWithStep1Fixes(st, raw, original) {
+    if (!raw || !original) return '';
+    const baseSp = findSpanInText(raw, original, []);
+    if (baseSp.start < 0) return '';
+    const overlappingS1 = st.items
+      .filter((it) => !it.isGood && it.stage === 1 && st.repaired[it.id] && it.start >= baseSp.start && it.end <= baseSp.end && String(st.fixes[it.id] || '').trim())
+      .sort((a, b) => a.start - b.start);
+    if (!overlappingS1.length) return '';
+    let out = '';
+    let cur = baseSp.start;
+    for (const s1 of overlappingS1) {
+      if (s1.start < cur) continue;
+      out += raw.slice(cur, s1.start) + String(st.fixes[s1.id]).trim();
+      cur = s1.end;
+    }
+    if (cur < baseSp.end) out += raw.slice(cur, baseSp.end);
     return out;
   }
 
   function resolveStage2SpansOnFixed(st, fixedText) {
+    const raw = getDisplayText(st.report);
     const used = [];
     const s2 = st.items.filter((x) => !x.isGood && x.stage === 2);
     return s2.map((it) => {
       if (it.isInsertion) return { item: it, start: -1, end: -1, isInsertion: true };
       let sp = findSpanInText(fixedText, it.original, used);
+      if (sp.start < 0 && raw && fixedText) {
+        const projected = projectSpanWithStep1Fixes(st, raw, it.original);
+        if (projected) sp = findSpanInText(fixedText, projected, used);
+      }
       if (sp.start < 0 && fixedText && (it.anchorRole || it.pillar === 'IDEA')) {
         const fbRole = it.anchorRole && it.anchorRole !== 'phrase' ? it.anchorRole : (it.pillar === 'IDEA' ? 'opening' : 'body');
         const fbText = pickAnchorByRole(fixedText, fbRole, null);
@@ -2757,12 +2805,14 @@
   }
 
   function renderStep2Paper(st) {
-    const fixedText = buildFixedText(st);
+    const { text: fixedText, fixedRanges } = buildFixedTextMeta(st);
     const isSpeaking = st.report?.skill === 'speaking';
     const isTask1 = !isSpeaking && st.report?.mode === 'task1';
     const activeP = st.pillarFilter || 'ALL';
     const resolved = resolveStage2SpansOnFixed(st, fixedText);
     const allS2 = st.items.filter((x) => !x.isGood && x.stage === 2);
+    const allS1 = st.items.filter((x) => !x.isGood && x.stage === 1);
+    const fixedS1Cnt = allS1.filter((x) => st.repaired[x.id]).length;
 
     if (!allS2.length) {
       return `<div class="ig-up-empty">Vốn từ, ngữ pháp & mạch ý của bài đã khá tự nhiên — chưa có mục nâng cấp thêm.</div>`;
@@ -2773,11 +2823,30 @@
       .sort((a, b) => a.start - b.start);
     const insItems = allS2.filter((it) => it.isInsertion && matchesPillarFilter(it, activeP));
 
+    // Render plain slice with subtle green carry-over highlights for Step 1 fixes applied by the student!
+    const renderCarriedSlice = (startIdx, endIdx) => {
+      if (endIdx <= startIdx) return '';
+      const subRanges = fixedRanges
+        .filter((fr) => fr.start >= startIdx && fr.end <= endIdx)
+        .sort((a, b) => a.start - b.start);
+      if (!subRanges.length) return esc(fixedText.slice(startIdx, endIdx));
+      let sOut = '';
+      let sCur = startIdx;
+      for (const fr of subRanges) {
+        if (fr.start < sCur) continue;
+        if (fr.start > sCur) sOut += esc(fixedText.slice(sCur, fr.start));
+        sOut += `<span class="ig-s1-carried" title="Đã sửa ở Bước 1: ${esc(fr.oldText)} → ${esc(fr.newText)}">${esc(fixedText.slice(fr.start, fr.end))}</span>`;
+        sCur = fr.end;
+      }
+      if (sCur < endIdx) sOut += esc(fixedText.slice(sCur, endIdx));
+      return sOut;
+    };
+
     let out = '';
     let cur = 0;
     for (const r of vis) {
       if (r.start < cur) continue;
-      if (r.start > cur) out += esc(fixedText.slice(cur, r.start));
+      if (r.start > cur) out += renderCarriedSlice(cur, r.start);
       const orig = fixedText.slice(r.start, r.end);
       const it = r.item;
       const pm = pillarMeta(it.pillar, isTask1, isSpeaking);
@@ -2792,7 +2861,7 @@
       out += `<span id="ig-hl-${st.rid}-${it.id}" class="ig-hl ig-hl-P-${esc(it.pillar)}${done ? ' fixed' : ''}${op ? ' open' : ''}" onclick="window.IeltsCoachUI._ui.open('${st.rid}',${it.id},event)">${inner}</span>`;
       cur = r.end;
     }
-    if (cur < fixedText.length) out += esc(fixedText.slice(cur));
+    if (cur < fixedText.length) out += renderCarriedSlice(cur, fixedText.length);
 
     const renderInsertSlot = (it) => {
       const pm = pillarMeta(it.pillar, isTask1, isSpeaking);
@@ -2854,7 +2923,11 @@
       </div>
     ` : '';
 
-    return `<div class="ig-paper is-justified">${paperBlocks.join('')}</div>${unmHtml}`;
+    const carriedBanner = fixedS1Cnt > 0
+      ? `<div class="ig-s2-fixed-banner"><span>✓ Đang hiển thị <strong>Bài sau khi đã sửa ${fixedS1Cnt}/${allS1.length} lỗi</strong> ở Bước 1 (chữ tô xanh là các chỗ em vừa sửa)</span></div>`
+      : '';
+
+    return `${carriedBanner}<div class="ig-paper is-justified">${paperBlocks.join('')}</div>${unmHtml}`;
   }
 
   function renderUnmatchedS1(st) {
@@ -2937,14 +3010,17 @@
       const isIns = Boolean(it.isInsertion);
       const pane2 = (st.hintLvl[it.id] || 0) >= 1 ? 1 : 0;
       const hasModel = Boolean(String(it.model || '').trim());
-      const s2Diff = (!isIns && it.original && hasModel) ? computeWordDiffHtml(it.original, it.model) : null;
+      const fixedTextForPop = buildFixedText(st);
+      const resPop = (!isIns && fixedTextForPop) ? resolveStage2SpansOnFixed(st, fixedTextForPop).find((r) => r.item.id === it.id) : null;
+      const liveOrig = (resPop && resPop.start >= 0) ? fixedTextForPop.slice(resPop.start, resPop.end) : it.original;
+      const s2Diff = (!isIns && liveOrig && hasModel) ? computeWordDiffHtml(liveOrig, it.model) : null;
       const s2ModelHtml = !hasModel
         ? ''
-        : (isIns || !it.original
+        : (isIns || !liveOrig
           ? esc(it.model)
           : (s2Diff && s2Diff.hasCommonWord
             ? s2Diff.inlineHtml
-            : `<span class="ig-diff-old">${esc(it.original)}</span><span class="ig-diff-arrow">→</span><span class="ig-diff-new">${esc(it.model)}</span>`));
+            : `<span class="ig-diff-old">${esc(liveOrig)}</span><span class="ig-diff-arrow">→</span><span class="ig-diff-new">${esc(it.model)}</span>`));
       const s2WhyHtml = it.noteVi
         ? `<div class="ig-model-why"><strong>Vì sao ghi điểm 7.5+:</strong> ${fmtRich(it.noteVi, st.rid, st.activeTerm)}</div>`
         : '';
@@ -3411,16 +3487,26 @@
                     <span class="ig-dot"><i style="background:var(--ig-lr);"></i>Từ vựng</span>
                     <span class="ig-dot"><i style="background:var(--ig-acc);"></i>Điểm sáng</span>
                   </div>
-                  <button type="button" class="ig-btn ig-cta" onclick="window.IeltsCoachUI._ui.setStage('${st.rid}',${s2.length > 0 ? 2 : 3})">
-                    <span>${s2.length > 0 ? 'Sang Bước 2: Nâng cấp' : 'Sang Bước 3: So sánh'}</span>${SVG.arrow}
-                  </button>
+                  <div class="ig-foot-actions">
+                    <button type="button" class="ig-btn ig-cta" onclick="window.IeltsCoachUI._ui.setStage('${st.rid}',${s2.length > 0 ? 2 : 3})">
+                      <span>${s2.length > 0 ? 'Sang Bước 2: Nâng cấp' : 'Sang Bước 3: So sánh'}</span>${SVG.arrow}
+                    </button>
+                    <button type="button" class="ig-btn ig-cta-sub" ${st.regrading ? 'disabled' : ''} onclick="window.IeltsCoachUI._ui.regradeV2('${st.rid}')" title="Nộp lại ngay bài đã sửa lỗi để chấm điểm (không cần qua Bước 2)">
+                      <span>${st.regrading ? 'Đang chấm lại...' : (d1 > 0 ? `✓ Nộp lại chấm điểm (${d1}/${s1.length} lỗi đã sửa)` : '✓ Nộp lại chấm điểm ngay (không cần Nâng cấp)')}</span>
+                    </button>
+                  </div>
                 </div>
               ` : `
                 <div class="ig-paper-foot">
                   <span>Bấm trực tiếp vào các cụm có nhãn màu trên <strong>Bài Fixed</strong> để nâng cấp ngay trong mạch văn.</span>
-                  <button type="button" class="ig-btn ig-cta" onclick="window.IeltsCoachUI._ui.setStage('${st.rid}',3)">
-                    <span>Sang Bước 3: So sánh</span>${SVG.arrow}
-                  </button>
+                  <div class="ig-foot-actions">
+                    <button type="button" class="ig-btn ig-cta" onclick="window.IeltsCoachUI._ui.setStage('${st.rid}',3)">
+                      <span>Sang Bước 3: So sánh</span>${SVG.arrow}
+                    </button>
+                    <button type="button" class="ig-btn ig-cta-sub" ${st.regrading ? 'disabled' : ''} onclick="window.IeltsCoachUI._ui.regradeV2('${st.rid}')">
+                      <span>${st.regrading ? 'Đang chấm lại...' : '✓ Nộp lại chấm điểm ngay (V2)'}</span>
+                    </button>
+                  </div>
                 </div>
               `) : ''}
               ${activeStage === 1 ? renderMatrix(st) : ''}
