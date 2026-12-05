@@ -709,10 +709,29 @@
 
   const ICON_PLAY = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4l15 8-15 8V4z"/></svg>';
   const ICON_PAUSE = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>';
-  const ICON_PREV = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 5v14"/><path d="M18 6l-8 6 8 6V6z"/></svg>';
-  const ICON_NEXT = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 5v14"/><path d="M6 6l8 6-8 6V6z"/></svg>';
-  const ICON_REPLAY = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>';
-  const ICON_LOOP = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>';
+  const ICON_PREV = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 5v14"/><path d="M18 6l-8 6 8 6V6z"/></svg>';
+  const ICON_NEXT = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 5v14"/><path d="M6 6l8 6-8 6V6z"/></svg>';
+  const ICON_REPLAY = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>';
+  const ICON_LOOP = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>';
+  const ICON_HEADPHONES = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>';
+  const ICON_PEN = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+  const ICON_MIC = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v5"/><path d="M8 22h8"/></svg>';
+  const ICON_QUIZ = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>';
+  const ICON_SUBS = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M7 13h4"/><path d="M13 13h4"/><path d="M7 16h10"/></svg>';
+  const ICON_SHUFFLE = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>';
+  const ICON_LINK = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>';
+  const ICON_FILTER = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>';
+  const ICON_SEARCH = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>';
+  const ICON_BOOKMARK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>';
+  const ICON_INFO = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>';
+  const ICON_SLIDERS = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="2" y1="14" x2="6" y2="14"/><line x1="10" y1="8" x2="14" y2="8"/><line x1="18" y1="16" x2="22" y2="16"/></svg>';
+  const ICON_FULLSCREEN = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>';
+  const ICON_EYE = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const ICON_EYE_OFF = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a21.8 21.8 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 5c7 0 11 7 11 7a21.8 21.8 0 0 1-3.17 4.27"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+  const ICON_HINT = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>';
+  const ICON_SPEAKER = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
+  const ICON_VIDEO = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="15" height="14" rx="2.5"/><polygon points="22 7 17 11 17 13 22 17 22 7"/></svg>';
+  const ICON_SPARKLE = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/></svg>';
 
   function updatePlayBtnUI() {
     const btn = document.getElementById('dict-btn-play');
@@ -1807,31 +1826,30 @@
     const qPct = prog.quizBestPct || 0;
     const isYT = l.sourceType === 'youtube' && l.videoId;
     const modes = [
-      { key: 'dictation', icon: '🎧', name: 'Dictation', sub: 'Chép từng từ theo ô, bắt âm đuôi -s/-ed & nối âm', badge: `${dDone}/${total} câu` },
-      { key: 'shadowing', icon: '🎙️', name: 'Shadowing', sub: 'Nói đuổi theo nhịp bản ngữ, che mẫu & chấm phát âm AI', badge: `${sDone}/${total} câu` },
-      { key: 'quiz', icon: '✅', name: 'Quiz', sub: 'Trắc nghiệm hiểu bài & nhảy thẳng tới đoạn bằng chứng', badge: qPct ? `Cao nhất ${qPct}%` : `${getLessonQuiz(l).length} câu hỏi` },
-      { key: 'subtitles', icon: '📖', name: 'Subtitles', sub: 'Phụ đề song ngữ đồng bộ, phiên âm Ruby IPA & tra từ 1 chạm', badge: 'Xem & tra từ' }
+      { key: 'dictation', icon: ICON_PEN, name: 'Dictation', sub: 'Chép từng từ theo ô, bắt âm đuôi -s/-ed & nối âm', badge: `${dDone}/${total} câu` },
+      { key: 'shadowing', icon: ICON_MIC, name: 'Shadowing', sub: 'Nói đuổi theo nhịp bản ngữ, che mẫu & chấm phát âm', badge: `${sDone}/${total} câu` },
+      { key: 'quiz', icon: ICON_QUIZ, name: 'Quiz', sub: 'Trắc nghiệm hiểu bài & tua đúng giây bằng chứng', badge: qPct ? `Cao nhất ${qPct}%` : `${getLessonQuiz(l).length} câu hỏi` },
+      { key: 'subtitles', icon: ICON_SUBS, name: 'Subtitles', sub: 'Phụ đề song ngữ đồng bộ, Ruby IPA & tra từ 1 chạm', badge: 'Xem & tra từ' }
     ];
     return `
       <dialog id="dict-dlg-modepicker" class="dict-native-dlg dict-dlg-picker" closedby="any" aria-labelledby="dict-picker-title">
         <div class="dict-dlg-head">
           <div>
-            <span class="dict-eyebrow">CHỌN CÁCH HỌC · 1 VIDEO, 4 CHẾ ĐỘ</span>
-            <h1 id="dict-picker-title" class="dict-dlg-title">${esc(l.title)}</h1>
+            <h1 id="dict-picker-title" class="dict-dlg-title">Chọn cách học</h1>
+            <p class="dict-dlg-sub">Một video, bốn chế độ luyện nghe chuyên sâu</p>
           </div>
           <button type="button" class="dict-icon-btn" onclick="window.DictationStudio.closeModePicker()" aria-label="Đóng">✕</button>
         </div>
         <div class="dict-picker-summary">
           <div class="dict-picker-thumb ${isYT ? 'is-yt' : 'is-audio'}">
-            ${isYT ? `<img src="https://i.ytimg.com/vi/${esc(l.videoId)}/mqdefault.jpg" alt="" loading="lazy">` : '<span>🎧 IELTS</span>'}
+            ${isYT ? `<img src="https://i.ytimg.com/vi/${esc(l.videoId)}/mqdefault.jpg" alt="" loading="lazy">` : ICON_HEADPHONES}
           </div>
           <div class="dict-picker-meta">
-            ${l.titleVi ? `<div class="dict-picker-vi">${esc(l.titleVi)}</div>` : ''}
+            <div class="dict-picker-en">${esc(l.title)}</div>
             <div class="dict-picker-chips">
               <span class="dict-pill is-lvl">${esc(l.cefr || ('Band ' + l.level))}</span>
               <span class="dict-pill">${esc(l.channel || 'Totoro IELTS')}</span>
               <span class="dict-pill tabular">${esc(l.duration || `${total} câu`)}</span>
-              <span class="dict-pill">${esc(l.topic || 'IELTS')}</span>
             </div>
           </div>
         </div>
@@ -1839,7 +1857,7 @@
           ${modes.map((m) => `
             <button type="button" class="dict-picker-opt ${state.modePickerSelected === m.key ? 'is-sel' : ''}" onclick="window.DictationStudio.selectPickerMode('${m.key}')">
               <div class="dict-picker-opt-top">
-                <span class="dict-picker-ico" aria-hidden="true">${m.icon}</span>
+                <span class="dict-ico-badge" aria-hidden="true">${m.icon}</span>
                 <strong>${m.name}</strong>
                 <span class="dict-pill tabular">${esc(m.badge)}</span>
               </div>
@@ -2169,42 +2187,55 @@
 
     const heroHtml = hero ? `
       <section class="dict-aio-hero-grid">
-        <div class="dict-hero-card ink-brackets">
-          <div class="dict-hero-left">
+        <div class="dict-hero-card">
+          <div class="dict-hero-heading-row">
+            <h2 class="dict-sec-h2">Gợi ý bắt đầu.</h2>
+            <span class="dict-pill tabular">${heroTotal} câu · ${esc(hero.cefr || ('Band ' + hero.level))}</span>
+          </div>
+          <div class="dict-hero-body">
             <div class="dict-hero-thumb ${heroIsYT ? 'is-yt' : 'is-audio'}" onclick="window.DictationStudio.openModePicker('${esc(hero.id)}')">
               ${heroIsYT
                 ? `<img src="https://i.ytimg.com/vi/${esc(hero.videoId)}/hqdefault.jpg" alt="" loading="lazy" decoding="async" onerror="this.style.display='none'">`
-                : `<div class="dict-audio-art"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg><span>IELTS Audio · ${esc(hero.accent || 'UK')}</span></div>`}
-              <span class="dict-thumb-badge">${esc(hero.cefr || ('Band ' + hero.level))}</span>
+                : `<div class="dict-audio-art">${ICON_HEADPHONES}<span>IELTS Audio · ${esc(hero.accent || 'UK')}</span></div>`}
               <span class="dict-dur-badge tabular">${esc(hero.duration || `${heroTotal} câu`)}</span>
-              <span class="dict-thumb-play is-lg" aria-hidden="true">▶</span>
+              <span class="dict-thumb-play is-lg" aria-hidden="true">${ICON_PLAY}</span>
             </div>
-          </div>
-          <div class="dict-hero-right">
-            <span class="dict-eyebrow">GỢI Ý BẮT ĐẦU · ${all.length} BÀI LUYỆN NGHE</span>
-            <h2 class="dict-hero-title">${esc(hero.title)}</h2>
-            ${hero.titleVi ? `<div class="dict-hero-vi">${esc(hero.titleVi)}</div>` : ''}
-            <div class="dict-hero-meta">${esc(hero.channel || 'Totoro IELTS')} · ${heroTotal} câu · ${esc(hero.cefr || ('Band ' + hero.level))}</div>
-            <div class="dict-hero-prog">
-              <div class="dict-prog-bar"><span style="width:${heroPct}%"></span></div>
-              <span class="dict-prog-txt tabular">${heroPct}%</span>
-            </div>
-            <div class="dict-hero-modes">
-              <button type="button" class="btn btn-primary tot-demo-btn" onclick="window.DictationStudio.openLesson('${esc(hero.id)}', 'dictation')">▶ Dictation</button>
-              <button type="button" class="btn-subtle dict-hero-mode-btn" onclick="window.DictationStudio.openLesson('${esc(hero.id)}', 'shadowing')">Shadowing</button>
-              <button type="button" class="btn-subtle dict-hero-mode-btn" onclick="window.DictationStudio.openLesson('${esc(hero.id)}', 'quiz')">Quiz</button>
-              <button type="button" class="btn-subtle dict-hero-mode-btn" onclick="window.DictationStudio.openLesson('${esc(hero.id)}', 'subtitles')">Phụ đề</button>
+            <div class="dict-hero-right">
+              <h3 class="dict-hero-title">${esc(hero.title)}</h3>
+              ${hero.titleVi ? `<div class="dict-hero-vi">${esc(hero.titleVi)}</div>` : ''}
+              <div class="dict-hero-meta">${esc(hero.channel || 'Totoro IELTS')} · ${esc(hero.topic || 'IELTS')}</div>
+              <div class="dict-hero-prog">
+                <div class="dict-prog-bar"><span style="width:${heroPct}%"></span></div>
+                <span class="dict-prog-txt tabular">${heroPct}%</span>
+              </div>
+              <div class="dict-hero-modes">
+                <button type="button" class="dict-cta-pill" onclick="window.DictationStudio.openLesson('${esc(hero.id)}', 'dictation')">${ICON_PLAY}<span>Bắt đầu</span></button>
+                <button type="button" class="dict-ghost-pill" onclick="window.DictationStudio.openLesson('${esc(hero.id)}', 'shadowing')">Shadowing</button>
+                <button type="button" class="dict-ghost-pill" onclick="window.DictationStudio.openLesson('${esc(hero.id)}', 'quiz')">Quiz</button>
+                <button type="button" class="dict-ghost-pill" onclick="window.DictationStudio.openLesson('${esc(hero.id)}', 'subtitles')">Subtitles</button>
+              </div>
             </div>
           </div>
         </div>
 
-        <aside class="dict-four-modes-card">
-          <span class="dict-eyebrow">BỐN CÁCH HỌC CHUẨN AIO</span>
+        <aside class="dict-four-modes-card" aria-label="Bốn cách học">
           <div class="dict-four-list">
-            <div class="dict-four-item"><span>🎧</span><div><strong>Dictation</strong><small>Chép từng từ theo ô, bắt nối âm &amp; đuôi -s/-ed</small></div></div>
-            <div class="dict-four-item"><span>🎙️</span><div><strong>Shadowing</strong><small>Nói đuổi, che câu mẫu &amp; chấm phát âm AI</small></div></div>
-            <div class="dict-four-item"><span>✅</span><div><strong>Quiz</strong><small>Trắc nghiệm hiểu bài &amp; tua đúng giây đáp án</small></div></div>
-            <div class="dict-four-item"><span>📖</span><div><strong>Subtitles</strong><small>Phụ đề song ngữ, Ruby IPA &amp; tra từ 1 chạm</small></div></div>
+            <button type="button" class="dict-four-item" onclick="window.DictationStudio.openLesson('${esc(hero.id)}', 'dictation')">
+              <span class="dict-ico-badge is-sage">${ICON_PEN}</span>
+              <div><strong>Dictation</strong><small>Nghe và chép từng từ</small></div>
+            </button>
+            <button type="button" class="dict-four-item" onclick="window.DictationStudio.openLesson('${esc(hero.id)}', 'shadowing')">
+              <span class="dict-ico-badge is-warm">${ICON_MIC}</span>
+              <div><strong>Shadowing</strong><small>Nghe và nói đuổi</small></div>
+            </button>
+            <button type="button" class="dict-four-item" onclick="window.DictationStudio.openLesson('${esc(hero.id)}', 'quiz')">
+              <span class="dict-ico-badge is-slate">${ICON_QUIZ}</span>
+              <div><strong>Quiz</strong><small>Nghe và làm trắc nghiệm</small></div>
+            </button>
+            <button type="button" class="dict-four-item" onclick="window.DictationStudio.openLesson('${esc(hero.id)}', 'subtitles')">
+              <span class="dict-ico-badge is-plum">${ICON_SUBS}</span>
+              <div><strong>Subtitles</strong><small>Xem phụ đề song ngữ &amp; IPA</small></div>
+            </button>
           </div>
         </aside>
       </section>
@@ -2213,7 +2244,7 @@
     const channelsHtml = `
       <section class="dict-channels-sec">
         <div class="dict-sec-head">
-          <strong class="dict-sec-title">Theo kênh · ${channels.length} nguồn tuyển chọn</strong>
+          <h2 class="dict-sec-h2">Theo kênh. <span class="dict-sec-count tabular">${channels.length} nguồn</span></h2>
           ${state.filterChannel !== 'all' ? `<button type="button" class="dict-link-btn" onclick="window.DictationStudio.setFilterChannel('all')">Xem mọi kênh</button>` : ''}
         </div>
         <div class="dict-channel-strip">
@@ -2237,81 +2268,94 @@
           const thumbHtml = isYT
             ? `<div class="dict-card-thumb is-yt">
                  <img src="https://i.ytimg.com/vi/${esc(l.videoId)}/hqdefault.jpg" alt="" loading="lazy" decoding="async" onerror="this.style.display='none'">
-                 <span class="dict-thumb-badge">${esc(l.cefr || ('Band ' + l.level))}</span>
                  ${l.isNew ? `<span class="dict-new-badge">Mới</span>` : ''}
                  <span class="dict-dur-badge tabular">${esc(l.duration || `${total} câu`)}</span>
-                 <span class="dict-thumb-play" aria-hidden="true">▶</span>
+                 <span class="dict-thumb-play" aria-hidden="true">${ICON_PLAY}</span>
+                 ${pct > 0 ? `<div class="dict-thumb-prog"><span style="width:${pct}%"></span></div>` : ''}
                </div>`
             : `<div class="dict-card-thumb is-audio">
                  <div class="dict-audio-art">
-                   <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
+                   ${ICON_HEADPHONES}
                    <span>IELTS Audio · ${esc(l.accent || 'UK')}</span>
                  </div>
-                 <span class="dict-thumb-badge">${l.isCustom ? 'Của tôi' : esc(l.cefr || 'Offline')}</span>
                  <span class="dict-dur-badge tabular">${esc(l.duration || `${total} câu`)}</span>
+                 ${pct > 0 ? `<div class="dict-thumb-prog"><span style="width:${pct}%"></span></div>` : ''}
                </div>`;
           return `
             <article class="dict-card" onclick="window.DictationStudio.openModePicker('${esc(l.id)}')">
               ${thumbHtml}
               <div class="dict-card-body">
-                <div class="dict-card-meta">
-                  <span class="dict-pill is-lvl">Band ${esc(l.level || '6.5+')}</span>
-                  <span class="dict-pill">${esc(l.topic || 'General')}</span>
-                  <span class="dict-pill tabular">${total} câu</span>
-                  ${lp.quizBestPct ? `<span class="dict-pill is-ok tabular">Quiz ${lp.quizBestPct}%</span>` : ''}
-                  ${l.isCustom ? `<button type="button" class="dict-del-btn" title="Xóa bài tự thêm" onclick="window.DictationStudio.deleteCustomLesson('${esc(l.id)}', event)">✕</button>` : ''}
-                </div>
                 <h3 class="dict-card-title">${esc(l.title)}</h3>
                 ${l.titleVi ? `<div class="dict-card-vi">${esc(l.titleVi)}</div>` : ''}
-                <div class="dict-card-chan">${esc(l.channel || (isYT ? 'YouTube' : 'Totoro IELTS Audio'))}</div>
                 <div class="dict-card-foot">
-                  <div class="dict-prog-wrap">
-                    <div class="dict-prog-bar"><span style="width:${pct}%"></span></div>
-                    <span class="dict-prog-txt tabular">${passed}/${total}</span>
+                  <span class="dict-card-chan">${esc(l.channel || (isYT ? 'YouTube' : 'Totoro IELTS Audio'))} · ${total} câu</span>
+                  <div class="dict-card-foot-r">
+                    ${lp.quizBestPct ? `<span class="dict-pill is-ok tabular">Quiz ${lp.quizBestPct}%</span>` : ''}
+                    <span class="dict-cefr-tag">${esc(l.cefr || ('Band ' + l.level))}</span>
+                    ${l.isCustom ? `<button type="button" class="dict-del-btn" title="Xóa bài tự thêm" onclick="window.DictationStudio.deleteCustomLesson('${esc(l.id)}', event)">✕</button>` : ''}
                   </div>
-                  <span class="dict-open-cta">${passed > 0 ? 'Học tiếp →' : 'Chọn chế độ →'}</span>
                 </div>
               </div>
             </article>
           `;
         }).join('')
       : `<div class="dict-empty">
-           <p style="margin:0 0 10px;">Vẫn chưa tìm thấy video bạn cần?</p>
-           <button type="button" class="btn btn-primary tot-demo-btn" onclick="window.DictationStudio.toggleImporter(true, 'auto')">+ Dán link YouTube để AI tự tạo bài</button>
+           <p style="margin:0 0 12px;">Vẫn chưa tìm thấy video bạn cần?</p>
+           <button type="button" class="btn btn-primary tot-demo-btn" onclick="window.DictationStudio.toggleImporter(true, 'auto')">${ICON_LINK}<span>Dán link YouTube để tạo bài</span></button>
          </div>`;
 
     return `
       <div class="dict-shell">
-        <div class="dict-hub-top-bar">
-          <button type="button" class="btn-subtle dict-back-portal-btn" onclick="window.TotoroUI?.setListeningPracticeSub?.('exams')">← Kho đề Listening</button>
-          <div class="dict-hub-top-acts">
-            <div class="dict-stat-pill tabular"><strong>${totalDoneLessons}/${all.length}</strong> bài xong</div>
-            <button type="button" class="btn-subtle dict-mini-act" onclick="window.DictationStudio.openRandomLesson()" title="Chọn ngẫu nhiên 1 bài để luyện">🎲 Ngẫu nhiên</button>
-            <button type="button" class="btn-subtle dict-mini-act ${state.filterSource === 'custom' ? 'is-active-chip' : ''}" onclick="window.DictationStudio.setFilterSource('${state.filterSource === 'custom' ? 'all' : 'custom'}')">Video của tôi (${customCount})</button>
-            <button type="button" class="btn btn-primary tot-demo-btn" onclick="window.DictationStudio.toggleImporter(true, 'auto')">+ Dán link YouTube</button>
+        <header class="dict-aio-banner">
+          <div class="dict-banner-row1">
+            <div class="dict-banner-brand">
+              <button type="button" class="dict-back-circle" onclick="window.TotoroUI?.setListeningPracticeSub?.('exams')" title="Quay lại Kho đề Listening" aria-label="Quay lại Kho đề Listening">←</button>
+              <span class="dict-banner-ico">${ICON_VIDEO}</span>
+              <h1 class="dict-banner-title">Video luyện tập.</h1>
+              <span class="dict-banner-count tabular">${all.length} bài · ${totalDoneLessons} xong</span>
+            </div>
+            <div class="dict-banner-acts">
+              <button type="button" class="dict-banner-pill ${state.filterSource === 'custom' ? 'is-active' : ''}" onclick="window.DictationStudio.setFilterSource('${state.filterSource === 'custom' ? 'all' : 'custom'}')">
+                ${ICON_BOOKMARK}<span>Video của tôi</span><span class="dict-count-dot tabular">${customCount}</span>
+              </button>
+              <button type="button" class="dict-banner-pill is-accent" onclick="window.DictationStudio.toggleImporter(true, 'auto')">
+                ${ICON_LINK}<span>Dán link YouTube</span>
+              </button>
+              <button type="button" class="dict-banner-icon-btn" onclick="window.DictationStudio.openRandomLesson()" title="Video ngẫu nhiên" aria-label="Chọn video ngẫu nhiên">${ICON_SHUFFLE}</button>
+            </div>
           </div>
-        </div>
+          <div class="dict-banner-row2">
+            <div class="dict-banner-search">
+              <span class="dict-search-ico">${ICON_SEARCH}</span>
+              <input type="search" aria-label="Tìm video hoặc chủ đề" value="${esc(state.query)}" placeholder="Tìm video, kênh, chủ đề..." oninput="window.DictationStudio.setQuery(this.value)">
+            </div>
+            <button type="button" class="dict-banner-filter-btn ${activeFilterCount ? 'is-active' : ''}" onclick="window.DictationStudio.openDialog('filter')">
+              ${ICON_FILTER}<span>Chọn chủ đề &amp; độ khó${activeFilterCount ? ` (${activeFilterCount})` : ''}</span>
+            </button>
+          </div>
+        </header>
 
         ${heroHtml}
         ${channelsHtml}
 
-        <div class="dict-filter-bar">
-          <div class="dict-filter-chips">
-            ${[
-              ['all', `Tất cả (${all.length})`],
-              ['youtube', 'YouTube'],
-              ['tts', 'IELTS Audio'],
-              ['custom', `Của tôi (${customCount})`]
-            ].map(([k, lbl]) => `
-              <button type="button" class="dict-chip ${state.filterSource === k ? 'active' : ''}" onclick="window.DictationStudio.setFilterSource('${k}')">${lbl}</button>
-            `).join('')}
+        <section class="dict-catalog-sec">
+          <div class="dict-sec-head">
+            <h2 class="dict-sec-h2">Khám phá. <span class="dict-sec-count tabular">${filtered.length} bài</span></h2>
+            <div class="dict-filter-chips">
+              ${[
+                ['all', 'Tất cả'],
+                ['youtube', 'YouTube'],
+                ['tts', 'IELTS Audio'],
+                ['custom', `Của tôi (${customCount})`]
+              ].map(([k, lbl]) => `
+                <button type="button" class="dict-chip ${state.filterSource === k ? 'active' : ''}" onclick="window.DictationStudio.setFilterSource('${k}')">${lbl}</button>
+              `).join('')}
+              ${activeFilterCount ? `<button type="button" class="dict-link-btn" onclick="window.DictationStudio.resetAllFilters()">Xoá lọc</button>` : ''}
+            </div>
           </div>
-          <button type="button" class="dict-chip ${activeFilterCount ? 'active' : ''}" onclick="window.DictationStudio.openDialog('filter')">🎛 Chủ đề &amp; độ khó${activeFilterCount ? ` (${activeFilterCount})` : ''}</button>
-          ${activeFilterCount ? `<button type="button" class="dict-link-btn" onclick="window.DictationStudio.resetAllFilters()">Xoá lọc</button>` : ''}
-          <input type="search" class="dict-search" aria-label="Tìm video hoặc chủ đề" value="${esc(state.query)}" placeholder="Tìm video, kênh, chủ đề..." oninput="window.DictationStudio.setQuery(this.value)">
-        </div>
+          <div class="dict-grid dict-grid-3">${cardsHtml}</div>
+        </section>
 
-        <div class="dict-grid dict-grid-3">${cardsHtml}</div>
         ${renderModePickerDialogHtml()}
         ${renderFilterDialogHtml(all)}
         ${renderImportDialogHtml()}
@@ -2347,7 +2391,7 @@
              }
            </div>
            <div class="dict-video-veil" aria-hidden="true">
-             <span>🎧 Đang ẩn Video — Tập trung nghe âm thanh</span>
+             ${ICON_HEADPHONES}<span>Đang ẩn Video — Tập trung nghe âm thanh</span>
            </div>
          </div>`
       : `<div class="dict-media-stage is-audio-mode" id="dict-media-stage">
@@ -2481,17 +2525,17 @@
 
           <div class="dict-work-acts">
             <button type="button" class="btn-subtle dict-mini-act" onclick="window.DictationStudio.clearSlots()">Xoá chữ</button>
-            <button type="button" class="btn-subtle dict-mini-act" onclick="window.DictationStudio.giveHint()">💡 Gợi ý từ</button>
-            <button type="button" class="btn btn-primary tot-demo-btn" style="margin-left:auto;height:34px;padding:0 14px;" onclick="window.DictationStudio.checkCurrent()">Kiểm tra (Enter)</button>
+            <button type="button" class="btn-subtle dict-mini-act" onclick="window.DictationStudio.giveHint()">${ICON_HINT}<span>Gợi ý từ</span></button>
+            <button type="button" class="btn btn-primary tot-demo-btn" style="margin-left:auto;height:35px;padding:0 16px;" onclick="window.DictationStudio.checkCurrent()">Kiểm tra (Enter)</button>
           </div>
 
           ${feedbackHtml}
 
           <div class="dict-sample-box">
             <div class="dict-sample-head">
-              <span class="dict-sample-lbl">Câu mẫu <small>(chạm thanh xám để hé lộ từng từ)</small></span>
+              <span class="dict-sample-lbl">Câu mẫu <small>(chạm thanh mờ để hé lộ từng từ)</small></span>
               <button type="button" class="dict-eye-btn ${state.sampleRevealAll ? 'is-on' : ''}" onclick="window.DictationStudio.toggleSampleAll()">
-                ${state.sampleRevealAll ? '🙈 Ẩn mẫu' : '👁 Hiện mẫu'}
+                ${state.sampleRevealAll ? `${ICON_EYE_OFF}<span>Ẩn mẫu</span>` : `${ICON_EYE}<span>Hiện mẫu</span>`}
               </button>
             </div>
             <div class="dict-sample-row">${samplePillsHtml}</div>
@@ -2511,9 +2555,9 @@
       modeCardHtml = `
         <div class="dict-work-card ink-brackets">
           <div class="dict-work-head">
-            <span class="dict-eyebrow">SHADOWING · NÓI THEO CÂU ${state.segIdx + 1} / ${segs.length}</span>
+            <strong class="dict-panel-h3">Nói theo câu ${state.segIdx + 1} / ${segs.length}</strong>
             <button type="button" class="dict-eye-btn ${state.shadowHideText ? 'is-on' : ''}" onclick="window.DictationStudio.toggleShadowHide()">
-              ${state.shadowHideText ? '👁 Hiện câu mẫu' : '🙈 Che câu mẫu'}
+              ${state.shadowHideText ? `${ICON_EYE}<span>Hiện câu mẫu</span>` : `${ICON_EYE_OFF}<span>Che câu mẫu</span>`}
             </button>
           </div>
 
@@ -2524,7 +2568,7 @@
 
           <div class="dict-shadow-mic-box">
             <button type="button" class="dict-mic-circle ${state.shadowRecording ? 'is-rec' : ''}" ${state.shadowProcessing ? 'disabled' : ''} onclick="window.DictationStudio.toggleShadowMic()" aria-label="Ghi âm nói đuổi">
-              ${state.shadowRecording ? '■' : '🎙'}
+              ${state.shadowRecording ? ICON_PAUSE : ICON_MIC}
             </button>
             <div class="dict-shadow-mic-info">
               <div class="dict-shadow-mic-title">${state.shadowProcessing ? 'Đang chấm giọng nói AI...' : (state.shadowRecording ? 'Đang ghi âm · Bấm để dừng & chấm' : 'Bấm bắt đầu ghi âm (Ctrl+Enter · tối đa 30s)')}</div>
@@ -2533,12 +2577,12 @@
           </div>
 
           <div class="dict-shadow-btns">
-            <button type="button" class="btn-subtle dict-shadow-act" onclick="window.DictationStudio.playCurrentSegment(0)">🔊 Nghe mẫu</button>
-            <button type="button" class="btn-subtle dict-shadow-act" ${state.shadowAudioUrl ? '' : 'disabled'} onclick="window.DictationStudio.replayShadowAudio()">▶ Nghe lại giọng mình</button>
+            <button type="button" class="btn-subtle dict-shadow-act" onclick="window.DictationStudio.playCurrentSegment(0)">${ICON_SPEAKER}<span>Nghe mẫu</span></button>
+            <button type="button" class="btn-subtle dict-shadow-act" ${state.shadowAudioUrl ? '' : 'disabled'} onclick="window.DictationStudio.replayShadowAudio()">${ICON_PLAY}<span>Nghe lại giọng mình</span></button>
             <select id="dict-mic-select" class="dict-mic-sel" aria-label="Chọn micro" onchange="window.DictationStudio.setSelectedMic(this.value)">
               ${state.micDevices.length
-                ? state.micDevices.map((m) => `<option value="${esc(m.deviceId)}" ${m.deviceId === state.selectedMicId ? 'selected' : ''}>🎙 ${esc(m.label)}</option>`).join('')
-                : '<option value="">🎙 Micro mặc định</option>'}
+                ? state.micDevices.map((m) => `<option value="${esc(m.deviceId)}" ${m.deviceId === state.selectedMicId ? 'selected' : ''}>${esc(m.label)}</option>`).join('')
+                : '<option value="">Micro mặc định</option>'}
             </select>
           </div>
 
@@ -2567,7 +2611,7 @@
       modeCardHtml = `
         <div class="dict-work-card ink-brackets">
           <div class="dict-work-head">
-            <span class="dict-eyebrow">TRẮC NGHIỆM HIỂU BÀI · ${answeredCnt}/${quiz.length} ĐÃ CHỌN</span>
+            <strong class="dict-panel-h3">Trắc nghiệm hiểu bài · ${answeredCnt}/${quiz.length}</strong>
             ${state.quizSubmitted
               ? `<span class="dict-pill is-ok tabular">Đúng ${scoreOk}/${quiz.length} (${Math.round((scoreOk / Math.max(1, quiz.length)) * 100)}%)</span>`
               : `<span class="dict-pill tabular">Bấm "Xem đoạn" để nghe lại</span>`}
@@ -2612,18 +2656,13 @@
       `;
     } else {
       modeCardHtml = state.hideSubUnderVideo ? `
-        <div class="dict-work-card dict-sub-chill-card ink-brackets">
-          <div class="dict-work-head" style="margin:0;">
-            <span class="dict-eyebrow">CHẾ ĐỘ PHỤ ĐỀ SONG NGỮ · ĐANG ẨN DẢI PHỤ ĐỀ DƯỚI VIDEO</span>
-            <button type="button" class="btn-subtle dict-mini-act" onclick="window.DictationStudio.toggleSubUnderVideo()">Hiện lại phụ đề</button>
-          </div>
+        <div class="dict-sub-tip-bar">
+          <span>Đang ẩn dải phụ đề dưới video</span>
+          <button type="button" class="dict-link-btn" onclick="window.DictationStudio.toggleSubUnderVideo()">Hiện lại phụ đề</button>
         </div>
       ` : `
-        <div class="dict-work-card dict-sub-chill-card" style="padding:10px 14px;">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-            <span class="dict-eyebrow">PHỤ ĐỀ SONG NGỮ · PHÁT LIỀN MẠCH</span>
-            <span class="dict-pill">Chạm bất kỳ từ nào để tra nghĩa, nghe UK/US &amp; lưu Sổ từ</span>
-          </div>
+        <div class="dict-sub-tip-bar">
+          <span>${ICON_SUBS} Chế độ phụ đề song ngữ phát liền mạch · Chạm bất kỳ từ nào để tra nghĩa &amp; lưu Sổ từ</span>
         </div>
       `;
     }
@@ -2669,7 +2708,7 @@
           return `
             <button type="button" class="dict-rel-card" onclick="window.DictationStudio.openLesson('${esc(rl.id)}', '${state.studioMode}')">
               <div class="dict-rel-thumb ${rYT ? 'is-yt' : 'is-audio'}">
-                ${rYT ? `<img src="https://i.ytimg.com/vi/${esc(rl.videoId)}/mqdefault.jpg" alt="" loading="lazy">` : '<span>🎧</span>'}
+                ${rYT ? `<img src="https://i.ytimg.com/vi/${esc(rl.videoId)}/mqdefault.jpg" alt="" loading="lazy">` : ICON_HEADPHONES}
                 <span class="dict-rel-dur tabular">${esc(rl.duration || `${rl.segments?.length || 0}c`)}</span>
               </div>
               <div class="dict-rel-info">
@@ -2684,26 +2723,28 @@
 
     return `
       <div class="dict-shell dict-studio-wrap" style="--dict-scale:${state.fontScale / 100};">
-        <div class="dict-studio-topbar">
-          <button type="button" class="btn-subtle dict-back-list-btn" onclick="window.DictationStudio.backToHub()">← Video</button>
-          <div class="dict-studio-title-wrap">
-            <h2 class="dict-studio-title">${esc(lesson.title)}</h2>
-            <span class="dict-pill is-lvl">${esc(lesson.cefr || ('Band ' + lesson.level))}</span>
+        <div class="dict-studio-topbar is-pro">
+          <div class="dict-topbar-left">
+            <button type="button" class="dict-back-pill" onclick="window.DictationStudio.backToHub()">← Video</button>
+            <div class="dict-studio-title-wrap">
+              <h2 class="dict-studio-title">${esc(lesson.title)}</h2>
+              <span class="dict-cefr-tag">${esc(lesson.cefr || ('Band ' + lesson.level))}</span>
+            </div>
           </div>
           <div class="dict-mode-seg" role="tablist" aria-label="4 chế độ luyện video">
             ${[
-              ['dictation', 'Dictation'],
-              ['shadowing', 'Shadowing'],
-              ['quiz', 'Quiz'],
-              ['subtitles', 'Subtitles']
-            ].map(([mKey, mLbl]) => `
-              <button type="button" role="tab" aria-selected="${state.studioMode === mKey ? 'true' : 'false'}" class="dict-mode-btn ${state.studioMode === mKey ? 'active' : ''}" onclick="window.DictationStudio.setStudioMode('${mKey}')">${mLbl}</button>
+              ['dictation', 'Dictation', ICON_PEN],
+              ['shadowing', 'Shadowing', ICON_MIC],
+              ['quiz', 'Quiz', ICON_QUIZ],
+              ['subtitles', 'Subtitles', ICON_SUBS]
+            ].map(([mKey, mLbl, mIco]) => `
+              <button type="button" role="tab" aria-selected="${state.studioMode === mKey ? 'true' : 'false'}" class="dict-mode-btn ${state.studioMode === mKey ? 'active' : ''}" onclick="window.DictationStudio.setStudioMode('${mKey}')">${mIco}<span>${mLbl}</span></button>
             `).join('')}
           </div>
           <div class="dict-util-btns">
-            <button type="button" class="dict-util-btn" onclick="window.DictationStudio.openDialog('guide')" title="Hướng dẫn nhanh &amp; phím tắt" aria-label="Hướng dẫn nhanh">ⓘ</button>
-            <button type="button" class="dict-util-btn" onclick="window.DictationStudio.openDialog('settings')" title="Cài đặt bài học" aria-label="Cài đặt">⚙</button>
-            <button type="button" class="dict-util-btn" onclick="window.DictationStudio.toggleFullscreen()" title="Toàn màn hình" aria-label="Toàn màn hình">⛶</button>
+            <button type="button" class="dict-util-btn" onclick="window.DictationStudio.openDialog('guide')" title="Hướng dẫn nhanh &amp; phím tắt" aria-label="Hướng dẫn nhanh">${ICON_INFO}</button>
+            <button type="button" class="dict-util-btn" onclick="window.DictationStudio.openDialog('settings')" title="Cài đặt bài học" aria-label="Cài đặt">${ICON_SLIDERS}</button>
+            <button type="button" class="dict-util-btn" onclick="window.DictationStudio.toggleFullscreen()" title="Toàn màn hình" aria-label="Toàn màn hình">${ICON_FULLSCREEN}</button>
           </div>
         </div>
 
