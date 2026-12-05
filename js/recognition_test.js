@@ -320,7 +320,6 @@
       academic: { key: 'academic', name: 'Từ Vựng Học Thuật', list: f2.slice(1500, 2500), isTask: false },
       paraphrase: { key: 'paraphrase', name: 'Từ Vựng Paraphrase', list: f1, isTask: false },
       advanced: { key: 'advanced', name: 'Từ Vựng Chuyên Sâu', list: f2.slice(2500), isTask: false },
-      unit01_growing_up: { key: 'unit01_growing_up', name: 'Unit 01 · Growing Up', list: window.APP_UNIT01_GROWING_UP || d.unit01_growing_up || [], isTask: false },
     };
     if (map[scopeKey]) return map[scopeKey];
     const taskObj = window.TasksModule?.getTaskById?.(scopeKey);

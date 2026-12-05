@@ -1087,7 +1087,7 @@
     else if (wc >= 5) wordSizeCls = 'ws-word-lg';
     else if (wc >= 3) wordSizeCls = 'ws-word-md';
 
-    const statusCls = stLevel === 3 ? 'mastered' : (stLevel === 2 ? 'slow' : (stLevel === 1 ? 'unremembered' : ''));
+    const statusCls = stLevel === 3 ? 'fc-status-mastered' : (stLevel === 2 ? 'fc-status-slow' : (stLevel === 1 ? 'fc-status-unremembered' : ''));
     const statusTxt = stLevel === 3 ? 'Đã thuộc' : (stLevel === 2 ? 'Nhớ chậm' : (stLevel === 1 ? 'Chưa nhớ' : ''));
     const showAudio = card.kind === 'vocab' || card.kind === 'paraphrase';
     const isAnyFlow = card.kind === 'flow' || card.kind === 'branch_flow';

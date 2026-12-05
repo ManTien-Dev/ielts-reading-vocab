@@ -20,7 +20,6 @@
 
   const PROPRIETARY_MANIFEST = Object.freeze([
     Object.freeze({ key: 'vocab_data',                 url: 'data/vocab_data.js?v=20261119t' }),
-    Object.freeze({ key: 'reading_unit01_growing_up',  url: 'data/reading_unit01_growing_up.js?v=20261202a' }),
     Object.freeze({ key: 'listening_vocab_data',       url: 'data/listening_vocab_data.js?v=20261124a' }),
     Object.freeze({ key: 'listening_paraphrase_bank',  url: 'data/listening_paraphrase_bank.js?v=20261124y' }),
     Object.freeze({ key: 'tasks_data',                 url: 'data/tasks_data.js?v=20261119t' }),

@@ -194,24 +194,25 @@
       ],
     },
     writing: {
-      styles: ['css/writing.css?v=20261205v16'],
+      styles: ['css/writing.css?v=20261205v17'],
       deps: ['grader'],
       scripts: [
         'data/writing_task2_public.js?v=20261128n',
         'data/writing_task1_data.js?v=20261128g',
-        'js/writing_studio.js?v=20261205v30',
+        'js/writing_studio.js?v=20261205v31',
       ],
     },
     speaking: {
-      styles: ['css/speaking.css?v=20261205v69'],
+      styles: ['css/speaking.css?v=20261205v70'],
       deps: ['grader'],
       scripts: [
         'data/speaking_part13_data.js?v=20261128q',
         'js/speaking_prosody_dsp.js?v=20261130v24',
+        'js/speaking_scrubber.js?v=20261205b',
         'js/speaking_vad_engine.js?v=20261128l',
         'js/speaking_gemini_live.js?v=20261129b',
         'js/speaking_examiner_cinema.js?v=20261129a',
-        'js/speaking_studio.js?v=20261205d',
+        'js/speaking_studio.js?v=20261205e',
       ],
     },
     teacher: {

@@ -2739,7 +2739,7 @@
   function getStageLimitSec(stageNum, t4Phase) {
     if (stageNum === 1) return 20 * 60;
     if (stageNum === 2) return 10 * 60;
-    if (stageNum === 3) return 12 * 60;
+    if (stageNum === 3) return 20 * 60;
     return t4Phase === 'speak' ? 2 * 60 : 60;
   }
 
@@ -3530,6 +3530,8 @@
           durationSec: dur,
           words: res.words || [],
           segments: res.segments || [],
+          engine: res.engine || '',
+          granularity: res.granularity || '',
         });
       },
       onError: (msg) => { if (examState) { examState.t4Recording = false; examState.t4Processing = false; toast(String(msg)); renderExamModal(); } }
@@ -3548,6 +3550,7 @@
     const activeExamRef = examState;
     examState.t4Transcript = text;
     examState.t4AudioUrl = audioUrl;
+    examState.t4Acoustic = acoustic || null;
     examState.t4Metrics = evaluateFullSpeech(text, durationSec);
     examState.t4Phase = 'result';
     examState.t4Finalized = true;
@@ -4074,12 +4077,32 @@
           </div>
 
           <div class="sp-studio-2col">
-            <div class="sp-transcript-box" style="display:flex;flex-direction:column;gap:10px;">
-              <div><strong>Bài nói của bạn (${m.words} từ · ${m.stageHits}/5 phần):</strong></div>
-              <div style="font-size:13.8px;line-height:1.65;">${esc(examState.t4Transcript)}</div>
-              ${examState.t4AudioUrl ? `<audio class="sp-audio-replay" style="max-width:100%;" controls src="${esc(examState.t4AudioUrl)}"></audio>` : ''}
-              ${m.usedChunks.length ? `<div class="sp-kw-row">${m.usedChunks.map((c) => `<span class="sp-kw-chip hit">✓ ${esc(c)}</span>`).join('')}</div>` : ''}
-            </div>
+            ${examState.t4AudioUrl && window.SpeakingAudioScrubber?.renderHtml ? `
+              <div style="display:flex;flex-direction:column;gap:10px;">
+                ${window.SpeakingAudioScrubber.renderHtml({
+                  id: 't4-scrubber',
+                  title: `Bài nói của bạn (${m.words} từ · ${m.stageHits}/5 phần)`,
+                  audioUrl: examState.t4AudioUrl,
+                  transcript: examState.t4Transcript,
+                  words: examState.t4Acoustic?.words || [],
+                  segments: examState.t4Acoustic?.segments || [],
+                  durationSec: m.durationSec,
+                  usedChunks: m.usedChunks,
+                  errors: examState.t4Report?.errors || [],
+                  pronunciationLab: examState.t4Report?.pronunciationLab || null,
+                  engine: examState.t4Acoustic?.engine || '',
+                  granularity: examState.t4Acoustic?.granularity || '',
+                })}
+                ${m.usedChunks.length ? `<div class="sp-kw-row">${m.usedChunks.map((c) => `<span class="sp-kw-chip hit">✓ ${esc(c)}</span>`).join('')}</div>` : ''}
+              </div>
+            ` : `
+              <div class="sp-transcript-box" style="display:flex;flex-direction:column;gap:10px;">
+                <div><strong>Bài nói của bạn (${m.words} từ · ${m.stageHits}/5 phần):</strong></div>
+                <div style="font-size:13.8px;line-height:1.65;">${esc(examState.t4Transcript)}</div>
+                ${examState.t4AudioUrl ? `<audio class="sp-audio-replay" style="max-width:100%;" controls src="${esc(examState.t4AudioUrl)}"></audio>` : ''}
+                ${m.usedChunks.length ? `<div class="sp-kw-row">${m.usedChunks.map((c) => `<span class="sp-kw-chip hit">✓ ${esc(c)}</span>`).join('')}</div>` : ''}
+              </div>
+            `}
 
             <div class="ws-recall-model-box" style="max-height:330px;overflow-y:auto;">
               <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
@@ -4149,6 +4172,7 @@
     `;
     if (stage === 1) bindSpT1InlineFlow();
     if (stage === 3) bindSpT3InlineFlow();
+    window.SpeakingAudioScrubber?.hydrate?.(card);
     card.scrollTop = 0;
   }
 
@@ -5270,6 +5294,8 @@
         durationSec: totalDur,
         words: [...prevWords, ...(res.words || [])],
         segments: [...prevSegs, ...(res.segments || [])],
+        engine: res.engine || prev.acoustic?.engine || '',
+        granularity: res.granularity || prev.acoustic?.granularity || '',
       },
       words,
       wpm,
@@ -5364,6 +5390,8 @@
             durationSec: durSec,
             words: res?.words || [],
             segments: res?.segments || [],
+            engine: res?.engine || prev.acoustic?.engine || '',
+            granularity: res?.granularity || prev.acoustic?.granularity || '',
           },
           words,
           wpm,
@@ -6125,6 +6153,8 @@
           durationSec: dur,
           words: res.words || [],
           segments: res.segments || [],
+          engine: res.engine || '',
+          granularity: res.granularity || '',
         });
       },
       onError: (msg) => {
@@ -6152,6 +6182,7 @@
     const isCam = Boolean(activeRoomRef.cue?.isCambridge);
     roomState.transcript = text;
     roomState.audioUrl = audioUrl;
+    roomState.acoustic = acoustic || null;
     roomState.metrics = evaluateFullSpeech(text, durationSec, isCam ? (activeRoomRef.cue.chunks || []) : null);
     roomState.phase = 'review';
     roomState.grading = Boolean(window.IeltsGrader?.gradeSpeaking);
@@ -6397,19 +6428,37 @@
               <div class="sp-metric-box"><div class="sp-metric-val">${m.usedChunks.length}</div><div class="sp-metric-lbl">Spoken Chunks</div></div>
               <div class="sp-metric-box"><div class="sp-metric-val">${m.fillerCount}</div><div class="sp-metric-lbl">Từ đệm</div></div>
             </div>
-            ${audioUrl ? `<audio class="sp-audio-replay" style="max-width:100%;" controls src="${esc(audioUrl)}"></audio>` : ''}
-            <div class="sp-transcript-box">
-              <div class="sp-tr-legend-head">
-                <strong>Bản nói đã phân tích màu (Transcript)</strong>
-                <div class="sp-tr-legend-chips">
-                  <span class="sp-tr-leg is-chunk">Spoken Chunk</span>
-                  <span class="sp-tr-leg is-filler">Từ đệm</span>
-                  <span class="sp-tr-leg is-err">Lỗi cần sửa</span>
+            ${audioUrl && window.SpeakingAudioScrubber?.renderHtml ? `
+              ${window.SpeakingAudioScrubber.renderHtml({
+                id: 'p2-room-scrubber',
+                title: 'Nghe lại & đối chiếu từng từ (Audio Scrubber)',
+                audioUrl,
+                transcript,
+                words: roomState.acoustic?.words || [],
+                segments: roomState.acoustic?.segments || [],
+                durationSec: m.durationSec,
+                usedChunks: m.usedChunks,
+                errors: roomState.report?.errors || [],
+                pronunciationLab: roomState.report?.pronunciationLab || null,
+                engine: roomState.acoustic?.engine || '',
+                granularity: roomState.acoustic?.granularity || '',
+              })}
+              ${m.usedChunks.length ? `<div class="sp-kw-row" style="margin-top:8px;">${m.usedChunks.map((c) => `<span class="sp-kw-chip hit">✓ ${esc(c)}</span>`).join('')}</div>` : ''}
+            ` : `
+              ${audioUrl ? `<audio class="sp-audio-replay" style="max-width:100%;" controls src="${esc(audioUrl)}"></audio>` : ''}
+              <div class="sp-transcript-box">
+                <div class="sp-tr-legend-head">
+                  <strong>Bản nói đã phân tích màu (Transcript)</strong>
+                  <div class="sp-tr-legend-chips">
+                    <span class="sp-tr-leg is-chunk">Spoken Chunk</span>
+                    <span class="sp-tr-leg is-filler">Từ đệm</span>
+                    <span class="sp-tr-leg is-err">Lỗi cần sửa</span>
+                  </div>
                 </div>
+                <div class="sp-tr-annotated">${annotatedHtml}</div>
+                ${m.usedChunks.length ? `<div class="sp-kw-row" style="margin-top:10px;">${m.usedChunks.map((c) => `<span class="sp-kw-chip hit">✓ ${esc(c)}</span>`).join('')}</div>` : ''}
               </div>
-              <div class="sp-tr-annotated">${annotatedHtml}</div>
-              ${m.usedChunks.length ? `<div class="sp-kw-row" style="margin-top:10px;">${m.usedChunks.map((c) => `<span class="sp-kw-chip hit">✓ ${esc(c)}</span>`).join('')}</div>` : ''}
-            </div>
+            `}
             ${prevAttempts.length > 1 ? `
               <div class="sp-trend-strip">
                 <strong>Tiến bộ các lần nói đề này:</strong>
@@ -6739,6 +6788,7 @@
         </footer>
       </div>
     `;
+    window.SpeakingAudioScrubber?.hydrate?.(root);
   }
 
   /* ================= PART 1 & PART 3 EXAMINER INTERVIEW ROOM ================= */
@@ -6942,6 +6992,8 @@
           durationSec: dur,
           words: res.words || [],
           segments: res.segments || [],
+          engine: res.engine || '',
+          granularity: res.granularity || '',
         });
       },
       onError: (msg) => {
@@ -7420,8 +7472,24 @@
                 </div>
                 <div class="sp-int-compare-you">
                   <div class="sp-int-compare-lbl">Câu trả lời của bạn ${hasAns ? `<span class="tabular">(${t.words}w · ${t.durationSec}s)</span>` : ''}</div>
-                  ${hasAns ? `<div class="sp-int-compare-txt">${esc(t.text)}</div>` : `<div class="sp-int-compare-empty">Chưa trả lời câu này</div>`}
-                  ${t.audioUrl ? `<audio class="sp-audio-replay sp-int-mini-audio" controls src="${esc(t.audioUrl)}"></audio>` : ''}
+                  ${hasAns && t.audioUrl && window.SpeakingAudioScrubber?.renderHtml
+                    ? window.SpeakingAudioScrubber.renderHtml({
+                        id: `int-q-scrub-${i}`,
+                        compact: true,
+                        title: `Nghe lại Q${i + 1} (chạm từ để tua)`,
+                        audioUrl: t.audioUrl,
+                        transcript: t.text,
+                        words: t.acoustic?.words || [],
+                        segments: t.acoustic?.segments || [],
+                        durationSec: t.durationSec,
+                        usedChunks: t.usedChunks || [],
+                        errors: roomState.report?.errors || [],
+                        pronunciationLab: roomState.report?.pronunciationLab || null,
+                        engine: t.acoustic?.engine || '',
+                        granularity: t.acoustic?.granularity || '',
+                      })
+                    : `${hasAns ? `<div class="sp-int-compare-txt">${esc(t.text)}</div>` : `<div class="sp-int-compare-empty">Chưa trả lời câu này</div>`}
+                  ${t.audioUrl ? `<audio class="sp-audio-replay sp-int-mini-audio" controls src="${esc(t.audioUrl)}"></audio>` : ''}`}
                 </div>
                 <div class="sp-int-compare-model">
                   <div class="sp-int-compare-mhead">
@@ -7663,6 +7731,7 @@
         </footer>
       </div>
     `;
+    window.SpeakingAudioScrubber?.hydrate?.(root);
   }
 
   /* ================= SUMMARY MODAL (BẢNG THỐNG KÊ) ================= */

@@ -65,19 +65,20 @@ html[data-skill="writing"] #wp-app-root {
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
-  gap: 12px !important;
+  gap: 8px 12px !important;
   flex-wrap: nowrap !important;
   width: 100%;
 }
 #writing-flashcard-root .fc-back-meta-row .fc-word {
   font-family: var(--font-ui) !important;
-  font-size: clamp(25px, 2.5vw, 31px) !important;
+  font-size: clamp(27px, 2.5vw, 32px) !important;
   font-weight: 700 !important;
-  line-height: 1.25 !important;
+  line-height: 1.2 !important;
   color: var(--ink) !important;
   text-shadow: none !important;
-  letter-spacing: -0.015em !important;
+  letter-spacing: -0.02em !important;
   text-align: left;
+  margin: 0 !important;
   flex: 1 1 auto;
   min-width: 0;
 }
@@ -94,24 +95,25 @@ html[data-skill="writing"] #wp-app-root {
   justify-content: flex-start !important;
   align-items: stretch !important;
   flex: 1 1 auto !important;
-  padding: 6px 0 !important;
-  gap: 14px !important;
+  padding: 2px 0 !important;
+  gap: 12px !important;
 }
 #writing-flashcard-root .fc-back-body-stack > :first-child {
-  margin-top: auto;
+  margin-top: auto !important;
 }
 #writing-flashcard-root .fc-back-body-stack > :last-child {
-  margin-bottom: auto;
+  margin-bottom: auto !important;
 }
 #writing-flashcard-root .fc-back-meaning {
   font-family: var(--font-ui) !important;
-  font-size: clamp(27px, 2.7vw, 33px) !important;
+  font-size: clamp(27px, 2.6vw, 33px) !important;
   font-weight: 700 !important;
-  line-height: 1.32 !important;
+  line-height: 1.38 !important;
+  letter-spacing: -0.02em !important;
   color: var(--accent) !important;
   text-shadow: none !important;
   text-align: left !important;
-  margin: 0 !important;
+  margin: 0 0 4px 0;
 }
 html[data-theme="dark"] #writing-flashcard-root .fc-back-meaning {
   color: var(--accent-2, #A6D0A2) !important;
@@ -120,17 +122,18 @@ html[data-theme="dark"] #writing-flashcard-root .fc-back-meaning {
   display: block !important;
   width: 100% !important;
   max-width: none !important;
-  margin: 0 !important;
-  text-align: left !important;
+  margin: 0;
+  text-align: justify !important;
   font-family: var(--font-ui) !important;
-  font-size: 19.5px !important;
+  font-size: clamp(18.5px, 1.55vw, 21px) !important;
   font-weight: 400 !important;
   line-height: 1.62 !important;
   color: var(--ink) !important;
-  background: var(--surface-item) !important;
-  border: 1.5px dashed var(--border-strong) !important;
+  background: var(--surface-muted) !important;
+  border: 1px dashed rgba(181, 132, 74, 0.36) !important;
+  border-left: 1px dashed rgba(181, 132, 74, 0.36) !important;
   border-radius: 13px !important;
-  padding: 16px 20px !important;
+  padding: 15px 18px !important;
 }
 html[data-theme="dark"] #writing-flashcard-root .fc-sentence-box {
   background: var(--surface-muted) !important;

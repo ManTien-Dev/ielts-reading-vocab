@@ -60,11 +60,6 @@
       name: 'Từ Nối Chỉ Hướng Nghĩa',
       getList: () => APP_DATA.signal_words || [],
     },
-    {
-      key: 'unit01_growing_up',
-      name: 'Unit 01 · Growing Up',
-      getList: () => window.APP_UNIT01_GROWING_UP || APP_DATA.unit01_growing_up || [],
-    },
   ];
 
   const LISTENING_SCOPES = [

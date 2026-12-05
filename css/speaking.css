@@ -5687,3 +5687,295 @@ html[data-theme="dark"] #sp-task-exam-card .ws-t1-vi-upcoming {
     min-height: 98px;
   }
 }
+
+
+/* =========================================================
+   INTERACTIVE AUDIO-TRANSCRIPT SCRUBBER (Word/Sentence Seek)
+   ========================================================= */
+.sp-scrub-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 13px 15px;
+  border-radius: 14px;
+  background: var(--surface, #fffdf9);
+  border: 1px solid var(--border, rgba(61, 56, 48, 0.14));
+}
+.sp-scrub-card.is-compact {
+  padding: 10px 12px;
+  gap: 8px;
+  border-radius: 11px;
+}
+.sp-scrub-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sp-scrub-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.sp-scrub-title {
+  font-size: 13px;
+  font-weight: 750;
+  color: var(--ink, #2c2822);
+}
+.sp-scrub-engine-pill {
+  font-size: 10.8px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(47, 122, 68, 0.11);
+  color: #1f5f32;
+  border: 1px solid rgba(47, 122, 68, 0.22);
+}
+.sp-scrub-player-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sp-scrub-audio {
+  flex: 1 1 230px;
+  max-width: 100%;
+  height: 36px;
+}
+.sp-scrub-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.sp-scrub-speed-grp {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--bg-subtle, rgba(61, 56, 48, 0.06));
+  border: 1px solid var(--border, rgba(61, 56, 48, 0.12));
+}
+.sp-scrub-pill {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-2, #5a5247);
+  font-size: 11.5px;
+  font-weight: 700;
+  min-height: 26px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.sp-scrub-pill:hover {
+  background: rgba(47, 122, 68, 0.1);
+  color: var(--ink, #2c2822);
+}
+.sp-scrub-pill.is-active {
+  background: var(--accent, #2f7a44);
+  color: #fff;
+  border-color: var(--accent, #2f7a44);
+}
+.sp-scrub-loop-btn {
+  border-color: var(--border, rgba(61, 56, 48, 0.18));
+  background: var(--surface, #fff);
+}
+.sp-scrub-pill:focus-visible,
+.sp-scrub-word:focus-visible,
+.sp-scrub-jump-chip:focus-visible {
+  outline: 2.5px solid var(--accent, #2f7a44);
+  outline-offset: 2px;
+}
+.sp-scrub-jumps {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: rgba(124, 58, 237, 0.06);
+  border: 1px dashed rgba(124, 58, 237, 0.28);
+}
+.sp-scrub-jumps-lbl {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #5b21b6;
+}
+.sp-scrub-jumps-row {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.sp-scrub-jump-chip {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 24px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 650;
+  cursor: pointer;
+  border: 1px solid rgba(124, 58, 237, 0.28);
+  background: #fff;
+  color: #5b21b6;
+  transition: transform 0.12s ease, background 0.15s ease;
+}
+.sp-scrub-jump-chip.is-err {
+  border-color: rgba(194, 57, 45, 0.34);
+  color: #9e2a20;
+}
+.sp-scrub-jump-chip:hover {
+  background: rgba(124, 58, 237, 0.1);
+}
+.sp-scrub-jump-chip.is-err:hover {
+  background: rgba(194, 57, 45, 0.1);
+}
+.sp-scrub-jump-ts {
+  font-size: 10.5px;
+  opacity: 0.78;
+}
+.sp-scrub-transcript {
+  line-height: 1.95;
+  font-size: 14px;
+  color: var(--ink, #2c2822);
+  word-spacing: 1px;
+}
+.sp-scrub-card.is-compact .sp-scrub-transcript {
+  font-size: 13.2px;
+  line-height: 1.82;
+}
+button.sp-scrub-word,
+.sp-scrub-word {
+  appearance: none;
+  display: inline;
+  font: inherit;
+  line-height: inherit;
+  color: var(--ink, #2c2822);
+  background: transparent;
+  border: 0;
+  border-radius: 5px;
+  padding: 2px 3.5px;
+  margin: 0;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease, box-shadow 0.12s ease;
+}
+button.sp-scrub-word:hover {
+  background: rgba(47, 122, 68, 0.14);
+}
+.sp-scrub-word.is-chunk {
+  background: rgba(47, 122, 68, 0.16);
+  color: #1b5c2d;
+}
+.sp-scrub-word.is-filler {
+  background: rgba(214, 134, 34, 0.2);
+  color: #8c4d08;
+}
+.sp-scrub-word.is-err {
+  background: rgba(194, 57, 45, 0.14);
+  color: #9e2a20;
+  text-decoration: underline wavy #c2392d;
+  text-underline-offset: 3px;
+}
+.sp-scrub-word.is-lowconf {
+  background: rgba(124, 58, 237, 0.11);
+  color: #5b21b6;
+  text-decoration: underline dotted #7c3aed;
+  text-underline-offset: 3px;
+}
+.sp-tr-leg.is-lowconf {
+  background: rgba(124, 58, 237, 0.12);
+  color: #5b21b6;
+}
+.sp-scrub-word.is-playing {
+  background: var(--accent, #2f7a44) !important;
+  color: #fff !important;
+  text-decoration: none !important;
+  box-shadow: 0 2px 8px rgba(47, 122, 68, 0.34);
+}
+.sp-scrub-detail-bar {
+  padding: 7px 11px;
+  border-radius: 9px;
+  font-size: 12.2px;
+  font-weight: 600;
+  line-height: 1.45;
+  background: rgba(47, 122, 68, 0.08);
+  border-left: 3px solid var(--accent, #2f7a44);
+  color: var(--ink, #2c2822);
+}
+html[data-theme="dark"] .sp-scrub-card {
+  background: var(--surface, #20241f);
+  border-color: var(--border, rgba(255, 255, 255, 0.12));
+}
+html[data-theme="dark"] button.sp-scrub-word,
+html[data-theme="dark"] .sp-scrub-word {
+  color: var(--ink, #ece7dc);
+}
+html[data-theme="dark"] button.sp-scrub-word:hover {
+  background: rgba(112, 204, 138, 0.18);
+}
+html[data-theme="dark"] .sp-scrub-loop-btn {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--ink, #ece7dc);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+html[data-theme="dark"] .sp-scrub-loop-btn.is-active {
+  background: var(--accent, #4e9f65);
+  color: #fff;
+  border-color: var(--accent, #4e9f65);
+}
+html[data-theme="dark"] .sp-scrub-engine-pill {
+  background: rgba(112, 204, 138, 0.16);
+  color: #a7ebba;
+  border-color: rgba(112, 204, 138, 0.3);
+}
+html[data-theme="dark"] .sp-scrub-word.is-chunk {
+  background: rgba(112, 204, 138, 0.22);
+  color: #a7ebba;
+}
+html[data-theme="dark"] .sp-scrub-word.is-filler {
+  background: rgba(235, 175, 95, 0.24);
+  color: #f6ce91;
+}
+html[data-theme="dark"] .sp-scrub-word.is-err {
+  background: rgba(232, 95, 82, 0.22);
+  color: #f7aaa2;
+}
+html[data-theme="dark"] .sp-scrub-word.is-lowconf,
+html[data-theme="dark"] .sp-tr-leg.is-lowconf {
+  background: rgba(167, 139, 250, 0.22);
+  color: #ddd6fe;
+}
+html[data-theme="dark"] .sp-scrub-jumps {
+  background: rgba(167, 139, 250, 0.1);
+  border-color: rgba(167, 139, 250, 0.34);
+}
+html[data-theme="dark"] .sp-scrub-jumps-lbl {
+  color: #ddd6fe;
+}
+html[data-theme="dark"] button.sp-scrub-jump-chip,
+html[data-theme="dark"] .sp-scrub-jump-chip {
+  background: rgba(34, 39, 34, 0.95);
+  color: #ddd6fe;
+  border-color: rgba(167, 139, 250, 0.4);
+}
+html[data-theme="dark"] button.sp-scrub-jump-chip.is-err,
+html[data-theme="dark"] .sp-scrub-jump-chip.is-err {
+  background: rgba(54, 28, 26, 0.95);
+  color: #f7aaa2;
+  border-color: rgba(232, 95, 82, 0.45);
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp-scrub-word,
+  .sp-scrub-pill,
+  .sp-scrub-jump-chip {
+    transition: none;
+  }
+}
